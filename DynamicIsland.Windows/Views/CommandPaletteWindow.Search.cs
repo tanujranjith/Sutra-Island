@@ -103,29 +103,6 @@ public partial class CommandPaletteWindow
         if (_searchMode is null) return;
         SetSearchError("");
         UpdateSearchSubmit();
-        if (SearchMotionEnabled && SearchBox.IsKeyboardFocused && SearchBox.Text.Length > 0)
-            Dispatcher.InvokeAsync(ShowTypingAccent, System.Windows.Threading.DispatcherPriority.Render);
-    }
-
-    private void ShowTypingAccent()
-    {
-        if (!SearchMotionEnabled || !SearchBox.IsKeyboardFocused || SearchBox.CaretIndex == 0 || !SearchBox.IsVisible) return;
-        var caret = SearchBox.GetRectFromCharacterIndex(SearchBox.CaretIndex);
-        if (caret.IsEmpty) return;
-        var x = caret.Left - SearchTypingAccent.Width;
-        var y = Math.Min(SearchBox.ActualHeight - 2, caret.Bottom);
-        var from = SearchTypingPosition.X;
-        var opacity = SearchTypingAccent.Opacity;
-        bool nearby = opacity > .05 && Math.Abs(SearchTypingPosition.Y - y) < 1 && Math.Abs(x - from) < 48;
-        SearchTypingPosition.X = x;
-        SearchTypingPosition.Y = y;
-        SearchTypingPosition.BeginAnimation(TranslateTransform.XProperty, nearby ? SearchEntryAnimation(from, x, 75) : null);
-        var fade = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
-        fade.KeyFrames.Add(new LinearDoubleKeyFrame(opacity, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(65))));
-        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
-        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(380))));
-        SearchTypingAccent.BeginAnimation(OpacityProperty, fade);
     }
 
     private void UpdateSearchSubmit()

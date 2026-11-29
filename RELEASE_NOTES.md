@@ -1,3 +1,9 @@
+# Sutra Island v1.4.10
+
+- Bring the Ask AI typing accent to editable fields throughout Island, including Settings, Quick Notes, timers, alarms, and model dropdowns.
+- Follow the caret as text wraps or scrolls. Masked API-key fields use a fixed edge pulse, and Reduced Motion disables the typing accent.
+
+---
 # Sutra Island v1.4.9
 
 - Read Ask AI replies in a redesigned card with the answer above expandable sources. Copy the reply or send a follow-up from the same card while the Island keeps showing your media artwork.

@@ -82,11 +82,18 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             Shutdown(IslandUpdateService.Apply(e.Args));
             return;
         }
-        if (e.Args.Contains("--verify-web-search") || e.Args.Contains("--verify-math"))
+        Infrastructure.TypingAccent.Initialize();
+        if (e.Args.Contains("--verify-web-search") || e.Args.Contains("--verify-math") || e.Args.Contains("--verify-typing-accent"))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             if (!Infrastructure.AppDataPaths.IsPreview) { Shutdown(2); return; }
-            try { if (e.Args.Contains("--verify-math")) await Infrastructure.MathRenderingVerification.RunAsync(); else await Infrastructure.WebSearchVerification.RunAsync(); Shutdown(0); }
+            try
+            {
+                if (e.Args.Contains("--verify-typing-accent")) await Infrastructure.TypingAccentVerification.RunAsync();
+                else if (e.Args.Contains("--verify-math")) await Infrastructure.MathRenderingVerification.RunAsync();
+                else await Infrastructure.WebSearchVerification.RunAsync();
+                Shutdown(0);
+            }
             catch (Exception ex) { Directory.CreateDirectory(Infrastructure.AppDataPaths.Root); File.WriteAllText(Path.Combine(Infrastructure.AppDataPaths.Root, "verification-error.txt"), ex.ToString()); Shutdown(1); }
             return;
         }
@@ -149,6 +156,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             _settings = _settingsService.LoadSynchronously();
         }
         _log.Info("Application settings loaded.");
+        Infrastructure.TypingAccent.SetReducedMotion(_settings.AnimationIntensity == AnimationIntensity.Reduced);
         _log.SetDebugEnabled(_settings.DebugLogging);
         _log.Info("Application starting");
         _tray = new TrayService(_settings, ShowSettings,
@@ -413,6 +421,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     private void ApplySettings()
     {
         if (_settings is null) return;
+        Infrastructure.TypingAccent.SetReducedMotion(_settings.AnimationIntensity == AnimationIntensity.Reduced);
         _log?.SetDebugEnabled(_settings.DebugLogging);
         _clipboard?.ConfigureScreenshotHistory(_settings.RememberIslandScreenshots, _settings.IslandScreenshotHistoryLimit);
         RegisterQHotkey();

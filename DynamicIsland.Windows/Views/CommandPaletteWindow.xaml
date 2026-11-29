@@ -405,17 +405,6 @@
                         <TextBox x:Name="SearchBox" BorderThickness="0" Background="Transparent" Foreground="#F4F2F4"
                                  CaretBrush="#B9A5FD" FontSize="16" MinHeight="30" MaxHeight="78" TextWrapping="Wrap"
                                  VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto" Padding="0" TextChanged="SearchBox_TextChanged" />
-                        <Canvas ClipToBounds="True" IsHitTestVisible="False">
-                            <Border x:Name="SearchTypingAccent" Width="19" Height="2" CornerRadius="1" Opacity="0">
-                                <Border.RenderTransform><TranslateTransform x:Name="SearchTypingPosition" /></Border.RenderTransform>
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop Color="#00B9A5FD" Offset="0" />
-                                        <GradientStop Color="#CCB9A5FD" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
-                        </Canvas>
                     </Grid>
                     <StackPanel x:Name="SearchModeButtons" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="SearchGoogleMode" Content="Google" Style="{StaticResource SearchPill}" Click="GoogleMode_Click" />
