@@ -17,7 +17,7 @@ namespace DynamicIsland.Windows.Infrastructure;
 
 internal static partial class UpgradeVerification
 {
-    internal static async Task RunSutraAsync(bool commandPanelsOnly = false, bool composerOnly = false, bool mascotOnly = false, bool graphiteOnly = false, bool notificationMotionOnly = false, bool welcomeOnly = false)
+    internal static async Task RunSutraAsync(bool commandPanelsOnly = false, bool composerOnly = false, bool mascotOnly = false, bool graphiteOnly = false, bool notificationMotionOnly = false, bool welcomeOnly = false, bool typingPanelsOnly = false)
     {
         if (!AppDataPaths.IsPreview) throw new InvalidOperationException("Verification requires preview isolation.");
         var output = Path.Combine(AppDataPaths.Root, "captures"); Directory.CreateDirectory(output);
@@ -54,6 +54,13 @@ internal static partial class UpgradeVerification
         PresentationTraceSources.DataBindingSource.Listeners.Add(bindingLog); PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
         try
         {
+            if (typingPanelsOnly)
+            {
+                settings.AnimationIntensity = AnimationIntensity.Expressive;
+                var typingRunner = new CommandRunner(vm, media, new PaletteAudioFixture(), timers, timerVm, new SutraPaletteHost(vm, window));
+                await TypingAccentVerification.VerifyPanelsAsync(window, vm, typingRunner, Check);
+                return;
+            }
             if (welcomeOnly)
             {
                 window.Show(); await Idle();

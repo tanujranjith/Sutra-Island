@@ -1,3 +1,10 @@
+# Sutra Island v1.4.11
+
+- Fix the invisible typing accent in the command palette, Ask AI, Quick Capture, and other editable fields.
+- Make the Expressive typing accent brighter and give it a slightly longer fade. Reduced Motion keeps the accent off.
+- Refresh Sutra Island’s branding and play the new ribbon reveal on startup, with a still logo in Reduced Motion.
+
+---
 # Sutra Island v1.4.10
 
 - Bring the Ask AI typing accent to editable fields throughout Island, including Settings, Quick Notes, timers, alarms, and model dropdowns.

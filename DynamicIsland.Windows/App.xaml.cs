@@ -89,7 +89,11 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             if (!Infrastructure.AppDataPaths.IsPreview) { Shutdown(2); return; }
             try
             {
-                if (e.Args.Contains("--verify-typing-accent")) await Infrastructure.TypingAccentVerification.RunAsync();
+                if (e.Args.Contains("--verify-typing-accent"))
+                {
+                    await Infrastructure.TypingAccentVerification.RunAsync();
+                    await Infrastructure.UpgradeVerification.RunSutraAsync(typingPanelsOnly: true);
+                }
                 else if (e.Args.Contains("--verify-math")) await Infrastructure.MathRenderingVerification.RunAsync();
                 else await Infrastructure.WebSearchVerification.RunAsync();
                 Shutdown(0);
@@ -156,7 +160,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             _settings = _settingsService.LoadSynchronously();
         }
         _log.Info("Application settings loaded.");
-        Infrastructure.TypingAccent.SetReducedMotion(_settings.AnimationIntensity == AnimationIntensity.Reduced);
+        Infrastructure.TypingAccent.SetIntensity(_settings.AnimationIntensity);
         _log.SetDebugEnabled(_settings.DebugLogging);
         _log.Info("Application starting");
         _tray = new TrayService(_settings, ShowSettings,
@@ -421,7 +425,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     private void ApplySettings()
     {
         if (_settings is null) return;
-        Infrastructure.TypingAccent.SetReducedMotion(_settings.AnimationIntensity == AnimationIntensity.Reduced);
+        Infrastructure.TypingAccent.SetIntensity(_settings.AnimationIntensity);
         _log?.SetDebugEnabled(_settings.DebugLogging);
         _clipboard?.ConfigureScreenshotHistory(_settings.RememberIslandScreenshots, _settings.IslandScreenshotHistoryLimit);
         RegisterQHotkey();

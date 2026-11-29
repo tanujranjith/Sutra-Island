@@ -3,7 +3,12 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using DynamicIsland.Windows.Infrastructure.CommandPalette;
+using DynamicIsland.Windows.Models;
+using DynamicIsland.Windows.ViewModels;
+using DynamicIsland.Windows.Views;
 using ComboBox = System.Windows.Controls.ComboBox;
 using Control = System.Windows.Controls.Control;
 using TextBox = System.Windows.Controls.TextBox;
@@ -12,6 +17,68 @@ namespace DynamicIsland.Windows.Infrastructure;
 
 internal static class TypingAccentVerification
 {
+    internal static async Task VerifyPanelsAsync(IslandWindow island, IslandViewModel islandVm, CommandRunner runner, Action<bool, string> check)
+    {
+        TypingAccent.SetIntensity(islandVm.Settings.AnimationIntensity);
+        var palette = new CommandPaletteWindow(new CommandPaletteViewModel(runner, islandVm.Settings), () => true, islandVm) { Opacity = 0 };
+        var workspace = new WorkspaceWindow(island) { Opacity = 0 };
+        try
+        {
+            palette.PrepareForShow();
+            palette.PresentFromIsland(new Rect(480, 30, 240, 40), new Rect(0, 0, 1280, 800), reducedMotion: false);
+            await Task.Delay(450);
+            await CheckFieldAsync(palette, "QueryBox", "Command palette");
+            ((System.Windows.Controls.Button)palette.FindName("OpenAiSearch")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Task.Delay(250);
+            await CheckFieldAsync(palette, "SearchBox", "Ask AI");
+            palette.Hide();
+            workspace.ShowTab(WorkspaceTab.Capture);
+            await CheckFieldAsync(workspace, "NoteInput", "Quick Capture");
+        }
+        finally
+        {
+            TypingAccent.SetIntensity(AnimationIntensity.Normal);
+            workspace.Close();
+            palette.Close();
+        }
+
+        async Task CheckFieldAsync(Window window, string fieldName, string label)
+        {
+            var box = (TextBox)window.FindName(fieldName);
+            box.Focus();
+            Keyboard.Focus(box);
+            box.SelectAll();
+            TextCompositionManager.StartComposition(new TextComposition(InputManager.Current, box, "typing sample"));
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+            check(box.IsKeyboardFocused && box.Text == "typing sample", $"{label} accepts native text input");
+            var accent = AdornerLayer.GetAdornerLayer(box)?.GetAdorners(box)?
+                .OfType<TypingAccent.AccentAdorner>().SingleOrDefault();
+            check(accent is not null, $"{label} detects the user edit and attaches the accent");
+
+            // Compare pixels while holding the pulse at peak opacity so this check is independent of runner speed.
+            accent!.BeginAnimation(UIElement.OpacityProperty, null);
+            accent.Opacity = .85;
+            var root = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
+            var bounds = box.TransformToAncestor(root).TransformBounds(new Rect(box.RenderSize));
+            var withAccent = RenderField(root, bounds);
+            accent.Opacity = 0;
+            var withoutAccent = RenderField(root, bounds);
+            check(withAccent.Zip(withoutAccent).Count(pair => Math.Abs(pair.First - pair.Second) > 16) >= 12,
+                $"{label} displays the accent in the rendered field");
+        }
+    }
+
+    private static byte[] RenderField(FrameworkElement root, Rect bounds)
+    {
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        bounds.Intersect(new Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight));
+        var crop = new Int32Rect((int)bounds.X, (int)bounds.Y, (int)bounds.Width, (int)bounds.Height);
+        var pixels = new byte[crop.Width * crop.Height * 4];
+        bitmap.CopyPixels(crop, pixels, crop.Width * 4, 0);
+        return pixels;
+    }
+
     internal static async Task RunAsync()
     {
         Directory.CreateDirectory(AppDataPaths.Root);
@@ -146,13 +213,13 @@ internal static class TypingAccentVerification
             await Layout();
             Check(Position(password) == maskedPosition, "The masked field pulses at a fixed edge");
 
-            TypingAccent.SetReducedMotion(true);
+            TypingAccent.SetIntensity(AnimationIntensity.Reduced);
             Check(Accent(password) is null, "Reduced Motion clears an active pulse");
             Type(password, "z");
             await Layout();
             using var maskedValue = password.SecurePassword;
             Check(Accent(password) is null && maskedValue.Length == 10, "Reduced Motion preserves masked typing without an accent");
-            TypingAccent.SetReducedMotion(false);
+            TypingAccent.SetIntensity(AnimationIntensity.Normal);
             Focus(readOnly);
             Type(readOnly, "ignored");
             await Layout();
@@ -166,7 +233,7 @@ internal static class TypingAccentVerification
         }
         finally
         {
-            TypingAccent.SetReducedMotion(false);
+            TypingAccent.SetIntensity(AnimationIntensity.Normal);
             window.Close();
         }
     }

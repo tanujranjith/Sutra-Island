@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using DynamicIsland.Windows.Models;
 using Color = System.Windows.Media.Color;
 using Control = System.Windows.Controls.Control;
 using Panel = System.Windows.Controls.Panel;
@@ -15,10 +16,12 @@ namespace DynamicIsland.Windows.Infrastructure;
 
 internal static class TypingAccent
 {
-    private const double Width = 19;
-    private const double Height = 2;
     private static bool _initialized;
-    private static bool _reducedMotion;
+    private static AnimationIntensity _intensity = AnimationIntensity.Normal;
+    private static bool ReducedMotion => _intensity == AnimationIntensity.Reduced;
+    private static bool Expressive => _intensity == AnimationIntensity.Expressive;
+    private static double TrailWidth => Expressive ? 24 : 19;
+    private static double TrailHeight => Expressive ? 3 : 2;
     private static Control? _inputTarget;
     private static bool _textEdited;
     private static DispatcherOperation? _pending;
@@ -52,10 +55,10 @@ internal static class TypingAccent
             new ScrollChangedEventHandler(OnScrollChanged), handledEventsToo: true);
     }
 
-    internal static void SetReducedMotion(bool reduced)
+    internal static void SetIntensity(AnimationIntensity intensity)
     {
-        _reducedMotion = reduced;
-        if (!reduced) return;
+        if (_intensity == intensity) return;
+        _intensity = intensity;
         CancelPending();
         ClearAccent();
     }
@@ -82,7 +85,7 @@ internal static class TypingAccent
 
     private static void Arm(Control field, bool allowLogicalFocus = false)
     {
-        if (_reducedMotion || !field.IsVisible || !field.IsEnabled || field is TextBox { IsReadOnly: true } ||
+        if (ReducedMotion || !field.IsVisible || !field.IsEnabled || field is TextBox { IsReadOnly: true } ||
             (!field.IsKeyboardFocused && !(allowLogicalFocus && field.IsFocused)))
             return;
         if (_inputTarget != field) _textEdited = false;
@@ -128,7 +131,7 @@ internal static class TypingAccent
         _pending = null;
         _inputTarget = null;
         _textEdited = false;
-        if (!edited || _reducedMotion || field is not { IsKeyboardFocused: true, IsVisible: true, IsEnabled: true } ||
+        if (!edited || ReducedMotion || field is not { IsKeyboardFocused: true, IsVisible: true, IsEnabled: true } ||
             field is TextBox { IsReadOnly: true })
             return;
         if (AdornerLayer.GetAdornerLayer(field) is not { } layer || GetPlacement(field) is not { } placement)
@@ -148,10 +151,10 @@ internal static class TypingAccent
 
     private static (Point Position, Rect Viewport)? GetPlacement(Control field)
     {
-        if (field.ActualWidth < Width || field.ActualHeight < Height) return null;
+        if (field.ActualWidth < TrailWidth || field.ActualHeight < TrailHeight) return null;
         var viewport = new Rect(0, 0, field.ActualWidth, field.ActualHeight);
         if (field is not TextBox box)
-            return (new Point(Math.Min(8, field.ActualWidth - Width), Math.Max(0, field.ActualHeight - 4)), viewport);
+            return (new Point(Math.Min(8, field.ActualWidth - TrailWidth), Math.Max(0, field.ActualHeight - TrailHeight - 2)), viewport);
 
         if (box.Template?.FindName("PART_ContentHost", box) is FrameworkElement contentHost &&
             contentHost.IsDescendantOf(box))
@@ -161,15 +164,15 @@ internal static class TypingAccent
                 ? presenter : contentHost;
             viewport.Intersect(content.TransformToAncestor(box).TransformBounds(new Rect(content.RenderSize)));
         }
-        if (viewport.IsEmpty || viewport.Width < Width || viewport.Height < Height) return null;
+        if (viewport.IsEmpty || viewport.Width < TrailWidth || viewport.Height < TrailHeight) return null;
 
         var caret = box.GetRectFromCharacterIndex(box.CaretIndex);
         if (caret.IsEmpty || caret.Right < viewport.Left - 1 || caret.Left > viewport.Right + 1 ||
             caret.Bottom < viewport.Top || caret.Top > viewport.Bottom)
             return null;
         // Keep the bright tip at the caret. Leave a small visible pulse at the empty left edge.
-        return (new Point(Math.Clamp(caret.Left, viewport.Left + 5, viewport.Right) - Width,
-            Math.Clamp(caret.Bottom, viewport.Top, viewport.Bottom - Height)), viewport);
+        return (new Point(Math.Clamp(caret.Left, viewport.Left + 5, viewport.Right) - TrailWidth,
+            Math.Clamp(caret.Bottom, viewport.Top, viewport.Bottom - TrailHeight)), viewport);
     }
 
     private static void OnVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -223,7 +226,7 @@ internal static class TypingAccent
             var brush = new LinearGradientBrush(transparent, color, new Point(0, 0), new Point(1, 0));
             brush.Freeze();
             using var dc = _trail.RenderOpen();
-            dc.DrawRoundedRectangle(brush, null, new Rect(0, 0, Width, Height), 1, 1);
+            dc.DrawRoundedRectangle(brush, null, new Rect(0, 0, TrailWidth, TrailHeight), 1, 1);
         }
 
         protected override int VisualChildrenCount => 1;
@@ -250,11 +253,12 @@ internal static class TypingAccent
             var opacity = Opacity;
             Move(at, viewport, glide: true);
             var generation = ++_pulse;
+            var peak = Expressive ? .95 : .85;
             var fade = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
             fade.KeyFrames.Add(new LinearDoubleKeyFrame(opacity, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-            fade.KeyFrames.Add(new LinearDoubleKeyFrame(.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(65))));
-            fade.KeyFrames.Add(new LinearDoubleKeyFrame(.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
-            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(380))));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(peak, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(65))));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(peak, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(Expressive ? 185 : 120))));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(Expressive ? 480 : 380))));
             fade.Completed += (_, _) => { if (_active == this && _pulse == generation) ClearAccent(); };
             BeginAnimation(OpacityProperty, fade);
         }
