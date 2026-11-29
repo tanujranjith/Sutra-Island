@@ -313,7 +313,7 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" MouseLeftButtonDown="GraphiteHeader_Drag">
-                        <Border x:Name="SettingsBrandLogo" Width="34" Height="34" CornerRadius="9" Background="{StaticResource SutraIslandBrandBrush}" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Sutra Island" />
+                        <Border x:Name="SettingsBrandLogo" Width="34" Height="34" CornerRadius="9" Background="Transparent" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Sutra Island"><views:SutraLogoView Margin="2" ReducedMotion="{Binding DataContext.IsReducedMotion, ElementName=PreviewIslandData}" /></Border>
                         <TextBlock Text="Sutra Island" FontFamily="Segoe UI Variable Display" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Text="Desktop companion" FontSize="11.5" Foreground="#98989D" Margin="0,8,0,0" />

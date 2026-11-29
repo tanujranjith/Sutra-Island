@@ -32,6 +32,7 @@ public partial class WelcomeWindow : Window
     {
         InitializeComponent();
         _settings = settings; _island = island; _flow = flow;
+        WelcomeLogo.ReducedMotion = island.IsReducedMotion;
         VoiceChoice.ItemsSource = LocalSpeechOutput.Voices;
         VoiceChoice.SelectedItem = LocalSpeechOutput.Voices.Contains(settings.VoiceName) ? settings.VoiceName : LocalSpeechOutput.Voices[0];
         WakeChoice.IsChecked = settings.WakeListeningEnabled;

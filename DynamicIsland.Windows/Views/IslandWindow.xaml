@@ -1295,7 +1295,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <views:SutraMascotView Width="31" Height="31" ReducedMotion="{Binding IsReducedMotion}" /><TextBlock Visibility="Collapsed" x:Name="TimerHeaderIcon" Text="" FontFamily="Segoe Fluent Icons" FontSize="30" Foreground="{Binding DataContext.AccentBrush, RelativeSource={RelativeSource AncestorType=Window}}" VerticalAlignment="Center" />
+                            <views:SutraLogoView Width="31" Height="31" ReducedMotion="{Binding IsReducedMotion}" /><TextBlock Visibility="Collapsed" x:Name="TimerHeaderIcon" Text="" FontFamily="Segoe Fluent Icons" FontSize="30" Foreground="{Binding DataContext.AccentBrush, RelativeSource={RelativeSource AncestorType=Window}}" VerticalAlignment="Center" />
                             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                                 <TextBlock x:Name="TimerHeaderTitle" Text="Timer" FontFamily="Segoe UI Variable Display" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" />
                                 <TextBlock Visibility="Collapsed" x:Name="TimerHeaderSubtitle" Text="Set a duration. Stay focused." FontFamily="Segoe UI Variable Text" FontSize="11" Foreground="#FF9998A4" Margin="0,2,0,0" />

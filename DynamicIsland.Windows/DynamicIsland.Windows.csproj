@@ -49,6 +49,7 @@
     <Resource Include="Assets\settings-preview-backdrop.png" />
     <Resource Include="Assets\airpods-pro.png" />
     <Resource Include="Assets\sutra-logo.png" />
+    <Resource Include="Assets\sutra-logo-animation.png" />
     <Resource Include="Assets\sutra-assistant-logo.png" />
     <Resource Include="app.ico" />
     <Resource Include="Assets\Brand\*" />
