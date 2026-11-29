@@ -91,7 +91,7 @@ internal static partial class UpgradeVerification
             }
             if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_FEATURE_SETTINGS")=="1")
             {
-                await VerifyGoogleBrowserAsync(vm, window, media, timers, timerVm, Check);
+                await VerifyGoogleBrowserAsync(vm, window, media, timers, timerVm, Check, output);
                 await VerifyFeatureSettingsAsync(vm, window, persistence, log, registry, Check, output);
                 bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
                 bindingLog.Close(); bindingClosed = true;

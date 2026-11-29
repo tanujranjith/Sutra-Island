@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using DynamicIsland.Q.Core;
 using DynamicIsland.Windows.Infrastructure.CommandPalette;
@@ -14,12 +15,15 @@ namespace DynamicIsland.Windows.Views;
 public partial class CommandPaletteWindow
 {
     private enum SearchMode { Google, Assistant }
+    private enum SearchLayout { Composer, Working, Answer }
     private SearchMode? _searchMode;
+    private SearchLayout? _searchLayout;
     private IslandViewModel? _searchAssistant;
     private CancellationTokenSource? _searchTurn;
     private bool _searchTurnVisible;
     private bool _searchTurnStarted;
     private bool _searchStopped;
+    private bool SearchMotionEnabled => _presentationMotionEnabled && _searchAssistant?.IsReducedMotion == false;
 
     private void AttachSearch(IslandViewModel? assistant)
     {
@@ -99,6 +103,29 @@ public partial class CommandPaletteWindow
         if (_searchMode is null) return;
         SetSearchError("");
         UpdateSearchSubmit();
+        if (SearchMotionEnabled && SearchBox.IsKeyboardFocused && SearchBox.Text.Length > 0)
+            Dispatcher.InvokeAsync(ShowTypingAccent, System.Windows.Threading.DispatcherPriority.Render);
+    }
+
+    private void ShowTypingAccent()
+    {
+        if (!SearchMotionEnabled || !SearchBox.IsKeyboardFocused || SearchBox.CaretIndex == 0 || !SearchBox.IsVisible) return;
+        var caret = SearchBox.GetRectFromCharacterIndex(SearchBox.CaretIndex);
+        if (caret.IsEmpty) return;
+        var x = caret.Left - SearchTypingAccent.Width;
+        var y = Math.Min(SearchBox.ActualHeight - 2, caret.Bottom);
+        var from = SearchTypingPosition.X;
+        var opacity = SearchTypingAccent.Opacity;
+        bool nearby = opacity > .05 && Math.Abs(SearchTypingPosition.Y - y) < 1 && Math.Abs(x - from) < 48;
+        SearchTypingPosition.X = x;
+        SearchTypingPosition.Y = y;
+        SearchTypingPosition.BeginAnimation(TranslateTransform.XProperty, nearby ? SearchEntryAnimation(from, x, 75) : null);
+        var fade = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(opacity, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(65))));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(380))));
+        SearchTypingAccent.BeginAnimation(OpacityProperty, fade);
     }
 
     private void UpdateSearchSubmit()
@@ -107,13 +134,21 @@ public partial class CommandPaletteWindow
         var hasQuery = !string.IsNullOrWhiteSpace(SearchBox.Text);
         AllowSearch.IsEnabled = hasQuery;
         SearchPlaceholder.Visibility = VisibleWhen(!hasQuery);
+        var followUp = _searchMode == SearchMode.Assistant && _searchTurnVisible;
+        SendSearchFollowUp.IsEnabled = hasQuery && _searchTurn is null && SearchConsent.Visibility != Visibility.Visible;
         SubmitSearchLabel.Text = google ? (hasQuery ? "Show Google results" : "Open Google") : _searchTurnVisible ? "Send follow-up" : "Ask Sutra";
-        SubmitSearch.Visibility = VisibleWhen(_searchTurn is null && SearchConsent.Visibility != Visibility.Visible &&
+        SubmitSearch.Visibility = VisibleWhen(!followUp && _searchTurn is null && SearchConsent.Visibility != Visibility.Visible &&
             (hasQuery || (google && _searchAssistant?.Settings.GoogleSearchOpenHomepageWhenEmpty == true)));
         SubmitSearch.IsEnabled = _searchTurn is null;
     }
 
     private async void SubmitSearch_Click(object sender, RoutedEventArgs e) => await SubmitSearchAsync();
+
+    private void CopySearchReply_Click(object sender, RoutedEventArgs e)
+    {
+        try { _searchAssistant?.CopyQResponse(); }
+        catch (System.Runtime.InteropServices.ExternalException) { SetSearchError("Couldn't copy the answer. Try again."); }
+    }
 
     private async void SearchAllow_Click(object sender, RoutedEventArgs e)
     {
@@ -195,6 +230,8 @@ public partial class CommandPaletteWindow
     {
         if (_searchMode != SearchMode.Assistant ||
             e.PropertyName is not (nameof(IslandViewModel.QState) or nameof(IslandViewModel.QResponse) or nameof(IslandViewModel.QIsSearching))) return;
+        // The reply bindings handle text updates once the card is open.
+        if (_searchTurnVisible && e.PropertyName is (nameof(IslandViewModel.QResponse) or nameof(IslandViewModel.QIsSearching))) return;
         var assistant = _searchAssistant!;
         if (_searchTurn is not null && assistant.QState is QRunState.Thinking or QRunState.Streaming)
             _searchTurnStarted = true;
@@ -210,6 +247,7 @@ public partial class CommandPaletteWindow
         var google = _searchMode == SearchMode.Google;
         var working = _searchTurn is not null && !_searchTurnVisible;
         var answer = !google && _searchTurnVisible;
+        var revealComposer = answer && _searchTurn is null && SearchComposer.Visibility != Visibility.Visible;
         SearchCard.Visibility = VisibleWhen(!working);
         SearchWorking.Visibility = VisibleWhen(working);
         SearchWorkingStatus.Text = _searchTurnStarted && assistant.QIsSearching ? "Searching…" : "Thinking…";
@@ -222,6 +260,10 @@ public partial class CommandPaletteWindow
               SearchError.Visibility != Visibility.Visible ? "Sutra returned an empty answer." : "";
         SearchTurnStatus.Visibility = VisibleWhen(answer && SearchTurnStatus.Text.Length > 0);
         SearchComposer.Visibility = VisibleWhen(_searchTurn is null);
+        SearchComposerDivider.Visibility = VisibleWhen(answer && _searchTurn is null);
+        SearchModeButtons.Visibility = VisibleWhen(!answer);
+        SearchModeIcon.Visibility = VisibleWhen(!answer);
+        SendSearchFollowUp.Visibility = VisibleWhen(answer);
         SearchModeIcon.Text = google ? "\uE721" : "\uE945";
         SearchPlaceholder.Text = google ? "Search Google" : answer ? "Ask a follow-up" : "Ask Sutra a question";
         AutomationProperties.SetName(SearchBox, SearchPlaceholder.Text);
@@ -230,12 +272,14 @@ public partial class CommandPaletteWindow
         SearchGoogleMode.Foreground = google ? Brushes.White : Brushes.Silver;
         SearchAiMode.Foreground = google ? Brushes.Silver : Brushes.White;
         UpdateSearchSubmit();
-        ResizeSearch(working ? 180 : answer ? 560 : 520);
+        PresentSearchLayout(working ? SearchLayout.Working : answer ? SearchLayout.Answer : SearchLayout.Composer);
+        if (revealComposer && SearchMotionEnabled)
+            AnimateSearchEntry(SearchComposer, SearchComposerOffset, 0.2, 7, 180);
     }
 
     private void UpdateSearchPulse()
     {
-        var animate = SearchWorking.IsVisible && _searchAssistant?.IsReducedMotion == false;
+        var animate = SearchWorking.IsVisible && SearchMotionEnabled;
         for (var i = 0; i < SearchPulse.Children.Count; i++)
         {
             var dot = SearchPulse.Children[i];
@@ -248,16 +292,39 @@ public partial class CommandPaletteWindow
         }
     }
 
-    private void ResizeSearch(double target)
+    private void PresentSearchLayout(SearchLayout layout)
     {
+        if (_searchLayout == layout) return;
+        _searchLayout = layout;
+        double target = layout switch { SearchLayout.Working => 180, SearchLayout.Answer => 560, _ => 520 };
         if (_paletteWorkArea is { } area) target = Math.Min(target, Math.Max(1, area.Width - 16));
-        if (Math.Abs((double)GetAnimationBaseValue(WidthProperty) - target) < 0.5) return;
-        var from = Width;
-        BeginAnimation(WidthProperty, null);
+
+        // Size the native window once so wrapped text does not reflow on every animation frame.
         Width = target;
-        if (_presentationMotionEnabled)
-            BeginAnimation(WidthProperty, new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(220))
-            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+        if (!SearchMotionEnabled) return;
+
+        var expanding = layout == SearchLayout.Answer;
+        var duration = expanding ? 250 : 180;
+        SearchTransitionScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            SearchEntryAnimation(expanding ? 0.82 : 0.94, 1, duration));
+        SearchTransitionScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            SearchEntryAnimation(expanding ? 0.92 : 0.96, 1, duration));
+        AnimateSearchEntry(SearchSurface, SearchTransitionOffset, 0.45, -7, duration);
+        if (expanding)
+            AnimateSearchEntry(SearchAnswerScroll, SearchAnswerOffset, 0.1, 9, 250);
+    }
+
+    private static DoubleAnimation SearchEntryAnimation(double from, double to, int milliseconds) =>
+        new(from, to, TimeSpan.FromMilliseconds(milliseconds))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+
+    private static void AnimateSearchEntry(UIElement element, TranslateTransform offset, double opacity, double y, int milliseconds)
+    {
+        element.BeginAnimation(OpacityProperty, SearchEntryAnimation(opacity, 1, milliseconds));
+        offset.BeginAnimation(TranslateTransform.YProperty, SearchEntryAnimation(y, 0, milliseconds));
     }
 
     private void SetSearchError(string message)
@@ -270,6 +337,7 @@ public partial class CommandPaletteWindow
     {
         if (_searchMode is null) return;
         _searchMode = null;
+        _searchLayout = null;
         var turn = _searchTurn;
         _searchTurn = null;
         turn?.Cancel();
@@ -281,7 +349,14 @@ public partial class CommandPaletteWindow
         SearchBox.Clear();
         SearchSurface.Visibility = Visibility.Collapsed;
         PaletteSurface.Visibility = Visibility.Visible;
-        BeginAnimation(WidthProperty, null);
+        SearchSurface.BeginAnimation(OpacityProperty, null);
+        SearchTransitionOffset.BeginAnimation(TranslateTransform.YProperty, null);
+        SearchTransitionScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        SearchTransitionScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        SearchAnswerScroll.BeginAnimation(OpacityProperty, null);
+        SearchAnswerOffset.BeginAnimation(TranslateTransform.YProperty, null);
+        SearchComposer.BeginAnimation(OpacityProperty, null);
+        SearchComposerOffset.BeginAnimation(TranslateTransform.YProperty, null);
         Width = 640;
     }
 }

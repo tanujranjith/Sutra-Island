@@ -335,30 +335,68 @@
             </ListBox>
         </DockPanel>
     </Border>
-    <StackPanel x:Name="SearchSurface" Visibility="Collapsed">
-        <Border x:Name="SearchCard" CornerRadius="24" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}"
-                Background="{DynamicResource CardWash}" Padding="16,12">
+    <StackPanel x:Name="SearchSurface" Visibility="Collapsed" RenderTransformOrigin="0.5,0">
+        <StackPanel.Resources>
+            <SolidColorBrush x:Key="QText" Color="#F4F2F4" />
+            <SolidColorBrush x:Key="QMuted" Color="#C5C0D0" />
+            <SolidColorBrush x:Key="QAccent" Color="#C4B8FA" />
+            <SolidColorBrush x:Key="QCard" Color="#292832" />
+            <SolidColorBrush x:Key="QBorder" Color="#514A60" />
+        </StackPanel.Resources>
+        <StackPanel.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="SearchTransitionScale" />
+                <TranslateTransform x:Name="SearchTransitionOffset" />
+            </TransformGroup>
+        </StackPanel.RenderTransform>
+        <Border x:Name="SearchCard" CornerRadius="19" BorderThickness="1" BorderBrush="{DynamicResource QBorder}"
+                Background="#191A21" Padding="21,16">
             <StackPanel>
                 <StackPanel x:Name="SearchAnswer" Visibility="Collapsed">
-                    <DockPanel Margin="3,1,3,10">
+                    <DockPanel Margin="0,0,0,15">
                         <Button DockPanel.Dock="Right" x:Name="StopSearchReply" Content="Stop" Style="{StaticResource SearchPill}"
                                 Click="StopSearch_Click" Visibility="Collapsed" />
-                        <TextBlock Text="Sutra Assistant" FontSize="13" FontWeight="SemiBold" Foreground="#C4B8FA" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" x:Name="CopySearchReply" Style="{StaticResource SearchPill}"
+                                Click="CopySearchReply_Click" Padding="7,5" ToolTip="Copy answer" AutomationProperties.Name="Copy answer"
+                                Visibility="{Binding QCanCopyResponse, Converter={StaticResource PaletteBooleanToVisibility}}">
+                            <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8C8;" FontSize="15" Foreground="{DynamicResource QAccent}" />
+                        </Button>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border x:Name="SearchAssistantMark" Width="22" Height="22" CornerRadius="6"
+                                    Background="{StaticResource SutraAssistantBrandBrush}" Margin="0,0,9,0" />
+                            <TextBlock Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QAccent}" VerticalAlignment="Center" />
+                        </StackPanel>
                     </DockPanel>
                     <ScrollViewer x:Name="SearchAnswerScroll" MaxHeight="288" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Margin="3,0,8,0">
+                        <ScrollViewer.RenderTransform><TranslateTransform x:Name="SearchAnswerOffset" /></ScrollViewer.RenderTransform>
+                        <StackPanel Margin="0,0,5,0">
                             <views:AssistantActionView Feedback="{Binding QActionFeedback}" ReducedMotion="{Binding IsReducedMotion}"
                                                        Visibility="{Binding QHasActionFeedback, Converter={StaticResource PaletteBooleanToVisibility}}" />
-                            <views:AssistantReplyView x:Name="SearchReply" BodyFontSize="15" BodyLineHeight="23" LeadFontSize="18"
+                            <views:AssistantReplyView x:Name="SearchReply" BodyFontSize="17" BodyLineHeight="25" LeadFontSize="18" SourcesBelowAnswer="True"
                                                       Searching="{Binding QIsSearching}" SearchUsed="{Binding QSearchUsed}" Sources="{Binding QWebSources}"
                                                       SearchNotice="{Binding QSearchNotice}" SuggestionsHtml="{Binding QSearchSuggestions}"
                                                       RawText="{Binding QResponse}" Active="{Binding QShowInlineThinking}" Status="{Binding QInlineStatusText}"
-                                                      Text="{Binding QResponseDisplay}" ReducedMotion="{Binding IsReducedMotion}" />
+                                                      Text="{Binding QResponseDisplay}" TypingState="{Binding QState}" ReducedMotion="{Binding IsReducedMotion}" />
                             <TextBlock x:Name="SearchTurnStatus" Foreground="#D5CDEB" TextWrapping="Wrap" Visibility="Collapsed" />
                         </StackPanel>
                     </ScrollViewer>
                 </StackPanel>
-                <Grid x:Name="SearchComposer" Margin="1,0">
+                <Border x:Name="SearchComposerDivider" Visibility="Collapsed" Height="1" Margin="0,11,0,0" Background="{DynamicResource QBorder}" />
+                <Border x:Name="SearchComposer" CornerRadius="12">
+                    <Border.RenderTransform><TranslateTransform x:Name="SearchComposerOffset" /></Border.RenderTransform>
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Visibility, ElementName=SearchAnswer}" Value="Visible">
+                                    <Setter Property="Margin" Value="0,11,0,0" />
+                                    <Setter Property="Padding" Value="11,5,5,5" />
+                                    <Setter Property="BorderThickness" Value="1" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource QBorder}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                  <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <TextBlock x:Name="SearchModeIcon" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#C4B8FA"
                                VerticalAlignment="Center" Margin="2,0,12,0" />
@@ -367,12 +405,29 @@
                         <TextBox x:Name="SearchBox" BorderThickness="0" Background="Transparent" Foreground="#F4F2F4"
                                  CaretBrush="#B9A5FD" FontSize="16" MinHeight="30" MaxHeight="78" TextWrapping="Wrap"
                                  VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto" Padding="0" TextChanged="SearchBox_TextChanged" />
+                        <Canvas ClipToBounds="True" IsHitTestVisible="False">
+                            <Border x:Name="SearchTypingAccent" Width="19" Height="2" CornerRadius="1" Opacity="0">
+                                <Border.RenderTransform><TranslateTransform x:Name="SearchTypingPosition" /></Border.RenderTransform>
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#00B9A5FD" Offset="0" />
+                                        <GradientStop Color="#CCB9A5FD" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                        </Canvas>
                     </Grid>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="SearchModeButtons" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="SearchGoogleMode" Content="Google" Style="{StaticResource SearchPill}" Click="GoogleMode_Click" />
                         <Button x:Name="SearchAiMode" Content="Ask AI" Style="{StaticResource SearchPill}" Margin="5,0,0,0" Click="AiMode_Click" />
                     </StackPanel>
-                </Grid>
+                    <Button x:Name="SendSearchFollowUp" Grid.Column="2" Style="{StaticResource SearchPill}" Width="32" Height="32" Padding="0"
+                            Background="#C4B8FA" Foreground="#191A21" BorderThickness="0"
+                            Visibility="Collapsed" Click="SubmitSearch_Click" ToolTip="Send follow-up" AutomationProperties.Name="Send follow-up">
+                        <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE74A;" FontSize="15" />
+                    </Button>
+                  </Grid>
+                </Border>
                 <StackPanel x:Name="SearchConsent" Margin="3,12,3,0" Visibility="Collapsed">
                     <TextBlock Text="{Binding QDisclosureText}" TextWrapping="Wrap" Foreground="#D5CDEB" />
                     <Button x:Name="AllowSearch" Content="Allow and ask" Style="{StaticResource SearchPill}" HorizontalAlignment="Left" Margin="0,9,0,0" Click="SearchAllow_Click" />

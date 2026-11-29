@@ -26,6 +26,8 @@ public static class SpectrumAnalyzer
     // Analyze runs at the audio hop cadence. Build the identical coefficients once instead of
     // evaluating 4,096 cosine calls for every captured frame.
     private static readonly double[] HannWindow = CreateHannWindow();
+    private static readonly ushort[] BitReversedBins = CreateBitReversedBins();
+    private static readonly (double Cosine, double Sine)[] TwiddleWeights = CreateTwiddleWeights();
 
     private static readonly (double Low, double High)[] Bands =
     [
@@ -53,19 +55,19 @@ public static class SpectrumAnalyzer
 
         Span<double> real = stackalloc double[TransformSize];
         Span<double> imaginary = stackalloc double[TransformSize];
-        real.Clear();
         imaginary.Clear();
 
         var sumSquares = 0.0;
         for (var n = 0; n < WindowSize; n++)
         {
             sumSquares += samples[n] * samples[n];
-            real[n] = samples[n] * HannWindow[n];
+            real[BitReversedBins[n]] = samples[n] * HannWindow[n];
         }
 
         ForwardTransform(real, imaginary);
 
         Span<double> bandPower = stackalloc double[BandCount];
+        bandPower.Clear();
         var binWidth = sampleRate / (double)TransformSize;
 
         // DC carries no useful musical level information and can otherwise pin the bass bar.
@@ -123,52 +125,64 @@ public static class SpectrumAnalyzer
         return -1;
     }
 
-    private static void ForwardTransform(Span<double> real, Span<double> imaginary)
+    private static ushort[] CreateBitReversedBins()
     {
-        var n = real.Length;
-
-        for (var i = 1; i < n; i++)
+        var bins = new ushort[TransformSize];
+        for (var i = 1; i < bins.Length; i++)
         {
-            var j = 0;
-            for (var bit = n >> 1; bit > 0; bit >>= 1)
-                j = (j >> 1) | ((i & bit) != 0 ? n >> 1 : 0);
-
-            if (i < j)
-            {
-                (real[i], real[j]) = (real[j], real[i]);
-                (imaginary[i], imaginary[j]) = (imaginary[j], imaginary[i]);
-            }
+            bins[i] = (ushort)((bins[i >> 1] >> 1) | ((i & 1) * (TransformSize / 2)));
         }
+        return bins;
+    }
 
-        for (var size = 2; size <= n; size <<= 1)
+    private static (double Cosine, double Sine)[] CreateTwiddleWeights()
+    {
+        var weights = new (double, double)[TransformSize - 1];
+        for (var size = 2; size <= TransformSize; size <<= 1)
         {
             var angle = (-2 * Math.PI) / size;
             var sizeCosine = Math.Cos(angle);
             var sizeSine = Math.Sin(angle);
-
-            for (var i = 0; i < n; i += size)
+            var weightCosine = 1.0;
+            var weightSine = 0.0;
+            var halfSize = size / 2;
+            // Reproduce the original rotation recurrence once per stage.
+            for (var j = 0; j < halfSize; j++)
             {
-                var weightCosine = 1.0;
-                var weightSine = 0.0;
+                weights[halfSize - 1 + j] = (weightCosine, weightSine);
+                var nextCosine = (weightCosine * sizeCosine) - (weightSine * sizeSine);
+                weightSine = (weightCosine * sizeSine) + (weightSine * sizeCosine);
+                weightCosine = nextCosine;
+            }
+        }
+        return weights;
+    }
 
-                for (var j = 0; j < size / 2; j++)
+    private static void ForwardTransform(Span<double> real, Span<double> imaginary)
+    {
+        for (var size = 2; size <= TransformSize; size <<= 1)
+        {
+            var halfSize = size / 2;
+            var weights = TwiddleWeights.AsSpan(halfSize - 1, halfSize);
+            for (var i = 0; i < TransformSize; i += size)
+            {
+                for (var j = 0; j < halfSize; j++)
                 {
-                    var evenReal = real[i + j];
-                    var evenImaginary = imaginary[i + j];
-                    var oddReal = real[i + j + (size / 2)];
-                    var oddImaginary = imaginary[i + j + (size / 2)];
+                    var even = i + j;
+                    var odd = even + halfSize;
+                    var evenReal = real[even];
+                    var evenImaginary = imaginary[even];
+                    var oddReal = real[odd];
+                    var oddImaginary = imaginary[odd];
+                    var (weightCosine, weightSine) = weights[j];
 
                     var weightedReal = (oddReal * weightCosine) - (oddImaginary * weightSine);
                     var weightedImaginary = (oddReal * weightSine) + (oddImaginary * weightCosine);
 
-                    real[i + j] = evenReal + weightedReal;
-                    imaginary[i + j] = evenImaginary + weightedImaginary;
-                    real[i + j + (size / 2)] = evenReal - weightedReal;
-                    imaginary[i + j + (size / 2)] = evenImaginary - weightedImaginary;
-
-                    var nextCosine = (weightCosine * sizeCosine) - (weightSine * sizeSine);
-                    weightSine = (weightCosine * sizeSine) + (weightSine * sizeCosine);
-                    weightCosine = nextCosine;
+                    real[even] = evenReal + weightedReal;
+                    imaginary[even] = evenImaginary + weightedImaginary;
+                    real[odd] = evenReal - weightedReal;
+                    imaginary[odd] = evenImaginary - weightedImaginary;
                 }
             }
         }

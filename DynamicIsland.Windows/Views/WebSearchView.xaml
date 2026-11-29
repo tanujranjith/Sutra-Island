@@ -19,7 +19,19 @@
    </TextBlock>
   </StackPanel>
   <TextBlock x:Name="SourceCount" FontSize="11" Foreground="{DynamicResource QMuted}" Margin="33,0,0,8" />
-  <WrapPanel x:Name="SourceCards" />
+  <Button x:Name="SourceDisclosure" Click="SourceDisclosure_Click" Visibility="Collapsed" HorizontalAlignment="Left"
+          Padding="3,4" Margin="0,0,0,4" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource QAccent}" Cursor="Hand">
+   <StackPanel Orientation="Horizontal">
+    <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE774;" VerticalAlignment="Center" Margin="0,0,7,0" />
+    <TextBlock x:Name="SourceDisclosureLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+    <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE70D;" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0" RenderTransformOrigin="0.5,0.5">
+     <TextBlock.RenderTransform><RotateTransform x:Name="SourceChevronRotation" /></TextBlock.RenderTransform>
+    </TextBlock>
+   </StackPanel>
+  </Button>
+  <WrapPanel x:Name="SourceCards">
+   <WrapPanel.RenderTransform><TranslateTransform x:Name="SourceCardsOffset" /></WrapPanel.RenderTransform>
+  </WrapPanel>
   <Button x:Name="MoreSources" Content="Show all sources" Click="MoreSources_Click" HorizontalAlignment="Left" Visibility="Collapsed" Margin="0,4,0,0" Padding="7,3" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource QAccent}" />
   <TextBlock x:Name="Notice" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource QMuted}" Margin="0,5,0,0" />
   <Border x:Name="SuggestionsHost" Margin="0,8,0,0" Visibility="Collapsed" />

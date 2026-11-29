@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Collections.ObjectModel;
 
 namespace DynamicIsland.Windows.Infrastructure;
 
@@ -34,11 +35,20 @@ internal static class MathReplyMarkup
         @"(?<code>(?<fence>`{3,}|~{3,})[^\r\n]*\r?\n[\s\S]*?(?:\k<fence>|$)|(?<tick>`+)[^\r\n]*?\k<tick>)|(?<!\\)\\\[(?<display>[\s\S]*?)(?<!\\)\\\]|(?<!\\)\$\$(?<displayDollar>[\s\S]*?)(?<!\\)\$\$|(?<!\\)\\\((?<inline>[\s\S]*?)(?<!\\)\\\)|(?<![\\$])\$(?![\s$])(?<inlineDollar>[^\r\n]*?\S)(?<!\\)\$(?!\$)",
         RegexOptions.Compiled, TimeSpan.FromMilliseconds(200));
 
+    private static readonly MathReplyDocument NoFormulas = new("", ReadOnlyDictionary<char, ReplyFormula>.Empty);
+
     public static MathReplyDocument Prepare(string raw)
     {
-        if (string.IsNullOrEmpty(raw)) return new("", new Dictionary<char, ReplyFormula>());
-        var formulas = new Dictionary<char, ReplyFormula>();
-        var output = new StringBuilder(raw.Length);
+        var document = PrepareFormulas(raw);
+        return document.Formulas.Count > 0 ? document : document with { Text = ResponseTextFormatter.Format(raw) };
+    }
+
+    // The reply view already receives formatted plain text from its view model.
+    internal static MathReplyDocument PrepareFormulas(string raw)
+    {
+        if (string.IsNullOrEmpty(raw) || raw.AsSpan().IndexOfAny('$', '\\') < 0) return NoFormulas;
+        Dictionary<char, ReplyFormula>? formulas = null;
+        StringBuilder? output = null;
         var cursor = 0; var token = 0xE000;
         try
         {
@@ -51,7 +61,9 @@ internal static class MathReplyMarkup
                     : match.Groups["inline"].Success ? match.Groups["inline"].Value : match.Groups["inlineDollar"].Value;
                 if (string.IsNullOrWhiteSpace(latex) || (match.Groups["inlineDollar"].Success && (char.IsWhiteSpace(latex[0]) || char.IsWhiteSpace(latex[^1])))) continue;
                 while (token <= 0xF8FF && raw.Contains((char)token)) token++;
-                if (token > 0xF8FF || formulas.Count >= 256) break;
+                if (token > 0xF8FF || formulas?.Count >= 256) break;
+                formulas ??= new();
+                output ??= new StringBuilder(raw.Length);
                 output.Append(raw, cursor, match.Index - cursor);
                 var key = (char)token++;
                 formulas[key] = new(latex.Trim(), display);
@@ -59,7 +71,8 @@ internal static class MathReplyMarkup
                 cursor = match.Index + match.Length;
             }
         }
-        catch (RegexMatchTimeoutException) { return new(ResponseTextFormatter.Format(raw), new Dictionary<char, ReplyFormula>()); }
+        catch (RegexMatchTimeoutException) { return NoFormulas; }
+        if (formulas is null || output is null) return NoFormulas;
         output.Append(raw, cursor, raw.Length - cursor);
         var text = output.ToString();
         foreach (var formula in formulas.Where(pair => pair.Value.Display))

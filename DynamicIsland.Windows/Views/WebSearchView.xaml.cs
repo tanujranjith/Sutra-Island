@@ -19,6 +19,7 @@ public partial class WebSearchView : System.Windows.Controls.UserControl
     public static readonly DependencyProperty NoticeTextProperty = DependencyProperty.Register(nameof(NoticeText), typeof(string), typeof(WebSearchView), new PropertyMetadata("", Changed));
     public static readonly DependencyProperty SuggestionsHtmlProperty = DependencyProperty.Register(nameof(SuggestionsHtml), typeof(string), typeof(WebSearchView), new PropertyMetadata("", Changed));
     public static readonly DependencyProperty SourcesProperty = DependencyProperty.Register(nameof(Sources), typeof(IReadOnlyList<QWebSource>), typeof(WebSearchView), new PropertyMetadata(null, Changed));
+    public static readonly DependencyProperty CompactSourcesProperty = DependencyProperty.Register(nameof(CompactSources), typeof(bool), typeof(WebSearchView), new PropertyMetadata(false, Changed));
     public bool Searching { get => (bool)GetValue(SearchingProperty); set => SetValue(SearchingProperty, value); }
     public bool Used { get => (bool)GetValue(UsedProperty); set => SetValue(UsedProperty, value); }
     public bool ReducedMotion { get => (bool)GetValue(ReducedMotionProperty); set => SetValue(ReducedMotionProperty, value); }
@@ -26,13 +27,14 @@ public partial class WebSearchView : System.Windows.Controls.UserControl
     public string NoticeText { get => (string)GetValue(NoticeTextProperty); set => SetValue(NoticeTextProperty, value); }
     public string SuggestionsHtml { get => (string)GetValue(SuggestionsHtmlProperty); set => SetValue(SuggestionsHtmlProperty, value); }
     public IReadOnlyList<QWebSource>? Sources { get => (IReadOnlyList<QWebSource>?)GetValue(SourcesProperty); set => SetValue(SourcesProperty, value); }
+    public bool CompactSources { get => (bool)GetValue(CompactSourcesProperty); set => SetValue(CompactSourcesProperty, value); }
     private string _cardKey = "", _html = "";
     private bool _all;
     private bool _shimmering;
     public WebSearchView()
     {
         InitializeComponent(); Loaded += (_, _) => Update();
-        IsVisibleChanged += (_, _) => UpdateMotion(); Unloaded += (_, _) => Stop();
+        IsVisibleChanged += (_, _) => UpdateMotion(); Unloaded += (_, _) => { Stop(); StopSourceReveal(); };
     }
     private static void Changed(DependencyObject d, DependencyPropertyChangedEventArgs e) { var v = (WebSearchView)d; if (v.Layout is not null) v.Update(); }
     private void Stop() { Shimmer.BeginAnimation(TranslateTransform.XProperty, null); _shimmering = false; }
@@ -47,7 +49,7 @@ public partial class WebSearchView : System.Windows.Controls.UserControl
     private void Update()
     {
         Layout.Visibility = Searching || Used || !string.IsNullOrWhiteSpace(NoticeText) ? Visibility.Visible : Visibility.Collapsed;
-        SearchRow.Visibility = Searching || Used ? Visibility.Visible : Visibility.Collapsed;
+        SearchRow.Visibility = Searching || (Used && !CompactSources) ? Visibility.Visible : Visibility.Collapsed;
         Globe.Visibility = Searching ? Visibility.Visible : Visibility.Collapsed;
         DoneMark.Visibility = !Searching && Used ? Visibility.Visible : Visibility.Collapsed;
         SearchLabel.Text = Searching ? (Status.Contains("web", StringComparison.OrdinalIgnoreCase) ? Status : "Searching the web…") : !string.IsNullOrWhiteSpace(NoticeText) ? "Search needs attention" : "Search complete";
@@ -55,12 +57,21 @@ public partial class WebSearchView : System.Windows.Controls.UserControl
         if (Searching && !ReducedMotion) SearchLabel.Foreground = ShimmerBrush;
         else SearchLabel.SetResourceReference(TextBlock.ForegroundProperty, Searching ? "QAccent" : "QMuted");
         var sources = (Sources ?? []).Where(s => QWebSearch.IsWebUrl(s.Url)).GroupBy(s => s.Url).Select(g => g.OrderByDescending(s => s.Title != s.Domain).First()).ToArray();
+        if (CompactSources && sources.Length == 0) _all = false;
+        SourceCount.Visibility = CompactSources ? Visibility.Collapsed : Visibility.Visible;
         SourceCount.Text = sources.Length > 0 ? $"{sources.Length} source{(sources.Length == 1 ? "" : "s")} found" : Searching ? "Finding relevant sources…" : "";
-        var key = string.Join("|", sources.Select(s => s.Url + s.Title)) + _all;
+        SourceDisclosure.Visibility = CompactSources && sources.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SourceDisclosureLabel.Text = $"{sources.Length} source{(sources.Length == 1 ? "" : "s")}";
+        SourceChevronRotation.Angle = _all ? 180 : 0;
+        if (!CompactSources || sources.Length == 0 || ReducedMotion) StopSourceReveal();
+        System.Windows.Automation.AutomationProperties.SetName(SourceDisclosure,
+            $"{(_all ? "Hide" : "Show")} {SourceDisclosureLabel.Text}");
+        var displayedSources = sources.Take(_all ? 100 : CompactSources ? 0 : 4).ToArray();
+        var key = string.Join("|", displayedSources.Select(s => s.Url + s.Title));
         if (_cardKey != key)
         {
             _cardKey = key; SourceCards.Children.Clear();
-            foreach (var (source, index) in sources.Take(_all ? 100 : 4).Select((s, i) => (s, i)))
+            foreach (var (source, index) in displayedSources.Select((s, i) => (s, i)))
             {
                 var title = new TextBlock { Text = $"{index + 1}  {source.Title}", FontSize = 12, MaxWidth = 215, TextTrimming = TextTrimming.CharacterEllipsis };
                 title.SetResourceReference(TextBlock.ForegroundProperty, "QText");
@@ -75,7 +86,7 @@ public partial class WebSearchView : System.Windows.Controls.UserControl
                 SourceCards.Children.Add(card);
             }
         }
-        MoreSources.Visibility = sources.Length > 4 && !_all ? Visibility.Visible : Visibility.Collapsed;
+        MoreSources.Visibility = !CompactSources && sources.Length > 4 && !_all ? Visibility.Visible : Visibility.Collapsed;
         MoreSources.Content = $"Show all {sources.Length} sources";
         Notice.Text = NoticeText; Notice.Visibility = string.IsNullOrWhiteSpace(NoticeText) ? Visibility.Collapsed : Visibility.Visible;
         if (_html != SuggestionsHtml)
@@ -97,6 +108,38 @@ public partial class WebSearchView : System.Windows.Controls.UserControl
         UpdateMotion();
     }
     private void MoreSources_Click(object sender, RoutedEventArgs e) { _all = true; Update(); }
+    private void SourceDisclosure_Click(object sender, RoutedEventArgs e)
+    {
+        var angle = SourceChevronRotation.Angle;
+        _all = !_all;
+        Update();
+        if (ReducedMotion || !IsVisible) return;
+
+        SourceChevronRotation.BeginAnimation(RotateTransform.AngleProperty, SourceMotion(angle, _all ? 180 : 0));
+        if (_all)
+        {
+            SourceCards.BeginAnimation(OpacityProperty, SourceMotion(0.2, 1));
+            SourceCardsOffset.BeginAnimation(TranslateTransform.YProperty, SourceMotion(-5, 0));
+        }
+        else
+        {
+            SourceCards.BeginAnimation(OpacityProperty, null);
+            SourceCardsOffset.BeginAnimation(TranslateTransform.YProperty, null);
+        }
+    }
+
+    private static DoubleAnimation SourceMotion(double from, double to) => new(from, to, TimeSpan.FromMilliseconds(180))
+    {
+        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        FillBehavior = FillBehavior.Stop
+    };
+
+    private void StopSourceReveal()
+    {
+        SourceChevronRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+        SourceCards.BeginAnimation(OpacityProperty, null);
+        SourceCardsOffset.BeginAnimation(TranslateTransform.YProperty, null);
+    }
     internal static void OpenSource(string url)
     {
         if (!QWebSearch.IsWebUrl(url)) return;

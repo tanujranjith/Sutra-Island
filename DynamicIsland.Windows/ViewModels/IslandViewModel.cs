@@ -1222,7 +1222,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public IslandActivity PrimaryActivity => ActivityPolicy.Select(
         _timerAlarmService.State.Alarms.Any(a => a.Phase == AlarmPhase.Ringing),
         _timerAlarmService.State.Timers.Any(t => t.Phase == TimerPhase.Completed && !t.CompletionAcknowledged),
-        IsQActive, Settings.PinnedActivity, Settings.PinnedActivity == IslandActivity.Media ? Settings.ShowMedia && Media.HasSession : DisplayTimer?.Id == Settings.PinnedTimerId,
+        IsQActive && !_qInSearch, Settings.PinnedActivity, Settings.PinnedActivity == IslandActivity.Media ? Settings.ShowMedia && Media.HasSession : DisplayTimer?.Id == Settings.PinnedTimerId,
         Audio.SystemMuted, Settings.ShowMedia && Media.HasSession, Audio.ActiveAudioOutput, Battery.IsCharging);
     public ICommand PreviousCommand { get; }
     public ICommand PlayPauseCommand { get; }

@@ -11,7 +11,7 @@ internal static partial class UpgradeVerification
 {
     private static async Task VerifyGoogleBrowserAsync(IslandViewModel island, IslandWindow window,
         MediaSessionService media, TimerAlarmService timers, TimerAlarmViewModel timerVm,
-        Action<bool, string> check)
+        Action<bool, string> check, string output)
     {
         var settings = island.Settings;
         var originalEnabled = settings.GoogleSearchEnabled;
@@ -119,14 +119,63 @@ internal static partial class UpgradeVerification
                     "Ask AI retracts to a working pill and keeps the full chat surface closed");
                 await WaitForSutraAsync(() => island.QState == QRunState.Complete && Visible("SearchComposer"));
                 var reply = (AssistantReplyView)searchWindow.FindName("SearchReply");
+                await WaitForSutraAsync(() => reply.DisplayedText == reply.Text);
                 check(!Visible("SearchWorking") && Visible("SearchAnswer") && reply.DisplayedText.Contains("Local fixture response"),
                     "The working pill expands into the answer card and offers a follow-up");
+                reply.SetCurrentValue(AssistantReplyView.SearchUsedProperty, true);
+                reply.SetCurrentValue(AssistantReplyView.SourcesProperty, new[] { new QWebSource("https://example.com/search", "Fixture source") });
+                searchWindow.UpdateLayout();
+                var body = (System.Windows.Controls.TextBlock)reply.FindName("Answer");
+                var web = (WebSearchView)reply.FindName("WebActivity");
+                var sourceLabel = (System.Windows.Controls.TextBlock)web.FindName("SourceDisclosureLabel");
+                var sourceCards = (System.Windows.Controls.WrapPanel)web.FindName("SourceCards");
+                var sourceCardsOffset = (System.Windows.Media.TranslateTransform)web.FindName("SourceCardsOffset");
+                var disclosure = (System.Windows.Controls.Button)web.FindName("SourceDisclosure");
+                check(sourceLabel.IsVisible && body.TranslatePoint(new(0, body.ActualHeight), reply).Y <=
+                    web.TranslatePoint(default, reply).Y, "Ask AI shows the answer above the search sources");
+                check(IsLightText(body) && IsLightText(sourceLabel), "The answer and source details use light text on the dark card");
+                check(sourceLabel.Text == "1 source" && sourceCards.Children.Count == 0, "Ask AI sources start collapsed");
+                disclosure.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                check(sourceCards.Children.Count == 1, "Expanding the disclosure shows the source link");
+                check(sourceCardsOffset.HasAnimatedProperties,
+                    "Opening the sources drawer animates its content");
+                disclosure.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                check(sourceCards.Children.Count == 0, "Collapsing the disclosure hides the source link");
+                check(Visible("SearchAssistantMark") && Visible("CopySearchReply") && Visible("SendSearchFollowUp") && !Visible("SearchModeButtons"),
+                    "The answer card shows the Sutra logo and copy and send controls without the mode selector");
+                check(island.PrimaryActivity != Models.IslandActivity.Q, "Ask AI leaves the Island's media artwork in its normal activity slot");
+                await CaptureSutraAsync(searchWindow, output, "ask-ai-answer-card");
                 searchBox.Text = "Could you give an example?";
-                Click("SubmitSearch");
+                Click("SendSearchFollowUp");
                 await WaitForSutraAsync(() => island.QState == QRunState.Complete && Visible("SearchComposer"));
                 check(island.QPromptText == "Could you give an example?", "A follow-up submits from the same answer card");
                 searchWindow.Dismiss();
                 check(!searchWindow.IsVisible && !island.IsQActive, "Closing the search card clears its assistant session");
+
+                searchWindow.PrepareForShow();
+                searchWindow.PresentFromIsland(anchor, workArea, reducedMotion: false);
+                await WaitForSutraAsync(() => searchWindow.PresentationProgress >= 1);
+                Click("OpenAiSearch");
+                check(searchWindow.Width == 520 && !DependencyPropertyHelper.GetValueSource(searchWindow, FrameworkElement.WidthProperty).IsAnimated,
+                    "Search transitions set the final window width without animating native layout");
+                var searchScale = (System.Windows.Media.ScaleTransform)searchWindow.FindName("SearchTransitionScale");
+                check(searchScale.HasAnimatedProperties,
+                    "The search composer animates into view");
+                searchBox.Text = "Explain binary search again";
+                Click("SubmitSearch");
+                await WaitForSutraAsync(() => island.QState == QRunState.Complete && Visible("SearchComposer"));
+                var answerOffset = (System.Windows.Media.TranslateTransform)searchWindow.FindName("SearchAnswerOffset");
+                var composerOffset = (System.Windows.Media.TranslateTransform)searchWindow.FindName("SearchComposerOffset");
+                check(answerOffset.HasAnimatedProperties && composerOffset.HasAnimatedProperties && searchWindow.Width == 560,
+                    "The answer and follow-up field have separate entrance animations at the final card width");
+                var run = (System.Windows.Documents.Run)reply.FindName("AnswerText");
+                await WaitForSutraAsync(() => run.Text.Length > 0 && run.Text.Length < reply.Text.Length);
+                check(reply.Text.StartsWith(run.Text, StringComparison.Ordinal), "A fast provider response types into the actual answer run");
+                reply.SetCurrentValue(AssistantReplyView.SourcesProperty, new[] { new QWebSource("https://example.com/search", "Search reference") });
+                await WaitForSutraAsync(() => run.Text == reply.Text);
+                check(ReferenceEquals(body.Inlines.FirstInline, run), "Drawer-only sources preserve the text run as letters are appended");
+                check(((FrameworkElement)reply.FindName("StreamingCaret")).Visibility == Visibility.Collapsed,
+                    "The typing caret clears after the last character");
             }
             finally { searchWindow.Close(); }
         }
@@ -140,4 +189,7 @@ internal static partial class UpgradeVerification
             settings.PaletteRecents.AddRange(originalRecents);
         }
     }
+
+    private static bool IsLightText(System.Windows.Controls.TextBlock text) =>
+        text.Foreground is System.Windows.Media.SolidColorBrush { Color: { R: > 170, G: > 170, B: > 170 } };
 }

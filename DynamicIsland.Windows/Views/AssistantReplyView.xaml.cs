@@ -4,6 +4,7 @@ using DynamicIsland.Q.Core;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using DynamicIsland.Windows.Infrastructure;
 
 namespace DynamicIsland.Windows.Views;
@@ -30,17 +31,22 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     public static readonly DependencyProperty SearchNoticeProperty = DependencyProperty.Register(nameof(SearchNotice), typeof(string), typeof(AssistantReplyView), new PropertyMetadata("", SearchChanged));
     public static readonly DependencyProperty SuggestionsHtmlProperty = DependencyProperty.Register(nameof(SuggestionsHtml), typeof(string), typeof(AssistantReplyView), new PropertyMetadata("", SearchChanged));
     public static readonly DependencyProperty RawTextProperty = DependencyProperty.Register(nameof(RawText), typeof(string), typeof(AssistantReplyView), new PropertyMetadata("", SearchChanged));
+    public static readonly DependencyProperty SourcesBelowAnswerProperty = DependencyProperty.Register(nameof(SourcesBelowAnswer), typeof(bool), typeof(AssistantReplyView), new PropertyMetadata(false));
     public bool Searching { get => (bool)GetValue(SearchingProperty); set => SetValue(SearchingProperty, value); }
     public bool SearchUsed { get => (bool)GetValue(SearchUsedProperty); set => SetValue(SearchUsedProperty, value); }
     public IReadOnlyList<QWebSource>? Sources { get => (IReadOnlyList<QWebSource>?)GetValue(SourcesProperty); set => SetValue(SourcesProperty, value); }
     public string SearchNotice { get => (string)GetValue(SearchNoticeProperty); set => SetValue(SearchNoticeProperty, value); }
     public string SuggestionsHtml { get => (string)GetValue(SuggestionsHtmlProperty); set => SetValue(SuggestionsHtmlProperty, value); }
     public string RawText { get => (string)GetValue(RawTextProperty); set => SetValue(RawTextProperty, value); }
+    public bool SourcesBelowAnswer { get => (bool)GetValue(SourcesBelowAnswerProperty); set => SetValue(SourcesBelowAnswerProperty, value); }
     private static void SearchChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var view = (AssistantReplyView)d;
         if (view.WebActivity is null) return;
-        view.UpdateSearch(); view.RenderCitations(); view.Update(false);
+        if (e.Property == RawTextProperty || e.Property == SourcesProperty)
+            view.InvalidateCitations();
+        if (e.Property == SearchingProperty) view.Update(false);
+        else if (e.Property != RawTextProperty) view.UpdateSearch();
     }
     private void UpdateSearch()
     {
@@ -58,9 +64,9 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     internal bool HasWorkingMotion { get; private set; }
     internal int MotionStarts { get; private set; }
     internal int AnswerRevealCount { get; private set; }
-    internal string DisplayedText => AnswerText.Text;
     internal bool HasCaretMotion { get; private set; }
     private bool _revealed;
+    private bool _citationsPending;
 
     public AssistantReplyView()
     {
@@ -73,6 +79,11 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     {
         var view = (AssistantReplyView)sender;
         if (e.Property == ActiveProperty && (bool)e.NewValue) view._revealed = false;
+        if (e.Property == ReducedMotionProperty && (bool)e.NewValue && view.IsTyping)
+        {
+            view.StopTyping();
+            view.RenderCitations();
+        }
         if (view.ActivityRow is not null) view.Update(e.Property == ActiveProperty);
     }
     private static void StatusChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
@@ -80,15 +91,31 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     private static void TextChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         var view = (AssistantReplyView)sender; if (view.Answer is null) return;
-        view.AnswerText.Text = (string?)e.NewValue ?? "";
-        view.RenderCitations();
+        view.InvalidateCitations();
         view.UpdateCaret();
-        if (!view.Active || view._revealed || string.IsNullOrWhiteSpace(view.AnswerText.Text)) return;
+        if (!view.Active || view._revealed || string.IsNullOrWhiteSpace(view.Text)) return;
         view._revealed = true;
         if (view.ReducedMotion || !view.IsLoaded || !view.IsVisible) return;
         view.AnswerRevealCount++;
         view.Answer.BeginAnimation(OpacityProperty, CreateEntryAnimation(0, 1));
         view.AnswerOffset.BeginAnimation(TranslateTransform.YProperty, CreateEntryAnimation(6, 0));
+    }
+    private void InvalidateCitations()
+    {
+        if ((!SourcesBelowAnswer && TypingState == QRunState.Idle) || !IsLoaded)
+        {
+            PresentReply();
+            return;
+        }
+        if (_citationsPending) return;
+
+        // Raw and displayed text come from separate bindings on the same streaming snapshot.
+        _citationsPending = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            _citationsPending = false;
+            PresentReply();
+        });
     }
     private static DoubleAnimationUsingKeyFrames CreateEntryAnimation(double from, double to)
     {
@@ -101,16 +128,17 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     private void UpdateCaret()
     {
         if (StreamingCaret is null) return;
-        var show = Active && !string.IsNullOrWhiteSpace(Text) && Status.StartsWith("Respond", StringComparison.OrdinalIgnoreCase);
+        var show = IsTyping || (Active && !string.IsNullOrWhiteSpace(Text) && Status.StartsWith("Respond", StringComparison.OrdinalIgnoreCase));
         StreamingCaret.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (!show || ReducedMotion || !IsLoaded || !IsVisible)
         { StreamingCaret.BeginAnimation(OpacityProperty, null); HasCaretMotion = false; return; }
         if (HasCaretMotion) return;
         HasCaretMotion = true;
-        var blink = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1050), RepeatBehavior = RepeatBehavior.Forever };
-        blink.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        blink.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(525))));
-        blink.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1050))));
+        var blink = new DoubleAnimation(1, 0.3, TimeSpan.FromMilliseconds(550))
+        {
+            AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
         StreamingCaret.BeginAnimation(OpacityProperty, blink);
     }
     private void StopLoop()
@@ -123,6 +151,11 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     }
     private void StopAll()
     {
+        if (IsTyping)
+        {
+            StopTyping();
+            RenderCitations();
+        }
         StopLoop();
         ActivityRow.BeginAnimation(HeightProperty, null); ActivityRow.BeginAnimation(OpacityProperty, null);
         Answer.BeginAnimation(OpacityProperty, null); AnswerOffset.BeginAnimation(TranslateTransform.YProperty, null);
@@ -132,10 +165,11 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
         var height = ActivityRow.Height; var opacity = ActivityRow.Opacity;
         ActivityRow.BeginAnimation(HeightProperty, null); ActivityRow.BeginAnimation(OpacityProperty, null);
         UpdateSearch();
-        var showThinking = Active && !Searching;
+        // The palette already shows a dedicated working pill before the answer arrives.
+        var showThinking = Active && !Searching && !SourcesBelowAnswer;
         ActivityRow.Height = showThinking ? 40 : 0; ActivityRow.Opacity = showThinking ? 1 : 0;
         var animate = IsLoaded && IsVisible && !ReducedMotion;
-        if (transition && animate)
+        if (transition && animate && !SourcesBelowAnswer)
         {
             var duration = TimeSpan.FromMilliseconds(180);
             ActivityRow.BeginAnimation(HeightProperty, new DoubleAnimation(height, ActivityRow.Height, duration) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
@@ -167,16 +201,32 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
             offsets[i].BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -2, TimeSpan.FromMilliseconds(600)) { BeginTime = delay, AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
         }
     }
-    private void RenderCitations()
+    private void RenderCitations(int previousLength = -1)
     {
-        if (Answer is null) return;
-        var caret = Answer.Inlines.OfType<InlineUIContainer>().FirstOrDefault(inline => ReferenceEquals(inline.Child, StreamingCaret));
-        Answer.Inlines.Clear();
+        if (AnswerText is null || CaretHost is null) return;
         var math = GetMathDocument();
-        var value = math.Formulas.Count > 0 ? math.Text : Text ?? "";
+        var fullValue = IsTyping || previousLength >= 0 ? _typingText : math.Formulas.Count > 0 ? math.Text : Text ?? "";
+        var length = IsTyping ? _visibleLength : fullValue.Length;
         Answer.LineStackingStrategy = math.Formulas.Count > 0 ? LineStackingStrategy.MaxHeight : LineStackingStrategy.BlockLineHeight;
         var leadEnd = RawText.TrimStart().StartsWith("**", StringComparison.Ordinal) || Regex.IsMatch(RawText, @"^#{1,3}\s")
-            ? value.IndexOf('\n') : -1;
+            ? fullValue.IndexOf('\n') : -1;
+        if (math.Formulas.Count == 0 && leadEnd < 0 && !NeedsInlineSources(fullValue))
+        {
+            if (Answer.Inlines.FirstInline != AnswerText)
+            {
+                Answer.Inlines.Clear();
+                Answer.Inlines.Add(AnswerText);
+                Answer.Inlines.Add(CaretHost);
+                previousLength = -1;
+            }
+            if (previousLength >= 0)
+                AnswerText.ContentEnd.InsertTextInRun(fullValue[previousLength..length]);
+            else
+                AnswerText.Text = fullValue[..length];
+            return;
+        }
+        var value = fullValue[..length];
+        Answer.Inlines.Clear();
         void AddStyledText(string text, int offset)
         {
             var start = 0;
@@ -203,7 +253,7 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
         if (sources.Length == 0)
         {
             AddStyledText(value, 0);
-            if (caret is not null) Answer.Inlines.Add(caret);
+            Answer.Inlines.Add(CaretHost);
             return;
         }
         var urls = sources.Select(s => s.Url).Distinct().ToArray();
@@ -233,20 +283,25 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
             if (!group.Any(s => s.Url == source.Url)) group.Add(source);
         }
         var cursor = 0; var linked = new HashSet<string>();
-        foreach (Match md in Regex.Matches(value, @"\[([^\]\r\n]+)\]\((https?://[^\s)]+)\)"))
+        foreach (Match md in Regex.Matches(fullValue, @"\[([^\]\r\n]+)\]\((https?://[^\s)]+)\)"))
         {
+            if (md.Index >= value.Length) break;
             if (!QWebSearch.IsWebUrl(md.Groups[2].Value)) continue;
             AddText(cursor, md.Index);
-            var url = md.Groups[2].Value; Answer.Inlines.Add(Link(url, md.Groups[1].Value, md.Groups[1].Value)); linked.Add(url);
-            cursor = md.Index + md.Length;
+            var url = md.Groups[2].Value;
+            var label = md.Groups[1];
+            var visible = Math.Clamp(value.Length - label.Index, 0, label.Length);
+            if (visible > 0) Answer.Inlines.Add(Link(url, label.Value[..visible], label.Value));
+            linked.Add(url);
+            cursor = Math.Min(value.Length, md.Index + md.Length);
         }
         AddText(cursor, value.Length);
-        if (linked.Count == 0 && !string.IsNullOrWhiteSpace(value))
+        if (!IsTyping && !SourcesBelowAnswer && linked.Count == 0 && !string.IsNullOrWhiteSpace(value))
         {
             Answer.Inlines.Add(new Run("\nSources: "));
             foreach (var url in urls) Answer.Inlines.Add(Link(url, $"[{Array.IndexOf(urls, url) + 1}] ", sources.First(s => s.Url == url).Title));
         }
-        if (caret is not null) Answer.Inlines.Add(caret);
+        Answer.Inlines.Add(CaretHost);
         void AddText(int start, int end)
         {
             var position = start;
@@ -260,6 +315,14 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
             }
             if (position < end) AddStyledText(value[position..end], position);
         }
+    }
+
+    private bool NeedsInlineSources(string text)
+    {
+        if (Sources is not { Count: > 0 } sources) return false;
+        return !SourcesBelowAnswer || text.Contains("](", StringComparison.Ordinal) ||
+            sources.Any(source => !string.IsNullOrWhiteSpace(source.CitedText) ||
+                source.StartIndex is >= 0 && source.EndIndex > source.StartIndex);
     }
 
 }

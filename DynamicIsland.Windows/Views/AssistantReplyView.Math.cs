@@ -25,7 +25,7 @@ public partial class AssistantReplyView
         if (raw != _mathSource)
         {
             _mathSource = raw;
-            _mathDocument = MathReplyMarkup.Prepare(raw);
+            _mathDocument = MathReplyMarkup.PrepareFormulas(raw);
             foreach (var key in _formulaViews.Keys.Where(key => !_mathDocument.Formulas.ContainsKey(key)).ToArray()) _formulaViews.Remove(key);
         }
         return _mathDocument;

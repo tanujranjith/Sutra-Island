@@ -101,6 +101,15 @@ public static class CommandCatalog
         new(PaletteCommand.Convert, "convert", [], "Convert units; Enter copies the result", "12 in to ft"),
     ];
 
+    private static readonly Dictionary<PaletteCommand, CommandDefinition> CommandsById = All.ToDictionary(command => command.Id);
+    private static readonly SearchEntry[] SearchEntries = All.Select(command => new SearchEntry(
+        command, [command.Name, .. command.Aliases], $"{command.Description} {command.Category}", command.Id.ToString())).ToArray();
+    private static readonly (CommandDefinition Command, string Token)[] MatchTokens = SearchEntries
+        .SelectMany(entry => entry.Tokens.Select(token => (entry.Command, Token: token)))
+        .OrderByDescending(entry => entry.Token.Length).ToArray();
+
+    private sealed record SearchEntry(CommandDefinition Command, string[] Tokens, string DescriptionAndCategory, string Id);
+
     // Shown when the input is empty — the most useful entry points first.
     public static readonly CommandDefinition[] DefaultSuggestions =
     [
@@ -136,13 +145,7 @@ public static class CommandCatalog
     ];
 
     public static CommandDefinition ById(PaletteCommand id) =>
-        All.First(c => c.Id == id);
-
-    private static IEnumerable<string> Tokens(CommandDefinition command)
-    {
-        yield return command.Name;
-        foreach (var alias in command.Aliases) yield return alias;
-    }
+        CommandsById.TryGetValue(id, out var command) ? command : throw new InvalidOperationException($"Unknown command {id}.");
 
     /// <summary>Longest name/alias that is the whole input or is followed by a space wins; Ask
     /// also accepts a colon separator, so "ask: question" resolves with the question as argument.</summary>
@@ -152,31 +155,23 @@ public static class CommandCatalog
         if (text.Length == 0) return null;
         if (WindowsLaunchCatalog.TrySettingsRequest(text, out var settingsQuery))
             return new(ById(PaletteCommand.OpenWindowsSettings), settingsQuery);
-        CommandDefinition? best = null;
-        var bestLength = -1;
-        string bestToken = "";
-        foreach (var command in All)
+        // The stable sort preserves catalog order for aliases of the same length.
+        foreach (var (command, token) in MatchTokens)
         {
-            foreach (var token in Tokens(command))
+            if (!text.StartsWith(token, StringComparison.OrdinalIgnoreCase)) continue;
+            var argumentStart = token.Length;
+            if (argumentStart < text.Length)
             {
-                if (text.Length < token.Length) continue;
-                if (!text.StartsWith(token, StringComparison.OrdinalIgnoreCase)) continue;
-                var askColon = command.Id == PaletteCommand.Ask && text.Length > token.Length && text[token.Length] == ':';
-                if (text.Length > token.Length && !char.IsWhiteSpace(text[token.Length]) && !askColon) continue;
-                if (token.Length <= bestLength) continue;
-                bestLength = token.Length;
-                best = command;
-                bestToken = token;
+                if (command.Id == PaletteCommand.Ask && text[argumentStart] == ':') argumentStart++;
+                else if (!char.IsWhiteSpace(text[argumentStart])) continue;
             }
+            var argument = text[argumentStart..].Trim();
+            if (command.Id == PaletteCommand.OpenApp) argument = WindowsLaunchCatalog.AppQuery(argument);
+            if (command.Id == PaletteCommand.Seek && !token.Equals(command.Name, StringComparison.OrdinalIgnoreCase))
+                argument = token + (argument.Length == 0 ? "" : " " + argument);
+            return new CommandMatch(command, argument);
         }
-        if (best is null) return null;
-        var argumentStart = bestToken.Length;
-        if (best.Id == PaletteCommand.Ask && argumentStart < text.Length && text[argumentStart] == ':') argumentStart++;
-        var argument = text.Length > argumentStart ? text[argumentStart..].Trim() : "";
-        if (best.Id == PaletteCommand.OpenApp) argument = WindowsLaunchCatalog.AppQuery(argument);
-        if (best.Id == PaletteCommand.Seek && !bestToken.Equals(best.Name, StringComparison.OrdinalIgnoreCase))
-            argument = bestToken + (argument.Length == 0 ? "" : " " + argument);
-        return new CommandMatch(best, argument);
+        return null;
     }
 
     /// <summary>Filter for the suggestion list. Rank: full-input prefix beats first-word matches,
@@ -185,30 +180,36 @@ public static class CommandCatalog
     {
         var text = query.Trim();
         if (text.Length == 0) return (favorites ?? []).Concat(recents ?? [])
-            .Select(id => Enum.TryParse<PaletteCommand>(id, out var parsed) ? All.FirstOrDefault(c => c.Id == parsed) : null)
+            .Select(id => Enum.TryParse<PaletteCommand>(id, out var parsed) ? CommandsById.GetValueOrDefault(parsed) : null)
             .OfType<CommandDefinition>().Concat(DefaultSuggestions).DistinctBy(c => c.Id).ToArray();
-        var head = text.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+        var space = text.IndexOf(' ');
+        var head = text.AsSpan(0, space < 0 ? text.Length : space);
         var parsed = Match(text);
-        var results = new List<(int Rank, CommandDefinition Command)>();
-        foreach (var command in All)
+        var results = new List<(int Rank, int Favorite, int Recent, CommandDefinition Command)>();
+        foreach (var entry in SearchEntries)
         {
             var rank = int.MaxValue;
-            foreach (var token in Tokens(command))
+            foreach (var token in entry.Tokens)
             {
                 if (token.Equals(text, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, -1);
                 else if (token.StartsWith(text, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, 0);
-                else if (token.Equals(head, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, 1);
-                else if (token.StartsWith(head, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, 2);
-                else if (head.Length >= 2 && token.Contains(head, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, 3);
+                else if (token.AsSpan().Equals(head, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, 1);
+                else if (token.AsSpan().StartsWith(head, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, 2);
+                else if (head.Length >= 2 && token.AsSpan().Contains(head, StringComparison.OrdinalIgnoreCase)) rank = Math.Min(rank, 3);
             }
-            if (parsed?.Command.Id == command.Id) rank = -2;
-            if (rank == int.MaxValue && $"{command.Description} {command.Category}".Contains(text, StringComparison.OrdinalIgnoreCase)) rank = 4;
-            if (rank != int.MaxValue) results.Add((rank, command));
+            if (parsed?.Command.Id == entry.Command.Id) rank = -2;
+            if (rank == int.MaxValue && entry.DescriptionAndCategory.Contains(text, StringComparison.OrdinalIgnoreCase)) rank = 4;
+            if (rank == int.MaxValue) continue;
+            var recent = int.MaxValue;
+            if (recents is not null)
+                for (var i = 0; i < recents.Count; i++)
+                    if (recents[i] == entry.Id) { recent = i; break; }
+            results.Add((rank, favorites?.Contains(entry.Id) == true ? 0 : 1, recent, entry.Command));
         }
         return results
             .OrderBy(r => r.Rank)
-            .ThenBy(r => favorites?.Contains(r.Command.Id.ToString()) == true ? 0 : 1)
-            .ThenBy(r => recents is null ? int.MaxValue : Enumerable.Range(0, recents.Count).FirstOrDefault(i => recents[i] == r.Command.Id.ToString(), int.MaxValue))
+            .ThenBy(r => r.Favorite)
+            .ThenBy(r => r.Recent)
             .ThenBy(r => r.Command.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => r.Command)
             .ToArray();

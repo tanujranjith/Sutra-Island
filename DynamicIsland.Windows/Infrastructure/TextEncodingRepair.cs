@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace DynamicIsland.Windows.Infrastructure;
@@ -5,7 +6,6 @@ namespace DynamicIsland.Windows.Infrastructure;
 internal static class TextEncodingRepair
 {
     private static readonly Encoding Windows1252;
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
 
     static TextEncodingRepair()
     {
@@ -17,53 +17,32 @@ internal static class TextEncodingRepair
     {
         if (string.IsNullOrEmpty(value)) return value;
 
-        var repaired = new StringBuilder(value.Length);
-        for (var index = 0; index < value.Length;)
+        StringBuilder? repaired = null;
+        Span<byte> bytes = stackalloc byte[4];
+        Span<char> chars = stackalloc char[2];
+        var copiedThrough = 0;
+        for (var index = 0; index < value.Length; index++)
         {
-            if (TryDecodeSequence(value, index, out var decoded, out var consumed))
+            // Windows-1252 maps these possible UTF-8 lead bytes directly to Unicode.
+            var length = value[index] switch
             {
-                repaired.Append(decoded);
-                index += consumed;
-            }
-            else
-            {
-                repaired.Append(value[index]);
-                index++;
-            }
+                >= '\u00C2' and <= '\u00DF' => 2,
+                >= '\u00E0' and <= '\u00EF' => 3,
+                >= '\u00F0' and <= '\u00F4' => 4,
+                _ => 0
+            };
+            if (length == 0 || length > value.Length - index || value[index + 1] < '\u0080') continue;
+            try { Windows1252.GetBytes(value.AsSpan(index, length), bytes); }
+            catch (EncoderFallbackException) { continue; }
+            if (Rune.DecodeFromUtf8(bytes[..length], out var decoded, out var consumed) != OperationStatus.Done ||
+                consumed != length) continue;
+
+            repaired ??= new StringBuilder(value.Length);
+            repaired.Append(value, copiedThrough, index - copiedThrough);
+            repaired.Append(chars[..decoded.EncodeToUtf16(chars)]);
+            copiedThrough = index + length;
+            index = copiedThrough - 1;
         }
-
-        return repaired.ToString();
-    }
-
-    private static bool TryDecodeSequence(string value, int index, out string decoded, out int consumed)
-    {
-        decoded = string.Empty;
-        consumed = 0;
-
-        byte first;
-        try { first = Windows1252.GetBytes(value.Substring(index, 1))[0]; }
-        catch (EncoderFallbackException) { return false; }
-
-        var length = first switch
-        {
-            >= 0xC2 and <= 0xDF => 2,
-            >= 0xE0 and <= 0xEF => 3,
-            >= 0xF0 and <= 0xF4 => 4,
-            _ => 0
-        };
-        if (length == 0 || index + length > value.Length) return false;
-
-        byte[] bytes;
-        try { bytes = Windows1252.GetBytes(value.Substring(index, length)); }
-        catch (EncoderFallbackException) { return false; }
-        if (bytes.Skip(1).Any(valueByte => valueByte is < 0x80 or > 0xBF)) return false;
-
-        try
-        {
-            decoded = StrictUtf8.GetString(bytes);
-            consumed = length;
-            return true;
-        }
-        catch (DecoderFallbackException) { return false; }
+        return repaired is null ? value : repaired.Append(value, copiedThrough, value.Length - copiedThrough).ToString();
     }
 }

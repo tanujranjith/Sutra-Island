@@ -112,20 +112,34 @@ public sealed class FlowDotMatrixView : FrameworkElement
         var since = (now - _stateAt).TotalSeconds;
         var center = (cols - 1) / 2.0;
         var midRow = (Rows - 1) / 2.0;
+        var reducedMotion = ReducedMotion;
+        var released = _state == FlowState.Released ? Smooth(since / 0.24) : 0;
+        var polishing = _state == FlowState.Polishing;
+        var shimmerPosition = polishing ? -4 + (reducedMotion ? 0.5 : (since % 1.15) / 1.15) * (cols + 8) : 0;
+        var polishingBaseline = polishing ? 0.85 * (1 - Smooth(since / 0.35)) : 0;
+        var errorOn = _state == FlowState.Error ? (reducedMotion ? 1 : Smooth(since / 0.18)) : 0;
+        var showLevels = _state is FlowState.Listening or FlowState.Released;
 
         for (var c = 0; c < cols; c++)
         {
-            var distFromCenter = Math.Abs(c - center);
-            // Listening: each column shows the voice level from a moment ago, so sound ripples outward.
-            var age = (int)Math.Round(distFromCenter * 1.6);
-            var envelope = 1 - Math.Pow(distFromCenter / (center + 1), 2) * 0.55;
-            var level = HistoryAt(age) * envelope;
+            var height = 0.0;
+            if (showLevels)
+            {
+                // Each column shows a past voice level, so sound ripples outward.
+                var distFromCenter = Math.Abs(c - center);
+                var age = (int)Math.Round(distFromCenter * 1.6);
+                var envelope = 1 - Math.Pow(distFromCenter / (center + 1), 2) * 0.55;
+                var level = HistoryAt(age) * envelope;
+                height = _state == FlowState.Released
+                    ? Math.Max(0.6, level * Rows * (1 - released)) * (1 - released) + released
+                    : Math.Max(0.6, level * Rows * 1.15);
+            }
 
             for (var r = 0; r < Rows; r++)
             {
                 var seed = _seeds[c * Rows + r];
                 // Dissolve in: dots appear in a scattered order over the first ~240 ms, inside the entry spring.
-                var appear = ReducedMotion ? 1 : Smooth((sinceShown - seed * 0.14) / 0.1);
+                var appear = reducedMotion ? 1 : Smooth((sinceShown - seed * 0.14) / 0.1);
                 if (appear <= 0) continue;
 
                 var on = 0.0;
@@ -135,27 +149,17 @@ public sealed class FlowDotMatrixView : FrameworkElement
                 switch (_state)
                 {
                     case FlowState.Listening:
-                    {
-                        var height = Math.Max(0.6, level * Rows * 1.15);
-                        on = Math.Clamp(height / 2 + 0.5 - rowDist, 0, 1);
-                        break;
-                    }
                     case FlowState.Released:
                     {
-                        var p = Smooth(since / 0.24);
-                        var height = Math.Max(0.6, level * Rows * (1 - p)) * (1 - p) + p;
                         on = Math.Clamp(height / 2 + 0.5 - rowDist, 0, 1);
-                        if (r == (int)midRow) on = Math.Max(on, 0.85 * p);
+                        if (r == (int)midRow && _state == FlowState.Released) on = Math.Max(on, 0.85 * released);
                         break;
                     }
                     case FlowState.Polishing:
                     {
-                        var period = 1.15;
-                        var phase = ReducedMotion ? 0.5 : (since % period) / period;
-                        var pos = -4 + phase * (cols + 8);
                         var band = c + (r - midRow) * 1.4;
-                        var shimmer = Math.Exp(-Math.Pow(band - pos, 2) / 5.0);
-                        var baseline = r == (int)midRow ? 0.85 * (1 - Smooth(since / 0.35)) : 0;
+                        var shimmer = Math.Exp(-Math.Pow(band - shimmerPosition, 2) / 5.0);
+                        var baseline = r == (int)midRow ? polishingBaseline : 0;
                         on = Math.Max(baseline, shimmer);
                         grow = shimmer * 0.25;
                         break;
@@ -163,12 +167,12 @@ public sealed class FlowDotMatrixView : FrameworkElement
                     case FlowState.Pasted:
                     {
                         var index = CheckIndex(c, r, center);
-                        if (index >= 0) { on = ReducedMotion ? 1 : Smooth((since - index * 0.045) / 0.12); color = Green; grow = 0.15 * on; }
+                        if (index >= 0) { on = reducedMotion ? 1 : Smooth((since - index * 0.045) / 0.12); color = Green; grow = 0.15 * on; }
                         break;
                     }
                     case FlowState.Error:
                     {
-                        if (IsCross(c, r, center)) { on = ReducedMotion ? 1 : Smooth(since / 0.18); color = Red; grow = 0.1 * on; }
+                        if (IsCross(c, r, center)) { on = errorOn; color = Red; grow = 0.1 * on; }
                         break;
                     }
                 }

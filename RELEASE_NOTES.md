@@ -1,3 +1,10 @@
+# Sutra Island v1.4.9
+
+- Read Ask AI replies in a redesigned card with the answer above expandable sources. Copy the reply or send a follow-up from the same card while the Island keeps showing your media artwork.
+- See replies type out at a steadier pace, with a subtle caret accent as you enter a question. Use Reduced Motion to show answers immediately.
+- Reduce CPU work and allocations in the audio visualizer, command search, reply formatting, and search and dictation animations. Refresh rates, polling intervals, and animation timing stay the same.
+
+---
 # Sutra Island v1.4.8
 
 - Automatically check for updates and send a Windows notification when a new release is available. Click it to open App Updates and install when you're ready.
