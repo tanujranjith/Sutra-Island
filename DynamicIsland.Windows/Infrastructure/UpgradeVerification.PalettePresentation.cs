@@ -27,6 +27,9 @@ internal static partial class UpgradeVerification
         await CaptureSutraAsync(window,output,"palette-morph-midpoint");
         window.PresentFromIsland(anchor,area,false); await WaitForSutraAsync(()=>window.PresentationProgress>=1);
         check(morph.IsHitTestVisible && Math.Abs(query.ActualWidth-finalQueryWidth)<=1,$"Finished palette reveal enables controls at their final layout (hitTest={morph.IsHitTestVisible}, width={query.ActualWidth:0.00}, initialWidth={finalQueryWidth:0.00})");
+        var logo = (System.Windows.Controls.Image)window.FindName("PaletteBrandLogo");
+        var stillLogo = window.FindResource("SutraIslandLogo");
+        check(ReferenceEquals(logo.Source, stillLogo), "The quick panel displays the still logo with motion enabled");
         await CaptureSutraAsync(window,output,"palette-morph-open");
         warms=window.HiddenWarmCount; window.WarmHiddenPresentation(); check(window.HiddenWarmCount==warms,"Maintenance skips the visible palette");
         window.Dismiss(); check(window.IsDismissing,"Hotkey dismissal retracts the palette");
@@ -39,8 +42,7 @@ internal static partial class UpgradeVerification
         GC.Collect(); GC.WaitForPendingFinalizers(); window.WarmHiddenPresentation();
         watch.Restart(); window.PrepareForShow(); window.PresentFromIsland(anchor,area,true); var afterIdle=watch.Elapsed.TotalMilliseconds;
         check(window.PresentationProgress==1 && morph.IsHitTestVisible,"Reduced motion opens immediately after hidden cache preparation");
-        var logo = (SutraLogoView)window.FindName("PaletteBrandLogo");
-        check(logo.ReducedMotion, "Reduced motion also disables the palette logo reveal");
+        check(ReferenceEquals(logo.Source, stillLogo), "Reopening the quick panel with Reduced Motion uses the same still logo");
         window.Dismiss(); check(!window.IsVisible,"Reduced motion dismisses immediately");
         window.PrepareForShow(); window.PresentFromIsland(new Rect(-1400,80,240,45),new Rect(-1920,0,1920,1080),true);
         check(window.Left>=-1920 && window.Left+window.ActualWidth<=0,"Palette uses the island monitor work area including negative monitor coordinates"); window.Dismiss();

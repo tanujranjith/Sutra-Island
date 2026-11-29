@@ -31,7 +31,10 @@ public partial class CommandPaletteWindow : Window
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         Closed += (_, _) => { StopPresentationMaintenance(); _viewModel.ClosePanel(); _viewModel.PropertyChanged -= ViewModel_PropertyChanged; };
         IsVisibleChanged += (_, _) => { if (!IsVisible) { ResetSearch(); ResetPresentationMotion(); _viewModel.Reset(); } };
-        Deactivated += (_, _) => SafeClose();
+        Deactivated += (_, _) =>
+        {
+            if (_searchMode != SearchMode.Assistant) SafeClose();
+        };
         SourceInitialized += (_, _) => ApplyCaptureAffinity();
         SizeChanged += (_, _) => { if (IsVisible && !IsPriming && _paletteWorkArea is not null) KeepOnScreen(); };
         Loaded += (_, _) =>

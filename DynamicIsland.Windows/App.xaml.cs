@@ -363,7 +363,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         if (_settingsViewModel is null) return;
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_settingsViewModel, _islandViewModel!, _islandWindow!);
+            _settingsWindow = new SettingsWindow(_settingsViewModel, _islandViewModel!, _islandWindow!) { Owner = _islandWindow };
             _settingsWindow.ShowAvailableUpdate(_updateMonitor?.Available);
             _settingsWindow.ContentRendered += (_, _) => _log?.Info(
                 $"Settings rendered: pid={Environment.ProcessId}, exe={Environment.ProcessPath}, visible={_settingsWindow.IsVisible}, title={_settingsWindow.Title}, size={_settingsWindow.ActualWidth:0}x{_settingsWindow.ActualHeight:0}, flowSettingsBound={(_settingsWindow.FindName("FlowPage") as FrameworkElement)?.DataContext is FlowSettingsViewModel}.");
@@ -678,8 +678,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     {
         if (_islandViewModel is null) return;
         var keep = _settingsWindow?.IsVisible == true;
-        _islandViewModel.KeepExpanded = keep;
         _islandWindow?.SetSettingsWindowOpen(keep);
+        _islandViewModel.KeepExpanded = keep;
         if (!keep) _islandViewModel.IsExpanded = false;
     }
 

@@ -17,7 +17,8 @@ namespace DynamicIsland.Windows.Infrastructure;
 
 internal static class TypingAccentVerification
 {
-    internal static async Task VerifyPanelsAsync(IslandWindow island, IslandViewModel islandVm, CommandRunner runner, Action<bool, string> check)
+    internal static async Task VerifyPanelsAsync(IslandWindow island, IslandViewModel islandVm, SettingsViewModel settingsVm,
+        CommandRunner runner, Action<bool, string> check)
     {
         TypingAccent.SetIntensity(islandVm.Settings.AnimationIntensity);
         var palette = new CommandPaletteWindow(new CommandPaletteViewModel(runner, islandVm.Settings), () => true, islandVm) { Opacity = 0 };
@@ -27,13 +28,48 @@ internal static class TypingAccentVerification
             palette.PrepareForShow();
             palette.PresentFromIsland(new Rect(480, 30, 240, 40), new Rect(0, 0, 1280, 800), reducedMotion: false);
             await Task.Delay(450);
+            var logo = (System.Windows.Controls.Image)palette.FindName("PaletteBrandLogo");
+            var stillLogo = palette.FindResource("SutraIslandLogo");
+            check(logo.IsVisible && ReferenceEquals(logo.Source, stillLogo), "The quick panel displays the still logo in Expressive mode");
+            palette.Hide();
+            palette.PrepareForShow();
+            palette.PresentFromIsland(new Rect(480, 30, 240, 40), new Rect(0, 0, 1280, 800), reducedMotion: false);
+            await Task.Delay(450);
+            check(logo.IsVisible && ReferenceEquals(logo.Source, stillLogo), "Reopening the quick panel keeps the still logo");
             await CheckFieldAsync(palette, "QueryBox", "Command palette");
             ((System.Windows.Controls.Button)palette.FindName("OpenAiSearch")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             await Task.Delay(250);
             await CheckFieldAsync(palette, "SearchBox", "Ask AI");
-            palette.Hide();
             workspace.ShowTab(WorkspaceTab.Capture);
-            await CheckFieldAsync(workspace, "NoteInput", "Quick Capture");
+            await CheckFieldAsync(workspace, "NoteInput", "Quick Capture", animated: false);
+            await Task.Delay(250);
+            check(!palette.IsActive && palette.IsVisible && ((TextBox)palette.FindName("SearchBox")).Text == "typing sample",
+                "Clicking away from Ask AI keeps the panel and draft");
+            palette.Activate();
+            var askPrompt = (TextBox)palette.FindName("SearchBox");
+            askPrompt.Focus();
+            askPrompt.RaiseEvent(new System.Windows.Input.KeyEventArgs(Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(palette), Environment.TickCount, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            await Task.Delay(250);
+            check(!palette.IsVisible, "Escape still closes Ask AI");
+
+            island.ShowActivated = true;
+            island.Show();
+            island.Activate();
+            islandVm.Settings.CollapseDelayMilliseconds = 100;
+            await islandVm.StartChatAsync(newConversation: true);
+            island.ApplySettings();
+            await Task.Delay(450);
+            await CheckFieldAsync(island, "QPromptBox", "Expanded Ask screen");
+            workspace.Activate();
+            typeof(IslandWindow).GetMethod("Pill_MouseLeave", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic)!.Invoke(island, [island, null]);
+            await Task.Delay(250);
+            check(!island.IsActive && islandVm.IsExpanded && islandVm.ShowQSurface &&
+                ((TextBox)island.FindName("QPromptBox")).Text == "typing sample",
+                "Clicking away from the expanded Ask screen keeps it open and preserves the draft");
+
+            await CheckSettingsAsync();
         }
         finally
         {
@@ -42,7 +78,7 @@ internal static class TypingAccentVerification
             palette.Close();
         }
 
-        async Task CheckFieldAsync(Window window, string fieldName, string label)
+        async Task CheckFieldAsync(Window window, string fieldName, string label, bool animated = true)
         {
             var box = (TextBox)window.FindName(fieldName);
             box.Focus();
@@ -53,6 +89,11 @@ internal static class TypingAccentVerification
             check(box.IsKeyboardFocused && box.Text == "typing sample", $"{label} accepts native text input");
             var accent = AdornerLayer.GetAdornerLayer(box)?.GetAdorners(box)?
                 .OfType<TypingAccent.AccentAdorner>().SingleOrDefault();
+            if (!animated)
+            {
+                check(accent is null, $"{label} has no typing accent");
+                return;
+            }
             check(accent is not null, $"{label} detects the user edit and attaches the accent");
 
             // Compare pixels while holding the pulse at peak opacity so this check is independent of runner speed.
@@ -65,6 +106,47 @@ internal static class TypingAccentVerification
             var withoutAccent = RenderField(root, bounds);
             check(withAccent.Zip(withoutAccent).Count(pair => Math.Abs(pair.First - pair.Second) > 16) >= 12,
                 $"{label} displays the accent in the rendered field");
+        }
+
+        async Task CheckSettingsAsync()
+        {
+            var settings = new SettingsWindow(settingsVm, islandVm, island)
+            {
+                Owner = island, ShowInTaskbar = false, Opacity = 0
+            };
+            settings.IsVisibleChanged += (_, _) => island.SetSettingsWindowOpen(settings.IsVisible);
+            try
+            {
+                settings.Show();
+                settings.Activate();
+                await CheckFieldAsync(settings, "SettingsSearchBox", "Settings search", animated: false);
+                settings.OpenQSettings();
+                var password = (PasswordBox)settings.FindName("QApiKeyBox");
+                password.Focus();
+                TextCompositionManager.StartComposition(new TextComposition(InputManager.Current, password, "sample"));
+                await settings.Dispatcher.InvokeAsync(settings.UpdateLayout, DispatcherPriority.ApplicationIdle);
+                using var maskedValue = password.SecurePassword;
+                check(password.IsKeyboardFocused && maskedValue.Length == 6 &&
+                    AdornerLayer.GetAdornerLayer(password)?.GetAdorners(password)?.OfType<TypingAccent.AccentAdorner>().Any() != true,
+                    "Assistant Settings accepts masked input without a typing accent");
+
+                workspace.Activate();
+                await Task.Delay(TimeSpan.FromSeconds(islandVm.Settings.WindowPollSeconds + 0.25));
+                var handles = new Window[] { settings, island, workspace }
+                    .Select(window => new System.Windows.Interop.WindowInteropHelper(window).Handle).ToArray();
+                var order = new List<nint>();
+                Interop.NativeMethods.EnumWindows((hwnd, _) =>
+                {
+                    if (handles.Contains(hwnd)) order.Add(hwnd);
+                    return true;
+                }, nint.Zero);
+                check(workspace.IsActive && settings.IsVisible && island.IsVisible && order.SequenceEqual(handles),
+                    "After clicking away, Settings stays above the Island and both stay above the active window");
+
+                settings.Hide();
+                check(island.IsVisible && !island.Topmost, "Hiding Settings restores the Island's always-on-top preference");
+            }
+            finally { settings.Close(); }
         }
     }
 
@@ -112,6 +194,7 @@ internal static class TypingAccentVerification
         var readOnly = new TextBox { IsReadOnly = true, Text = "Read only" };
         var search = new TextBox { MinHeight = 30, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent };
         var panel = new StackPanel { Margin = new Thickness(12), Width = 320 };
+        TypingAccent.SetIsEnabled(panel, true);
         foreach (var field in new Control[] { single, note, combo, password, readOnly, search })
         {
             field.Margin = new Thickness(0, 3, 0, 3);

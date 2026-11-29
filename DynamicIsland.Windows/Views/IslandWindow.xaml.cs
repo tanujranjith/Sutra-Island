@@ -97,7 +97,7 @@ public partial class IslandWindow : Window
         _collapseTimer.Tick += (_, _) =>
         {
             _collapseTimer.Stop();
-            if (!_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
+            if (!_viewModel.ShowQSurface && !_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
                 && QMenuButton?.ContextMenu?.IsOpen != true
                 && QProviderSelector?.IsDropDownOpen != true && QModelSelector?.IsDropDownOpen != true
                 && QEffortSelector?.IsDropDownOpen != true
@@ -107,13 +107,14 @@ public partial class IslandWindow : Window
         _idleTimer.Tick += (_, _) =>
         {
             _idleTimer.Stop();
-            if (_viewModel.Settings.IdleDimming && !GlassShell.IsMouseOver) SetDimmed(true);
+            if (_viewModel.Settings.IdleDimming && !_settingsWindowOpen && !GlassShell.IsMouseOver && !(_viewModel.IsExpanded && _viewModel.ShowQSurface)) SetDimmed(true);
         };
         _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen && !_viewModel.IsQActive; CheckFullscreen(); CheckFollowScreen(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
         _fullscreenTimer.Start();
         SourceInitialized += (_, _) =>
         {
             _sourceReady = true;
+            Topmost = _viewModel.Settings.AlwaysOnTop;
             _position.ApplyWindowStyles(this, _viewModel.Settings, compact: true);
             ApplyCaptureAffinity();
             ApplyLayout(animate: false);
@@ -189,6 +190,7 @@ public partial class IslandWindow : Window
     public void ApplySettings()
     {
         _fullscreenTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(_viewModel.Settings.WindowPollSeconds, 1, 10));
+        Topmost = _settingsWindowOpen || _viewModel.Settings.AlwaysOnTop;
         _position.ApplyWindowStyles(this, _viewModel.Settings, _viewModel.IsCompact);
         ApplyCaptureAffinity();
         ApplyLayout(animate: false);
@@ -266,21 +268,15 @@ public partial class IslandWindow : Window
         Interop.NativeMethods.SetWindowDisplayAffinity(hwnd, affinity);
     }
 
-    // Settings has its own live preview. The real transparent overlay must not cover it.
+    // Settings is owned by the Island, so Windows keeps the editor above the pinned overlay.
     public void SetSettingsWindowOpen(bool open)
     {
         _settingsWindowOpen = open;
+        Topmost = open || _viewModel.Settings.AlwaysOnTop;
 
-        if (_sourceReady)
-        {
-            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-            if (hwnd != nint.Zero)
-                Interop.NativeMethods.SetWindowPos(hwnd,
-                    open ? Interop.NativeMethods.HwndNoTopmost : Interop.NativeMethods.HwndTopmost,
-                    0, 0, 0, 0,
-                    Interop.NativeMethods.SwpNoMove | Interop.NativeMethods.SwpNoSize | Interop.NativeMethods.SwpNoActivate);
-        }
-
+        if (!open) return;
+        _idleTimer.Stop();
+        if (!_hiddenForCapture) ForceShow();
     }
 
     /// <summary>Force the island back into view (used by the tray "Recenter").</summary>
@@ -387,6 +383,9 @@ public partial class IslandWindow : Window
             ApplyLayout(animate: false);
             if (_viewModel.ShowQSurface && _viewModel.IsExpanded)
             {
+                _collapseTimer.Stop();
+                _idleTimer.Stop();
+                SetDimmed(false);
                 _qFollowLatest = true;
                 Dispatcher.BeginInvoke(() =>
                 {
@@ -1530,11 +1529,12 @@ public partial class IslandWindow : Window
     {
         _viewModel.SetCompactVoiceHovered(false);
         if (_viewModel.CompactVoiceVisible) return; // the orb manages its own hold; never dim it
+        if (_viewModel.IsExpanded && _viewModel.ShowQSurface) return;
         if (_timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0) return;
         _collapseTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(100, _viewModel.Settings.CollapseDelayMilliseconds));
         _collapseTimer.Start();
         // Don't dim when click-through is on — the pill can't receive the hover that un-dims it.
-        if (_viewModel.Settings.IdleDimming && !_viewModel.Settings.ClickThroughWhenCompact) _idleTimer.Start();
+        if (_viewModel.Settings.IdleDimming && !_settingsWindowOpen && !_viewModel.Settings.ClickThroughWhenCompact) _idleTimer.Start();
     }
 
     // Safety net: the island must never get stuck invisible/off-screen. Runs every second.
@@ -1555,7 +1555,7 @@ public partial class IslandWindow : Window
             // — the window stays "Visible" to WPF but renders behind everything (the "island vanished until
             // I hit Recenter" case). This heartbeat puts it back on top; SWP_NOMOVE/NOSIZE/NOACTIVATE keep
             // it cheap and non-disruptive (no reposition, no focus steal).
-            if (!legitimatelyHidden && !_settingsWindowOpen && _viewModel.Settings.AlwaysOnTop) ReassertTopmost();
+            if (!legitimatelyHidden && Topmost) ReassertTopmost();
             EnsureOnScreen();
         }
         catch { }
@@ -1600,7 +1600,7 @@ public partial class IslandWindow : Window
     private int _fullscreenStreak;
     private void CheckFullscreen()
     {
-        if (_hiddenForCapture) return;
+        if (_hiddenForCapture || _settingsWindowOpen) return;
         if (!_viewModel.Settings.AutoHideFullscreen)
         {
             _fullscreenStreak = 0;
@@ -2313,15 +2313,6 @@ public partial class IslandWindow : Window
     public void ShowHistory()
     { _viewModel.OpenNotificationHistoryCommand.Execute(null); NotificationHistoryPopup.IsOpen = true; }
     private async void QSend_Click(object sender, RoutedEventArgs e) => await SubmitQPromptAsync();
-    private void QSelector_DropDownClosed(object sender, EventArgs e)
-    {
-        if (_viewModel.ShowQSurface && !GlassShell.IsMouseOver)
-        {
-            _collapseTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(100, _viewModel.Settings.CollapseDelayMilliseconds));
-            _collapseTimer.Start();
-        }
-    }
-
     internal static bool IsAssistantSubmitKey(Key key, ModifierKeys modifiers) =>
         key == Key.Enter && (modifiers & ModifierKeys.Shift) == 0;
 

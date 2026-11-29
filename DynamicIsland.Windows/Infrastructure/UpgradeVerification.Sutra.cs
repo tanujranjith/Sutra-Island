@@ -58,7 +58,10 @@ internal static partial class UpgradeVerification
             {
                 settings.AnimationIntensity = AnimationIntensity.Expressive;
                 var typingRunner = new CommandRunner(vm, media, new PaletteAudioFixture(), timers, timerVm, new SutraPaletteHost(vm, window));
-                await TypingAccentVerification.VerifyPanelsAsync(window, vm, typingRunner, Check);
+                using var typingCodex = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
+                var typingSettings = new SettingsViewModel(settings, persistence, new StartupService(log), vm.ApplySettings,
+                    () => { }, () => { }, new FakeSecrets(), registry, new CodexAccountCoordinator(typingCodex.Client, log));
+                await TypingAccentVerification.VerifyPanelsAsync(window, vm, typingSettings, typingRunner, Check);
                 return;
             }
             if (welcomeOnly)
@@ -75,6 +78,23 @@ internal static partial class UpgradeVerification
                 startupLogo.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Visible);
                 await Task.Delay(100);
                 Check(ReferenceEquals(settledFrame, startupImage.Source), "Hiding and showing the compact logo leaves the final frame in place");
+                settings.AnimationIntensity = AnimationIntensity.Expressive;
+                vm.ApplySettings();
+                var dashboard = (GraphiteIslandView)window.FindName("GraphiteDeck");
+                var expandedLogo = (System.Windows.Controls.Image)dashboard.FindName("ExpandedBrandLogo");
+                var stillLogo = System.Windows.Application.Current.FindResource("SutraIslandLogo");
+                for (int i = 0; i < 3; i++)
+                {
+                    vm.IsExpanded = true;
+                    window.ApplySettings();
+                    await WaitForSutraAsync(() => expandedLogo.IsVisible);
+                    Check(ReferenceEquals(expandedLogo.Source, stillLogo), "The expanded header shows the still logo in Expressive mode");
+                    vm.IsExpanded = false;
+                    window.ApplySettings();
+                    await WaitForSutraAsync(() => !expandedLogo.IsVisible);
+                }
+                settings.AnimationIntensity = AnimationIntensity.Normal;
+                vm.ApplySettings();
                 await VerifyWelcomeAsync(settings, vm, window, Check, output);
                 bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
                 bindingLog.Close(); bindingClosed = true;

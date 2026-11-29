@@ -79,8 +79,6 @@ public sealed class WindowPositionService
             : style & ~NativeMethods.WsExTransparent;
         if (style != currentStyle)
             NativeMethods.SetWindowLongPtr(handle, NativeMethods.GwlExStyle, new nint(style));
-        window.Topmost = settings.AlwaysOnTop;
-
     }
 
     private readonly Dictionary<Window, (double Width, double Height)> _visibleSizes = [];

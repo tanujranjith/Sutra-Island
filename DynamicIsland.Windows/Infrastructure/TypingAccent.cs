@@ -14,8 +14,14 @@ using TextBox = System.Windows.Controls.TextBox;
 
 namespace DynamicIsland.Windows.Infrastructure;
 
-internal static class TypingAccent
+public static class TypingAccent
 {
+    public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
+        "IsEnabled", typeof(bool), typeof(TypingAccent), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
+    public static void SetIsEnabled(DependencyObject element, bool value) => element.SetValue(IsEnabledProperty, value);
+    public static bool GetIsEnabled(DependencyObject element) => (bool)element.GetValue(IsEnabledProperty);
+
     private static bool _initialized;
     private static AnimationIntensity _intensity = AnimationIntensity.Normal;
     private static bool ReducedMotion => _intensity == AnimationIntensity.Reduced;
@@ -85,7 +91,7 @@ internal static class TypingAccent
 
     private static void Arm(Control field, bool allowLogicalFocus = false)
     {
-        if (ReducedMotion || !field.IsVisible || !field.IsEnabled || field is TextBox { IsReadOnly: true } ||
+        if (ReducedMotion || !GetIsEnabled(field) || !field.IsVisible || !field.IsEnabled || field is TextBox { IsReadOnly: true } ||
             (!field.IsKeyboardFocused && !(allowLogicalFocus && field.IsFocused)))
             return;
         if (_inputTarget != field) _textEdited = false;
