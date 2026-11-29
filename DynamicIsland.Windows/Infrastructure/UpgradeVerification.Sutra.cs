@@ -57,6 +57,17 @@ internal static partial class UpgradeVerification
             if (welcomeOnly)
             {
                 window.Show(); await Idle();
+                var compact = (FrameworkElement)window.FindName("CompactContent");
+                var startupLogo = VisualDescendants(compact).OfType<SutraLogoView>().Single(logo => logo.IsVisible);
+                var startupImage = (System.Windows.Controls.Image)startupLogo.FindName("LogoImage");
+                var firstFrame = startupImage.Source;
+                await WaitForSutraAsync(() => !ReferenceEquals(firstFrame, startupImage.Source));
+                Check(startupImage.Source is BitmapSource, "The compact Island logo animates on startup");
+                startupLogo.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Collapsed);
+                var settledFrame = startupImage.Source;
+                startupLogo.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Visible);
+                await Task.Delay(100);
+                Check(ReferenceEquals(settledFrame, startupImage.Source), "Hiding and showing the compact logo leaves the final frame in place");
                 await VerifyWelcomeAsync(settings, vm, window, Check, output);
                 bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
                 bindingLog.Close(); bindingClosed = true;

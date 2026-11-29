@@ -54,6 +54,7 @@ public partial class CommandPaletteWindow
     {
         var generation = ++_presentationGeneration;
         IsDismissing = false; _presentationMotionEnabled = !reducedMotion;
+        PaletteBrandLogo.ReducedMotion = reducedMotion;
         _paletteWorkArea = workArea;
         _paletteAnchor = anchor;
         PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);

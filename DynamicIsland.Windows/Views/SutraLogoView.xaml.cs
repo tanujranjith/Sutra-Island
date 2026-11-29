@@ -17,6 +17,9 @@ public partial class SutraLogoView : System.Windows.Controls.UserControl
     private static readonly BitmapSource[] Frames = LoadFrames();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(1000.0 / 30.0) };
     private int _frame;
+    private bool _hasPlayed;
+
+    public bool ReplayOnShow { get; set; } = true;
 
     public bool ReducedMotion
     {
@@ -37,7 +40,8 @@ public partial class SutraLogoView : System.Windows.Controls.UserControl
     private void Play()
     {
         Stop();
-        if (ReducedMotion) return;
+        if (ReducedMotion || (_hasPlayed && !ReplayOnShow)) return;
+        _hasPlayed = true;
         _frame = 0;
         LogoImage.Source = Frames[_frame++];
         _timer.Start();

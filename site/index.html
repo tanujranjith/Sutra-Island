@@ -22,7 +22,7 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sutra Island: a free, open-source Dynamic Island for Windows</title>
-    <link rel="icon" type="image/gif" href="sutra-logo-animation.gif" />
+    <link rel="icon" type="image/png" href="sutra-logo.png" />
     <meta name="description" content="A free, open-source Dynamic Island for Windows 10 and 11." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -653,6 +653,7 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
+        .x-ribbon-animated { display: none; }
         .x-slab,
         .x-slab__bob,
         .x-slab__shadow { animation: none; }
@@ -684,6 +685,7 @@
       .x-flow-hint { font-size: 14px; color: var(--x-slate); }
       .x-flow-hint kbd { font: 500 12px var(--x-mono); padding: 2px 7px; border-radius: 6px; background: #fff; border: 1px solid rgba(26, 27, 58, 0.14); }
       @media (prefers-reduced-motion: no-preference) {
+        .x-ribbon-still { display: none; }
         .x-flow-dots span { animation: x-flow-bob 1.6s ease-in-out infinite; transform-origin: bottom; }
         .x-flow-dots span:nth-child(2n) { animation-delay: -0.4s; }
         .x-flow-dots span:nth-child(3n) { animation-delay: -0.9s; }
@@ -725,7 +727,7 @@
       </svg>
 
       <header class="x-nav">
-        <a class="x-brand" href="#top"><img src="sutra-logo-animation.gif" alt="" width="28" height="28" /><span>sutra island</span></a>
+        <a class="x-brand" href="#top"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="sutra-logo-animation.gif" /><img src="sutra-logo.png" alt="" width="28" height="28" /></picture><span>sutra island</span></a>
         <nav aria-label="Main">
           <ul class="x-nav__links">
             <li><a href="#features">Features</a></li>
@@ -822,7 +824,8 @@
                     <rect x="0.5" y="0.5" width="989" height="341" rx="17.5" fill="none" stroke="rgba(255,255,255,.10)" />
 
                     <!-- header -->
-                    <image href="sutra-logo-animation.gif" x="24" y="15" width="30" height="30" preserveAspectRatio="xMidYMid meet" />
+                    <image class="x-ribbon-still" href="sutra-logo.png" x="24" y="15" width="30" height="30" preserveAspectRatio="xMidYMid meet" />
+                    <image class="x-ribbon-animated" href="sutra-logo-animation.gif" x="24" y="15" width="30" height="30" preserveAspectRatio="xMidYMid meet" />
                     <text x="64" y="36" font-size="17" font-weight="600" fill="#FFFFFF">Sutra Island</text>
                     <line x1="161.5" y1="22" x2="161.5" y2="39" stroke="rgba(255,255,255,.14)" />
                     <text x="171" y="35" font-size="12" fill="#9A9AA6">Media &amp; system</text>
@@ -1101,7 +1104,7 @@
       <footer class="x-foot">
         <div class="x-wrap">
           <div class="x-foot__row">
-            <a class="x-brand" href="#top"><img src="sutra-logo-animation.gif" alt="" width="28" height="28" /><span>Sutra Island · part of Sutra</span></a>
+            <a class="x-brand" href="#top"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="sutra-logo-animation.gif" /><img src="sutra-logo.png" alt="" width="28" height="28" /></picture><span>Sutra Island · part of Sutra</span></a>
             <ul class="x-foot__links">
               <li><a href="./news/">News</a></li>
               <li><a href="https://github.com/tanujranjith/Sutra-Island" target="_blank" rel="noopener">GitHub</a></li>

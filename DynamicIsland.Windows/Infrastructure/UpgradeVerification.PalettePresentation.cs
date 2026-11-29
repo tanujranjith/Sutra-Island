@@ -39,6 +39,8 @@ internal static partial class UpgradeVerification
         GC.Collect(); GC.WaitForPendingFinalizers(); window.WarmHiddenPresentation();
         watch.Restart(); window.PrepareForShow(); window.PresentFromIsland(anchor,area,true); var afterIdle=watch.Elapsed.TotalMilliseconds;
         check(window.PresentationProgress==1 && morph.IsHitTestVisible,"Reduced motion opens immediately after hidden cache preparation");
+        var logo = (SutraLogoView)window.FindName("PaletteBrandLogo");
+        check(logo.ReducedMotion, "Reduced motion also disables the palette logo reveal");
         window.Dismiss(); check(!window.IsVisible,"Reduced motion dismisses immediately");
         window.PrepareForShow(); window.PresentFromIsland(new Rect(-1400,80,240,45),new Rect(-1920,0,1920,1080),true);
         check(window.Left>=-1920 && window.Left+window.ActualWidth<=0,"Palette uses the island monitor work area including negative monitor coordinates"); window.Dismiss();
