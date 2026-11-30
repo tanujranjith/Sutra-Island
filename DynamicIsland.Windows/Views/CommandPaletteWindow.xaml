@@ -191,6 +191,16 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Medium" />
         </Style>
+        <Style x:Key="SearchCloseButton" TargetType="Button" BasedOn="{StaticResource SearchPill}">
+            <Setter Property="Content" Value="&#xE711;" />
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="ToolTip" Value="Close Sutra Assistant (Esc)" />
+            <Setter Property="AutomationProperties.Name" Value="Close Sutra Assistant" />
+        </Style>
     </Window.Resources>
 
     <views:NotificationMorphHost x:Name="PaletteMorph" Margin="14" RevealProgress="1" ReleaseClipWhenSettled="True" BlendSurfaceWithContent="True">
@@ -355,21 +365,24 @@
         <Border x:Name="SearchCard" CornerRadius="19" BorderThickness="1" BorderBrush="{DynamicResource QBorder}"
                 Background="#191A21" Padding="21,16">
             <StackPanel>
-                <StackPanel x:Name="SearchAnswer" Visibility="Collapsed">
-                    <DockPanel Margin="0,0,0,15">
-                        <Button DockPanel.Dock="Right" x:Name="StopSearchReply" Content="Stop" Style="{StaticResource SearchPill}"
+                <DockPanel x:Name="SearchAssistantHeader" Margin="0,0,0,15" Visibility="Collapsed">
+                    <Button DockPanel.Dock="Right" x:Name="CloseSearchAssistant" Style="{StaticResource SearchCloseButton}" Click="CloseSearch_Click" />
+                    <StackPanel DockPanel.Dock="Right" x:Name="SearchAnswerActions" Orientation="Horizontal" Visibility="Collapsed">
+                        <Button x:Name="StopSearchReply" Content="Stop" Style="{StaticResource SearchPill}"
                                 Click="StopSearch_Click" Visibility="Collapsed" />
-                        <Button DockPanel.Dock="Right" x:Name="CopySearchReply" Style="{StaticResource SearchPill}"
+                        <Button x:Name="CopySearchReply" Style="{StaticResource SearchPill}"
                                 Click="CopySearchReply_Click" Padding="7,5" ToolTip="Copy answer" AutomationProperties.Name="Copy answer"
                                 Visibility="{Binding QCanCopyResponse, Converter={StaticResource PaletteBooleanToVisibility}}">
                             <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8C8;" FontSize="15" Foreground="{DynamicResource QAccent}" />
                         </Button>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border x:Name="SearchAssistantMark" Width="22" Height="22" CornerRadius="6"
-                                    Background="{StaticResource SutraAssistantBrandBrush}" Margin="0,0,9,0" />
-                            <TextBlock Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QAccent}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </DockPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="SearchAssistantMark" Width="22" Height="22" CornerRadius="6"
+                                Background="{StaticResource SutraAssistantBrandBrush}" Margin="0,0,9,0" />
+                        <TextBlock Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QAccent}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="SearchAnswer" Visibility="Collapsed">
                     <ScrollViewer x:Name="SearchAnswerScroll" MaxHeight="288" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ScrollViewer.RenderTransform><TranslateTransform x:Name="SearchAnswerOffset" /></ScrollViewer.RenderTransform>
                         <StackPanel Margin="0,0,5,0">
@@ -438,8 +451,9 @@
         <Border x:Name="SearchWorking" Visibility="Collapsed" CornerRadius="20" Padding="10,6"
                 Background="{DynamicResource CardWash}" BorderBrush="{StaticResource GlassRimBrush}" BorderThickness="1">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Padding="7,4"
-                        Style="{StaticResource SearchPill}" Click="StopSearch_Click" AutomationProperties.Name="Stop answer" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource SearchCloseButton}" Click="CloseSearch_Click" />
+                <Button DockPanel.Dock="Right" Content="Stop" Padding="6,4" Style="{StaticResource SearchPill}"
+                        Click="StopSearch_Click" AutomationProperties.Name="Stop answer" />
                 <StackPanel x:Name="SearchPulse" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,8,0">
                     <Ellipse Width="4" Height="4" Fill="#C4B8FA" />
                     <Ellipse Width="4" Height="4" Fill="#C4B8FA" Margin="3,0" />

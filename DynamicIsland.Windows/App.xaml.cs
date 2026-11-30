@@ -139,6 +139,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             Shutdown();
             return;
         }
+        var updateCompleted = IslandUpdateService.CompleteRestart(e.Args);
         _showSettingsSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSettingsSignalName);
         _showSettingsRegistration = ThreadPool.RegisterWaitForSingleObject(_showSettingsSignal, (_, _) =>
         {
@@ -334,9 +335,18 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             ShowSettings();
             if (openVoiceSettingsFromCommandLine) _settingsWindow?.OpenQSettings();
         }
-        IslandUpdateService.CleanAfterRestart(e.Args);
+        if (updateCompleted) _ = ShowUpdateConfirmationAsync();
         // WinRT media discovery is independent of the requested Settings window.
         if (!_isShuttingDown) await mediaStart;
+    }
+
+    private async Task ShowUpdateConfirmationAsync()
+    {
+        if (_islandWindow is null) return;
+        var version = IslandUpdateService.CurrentVersion.ToString(3);
+        var shown = await _islandWindow.ShowUpdateConfirmationAsync(version);
+        if (!shown && !_isShuttingDown)
+            _tray?.ShowNotification("Island updated", $"You're now on v{version}.");
     }
 
     public async Task ShowWelcomeAsync(Window? owner = null)

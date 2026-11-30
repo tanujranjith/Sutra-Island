@@ -58,7 +58,13 @@ public partial class IslandWindow
         if (visible != _lastCompactVoiceVisible)
         {
             _lastCompactVoiceVisible = visible;
-            if (visible) { _collapseTimer.Stop(); _idleTimer.Stop(); SetDimmed(false); }
+            if (visible)
+            {
+                _updateConfirmationCancellation?.Cancel();
+                _collapseTimer.Stop();
+                _idleTimer.Stop();
+                SetDimmed(false);
+            }
         }
         // The lavender rim fades in with the wake and out with the exit.
         if (wide && visible)

@@ -64,7 +64,11 @@ public partial class IslandWindow : Window
     public event EventHandler? OpenSettingsRequested;
     public event EventHandler? ScreenshotRequested;
     public void RequestScreenshot() => ScreenshotRequested?.Invoke(this,EventArgs.Empty);
-    internal void SetCaptureHidden(bool hidden) => _hiddenForCapture = hidden;
+    internal void SetCaptureHidden(bool hidden)
+    {
+        _hiddenForCapture = hidden;
+        if (hidden) _updateConfirmationCancellation?.Cancel();
+    }
     private void ScreenshotButton_Click(object sender,RoutedEventArgs e)=>RequestScreenshot();
     public event EventHandler? OpenQSettingsRequested;
     public event EventHandler? OpenClipboardRequested;
@@ -167,6 +171,7 @@ public partial class IslandWindow : Window
         SystemEvents.DisplaySettingsChanged += SystemEventsOnDisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged += SystemEventsOnUserPreferenceChanged;
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => ApplyLayout(animate: false), DispatcherPriority.Loaded);
+        IsVisibleChanged += (_, _) => { if (!IsVisible) _updateConfirmationCancellation?.Cancel(); };
         SystemEvents.PowerModeChanged += SystemEventsOnPowerModeChanged;
         Closed += (_, _) =>
         {
@@ -182,6 +187,7 @@ public partial class IslandWindow : Window
             _idleTimer.Stop();
             _timerPanelLeaveTimer.Stop();
             StopPillFrames();
+            _updateConfirmationCancellation?.Cancel();
             _notificationAnimationGeneration++;
             NotifBanner.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
         };
@@ -275,6 +281,7 @@ public partial class IslandWindow : Window
         Topmost = open || _viewModel.Settings.AlwaysOnTop;
 
         if (!open) return;
+        _updateConfirmationCancellation?.Cancel();
         _idleTimer.Stop();
         if (!_hiddenForCapture) ForceShow();
     }
@@ -848,6 +855,8 @@ public partial class IslandWindow : Window
 
     private void ApplyLayout(bool animate)
     {
+        if (_updateConfirmationCancellation is not null && !CanShowUpdateConfirmation())
+            _updateConfirmationCancellation.Cancel();
         var expanded = _viewModel.IsExpanded;
         var available = AvailableWorkArea;
         var m = Metrics(available);

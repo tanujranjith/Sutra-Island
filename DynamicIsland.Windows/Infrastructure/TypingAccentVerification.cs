@@ -37,15 +37,33 @@ internal static class TypingAccentVerification
             await Task.Delay(450);
             check(logo.IsVisible && ReferenceEquals(logo.Source, stillLogo), "Reopening the quick panel keeps the still logo");
             await CheckFieldAsync(palette, "QueryBox", "Command palette");
-            ((System.Windows.Controls.Button)palette.FindName("OpenAiSearch")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            ClickPaletteButton("OpenAiSearch");
             await Task.Delay(250);
             await CheckFieldAsync(palette, "SearchBox", "Ask AI");
+            var closeAssistant = (System.Windows.Controls.Button)palette.FindName("CloseSearchAssistant");
+            check(closeAssistant.IsVisible && closeAssistant.IsEnabled, "Ask AI has a close button before sending a question");
             workspace.ShowTab(WorkspaceTab.Capture);
             await CheckFieldAsync(workspace, "NoteInput", "Quick Capture", animated: false);
             await Task.Delay(250);
             check(!palette.IsActive && palette.IsVisible && ((TextBox)palette.FindName("SearchBox")).Text == "typing sample",
                 "Clicking away from Ask AI keeps the panel and draft");
             palette.Activate();
+            ClickPaletteButton("SubmitSearch");
+            var answer = (FrameworkElement)palette.FindName("SearchAnswer");
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (!answer.IsVisible && DateTime.UtcNow < deadline) await Task.Delay(50);
+            check(answer.IsVisible && closeAssistant.IsVisible && closeAssistant.IsEnabled,
+                "Ask AI keeps a close button above the answer");
+            workspace.Activate();
+            check(!palette.IsActive && palette.IsVisible, "The answered panel stays open after focus moves away");
+            ClickPaletteButton("CloseSearchAssistant");
+            await Task.Delay(250);
+            check(!palette.IsVisible, "The close button dismisses an inactive Ask AI answer");
+
+            palette.PrepareForShow();
+            palette.PresentFromIsland(new Rect(480, 30, 240, 40), new Rect(0, 0, 1280, 800), reducedMotion: false);
+            await Task.Delay(450);
+            ClickPaletteButton("OpenAiSearch");
             var askPrompt = (TextBox)palette.FindName("SearchBox");
             askPrompt.Focus();
             askPrompt.RaiseEvent(new System.Windows.Input.KeyEventArgs(Keyboard.PrimaryDevice,
@@ -77,6 +95,9 @@ internal static class TypingAccentVerification
             workspace.Close();
             palette.Close();
         }
+
+        void ClickPaletteButton(string name) =>
+            ((System.Windows.Controls.Button)palette.FindName(name)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
 
         async Task CheckFieldAsync(Window window, string fieldName, string label, bool animated = true)
         {

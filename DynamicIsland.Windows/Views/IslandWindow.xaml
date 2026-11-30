@@ -1267,6 +1267,39 @@
             </Grid>
         </views:NotchBorder>
 
+        <views:NotchBorder x:Name="UpdateConfirmation" Panel.ZIndex="12" Visibility="Collapsed"
+                           HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"
+                           Margin="{Binding Margin, ElementName=GlassShell}" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}"
+                           Background="#FF15151D" BorderBrush="#FF625582" BorderThickness="1" CornerRadius="26">
+            <views:NotchBorder.RenderTransform>
+                <TranslateTransform x:Name="UpdateConfirmationOffset"/>
+            </views:NotchBorder.RenderTransform>
+            <views:NotchBorder.Effect>
+                <DropShadowEffect x:Name="UpdateConfirmationGlow" Color="#FF9A70EA" BlurRadius="24" ShadowDepth="2" Opacity="0"/>
+            </views:NotchBorder.Effect>
+            <Grid x:Name="UpdateConfirmationContent" Margin="20,0" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="44"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="42" Height="42" VerticalAlignment="Center" HorizontalAlignment="Left">
+                    <Ellipse Fill="#FF332B49" Stroke="#FF8372AC" StrokeThickness="1"/>
+                    <Ellipse x:Name="UpdateConfirmationRing" Margin="4" Stroke="#FFBEA5FA" StrokeThickness="1.5"/>
+                    <Path x:Name="UpdateConfirmationCheck" Data="M 0,6 L 5,11 L 15,0" Width="18" Height="14"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Stroke="#FFEDE3FF"
+                          StrokeThickness="2.4" StrokeDashArray="12 12" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeDashCap="Round"/>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                    <TextBlock Text="Island updated" Foreground="#FFF9F7FC" FontFamily="Segoe UI Variable Display"
+                               FontWeight="SemiBold" FontSize="23" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="UpdateConfirmationVersion" AutomationProperties.AutomationId="UpdateConfirmationVersion"
+                               Margin="0,3,0,0" Foreground="#FFBBB2CF"
+                               FontFamily="Segoe UI Variable Text" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Grid>
+        </views:NotchBorder>
+
         <!-- Compact voice orb rim: a thin lavender line with a soft outer glow, outside the shell's clip. -->
         <Border x:Name="CompactVoiceRim" Panel.ZIndex="11" IsHitTestVisible="False" Visibility="Collapsed" Opacity="0"
                 HorizontalAlignment="Center" VerticalAlignment="Top" Margin="{Binding Margin, ElementName=GlassShell}"

@@ -11,6 +11,7 @@ internal static class IslandUpdateService
 {
     internal const string ApplyArgument = "--apply-island-update";
     private const string CleanupArgument = "--clean-island-update";
+    private const string CompletedArgument = "--island-update-completed";
     private const string ExecutableAsset = "DynamicIsland.exe";
     private const string Repository = "tanujranjith/Sutra-Island";
     private const long MaximumDownloadBytes = 1024L * 1024 * 1024;
@@ -139,7 +140,7 @@ internal static class IslandUpdateService
         }
 
         var file = FileVersionInfo.GetVersionInfo(path);
-        if (new Version(file.FileMajorPart, file.FileMinorPart, file.FileBuildPart, file.FilePrivatePart) != update.Version)
+        if (VersionOf(file) != update.Version)
             throw new InvalidDataException("The update executable does not match the advertised version.");
     }
 
@@ -174,7 +175,7 @@ internal static class IslandUpdateService
 
             File.Move(pending, target, overwrite: true);
             replaced = true;
-            using var restarted = Start(target, "--settings", CleanupArgument, token.ToString("N"));
+            using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"));
             return 0;
         }
         catch (Exception ex)
@@ -214,23 +215,39 @@ internal static class IslandUpdateService
         catch (UnauthorizedAccessException) { }
     }
 
-    internal static void CleanAfterRestart(string[] args)
+    internal static bool CompleteRestart(string[] args)
     {
         var index = Array.IndexOf(args, CleanupArgument);
         if (index < 0 || index + 1 >= args.Length || !Guid.TryParseExact(args[index + 1], "N", out var token)
             || Environment.ProcessPath is not { } target)
-            return;
+            return false;
 
+        var stage = StagePath(target, token);
+        var upgraded = args.Contains(CompletedArgument) && InstalledOverOlderVersion(stage);
         _ = Task.Run(async () =>
         {
-            var stage = StagePath(target, token);
             for (var attempt = 0; attempt < 30 && Directory.Exists(stage); attempt++)
             {
                 CleanStage(stage, removeBackup: true);
                 await Task.Delay(1000).ConfigureAwait(false);
             }
         });
+        return upgraded;
     }
+
+    private static bool InstalledOverOlderVersion(string stage)
+    {
+        try
+        {
+            var previous = FileVersionInfo.GetVersionInfo(Path.Combine(stage, "previous.exe"));
+            return VersionOf(previous) is { Major: > 0 } version && version < CurrentVersion;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static Version VersionOf(FileVersionInfo file) =>
+        new(file.FileMajorPart, file.FileMinorPart, file.FileBuildPart, file.FilePrivatePart);
 
     private static string StagePath(string target, Guid token) =>
         Path.Combine(Path.GetDirectoryName(target)!, $".sutra-update-{token:N}");

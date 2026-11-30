@@ -1,3 +1,9 @@
+# Sutra Island v1.4.13
+
+- After a successful in-app update, the Island expands, draws a checkmark, and shows the installed version before returning to its compact view. Reduced Motion shows a still confirmation.
+- Quick Panel Ask AI has a close button while composing a question, waiting for a reply, and reading an answer. Clicking elsewhere keeps the panel open. Esc closes it when it has focus.
+
+---
 # Sutra Island v1.4.12
 
 - The typing accent appears in Quick Panel and Assistant, including the expanded Ask screen. Settings search and other Settings fields use regular typing.

@@ -203,6 +203,8 @@ public partial class CommandPaletteWindow
         _searchTurn?.Cancel();
     }
 
+    private void CloseSearch_Click(object sender, RoutedEventArgs e) => SafeClose();
+
     private void SearchAssistantChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_searchMode != SearchMode.Assistant ||
@@ -228,6 +230,8 @@ public partial class CommandPaletteWindow
         SearchCard.Visibility = VisibleWhen(!working);
         SearchWorking.Visibility = VisibleWhen(working);
         SearchWorkingStatus.Text = _searchTurnStarted && assistant.QIsSearching ? "Searching…" : "Thinking…";
+        SearchAssistantHeader.Visibility = VisibleWhen(!google);
+        SearchAnswerActions.Visibility = VisibleWhen(answer);
         SearchAnswer.Visibility = VisibleWhen(answer);
         StopSearchReply.Visibility = VisibleWhen(answer && _searchTurn is not null);
         SearchReply.Visibility = VisibleWhen(answer && _searchTurnStarted && (assistant.QResponse.Length > 0 || assistant.QSearchUsed));
@@ -273,7 +277,7 @@ public partial class CommandPaletteWindow
     {
         if (_searchLayout == layout) return;
         _searchLayout = layout;
-        double target = layout switch { SearchLayout.Working => 180, SearchLayout.Answer => 560, _ => 520 };
+        double target = layout switch { SearchLayout.Working => 224, SearchLayout.Answer => 560, _ => 520 };
         if (_paletteWorkArea is { } area) target = Math.Min(target, Math.Max(1, area.Width - 16));
 
         // Size the native window once so wrapped text does not reflow on every animation frame.
