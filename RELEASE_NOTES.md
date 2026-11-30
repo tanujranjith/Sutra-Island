@@ -1,3 +1,11 @@
+# Sutra Island v1.4.12
+
+- The typing accent appears in Quick Panel and Assistant, including the expanded Ask screen. Settings search and other Settings fields use regular typing.
+- Ask AI stays open and keeps your draft when you click elsewhere, both in Quick Panel and in the expanded Island.
+- Settings stays in front until you close it. The Island remains visible behind it as you switch windows.
+- The expanded Island header, timer panel, and Quick Panel show a still logo when reopened.
+
+---
 # Sutra Island v1.4.11
 
 - Fix the invisible typing accent in the command palette, Ask AI, Quick Capture, and other editable fields.
