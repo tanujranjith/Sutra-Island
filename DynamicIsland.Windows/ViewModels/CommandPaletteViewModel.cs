@@ -1,10 +1,9 @@
-using System.Collections.ObjectModel;
 using DynamicIsland.Windows.Infrastructure;
 using DynamicIsland.Windows.Infrastructure.CommandPalette;
 
 namespace DynamicIsland.Windows.ViewModels;
 
-public sealed class CommandPaletteSuggestion
+public sealed record CommandPaletteSuggestion
 {
     public CommandPaletteSuggestion(CommandDefinition command, bool favorite = false, string? availability = null)
     {
@@ -115,7 +114,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         RefreshSuggestions();
     }
 
-    public ObservableCollection<CommandPaletteSuggestion> Suggestions { get; } = [];
+    public IReadOnlyList<CommandPaletteSuggestion> Suggestions { get; private set; } = [];
 
     public event EventHandler? CloseRequested;
     public event EventHandler? SuggestionsRefreshed;
@@ -246,28 +245,28 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
 
     private void RefreshSuggestions(bool forceAll = false)
     {
-        Suggestions.Clear();
+        var next = new List<CommandPaletteSuggestion>();
         var isAlgebra = !forceAll && !_showingAllCommands && AlgebraParser.IsCandidate(_query);
         var isConversion = !isAlgebra && !forceAll && !_showingAllCommands && !_query.Trim().Equals("convert", StringComparison.OrdinalIgnoreCase) && !CalculatorParser.IsCandidate(_query) && UnitConversionParser.IsCandidate(_query);
         var isCalculation = !forceAll && !_showingAllCommands && CalculatorParser.IsCandidate(_query);
         if (isAlgebra)
         {
             if (AlgebraParser.TrySolve(_query, out var result, out var error))
-                Suggestions.Add(new CommandPaletteSuggestion(_query.Trim(), result));
+                next.Add(new CommandPaletteSuggestion(_query.Trim(), result));
             else
                 ShowStatus(error ?? "Complete the equation.", isError: true);
         }
         else if (isConversion)
         {
             if (UnitConversionParser.TryConvert(_query, out var result, out var error))
-                Suggestions.Add(new CommandPaletteSuggestion(_query.Trim(), result));
+                next.Add(new CommandPaletteSuggestion(_query.Trim(), result));
             else
                 ShowStatus(error ?? "Complete the conversion.", isError: true);
         }
         else if (isCalculation)
         {
             if (CalculatorParser.TryEvaluate(_query, out var result, out var error))
-                Suggestions.Add(new CommandPaletteSuggestion(_query.Trim(), result));
+                next.Add(new CommandPaletteSuggestion(_query.Trim(), result));
             else
                 ShowStatus(error ?? "Complete the expression to calculate.", isError: true);
         }
@@ -277,7 +276,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
                 ? CommandCatalog.All
                 : CommandCatalog.Filter(_query, _settings.PaletteFavorites, _settings.PaletteRecents);
             foreach (var command in commands.Where(command => _runner.IsCommandEnabled(command.Id)))
-                Suggestions.Add(new CommandPaletteSuggestion(command, _settings.PaletteFavorites.Contains(command.Id.ToString()), _runner.Availability(command.Id)));
+                next.Add(new CommandPaletteSuggestion(command, _settings.PaletteFavorites.Contains(command.Id.ToString()), _runner.Availability(command.Id)));
         }
 
         if (!isAlgebra && !isConversion && !isCalculation && !forceAll && !_showingAllCommands)
@@ -285,9 +284,16 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
             var search = _query.Trim();
             if (search.StartsWith("find setting ", StringComparison.OrdinalIgnoreCase)) search = search[13..];
             else if (search.StartsWith("settings search ", StringComparison.OrdinalIgnoreCase)) search = search[16..];
-            var commandIds = Suggestions.Where(x => x.Command is not null).Select(x => x.Command!.Id).ToArray();
+            var commandIds = next.Where(x => x.Command is not null).Select(x => x.Command!.Id).ToArray();
             foreach (var setting in SettingsSearchIndex.Search(search))
-                if (PalettePanelPolicy.ShowSetting(setting, _query, commandIds)) Suggestions.Add(new CommandPaletteSuggestion(setting));
+                if (PalettePanelPolicy.ShowSetting(setting, _query, commandIds)) next.Add(new CommandPaletteSuggestion(setting));
+        }
+        // Publish one complete list. Reopening the palette often gives the same results,
+        // so leave its measured row containers intact when availability has not changed.
+        if (!Suggestions.SequenceEqual(next))
+        {
+            Suggestions = next;
+            RaisePropertyChanged(nameof(Suggestions));
         }
         _selectedIndex = 0;
         RaisePropertyChanged(nameof(SelectedIndex));

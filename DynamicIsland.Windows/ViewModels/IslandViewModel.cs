@@ -79,8 +79,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private AudioState _audio = AudioState.Unknown;
     private WeatherInfo? _weather;
     private SystemStats _sysStats = SystemStats.Empty;
-    private double[] _spectrum = new double[AudioSpectrumService.BandCount];
+    private readonly double[] _spectrum = new double[AudioSpectrumService.BandCount];
     private string? _adaptiveAccent;
+    private bool _sampledArtworkColor;
     private BatteryState _battery = BatteryState.Unavailable;
     private DateTimeOffset _now = DateTimeOffset.Now;
     private bool _isExpanded;
@@ -171,7 +172,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _audioService.Changed += OnAudioChanged;
         _weatherService.Changed += OnWeatherChanged;
         _systemMonitorService.Changed += OnSysStatsChanged;
-        _spectrumService.BandsChanged += OnSpectrumChanged;
         _stocksService.Changed += OnStocksChanged;
         _calendarService.Changed += OnMeetingChanged;
         _notificationService.BatchReceived += OnNotificationBatch;
@@ -182,9 +182,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _volumeWarningTimer.Tick += (_, _) => { _volumeWarningTimer.Stop(); _volumeWarningActive = false; RaiseMany(nameof(ShowBanner), nameof(IsAirPodsBannerActive), nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody)); };
         _airPodsBannerTimer.Tick += (_, _) => { _airPodsBannerTimer.Stop(); _airPodsBannerActive = false; RaiseMany(nameof(ShowBanner), nameof(IsAirPodsBannerActive), nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody)); };
         _quoteTimer.Tick += (_, _) => OnUi(AdvanceQuote);
-        _visualizerTimer.Tick += (_, _) => OnUi(() =>
+        _visualizerTimer.Tick += (_, _) =>
         {
-            if (!IsAudioActive || !VisualizerSurfaceVisible || !(IsExpanded ? ShowMusicVisualizer : ShowCompactEqualizer))
+            if (!ShouldAnimateVisualizer)
             {
                 SyncVisualizerTicker();
                 return;
@@ -192,14 +192,15 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
             var elapsed = _visualizerClock.Elapsed;
             _visualizerClock.Restart();
+            if (UseRealSpectrum) _spectrumService.CopyLatestBands(_spectrum);
             UpdateVisualizerMotion(elapsed.TotalSeconds, !IsReducedMotion);
             RaiseVisualizerProperties();
-        });
+        };
         _connectivityTimer.Tick += async (_, _) => await RefreshWifiAsync();
         _qAutoCloseTimer.Tick += (_, _) =>
         {
             _qAutoCloseTimer.Stop();
-            if (CompactVoicePolicy.AllowPanelAutoClose(Settings.QAutoCloseAfterResponse, VoiceBusy, CompactVoiceActive, QState)) ClearQ();
+            if (CanAutoCloseAssistant) ClearQ();
         };
         LaunchCommand = new RelayCommand<string>(LaunchApp);
         OpenMeetingCommand = new RelayCommand(() => { if (!string.IsNullOrWhiteSpace(_meeting?.JoinUrl)) OpenUrl(_meeting!.JoinUrl); });
@@ -488,7 +489,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     // Keep the two album-size controls useful without allowing them to break the compact/expanded layouts.
     // Keep artwork comfortably inside the compact pill so a large album-art preference cannot
     // crowd out the title and status lane on small custom heights.
-    public double CompactAlbumSize => Math.Clamp((Settings.IslandHeight - 12) * AlbumScale, 36, 52);
+    public double CompactAlbumSize => Math.Clamp((Settings.IslandHeight - 12) * AlbumScale, 26, Math.Clamp(Settings.IslandHeight - 8, 30, 52));
+    private bool NarrowCompact => Settings.IslandWidth < 205;
+    public Thickness CompactDividerMargin => new(0, 0, NarrowCompact ? 6 : 12, 0);
+    public Thickness CompactRamMargin => new(0, 0, NarrowCompact ? 7 : 13, 0);
+    public string CompactMediaTitle => Media.HasSession ? MediaTitle : NarrowCompact || ShowCompactRam ? "Sutra" : "Sutra Island";
+    public string CompactMediaSubtitle => Media.HasSession ? MediaArtist : NarrowCompact && ShowCompactRam ? "Idle" : NarrowCompact || ShowCompactRam ? "No media" : "No media playing";
     public double ExpandedAlbumSize => Math.Clamp(120 * ExpandedAlbumScale, 48, 140);
     // Preview sizes must match real island sizes exactly, otherwise the settings preview truncates
     // titles differently from the live pill (e.g. "Outside T..." in preview vs "Outs..." live).
@@ -1041,15 +1047,24 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
                 return true;
         return false;
     }
-    private void RaiseVisualizerProperties() => RaiseMany(
-        nameof(VisualizerBar0Height), nameof(VisualizerBar1Height), nameof(VisualizerBar2Height),
-        nameof(VisualizerBar3Height), nameof(VisualizerBar4Height), nameof(VisualizerBar5Height),
-        nameof(VisualizerBar6Height));
+    private static readonly System.ComponentModel.PropertyChangedEventArgs[] VisualizerChanges =
+    [
+        new(nameof(VisualizerBar0Height)), new(nameof(VisualizerBar1Height)), new(nameof(VisualizerBar2Height)),
+        new(nameof(VisualizerBar3Height)), new(nameof(VisualizerBar4Height)), new(nameof(VisualizerBar5Height)),
+        new(nameof(VisualizerBar6Height))
+    ];
+
+    private void RaiseVisualizerProperties()
+    {
+        foreach (var change in VisualizerChanges) RaiseCachedPropertyChanged(change);
+    }
+    private bool ShouldAnimateVisualizer => !_disposed && VisualizerSurfaceVisible && !TimerEditorOpen &&
+        !ShowQSurface && IsAudioActive && (IsExpanded ? ShowMusicVisualizer : ShowCompactEqualizer);
+
     private void SyncVisualizerTicker()
     {
-        var animate = !_disposed && VisualizerSurfaceVisible && IsAudioActive &&
-            (IsExpanded ? ShowMusicVisualizer : ShowCompactEqualizer);
-        _spectrumService.SetAnalysisRequested(animate && Settings.RealAudioSpectrum && !ShowQSurface && !TimerEditorOpen);
+        var animate = ShouldAnimateVisualizer;
+        _spectrumService.SetAnalysisRequested(animate && Settings.RealAudioSpectrum);
         if (animate == _visualizerTimer.IsEnabled) return;
         if (animate)
         {
@@ -1085,6 +1100,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     // ===== Behaviour =====
     public bool PinExpanded => KeepExpanded || (Settings.AlwaysExpanded && !IsHolePunchMode) || (VoiceBusy && Settings.QAutoExpandIsland && !CompactVoiceActive);
+    public string PlaybackLabel => Media.PlaybackState switch
+    {
+        MediaPlaybackState.Playing => "NOW PLAYING",
+        MediaPlaybackState.Paused => "PAUSED",
+        _ => "MEDIA"
+    };
     public string MediaTitle => Media.HasSession ? (Media.DisplayTitle ?? "Media") : "No media playing";
     public string MediaArtist => Media.HasSession
         ? string.Join("  |  ", new[] { Media.Artist, Media.SourceAppName }.Where(x => !string.IsNullOrWhiteSpace(x)))
@@ -1265,13 +1286,31 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             && (_qComparison.Snapshot.Left.ProviderId != QSelectedProvider || _qComparison.Snapshot.Left.Model != QSelectedModel)) ResetComparisonAnswers();
         _mediaService.SetPreferredApp(Settings.SelectedMediaApp);
         IsDarkTheme = IsCustomTheme ? ThemePalette.Custom(Settings.CustomThemeColorHex).IsDark : _themeService.IsDark(Settings.Theme);
-        if (Settings.AlwaysExpanded && !IsHolePunchMode) IsExpanded = true;
-        else if (IsHolePunchMode && !IsQActive && !KeepExpanded) IsExpanded = false;
+        ApplyExpansionPreference();
         UpdateCachedSettings();
         RaiseSettingsChanged();
         RaisePropertyChanged(nameof(PinExpanded));
         RaisePropertyChanged(nameof(UiFontFamily));
         RaiseQProperties();
+    }
+
+    private void ApplyExpansionPreference()
+    {
+        if (Settings.AlwaysExpanded && !IsHolePunchMode) IsExpanded = true;
+        else if (IsHolePunchMode && !IsQActive && !KeepExpanded) IsExpanded = false;
+    }
+
+    // Geometry sliders can fire on every pointer move. Keep their work local to the
+    // live island and preview, including the visibility changes at hole-punch size.
+    internal void ApplyLayoutSettings()
+    {
+        ApplyExpansionPreference();
+        SyncVisualizerTicker();
+        RaiseLayoutProperties();
+        RaiseMany(nameof(CompactMediaTitle), nameof(CompactMediaSubtitle), nameof(ShowCompactMediaContent),
+            nameof(ShowCompactQContent), nameof(ShowCompactHolePunchQOutput), nameof(ShowCompactArtSurface),
+            nameof(ShowCompactStatusContent), nameof(ShowCompactEqualizer), nameof(ShowCompactDate),
+            nameof(ShowCompactBattery), nameof(DateToolTip));
     }
 
     public void RememberQTarget(nint targetWindow)
@@ -1604,10 +1643,32 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         nameof(ShowCompactMediaRing), nameof(ShowCompactTimerRing), nameof(ShowCompactRingTrack), nameof(ShowCompactEqualizer));
     }
 
+    private bool _followLatestAnswer = true;
+    internal bool FollowLatestAnswer
+    {
+        get => _followLatestAnswer;
+        set
+        {
+            if (_followLatestAnswer == value) return;
+            _followLatestAnswer = value;
+            UpdateQAutoCloseTimer();
+        }
+    }
+    private bool CanAutoCloseAssistant => FollowLatestAnswer && !HasAssistantDraft && !_qInSearch &&
+        CompactVoicePolicy.AllowPanelAutoClose(Settings.QAutoCloseAfterResponse, VoiceBusy, CompactVoiceActive, QState);
+
+    public bool HasAssistantDraft { get; private set; }
+    public void SetAssistantDraftPresent(bool present)
+    {
+        if (HasAssistantDraft == present) return;
+        HasAssistantDraft = present;
+        UpdateQAutoCloseTimer();
+    }
+
     private void UpdateQAutoCloseTimer()
     {
         _qAutoCloseTimer.Stop();
-        if (_qInSearch || !CompactVoicePolicy.AllowPanelAutoClose(Settings.QAutoCloseAfterResponse, VoiceBusy, CompactVoiceActive, QState)) return;
+        if (!CanAutoCloseAssistant) return;
         _qAutoCloseTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(Settings.QAutoCloseDelaySeconds, 1, 300));
         _qAutoCloseTimer.Start();
     }
@@ -1744,12 +1805,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     }
     private static void OpenUrl(string url) => LaunchApp(url);
 
-    private void OnSpectrumChanged(object? sender, double[] bands) => OnUi(() =>
-    {
-        _spectrum = bands;
-        // The visualizer timer consumes the latest bands at display cadence.
-    });
-
     private static string WithAlpha(string hex, byte alpha)
     {
         var h = hex.TrimStart('#');
@@ -1800,7 +1855,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     // are intentionally excluded so a track change never triggers ApplyLayout/AnimatePill.
     private void RaiseMediaPresentationChanged()
     {
-        RaiseMany(nameof(MediaTitle), nameof(MediaArtist), nameof(IsPlaying), nameof(PlayPauseGlyph),
+        RaiseMany(nameof(CompactMediaTitle), nameof(CompactMediaSubtitle), nameof(MediaTitle), nameof(MediaArtist), nameof(PlaybackLabel), nameof(IsPlaying), nameof(PlayPauseGlyph),
             nameof(MediaProgress), nameof(ShowMediaTimes), nameof(MediaElapsedText), nameof(MediaTotalText),
             nameof(MediaTimeRemaining), nameof(MediaTrailingTimeText), nameof(ShowNowPlaying), nameof(ShowExplicitBadge),
             nameof(CanSeek), nameof(SeekBackTooltip), nameof(SeekForwardTooltip),
@@ -1939,7 +1994,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     {
         RaiseMany(nameof(IsCompact), nameof(IsAppleStyle), nameof(IsStatsStyle), nameof(PinExpanded), nameof(IsEdgePill), nameof(IsHolePunchMode), nameof(IsTopNotch),
             nameof(IslandCornerRadius), nameof(IslandInnerCornerRadius),
-            nameof(CompactAlbumSize), nameof(ExpandedAlbumSize), nameof(PreviewCompactAlbumSize), nameof(PreviewExpandedAlbumSize),
+            nameof(CompactDividerMargin), nameof(CompactRamMargin), nameof(CompactAlbumSize), nameof(ExpandedAlbumSize), nameof(PreviewCompactAlbumSize), nameof(PreviewExpandedAlbumSize),
             nameof(CompactAlbumRadius), nameof(ExpandedAlbumRadius), nameof(PreviewCompactAlbumRadius), nameof(PreviewExpandedAlbumRadius),
             nameof(CompactIconCorner), nameof(ExpandedIconCorner), nameof(PreviewCompactIconCorner), nameof(PreviewExpandedIconCorner),
             nameof(CompactRingGeometry), nameof(ExpandedRingGeometry), nameof(CompactRingPerimeterUnits), nameof(ExpandedRingPerimeterUnits),
@@ -1949,7 +2004,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             nameof(ChargingGlyphFontSize), nameof(ChargingTextFontSize), nameof(CompactChargingTextFontSize),
             nameof(MediaTitleFontSize), nameof(MediaArtistFontSize), nameof(VolumeFontSize),
             nameof(CompactGlyphFontSize), nameof(CompactPrimaryFontSize), nameof(CompactSecondaryFontSize), nameof(CompactClockFontSize),
-            nameof(ExpandedMediaTitleFontSize), nameof(ExpandedMediaArtistFontSize));
+            nameof(ExpandedMediaTitleFontSize), nameof(ExpandedMediaArtistFontSize), nameof(QuoteTextFontSize), nameof(QuoteAuthorFontSize));
     }
 
     private void RaiseSettingsChanged()
@@ -1959,7 +2014,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         // visual-mode notifications precise (handled via layout/theme groups).
         // Recompute from the current artwork when AdaptiveAccent is toggled live; otherwise
         // enabling it after startup would wait until the next track change to take effect.
-        _adaptiveAccent = Settings.AdaptiveAccent ? Infrastructure.ImageColor.Dominant(_artworkBytes) : null;
+        SampleArtworkAccent();
         RaiseLayoutProperties();
         RaiseThemeProperties();
         RaiseMediaPresentationChanged();
@@ -1975,7 +2030,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             nameof(RamPercentValue), nameof(NetSparkline), nameof(ShowCountdown), nameof(CountdownText),
             nameof(ShowWorldClocks), nameof(WorldClocks), nameof(ShowQuotes), nameof(ShowQuoteInCompact), nameof(ShowQuoteInExpanded),
             nameof(QuoteText), nameof(QuoteAuthor), nameof(QuoteAuthorDisplay), nameof(ShowQuoteAuthor),
-            nameof(QuoteTextFontSize), nameof(QuoteAuthorFontSize), nameof(ShowStocks), nameof(Stocks),
+            nameof(ShowStocks), nameof(Stocks),
             nameof(ShowNextMeeting), nameof(MeetingTitle), nameof(MeetingWhen), nameof(HasMeetingJoin),
             nameof(ShowBatteryTime), nameof(BatteryTimeText), nameof(ShowQuickLaunch), nameof(LaunchItems),
             nameof(ShowNotification), nameof(ShowBanner), nameof(IsAirPodsBannerActive),
@@ -2104,12 +2159,22 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         return geometry;
     }
 
+    private void SampleArtworkAccent()
+    {
+        // Decode at most once per cover, including monochrome covers with no accent.
+        if (!Settings.AdaptiveAccent || _sampledArtworkColor) return;
+        _adaptiveAccent = Infrastructure.ImageColor.Dominant(_artworkBytes);
+        _sampledArtworkColor = true;
+    }
+
     private void UpdateArtwork(byte[]? bytes)
     {
         if (ReferenceEquals(bytes, _artworkBytes)) return;
         var oldAdaptive = _adaptiveAccent;
         _artworkBytes = bytes;
-        _adaptiveAccent = Settings.AdaptiveAccent ? Infrastructure.ImageColor.Dominant(bytes) : null;
+        _sampledArtworkColor = false;
+        _adaptiveAccent = null;
+        SampleArtworkAccent();
         var accentChanged = !string.Equals(oldAdaptive, _adaptiveAccent, StringComparison.OrdinalIgnoreCase);
         _artwork = null;
         if (bytes is not null)
@@ -2166,7 +2231,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _audioService.Changed -= OnAudioChanged;
         _weatherService.Changed -= OnWeatherChanged;
         _systemMonitorService.Changed -= OnSysStatsChanged;
-        _spectrumService.BandsChanged -= OnSpectrumChanged;
         _stocksService.Changed -= OnStocksChanged;
         _calendarService.Changed -= OnMeetingChanged;
         _notificationService.BatchReceived -= OnNotificationBatch;

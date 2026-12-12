@@ -15,6 +15,18 @@ public partial class IslandWindow
         _flow = flow;
         FlowDots.Attach(flow);
         flow.StatusChanged += (_, status) => ShowFlow(status);
+        flow.HeldTextChanged += (_, _) =>
+        {
+            if (!flow.HasHeldText) FlowRecoveryHint.Visibility = Visibility.Collapsed;
+            FlowCopyMenu.Visibility = FlowCopyDivider.Visibility = flow.HasHeldText ? Visibility.Visible : Visibility.Collapsed;
+        };
+    }
+
+    private void FlowCopyMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (_flow is { HasHeldText: true } && !_flow.CopyHeldText())
+            System.Windows.MessageBox.Show("The clipboard is busy. Your dictation is still available to copy.", "Sutra Flow",
+                MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     /// <summary>Voice mode for Sutra Assistant: the composer gives way to the dots while a voice turn runs.</summary>
@@ -41,14 +53,19 @@ public partial class IslandWindow
         QVoiceDots.ReducedMotion = (DataContext as IslandViewModel)?.IsReducedMotion ?? false;
         QVoiceDots.SetState(dots);
         var voice = dots != FlowState.Idle;
+        var changed = voice != (QVoiceDots.Visibility == Visibility.Visible);
         QVoiceDots.Visibility = voice ? Visibility.Visible : Visibility.Collapsed;
         QComposer.Visibility = voice ? Visibility.Collapsed : Visibility.Visible;
+        if (changed && _viewModel.ShowQSurface && _viewModel.IsExpanded)
+            SurfaceMotion.Enter(voice ? QVoiceDots : QComposer, _viewModel.Settings.AnimationIntensity);
     }
 
     private void ShowFlow(FlowStatus status)
     {
         var reduced = (DataContext as IslandViewModel)?.IsReducedMotion ?? false;
         FlowDots.ReducedMotion = reduced;
+        FlowRecoveryHint.Visibility = status.HasUndeliveredText && _flow?.HasHeldText == true &&
+            GlassShell.VisibleSize.Width >= 155 ? Visibility.Visible : Visibility.Collapsed;
         FlowOverlay.ToolTip = string.IsNullOrEmpty(status.Detail) ? null : status.Detail;
         FlowCreatorLabel.Visibility = _flow?.CreatorMode == true && status.State is FlowState.Listening or FlowState.Released or FlowState.Polishing
             ? Visibility.Visible : Visibility.Collapsed;
@@ -56,50 +73,62 @@ public partial class IslandWindow
         {
             FlowState.Listening => "Sutra Flow listening",
             FlowState.Polishing => "Sutra Flow polishing",
-            FlowState.Pasted => $"Sutra Flow pasted {status.Words} words",
-            FlowState.Error => "Sutra Flow: " + status.Detail,
+            FlowState.Pasted => $"Sutra Flow pasted {status.Detail}",
+            FlowState.Error => "Sutra Flow: " + status.Detail + (status.HasUndeliveredText ? ". Right-click to copy." : ""),
             _ => "Sutra Flow",
         });
 
-        // Motion matches the island's own content transitions (see the AirPods and privacy intros):
-        // content fades in over ~180 ms while it springs from 0.82 to 1 with a light BackEase,
-        // and leaves with a short CubicEase-in fade.
-        if (status.State == FlowState.Idle)
+        var entering = status.State != FlowState.Idle;
+        if (entering) FlowDots.SetState(status.State);
+        AnimateFlowOverlay(entering, reduced);
+    }
+
+    private void RefreshFlowMotion()
+    {
+        var reduced = _viewModel.IsReducedMotion;
+        FlowDots.ReducedMotion = QVoiceDots.ReducedMotion = reduced;
+        if (reduced && FlowOverlay.IsVisible) AnimateFlowOverlay(_flowOverlayActive, true);
+    }
+
+    private void AnimateFlowOverlay(bool entering, bool reduced)
+    {
+        if (_flowOverlayActive == entering && !reduced) return;
+        _flowOverlayActive = entering;
+        var generation = ++_flowAnimationGeneration;
+        var visible = FlowOverlay.Visibility == Visibility.Visible;
+        var opacity = visible ? FlowOverlay.Opacity : 0;
+        var scale = visible ? FlowDotsScale.ScaleX : .87;
+        if (entering) FlowOverlay.Visibility = Visibility.Visible;
+        FlowOverlay.Opacity = entering ? 1 : 0;
+        FlowDotsScale.ScaleX = FlowDotsScale.ScaleY = entering ? 1 : .93;
+        void Settle()
         {
-            if (FlowOverlay.Visibility != Visibility.Visible) { FlowDots.SetState(FlowState.Idle); return; }
-            var exit = TimeSpan.FromMilliseconds(reduced ? 1 : 220);
-            var easeIn = new CubicEase { EasingMode = EasingMode.EaseIn };
-            var fadeOut = new DoubleAnimation(0, exit) { EasingFunction = easeIn };
-            fadeOut.Completed += (_, _) =>
-            {
-                if (_flow?.Status.State != FlowState.Idle) return;
-                FlowOverlay.Visibility = Visibility.Collapsed;
-                FlowDots.SetState(FlowState.Idle);
-            };
-            FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, new DoubleAnimation(0.9, exit) { EasingFunction = easeIn });
-            FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, new DoubleAnimation(0.9, exit) { EasingFunction = easeIn });
-            FlowOverlay.BeginAnimation(OpacityProperty, fadeOut);
-            return;
+            if (generation != _flowAnimationGeneration) return;
+            FlowOverlay.BeginAnimation(OpacityProperty, null);
+            FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
+            FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            if (entering) return;
+            FlowOverlay.Visibility = Visibility.Collapsed;
+            FlowDots.SetState(FlowState.Idle);
         }
 
-        FlowDots.SetState(status.State);
-        if (FlowOverlay.Visibility != Visibility.Visible || FlowOverlay.Opacity < 1)
-        {
-            FlowOverlay.Visibility = Visibility.Visible;
-            if (reduced)
-            {
-                FlowOverlay.BeginAnimation(OpacityProperty, null);
-                FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
-                FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
-                FlowOverlay.Opacity = 1; FlowDotsScale.ScaleX = FlowDotsScale.ScaleY = 1;
-                return;
-            }
-            var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.16 };
-            FlowOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)));
-            FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, new DoubleAnimation(0.82, 1, TimeSpan.FromMilliseconds(380)) { EasingFunction = spring });
-            FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, new DoubleAnimation(0.82, 1, TimeSpan.FromMilliseconds(380)) { EasingFunction = spring });
-        }
+        if (reduced || (!entering && !visible)) { Settle(); return; }
+        var expressive = _viewModel.Settings.AnimationIntensity == Models.AnimationIntensity.Expressive;
+        var duration = TimeSpan.FromMilliseconds(entering ? (expressive ? 315 : 245) : 165);
+        var ease = IslandMorphEase(entering);
+        var fade = new DoubleAnimation(opacity, entering ? 1 : 0, entering ? duration * .6 : duration)
+            { EasingFunction = ease, FillBehavior = FillBehavior.Stop };
+        var zoom = new DoubleAnimation(scale, entering ? 1 : .93, duration)
+            { EasingFunction = ease, FillBehavior = FillBehavior.Stop };
+        var vertical = zoom.Clone();
+        vertical.Completed += (_, _) => Settle();
+        FlowOverlay.BeginAnimation(OpacityProperty, fade);
+        FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, zoom);
+        FlowDotsScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, vertical);
     }
+
+    private bool _flowOverlayActive;
+    private int _flowAnimationGeneration;
 
     private static class AutomationPropertiesHelper
     {

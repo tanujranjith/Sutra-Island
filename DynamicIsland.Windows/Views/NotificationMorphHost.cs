@@ -46,14 +46,14 @@ public sealed class NotificationMorphHost : Grid
         var brush = new SolidColorBrush(color); brush.Freeze(); return brush;
     }
 
-    private static double Ease(double value) => 1 - Math.Pow(1 - Math.Clamp(value, 0, 1), 3);
+    private static double Ease(double value) => Infrastructure.IslandMotion.Smooth(value);
     private static double Mix(double start, double end, double amount) => start + (end - start) * amount;
 
     private (Rect Bounds, double Neck, double ContentOpacity) Frame()
     {
         var progress = Math.Clamp(RevealProgress, 0, 1);
         var seed = Ease(progress / (90d / 380d));
-        var growth = Ease((progress - 90d / 380d) / (140d / 380d));
+        var growth = Ease((progress - 58d / 380d) / (192d / 380d));
         var settle = Ease((progress - 230d / 380d) / (150d / 380d));
         var width = Mix(Math.Min(ActualWidth, Mix(32, 46, seed)), ActualWidth, growth);
         var height = Mix(Math.Min(ActualHeight, Mix(12, 22, seed)), ActualHeight, growth);

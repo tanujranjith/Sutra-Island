@@ -120,7 +120,11 @@ public sealed class SettingsService(LoggingService log)
         if (settings.WakeVoiceProfile is not null && !settings.WakeVoiceProfile.IsValid) settings.WakeVoiceProfile = null;
         settings.IslandScreenshotHistoryLimit = Math.Clamp(settings.IslandScreenshotHistoryLimit, 1, 30);
         settings.GoogleSearchLanguage = Infrastructure.CommandPalette.GoogleSearch.NormalizeLanguage(settings.GoogleSearchLanguage);
-        settings.SchemaVersion = Math.Max(16, settings.SchemaVersion);
+        // Only migrate the old stock floating shape. Leave custom sizes and notch profiles alone.
+        if (previousSchema < 17 && !settings.TopNotchMode && settings.IslandSize == IslandSize.Normal &&
+            settings.IslandWidth == 230 && settings.IslandHeight == 62 && settings.IslandCornerRadius == 22)
+            settings.IslandHeight = AppSettings.DefaultIslandHeight;
+        settings.SchemaVersion = Math.Max(17, settings.SchemaVersion);
         settings.NotificationPollSeconds = Math.Clamp(double.IsFinite(settings.NotificationPollSeconds) ? settings.NotificationPollSeconds : 1, 0.1, 30);
         settings.MediaPollMilliseconds = Math.Clamp(settings.MediaPollMilliseconds, 100, 3000);
         settings.AudioPollMilliseconds = Math.Clamp(settings.AudioPollMilliseconds, 100, 3000);

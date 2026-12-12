@@ -15,6 +15,9 @@ public abstract class ObservableObject : INotifyPropertyChanged
         return true;
     }
 
+    protected void RaiseCachedPropertyChanged(PropertyChangedEventArgs args) =>
+        PropertyChanged?.Invoke(this, args);
+
     protected void RaisePropertyChanged([CallerMemberName] string? name = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }

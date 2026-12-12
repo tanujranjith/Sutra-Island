@@ -28,7 +28,9 @@ public sealed partial class TimerAlarmViewModel : ObservableObject, IDisposable
         InitializeCollections();
         StartPresetCommand = new RelayCommand<string>(value =>
         {
-            if (int.TryParse(value, out var minutes)) _service.StartTimer(TimeSpan.FromMinutes(minutes), TimerLabel);
+            if (!int.TryParse(value, out var minutes)) return;
+            ValidationMessage = "";
+            _service.StartTimer(TimeSpan.FromMinutes(minutes), TimerLabel);
         });
         StartCustomCommand = new RelayCommand(() =>
         {
@@ -36,10 +38,11 @@ public sealed partial class TimerAlarmViewModel : ObservableObject, IDisposable
                 || !double.TryParse(CustomMinutes, out var minutes) || !double.IsFinite(minutes) || minutes < 0
                 || !double.TryParse(CustomSeconds, out var seconds) || !double.IsFinite(seconds) || seconds < 0
                 || hours * 3600 + minutes * 60 + seconds is < 1 or > 86400)
-            { ValidationMessage = "Enter a duration from 1 second to 1440 minutes."; return; }
+            { ValidationMessage = "Enter a duration between 1 second and 24 hours."; return; }
             ValidationMessage = "";
             _service.StartTimer(TimeSpan.FromSeconds(hours * 3600 + minutes * 60 + seconds), TimerLabel);
-        });        TimerPrimaryCommand = new RelayCommand(() =>
+        });
+        TimerPrimaryCommand = new RelayCommand(() =>
         {
             if (_service.State.Timer.Phase == TimerPhase.Running) _service.PauseTimer();
             else if (_service.State.Timer.Phase == TimerPhase.Paused) _service.ResumeTimer();

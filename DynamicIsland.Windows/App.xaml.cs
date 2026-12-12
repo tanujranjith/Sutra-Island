@@ -239,7 +239,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _islandWindow.Closed += (_, _) => { if (!_isShuttingDown) ShutdownApplication(); };
 
         _settingsViewModel = new SettingsViewModel(_settings, _settingsService, _startupService,
-            ApplySettings, Recenter, () => _settingsWindow?.Hide(), _qSecrets, providers, _codexAccount);
+            ApplySettings, Recenter, () => _settingsWindow?.Hide(), _qSecrets, providers, _codexAccount, _islandWindow.ApplyLayoutSettings);
         _settingsViewModel.AttachWakeTraining(_islandViewModel);
         _islandViewModel.QProviderSelectionChanged += (_, _) => _settingsViewModel.RefreshQProviderControls();
         _media.AvailableAppsChanged += (_, apps) => Dispatcher.BeginInvoke(() =>
@@ -264,8 +264,15 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _flow.StatusChanged += (_, status) =>
         {
             if (status.State != Services.Flow.FlowState.Error || status.Detail == "Didn't hear anything") return;
-            if (_flow.HasHeldText)
-                _tray?.ShowNotification("Sutra Flow", status.Detail + ". Click to copy your text.", () => _flow.CopyHeldText());
+            if (status.HasUndeliveredText && _flow.HasHeldText)
+            {
+                var version = _flow.HeldVersion;
+                _tray?.ShowNotification("Sutra Flow", status.Detail + ". Click to copy your text.", () =>
+                {
+                    if (_flow.HeldVersion == version && _flow.HasHeldText && !_flow.CopyHeldText())
+                        _tray?.ShowNotification("Sutra Flow", "Clipboard busy. Try Copy again in Sutra Flow settings.");
+                });
+            }
             else
                 _tray?.ShowNotification("Sutra Flow", status.Detail);
         };
@@ -387,12 +394,13 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
                 _settingsWindow.Hide();
             };
         }
+        var opening = !_settingsWindow.IsVisible;
         _settingsWindow.Show();
         _settingsViewModel.RefreshQProviderControls();
         _settingsViewModel.RefreshRuntimePreferences();
         _settingsViewModel.RefreshPositionControls();
         _settingsWindow.Activate();
-        FadeIn(_settingsWindow);
+        if (opening && _islandViewModel?.IsReducedMotion == false) FadeIn(_settingsWindow);
     }
 
     private void ReportIslandUpdate(IslandUpdate? update, bool shouldNotify)
@@ -411,10 +419,11 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
 
     private static void FadeIn(Window window)
     {
-        window.Opacity = 0;
+        window.Opacity = 1;
         window.BeginAnimation(Window.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(
-            1, TimeSpan.FromMilliseconds(190))
+            .3, 1, TimeSpan.FromMilliseconds(170))
         {
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop,
             EasingFunction = new System.Windows.Media.Animation.CubicEase
             { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
         });
@@ -702,10 +711,13 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _ = _settingsService?.SaveAsync(_settings);
     }
 
+    private bool? _appliedDarkTheme;
     private void ApplyGlobalTheme()
     {
         if (_theme is null || _settings is null) return;
         var dark = _theme.IsDark(_settings.Theme);
+        if (_appliedDarkTheme == dark) return;
+        _appliedDarkTheme = dark;
         SetBrush("SettingsBackgroundBrush", dark ? "#11151C" : "#F3F5F9");
         SetBrush("SettingsHeaderBrush", dark ? "#181D26" : "#F9FBFF");
         SetBrush("SettingsCardBrush", dark ? "#1B222D" : "#FFFFFFFF");

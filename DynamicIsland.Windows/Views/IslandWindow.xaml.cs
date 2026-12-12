@@ -47,7 +47,11 @@ public partial class IslandWindow : Window
     private bool _lastShowAirPodsCard;
     private bool _lastShowWidgetsPanel;
     private bool _urgentAlertVisible;
-    private bool _qFollowLatest = true;
+    private bool _qScrollPending;
+    private string? _lastAnimatedQuestion;
+    private bool _replyActionsReady;
+    private bool _qSubmitting;
+    private int _qCopyGeneration;
 
     private const double TimerPanelNormalCornerRadius = 28d;
     private readonly RectangleGeometry _timerPanelClip = new();
@@ -113,7 +117,7 @@ public partial class IslandWindow : Window
             _idleTimer.Stop();
             if (_viewModel.Settings.IdleDimming && !_settingsWindowOpen && !GlassShell.IsMouseOver && !(_viewModel.IsExpanded && _viewModel.ShowQSurface)) SetDimmed(true);
         };
-        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen && !_viewModel.IsQActive; CheckFullscreen(); CheckFollowScreen(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
+        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
         _fullscreenTimer.Start();
         SourceInitialized += (_, _) =>
         {
@@ -193,6 +197,12 @@ public partial class IslandWindow : Window
         };
     }
 
+    internal void ApplyLayoutSettings()
+    {
+        _viewModel.ApplyLayoutSettings();
+        ApplyLayout(animate: false);
+    }
+
     public void ApplySettings()
     {
         _fullscreenTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(_viewModel.Settings.WindowPollSeconds, 1, 10));
@@ -252,12 +262,15 @@ public partial class IslandWindow : Window
         var duration = IslandMorphDuration(expanded);
         return expanded ? duration * (100d / _viewModel.Settings.IslandOpeningSpeedPercent) : duration;
     }
-    private static IEasingFunction IslandMorphEase(bool expanded) => expanded
-        ? new QuadraticEase { EasingMode = EasingMode.EaseOut }
-        : new QuadraticEase { EasingMode = EasingMode.EaseInOut };
-    private static IEasingFunction PillMorphEase(bool expanded) => expanded
-        ? new QuarticEase { EasingMode = EasingMode.EaseOut }
-        : new CubicEase { EasingMode = EasingMode.EaseInOut };
+    private sealed class ShellEase(bool opening) : IEasingFunction
+    {
+        public double Ease(double normalizedTime) => opening
+            ? IslandMotion.Reveal(normalizedTime) : IslandMotion.Smooth(normalizedTime);
+    }
+
+    private static readonly ShellEase OpenEase = new(true);
+    private static readonly ShellEase CloseEase = new(false);
+    internal static IEasingFunction IslandMorphEase(bool expanded) => expanded ? OpenEase : CloseEase;
 
     private void ApplyCaptureAffinity()
     {
@@ -339,7 +352,14 @@ public partial class IslandWindow : Window
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(IslandViewModel.QThemePalette) or nameof(IslandViewModel.IsDarkTheme)) ApplyQTheme();
-        if (e.PropertyName == nameof(IslandViewModel.QCanStop)) UpdateQPromptComposer();
+        if (e.PropertyName is nameof(IslandViewModel.QCanStop) or nameof(IslandViewModel.QNeedsConsent) or nameof(IslandViewModel.QCanRetry))
+            UpdateQPromptComposer();
+        if (e.PropertyName == nameof(IslandViewModel.QResponse) && !_viewModel.QCanCopyResponse)
+        {
+            _qCopyGeneration++;
+            QCopyButtonGlyph.Text = "\uE8C8";
+            QCopyButtonLabel.Text = "Copy";
+        }
         if (e.PropertyName == nameof(IslandViewModel.AccentBrush))
         {
             // Timer tab visuals are set in code because the active state is switched
@@ -393,7 +413,7 @@ public partial class IslandWindow : Window
                 _collapseTimer.Stop();
                 _idleTimer.Stop();
                 SetDimmed(false);
-                _qFollowLatest = true;
+                _viewModel.FollowLatestAnswer = true;
                 Dispatcher.BeginInvoke(() =>
                 {
                     QTranscriptScroll.ScrollToEnd();
@@ -451,6 +471,20 @@ public partial class IslandWindow : Window
                  e.PropertyName == nameof(IslandViewModel.QResponse) ||
                  e.PropertyName == nameof(IslandViewModel.QPromptText))
         {
+            if (e.PropertyName == nameof(IslandViewModel.QState))
+            {
+                var question = _viewModel.QPromptText;
+                var ready = _viewModel.QCanRetry;
+                if (_viewModel.ShowQSurface && _viewModel.IsExpanded)
+                {
+                    if (!string.IsNullOrWhiteSpace(question) && question != _lastAnimatedQuestion)
+                        SurfaceMotion.Enter(QUserBubble, _viewModel.Settings.AnimationIntensity, 0, 8);
+                    if (ready && !_replyActionsReady)
+                        SurfaceMotion.Enter(QReplyActions, _viewModel.Settings.AnimationIntensity, 0, 4);
+                }
+                _lastAnimatedQuestion = question;
+                _replyActionsReady = ready;
+            }
             ScheduleQTranscriptScroll();
         }
         else if (e.PropertyName == nameof(IslandViewModel.PrivacySeq))
@@ -459,6 +493,7 @@ public partial class IslandWindow : Window
         }
         else if (e.PropertyName == nameof(IslandViewModel.IsReducedMotion))
         {
+            RefreshFlowMotion();
             if (_viewModel.IsReducedMotion && NotifBanner.Visibility == Visibility.Visible)
                 PlayNotificationIntro();
         }
@@ -733,7 +768,8 @@ public partial class IslandWindow : Window
             return;
         }
         NotifBanner.RevealProgress = 0d;
-        var reveal = new DoubleAnimation(0d, 1d, TimeSpan.FromMilliseconds(380));
+        var duration = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 380 : 315;
+        var reveal = new DoubleAnimation(0d, 1d, TimeSpan.FromMilliseconds(duration));
         reveal.Completed += (_, _) =>
         {
             if (generation != _notificationAnimationGeneration) return;
@@ -754,7 +790,7 @@ public partial class IslandWindow : Window
     // stacked tiles instead of one compact row). Reserve this space even when the user
     // turns auto-grow off so the bottom of the dashboard can never be clipped.
     private const double StatsDashboardExtraHeight = 64d;
-    private (double cW, double cH, double eW, double eH, double winW, double winH) Metrics(
+    internal (double cW, double cH, double eW, double eH, double winW, double winH) Metrics(
         (double Width, double Height)? workArea = null)
     {
         var available = workArea ?? AvailableWorkArea;
@@ -939,12 +975,36 @@ public partial class IslandWindow : Window
         // Give Q its own bounded layout viewport. Without an explicit height, the parent Grid can
         // arrange the response card at its natural text height and clip the prompt/footer below it.
         var qHeight = q ? expandedHeight : double.NaN;
+        if (q) FitAssistantComposer(expandedWidth, expandedHeight);
         QContent.Height = qHeight;
         QContent.MaxHeight = q ? qHeight : double.PositiveInfinity;
         QContent.VerticalAlignment = q ? VerticalAlignment.Top : VerticalAlignment.Stretch;
-        ExpandedContent.Width = Math.Max(q ? 600 : 850, expandedWidth);
+        // Fit the measured shell. A wider, hidden scroll extent used to strand the
+        // dashboard's right-hand controls on small or high-DPI displays.
+        ExpandedContent.Width = expandedWidth;
+        if (!q) GraphiteDeck.FitWidth(expandedWidth);
         ExpandedContent.Height = qHeight;
         SetModeContent(QContent, q);
+    }
+
+    // Keep a short answer, its actions and the draft visible together on smaller work areas.
+    private void FitAssistantComposer(double width, double height)
+    {
+        var narrow = width < 825;
+        var shortPanel = height < 500;
+        QProviderSelector.Width = width < 605 ? 86 : 105;
+        QModelSelector.Width = narrow ? 125 : 184;
+        QEffortSelector.Width = narrow ? 76 : 100;
+        QVoiceLabel.Visibility = QVoiceSeparator.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        if (width < 660) QModelSelector.Width = 110;
+        QCanvas.Margin = new Thickness(20, 0, 20, shortPanel ? 12 : 22);
+        QTranscriptFrame.Margin = shortPanel ? new Thickness(12, 10, 12, 10) : new Thickness(24, 22, 24, 14);
+        QUserTurn.Margin = new Thickness(52, 0, 0, shortPanel ? 11 : 24);
+        QUserBubble.Padding = new Thickness(14, shortPanel ? 6 : 10, 14, shortPanel ? 6 : 10);
+        QAssistantTurn.Margin = new Thickness(0, 0, 0, shortPanel ? 3 : 8);
+        QReplyActions.Margin = QQuickActions.Margin = new Thickness(0, shortPanel ? 4 : 14, 0, 0);
+        QPromptBox.MaxHeight = shortPanel ? 65 : 120;
+        QComposer.Padding = shortPanel ? new Thickness(14, 5, 10, 5) : new Thickness(18, 12, 12, 10);
     }
 
     private void ApplyVisualMode()
@@ -1040,7 +1100,8 @@ public partial class IslandWindow : Window
             return;
         }
 
-        var crossFade = _expandAnimating || _settledExpanded != expanded;
+        var reversing = _expandAnimating;
+        var crossFade = reversing || _settledExpanded != expanded;
         var compactOpacity = compactContent.Visibility == Visibility.Visible ? compactContent.Opacity : 0d;
         var expandedOpacity = ExpandedContent.Visibility == Visibility.Visible ? ExpandedContent.Opacity : 0d;
         _expandAnimating = true;
@@ -1054,6 +1115,9 @@ public partial class IslandWindow : Window
         SuspendPillShadow();
 
         var duration = MainIslandMorphDuration(expanded);
+        if (reversing)
+            duration = IslandMotion.Retarget(duration, Math.Abs(current.Width - targetW),
+                Math.Abs(ExpandedViewport.Width - compactW));
         if (crossFade)
         {
             ExpandedViewport.Visibility = Visibility.Visible;
@@ -1079,7 +1143,7 @@ public partial class IslandWindow : Window
         GlassShell.BeginReveal(current, to);
         var ease = IslandMorphEase(expanded);
         var total = duration.TotalMilliseconds;
-        var fadeDuration = total * 0.55;
+        var lift = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 12d : 6d;
         TimeSpan? lastFrame = null;
         var elapsed = 0d;
         _pillRender = (_, args) =>
@@ -1087,17 +1151,19 @@ public partial class IslandWindow : Window
             var frame = ((RenderingEventArgs)args).RenderingTime;
             if (frame == lastFrame) return;
             // Start moving on the first render, even after the compositor has been idle.
-            // A delayed render advances by at most one 60 Hz frame so the pill cannot jump.
             elapsed += lastFrame is { } previous
-                ? Math.Clamp((frame - previous).TotalMilliseconds, 0d, 1000d / 60)
+                ? IslandMotion.FrameStep((frame - previous).TotalMilliseconds)
                 : 1000d / 120;
             lastFrame = frame;
             GlassShell.SetRevealProgress(ease.Ease(Math.Min(1d, elapsed / total)));
             if (crossFade)
             {
-                ExpandedContent.Opacity = PillFadeOpacity(expandedOpacity, expanded, elapsed - (expanded ? 16 : 24),
-                    fadeDuration, easeIn: !expanded);
-                compactContent.Opacity = PillFadeOpacity(compactOpacity, !expanded, elapsed - (expanded ? 0 : 38), fadeDuration);
+                // Move the outgoing text away before revealing the incoming baseline.
+                // Normalized timings also work on a short reversal or at 150% opening speed.
+                var progress = elapsed / total;
+                ExpandedContent.Opacity = PillFadeOpacity(expandedOpacity, expanded, progress);
+                compactContent.Opacity = PillFadeOpacity(compactOpacity, !expanded, progress);
+                ExpandedLift.Y = -lift * (1 - ExpandedContent.Opacity);
             }
             if (elapsed >= total) FinishPillMorph(generation, to, keepVoiceMorph: false);
         };
@@ -1109,10 +1175,9 @@ public partial class IslandWindow : Window
         }
     }
 
-    private static double PillFadeOpacity(double from, bool fadeIn, double elapsed, double duration, bool easeIn = false)
+    private static double PillFadeOpacity(double from, bool fadeIn, double progress)
     {
-        var progress = Math.Clamp(elapsed / duration, 0d, 1d);
-        var eased = easeIn ? progress * progress : 1d - (1d - progress) * (1d - progress);
+        var eased = fadeIn ? IslandMotion.Smooth((progress - .18) / .67) : IslandMotion.Smooth(progress / .45);
         return from + ((fadeIn ? 1d : 0d) - from) * eased;
     }
 
@@ -1151,6 +1216,7 @@ public partial class IslandWindow : Window
         }
 
         ApplyVisualMode();
+        ExpandedLift.Y = 0;
         _settledExpanded = _viewModel.IsExpanded;
         _expandAnimating = false;
         _pillTarget = null;
@@ -1269,7 +1335,8 @@ public partial class IslandWindow : Window
         TimerPanelContent.CacheMode = new BitmapCache { SnapsToDevicePixels = false };
         TimerPanelTranslate.X = startTranslateX;
         var duration = PillMorphDuration(expanded: true);
-        var ease = PillMorphEase(expanded: true);
+        if (reversing) duration = IslandMotion.Retarget(duration, targetWidth - startWidth, targetWidth - anchorWidth);
+        var ease = IslandMorphEase(expanded: true);
         TimerPanelHost.BeginAnimation(WidthProperty,
             new DoubleAnimation(startWidth, targetWidth, duration) { EasingFunction = ease });
         TimerPanelTranslate.BeginAnimation(TranslateTransform.XProperty,
@@ -1344,7 +1411,8 @@ public partial class IslandWindow : Window
         SetSurfaceInMotion(TimerPanelHost, moving: true);
         TimerPanelContent.CacheMode = new BitmapCache { SnapsToDevicePixels = false };
         TimerPanelTranslate.X = currentTranslateX;
-        var ease = PillMorphEase(expanded: false);
+        duration = IslandMotion.Retarget(duration, currentWidth - targetWidth, TimerPanelWidth - targetWidth);
+        var ease = IslandMorphEase(expanded: false);
         TimerPanelHost.BeginAnimation(WidthProperty,
             new DoubleAnimation(currentWidth, targetWidth, duration) { EasingFunction = ease });
         var closeAnimation = new DoubleAnimation(currentHeight, targetHeight, duration) { EasingFunction = ease };
@@ -1360,7 +1428,7 @@ public partial class IslandWindow : Window
         TimerPanelContent.BeginAnimation(UIElement.OpacityProperty,
             new DoubleAnimation(currentContentOpacity, 0d, TimeSpan.FromMilliseconds(duration.TotalMilliseconds * 0.42))
             {
-                BeginTime = TimeSpan.FromMilliseconds(duration.TotalMilliseconds * 0.4d),
+                BeginTime = TimeSpan.FromMilliseconds(duration.TotalMilliseconds * 0.14d),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
             });
         // Keep the shell opaque until it reaches the orb. The bound orb replaces it in the
@@ -1601,6 +1669,12 @@ public partial class IslandWindow : Window
         if(_viewModel.Settings.Theme == DynamicIsland.Windows.Models.ThemeMode.Graphite) target=1;
         if (_dimmed == dim && Math.Abs(GlassShell.Opacity - target) < 0.01) return;
         _dimmed = dim;
+        if (_viewModel.IsReducedMotion)
+        {
+            GlassShell.BeginAnimation(OpacityProperty, null);
+            GlassShell.Opacity = target;
+            return;
+        }
         GlassShell.BeginAnimation(OpacityProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(280))
         { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
@@ -1881,7 +1955,7 @@ public partial class IslandWindow : Window
 
     private void ClipboardButton_Click(object sender, RoutedEventArgs e) => OpenClipboardRequested?.Invoke(this, EventArgs.Empty);
     private void JoinMeeting_Click(object sender, RoutedEventArgs e) { _viewModel.OpenMeetingCommand.Execute(null); e.Handled = true; }
-    private void LiveWidgetsScroller_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    private void HorizontalScroller_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (sender is not ScrollViewer scroller || scroller.ScrollableWidth <= 0d) return;
         scroller.ScrollToHorizontalOffset(
@@ -2120,8 +2194,17 @@ public partial class IslandWindow : Window
         Dispatcher.BeginInvoke(ShowAlarmTab);
     }
 
+    private void AnimateTimerTab(Grid next)
+    {
+        if (!_timerPanelOpen || _timerPanelHostAnimating || next.Visibility == Visibility.Visible) return;
+        int Index(Grid tab) => tab == TimerTabContent ? 0 : tab == AlarmTabContent ? 1 : 2;
+        var current = TimerTabContent.IsVisible ? TimerTabContent : AlarmTabContent.IsVisible ? AlarmTabContent : StopwatchTabContent;
+        SurfaceMotion.Enter(next, _viewModel.Settings.AnimationIntensity, Index(next) > Index(current) ? 10 : -10, 0);
+    }
+
     public void ShowAlarmTab()
     {
+        AnimateTimerTab(AlarmTabContent);
         TimerTabContent.Visibility = Visibility.Collapsed;
         AlarmTabContent.Visibility = Visibility.Visible;
         StopwatchTabContent.Visibility = Visibility.Collapsed;
@@ -2137,6 +2220,7 @@ public partial class IslandWindow : Window
 
     public void ShowTimerTab()
     {
+        AnimateTimerTab(TimerTabContent);
         TimerTabContent.Visibility = Visibility.Visible;
         AlarmTabContent.Visibility = Visibility.Collapsed;
         StopwatchTabContent.Visibility = Visibility.Collapsed;
@@ -2152,6 +2236,7 @@ public partial class IslandWindow : Window
 
     public void ShowStopwatchTab()
     {
+        AnimateTimerTab(StopwatchTabContent);
         TimerTabContent.Visibility = Visibility.Collapsed;
         AlarmTabContent.Visibility = Visibility.Collapsed;
         StopwatchTabContent.Visibility = Visibility.Visible;
@@ -2236,39 +2321,55 @@ public partial class IslandWindow : Window
 
     private void QButton_Click(object sender, RoutedEventArgs e)
     {
-        _qFollowLatest = true;
+        _viewModel.FollowLatestAnswer = true;
         _ = _viewModel.StartChatAsync();
         e.Handled = true;
     }
 
     private void QAsk_Click(object sender, RoutedEventArgs e) => _viewModel.SetQMode(DynamicIsland.Q.Core.QMode.Ask);
     private void QSay_Click(object sender, RoutedEventArgs e) => _viewModel.SetQMode(DynamicIsland.Q.Core.QMode.Say);
-    private void QAllow_Click(object sender, RoutedEventArgs e) => _viewModel.AcceptQDisclosure();
+    private void QAllow_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.AcceptQDisclosure();
+        QPromptBox.Focus();
+    }
     private async void QCopy_Click(object sender, RoutedEventArgs e)
     {
         if (!_viewModel.QCanCopyResponse) return;
-        _viewModel.CopyQResponse();
-        if (sender is not System.Windows.Controls.Button button) return;
-        var content = button.Content;
-        button.Content = "Copied";
-        await Task.Delay(1200);
-        button.Content = content;
+        var generation = ++_qCopyGeneration;
+        try
+        {
+            _viewModel.CopyQResponse();
+            QCopyButtonGlyph.Text = "\uE73E";
+            QCopyButtonLabel.Text = "Copied";
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            QCopyButtonGlyph.Text = "\uE7BA";
+            QCopyButtonLabel.Text = "Copy failed · Try again";
+        }
+        await Task.Delay(1500);
+        if (generation != _qCopyGeneration) return;
+        QCopyButtonGlyph.Text = "\uE8C8";
+        QCopyButtonLabel.Text = "Copy";
     }
     private void QStop_Click(object sender, RoutedEventArgs e) => _viewModel.StopAssistant();
     private async void QQuickAction_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button { Tag: string prompt } || string.IsNullOrWhiteSpace(prompt)) return;
+        if (_qSubmitting || _viewModel.QCanStop || _viewModel.QNeedsConsent) return;
         _viewModel.SetQMode(DynamicIsland.Q.Core.QMode.Ask);
-        QPromptBox.Text = prompt;
-        await SubmitQPromptAsync();
+        await SendQuestionAsync(prompt);
     }
 
     private void ScheduleQTranscriptScroll()
     {
-        if (!_sourceReady || !_qFollowLatest || !_viewModel.ShowQSurface) return;
+        if (!_sourceReady || _viewModel.QShowComparison || _qScrollPending || !_viewModel.FollowLatestAnswer || !_viewModel.ShowQSurface) return;
+        _qScrollPending = true;
         Dispatcher.BeginInvoke(() =>
         {
-            if (!_qFollowLatest) return;
+            _qScrollPending = false;
+            if (!_viewModel.FollowLatestAnswer || !_viewModel.ShowQSurface) return;
             QTranscriptScroll.ScrollToEnd();
             QJumpToLatestButton.Visibility = Visibility.Collapsed;
         }, DispatcherPriority.Background);
@@ -2276,36 +2377,42 @@ public partial class IslandWindow : Window
 
     private void QTranscriptScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        if (sender is not ScrollViewer viewer) return;
+        if (!_sourceReady || _viewModel.QShowComparison || sender is not ScrollViewer viewer || !ReferenceEquals(e.OriginalSource, viewer)) return;
         var atLatest = viewer.ScrollableHeight <= 1 || viewer.VerticalOffset >= viewer.ScrollableHeight - 12;
-        if (e.VerticalChange != 0 && e.ExtentHeightChange == 0) _qFollowLatest = atLatest;
-        if (e.ExtentHeightChange > 0 && _qFollowLatest)
-            Dispatcher.BeginInvoke(viewer.ScrollToEnd, DispatcherPriority.Background);
-        QJumpToLatestButton.Visibility = viewer.ScrollableHeight > 8 && !_qFollowLatest
+        if (e.VerticalChange != 0 && e.ExtentHeightChange == 0) _viewModel.FollowLatestAnswer = atLatest;
+        if (atLatest && e.ExtentHeightChange < 0) _viewModel.FollowLatestAnswer = true;
+        if (e.ExtentHeightChange > 0) ScheduleQTranscriptScroll();
+        QJumpToLatestButton.Visibility = viewer.ScrollableHeight > 8 && !_viewModel.FollowLatestAnswer
             ? Visibility.Visible
             : Visibility.Collapsed;
     }
 
     private void QJumpToLatest_Click(object sender, RoutedEventArgs e)
     {
-        _qFollowLatest = true;
+        _viewModel.FollowLatestAnswer = true;
         QTranscriptScroll.ScrollToEnd();
         QJumpToLatestButton.Visibility = Visibility.Collapsed;
     }
 
     private async void QRetry_Click(object sender, RoutedEventArgs e)
     {
-        var prompt = _viewModel.QPromptText;
-        if (string.IsNullOrWhiteSpace(prompt)) return;
-        _qFollowLatest = true;
-        QPromptBox.Clear();
-        UpdateQPromptComposer();
-        await _viewModel.SubmitQAsync(prompt);
+        if (_viewModel.QCanRetry) await SendQuestionAsync(_viewModel.QPromptText);
+    }
+
+    private void QEdit_Click(object sender, RoutedEventArgs e) => RecallQuestion();
+
+    private bool RecallQuestion()
+    {
+        if (!_viewModel.QCanRetry || _qSubmitting || _viewModel.QCanStop || QPromptBox.Text.Length != 0) return false;
+        QPromptBox.Text = _viewModel.QPromptText;
+        QPromptBox.CaretIndex = QPromptBox.Text.Length;
+        QPromptBox.Focus();
+        return true;
     }
 
     private void QNew_Click(object sender, RoutedEventArgs e)
     {
-        _qFollowLatest = true;
+        _viewModel.FollowLatestAnswer = true;
         QPromptBox.Clear();
         UpdateQPromptComposer();
         _viewModel.ClearQ();
@@ -2327,6 +2434,11 @@ public partial class IslandWindow : Window
 
     private async void QPromptBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (e.Key == Key.Up && Keyboard.Modifiers == ModifierKeys.None && !e.IsRepeat && RecallQuestion())
+        {
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Enter) return;
         e.Handled = true;
         await HandleAssistantEnterAsync(Keyboard.Modifiers, e.IsRepeat);
@@ -2346,24 +2458,51 @@ public partial class IslandWindow : Window
         if (!isRepeat) await SubmitQPromptAsync();
     }
 
-    private void QPromptBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateQPromptComposer();
+    private void QPromptBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _viewModel.SetAssistantDraftPresent(!string.IsNullOrWhiteSpace(QPromptBox.Text));
+        UpdateQPromptComposer();
+    }
 
     private void UpdateQPromptComposer()
     {
         if (QPromptBox is null || QPromptPlaceholder is null || QSendButton is null) return;
         var hasPrompt = !string.IsNullOrWhiteSpace(QPromptBox.Text);
-        QPromptPlaceholder.Visibility = hasPrompt ? Visibility.Collapsed : Visibility.Visible;
-        QSendButton.IsEnabled = hasPrompt && !_viewModel.QCanStop;
+        QPromptPlaceholder.Visibility = QPromptBox.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+        var ready = !_qSubmitting && !_viewModel.QCanStop;
+        QSendButton.IsEnabled = hasPrompt && ready && !_viewModel.QNeedsConsent;
+        QEditButton.IsEnabled = ready && QPromptBox.Text.Length == 0;
+        QEditButton.ToolTip = QPromptBox.Text.Length == 0 ? "Edit the last question (Up)" : "Clear your draft to edit the last question";
+        QRetryButton.IsEnabled = ready && !_viewModel.QNeedsConsent;
     }
 
     private async Task SubmitQPromptAsync()
     {
         var prompt = QPromptBox.Text.Trim();
-        if (prompt.Length == 0 || _viewModel.QCanStop) return;
-        _qFollowLatest = true;
+        if (prompt.Length == 0 || _qSubmitting || _viewModel.QCanStop) return;
+        if (_viewModel.QNeedsConsent)
+        {
+            QTranscriptScroll.ScrollToTop();
+            QAllowButton.Focus();
+            return;
+        }
         QPromptBox.Clear();
+        await SendQuestionAsync(prompt);
+    }
+
+    private async Task SendQuestionAsync(string prompt)
+    {
+        if (_qSubmitting || _viewModel.QCanStop || _viewModel.QNeedsConsent) return;
+        _qSubmitting = true;
+        _viewModel.FollowLatestAnswer = true;
         UpdateQPromptComposer();
-        await _viewModel.SubmitQAsync(prompt);
+        QPromptBox.Focus();
+        try { await _viewModel.SubmitQAsync(prompt); }
+        finally
+        {
+            _qSubmitting = false;
+            UpdateQPromptComposer();
+        }
     }
 
     private void SystemEventsOnDisplaySettingsChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() =>

@@ -201,6 +201,43 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
             offsets[i].BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -2, TimeSpan.FromMilliseconds(600)) { BeginTime = delay, AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
         }
     }
+    private Run? _heading;
+
+    // Keep the same WPF text runs and caret while revealing a heading and its body.
+    // Rebuilding the inline tree on every character disrupts layout in long answers.
+    private void RenderSimpleReply(string text, int length, int leadEnd, int previousLength)
+    {
+        var hasHeading = leadEnd > 0;
+        if (hasHeading)
+        {
+            _heading ??= new Run { FontWeight = FontWeights.SemiBold };
+            _heading.FontSize = LeadFontSize;
+        }
+        if (Answer.Inlines.FirstInline != (hasHeading ? _heading : AnswerText))
+        {
+            Answer.Inlines.Clear();
+            if (hasHeading) Answer.Inlines.Add(_heading!);
+            else _heading = null;
+            Answer.Inlines.Add(AnswerText);
+            Answer.Inlines.Add(CaretHost);
+            previousLength = -1;
+        }
+        var bodyStart = 0;
+        if (hasHeading)
+        {
+            Update(_heading!, 0, Math.Min(length, leadEnd));
+            bodyStart = leadEnd + (text.AsSpan(leadEnd).StartsWith("\n\n") ? 1 : 0);
+        }
+        Update(AnswerText, Math.Min(length, bodyStart), length);
+
+        void Update(Run run, int start, int end)
+        {
+            if (previousLength < 0) run.Text = text[start..end];
+            else if (end > Math.Max(previousLength, start))
+                run.ContentEnd.InsertTextInRun(text[Math.Max(previousLength, start)..end]);
+        }
+    }
+
     private void RenderCitations(int previousLength = -1)
     {
         if (AnswerText is null || CaretHost is null) return;
@@ -210,21 +247,12 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
         Answer.LineStackingStrategy = math.Formulas.Count > 0 ? LineStackingStrategy.MaxHeight : LineStackingStrategy.BlockLineHeight;
         var leadEnd = RawText.TrimStart().StartsWith("**", StringComparison.Ordinal) || Regex.IsMatch(RawText, @"^#{1,3}\s")
             ? fullValue.IndexOf('\n') : -1;
-        if (math.Formulas.Count == 0 && leadEnd < 0 && !NeedsInlineSources(fullValue))
+        if (math.Formulas.Count == 0 && !NeedsInlineSources(fullValue))
         {
-            if (Answer.Inlines.FirstInline != AnswerText)
-            {
-                Answer.Inlines.Clear();
-                Answer.Inlines.Add(AnswerText);
-                Answer.Inlines.Add(CaretHost);
-                previousLength = -1;
-            }
-            if (previousLength >= 0)
-                AnswerText.ContentEnd.InsertTextInRun(fullValue[previousLength..length]);
-            else
-                AnswerText.Text = fullValue[..length];
+            RenderSimpleReply(fullValue, length, leadEnd, previousLength);
             return;
         }
+        _heading = null;
         var value = fullValue[..length];
         Answer.Inlines.Clear();
         void AddStyledText(string text, int offset)

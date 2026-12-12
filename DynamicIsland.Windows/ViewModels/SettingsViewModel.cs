@@ -15,6 +15,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly SettingsService _settingsService;
     private readonly StartupService _startupService;
     private readonly Action _apply;
+    private readonly Action _applyLayout;
     private readonly Action _recenter;
     private readonly Action _close;
     private readonly IQSecretStore _qSecrets;
@@ -26,12 +27,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     public SettingsViewModel(AppSettings settings, SettingsService settingsService,
         StartupService startupService, Action apply, Action recenter, Action close,
         IQSecretStore qSecrets, IQProviderRegistry qProviders,
-        CodexAccountCoordinator codexAccount)
+        CodexAccountCoordinator codexAccount, Action? applyLayout = null)
     {
         _settings = settings;
         _settingsService = settingsService;
         _startupService = startupService;
         _apply = apply;
+        _applyLayout = applyLayout ?? apply;
         _recenter = recenter;
         _close = close;
         _qSecrets = qSecrets;
@@ -96,21 +98,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int AlbumArtSize
     {
         get => _settings.AlbumArtScale;
-        set { _settings.AlbumArtScale = Math.Clamp(value, 70, 130); RaisePropertyChanged(); _apply(); }
+        set { _settings.AlbumArtScale = Math.Clamp(value, 70, 130); RaisePropertyChanged(); _applyLayout(); }
     }
     public int ExpandedAlbumArtSize
     {
         get => _settings.ExpandedAlbumArtSize;
-        set { _settings.ExpandedAlbumArtSize = Math.Clamp(value, 40, 160); RaisePropertyChanged(); _apply(); }
+        set { _settings.ExpandedAlbumArtSize = Math.Clamp(value, 40, 160); RaisePropertyChanged(); _applyLayout(); }
     }
     public int AlbumCornerRadius
     {
         get => _settings.AlbumCornerRadius;
-        set { _settings.AlbumCornerRadius = Math.Clamp(value, 0, 30); RaisePropertyChanged(); _apply(); }
+        set { _settings.AlbumCornerRadius = Math.Clamp(value, 0, 30); RaisePropertyChanged(); _applyLayout(); }
     }
-    public bool ShowMediaProgressRing { get => _settings.ShowMediaProgressRing; set { Set(v => _settings.ShowMediaProgressRing = v, value); _apply(); } }
-    public bool ShowSongTimeRemaining { get => _settings.ShowSongTimeRemaining; set { Set(v => _settings.ShowSongTimeRemaining = v, value); _apply(); } }
-    public bool ShowTimerRing { get => _settings.ShowTimerRing; set { Set(v => _settings.ShowTimerRing = v, value); _apply(); } }
+    public bool ShowMediaProgressRing { get => _settings.ShowMediaProgressRing; set => Set(v => _settings.ShowMediaProgressRing = v, value); }
+    public bool ShowSongTimeRemaining { get => _settings.ShowSongTimeRemaining; set => Set(v => _settings.ShowSongTimeRemaining = v, value); }
+    public bool ShowTimerRing { get => _settings.ShowTimerRing; set => Set(v => _settings.ShowTimerRing = v, value); }
     public bool ShowVolume { get => _settings.ShowVolume; set => Set(v => _settings.ShowVolume = v, value); }
     public bool ShowBattery { get => _settings.ShowBattery; set => Set(v => _settings.ShowBattery = v, value); }
     public bool ShowClock { get => _settings.ShowClock; set => Set(v => _settings.ShowClock = v, value); }
@@ -146,14 +148,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         foreach (var property in new[] { nameof(ShowNotifications), nameof(WakeListeningEnabled), nameof(WakeSensitivity), nameof(VoiceReadAloud), nameof(CompactVoiceMode), nameof(VoiceName), nameof(ShowDate), nameof(ShowCompactDate), nameof(CapsLockNotifications), nameof(NumLockNotifications) }) RaisePropertyChanged(property);
     }
     public bool ShowTimerAlarm { get => _settings.ShowTimerAlarm; set => Set(v => _settings.ShowTimerAlarm = v, value); }
-    public bool FocusModeEnabled { get => _settings.FocusModeEnabled; set { Set(v => _settings.FocusModeEnabled = v, value); RaisePropertyChanged(nameof(FocusModeLabel)); _apply(); } }
+    public bool FocusModeEnabled { get => _settings.FocusModeEnabled; set { Set(v => _settings.FocusModeEnabled = v, value); RaisePropertyChanged(nameof(FocusModeLabel)); } }
     public string FocusModeLabel => FocusModeEnabled ? "Focus mode" : "All widgets";
-    public bool NotificationHistoryEnabled { get => _settings.NotificationHistoryEnabled; set { Set(v => _settings.NotificationHistoryEnabled = v, value); _apply(); } }
+    public bool NotificationHistoryEnabled { get => _settings.NotificationHistoryEnabled; set => Set(v => _settings.NotificationHistoryEnabled = v, value); }
     public bool Use24HourClock { get => _settings.Use24HourClock; set => Set(v => _settings.Use24HourClock = v, value); }
     public bool ShowSeconds { get => _settings.ShowSeconds; set => Set(v => _settings.ShowSeconds = v, value); }
     public bool DebugOverlay { get => _settings.DebugOverlay; set => Set(v => _settings.DebugOverlay = v, value); }
     public bool DebugLogging { get => _settings.DebugLogging; set => Set(v => _settings.DebugLogging = v, value); }
-    public bool ShowIslandInScreenshots { get => _settings.ShowIslandInScreenshots; set { Set(v => _settings.ShowIslandInScreenshots = v, value); _apply(); } }
+    public bool ShowIslandInScreenshots { get => _settings.ShowIslandInScreenshots; set => Set(v => _settings.ShowIslandInScreenshots = v, value); }
     public bool ShowInAltTab { get => _settings.ShowInAltTab; set => Set(v => _settings.ShowInAltTab = v, value); }
     public ThemeMode Theme
     {
@@ -182,9 +184,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             _settings.IslandSize = value;
             var (width, height) = value switch
             {
-                IslandSize.Compact => (210, 54),
+                IslandSize.Compact => (210, 40),
                 IslandSize.Large => (260, 70),
-                _ => (230, 62)
+                _ => (AppSettings.DefaultIslandWidth, AppSettings.DefaultIslandHeight)
             };
             _settings.IslandWidth = width;
             _settings.IslandHeight = height;
@@ -193,18 +195,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             RaisePropertyChanged(nameof(IslandWidth));
             RaisePropertyChanged(nameof(IslandHeight));
             RaisePropertyChanged(nameof(AutoGrowPill));
-            _apply();
+            ApplyShape();
         }
     }
     public int IslandWidth
     {
         get => Math.Clamp(_settings.IslandWidth, 72, 360);
-        set { _settings.IslandWidth = Math.Clamp(value, 72, 360); _settings.AutoGrowPill = false; RaisePropertyChanged(); RaisePropertyChanged(nameof(AutoGrowPill)); _apply(); }
+        set { _settings.IslandWidth = Math.Clamp(value, 72, 360); _settings.AutoGrowPill = false; RaisePropertyChanged(); RaisePropertyChanged(nameof(AutoGrowPill)); ApplyShape(); }
     }
     public int IslandHeight
     {
         get => Math.Clamp(_settings.IslandHeight, 38, 90);
-        set { _settings.IslandHeight = Math.Clamp(value, 38, 90); _settings.AutoGrowPill = false; RaisePropertyChanged(); RaisePropertyChanged(nameof(AutoGrowPill)); _apply(); }
+        set { _settings.IslandHeight = Math.Clamp(value, 38, 90); _settings.AutoGrowPill = false; RaisePropertyChanged(); RaisePropertyChanged(nameof(AutoGrowPill)); ApplyShape(); }
     }
     public int IslandCornerRadius
     {
@@ -215,7 +217,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(PreviewExpandedCorner));
             RaisePropertyChanged(nameof(PreviewMiniCorner));
-            _apply();
+            ApplyShape();
         }
     }
     // Corner radius for the settings preview shapes. The same DIP radius reads differently on the tall
@@ -223,7 +225,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private int ClampedIslandRadius => Math.Clamp(_settings.IslandCornerRadius, 0, 48);
     public System.Windows.CornerRadius PreviewExpandedCorner => new(ClampedIslandRadius * 0.23);
     public System.Windows.CornerRadius PreviewMiniCorner => new(ClampedIslandRadius * 0.5);
-    public bool ScrollLongTitles { get => _settings.ScrollLongTitles; set { Set(v => _settings.ScrollLongTitles = v, value); _apply(); } }
+    public bool ScrollLongTitles { get => _settings.ScrollLongTitles; set => Set(v => _settings.ScrollLongTitles = v, value); }
     public AnimationIntensity AnimationIntensity { get => _settings.AnimationIntensity; set => Set(v => _settings.AnimationIntensity = v, value); }
     public int IslandOpeningSpeedPercent
     {
@@ -271,12 +273,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int SideOffset
     {
         get => _settings.SideOffset;
-        set { _settings.SideOffset = Math.Clamp(value, HorizontalOffsetMinimum, HorizontalOffsetMaximum); RaisePropertyChanged(); _apply(); }
+        set { _settings.SideOffset = Math.Clamp(value, HorizontalOffsetMinimum, HorizontalOffsetMaximum); RaisePropertyChanged(); _applyLayout(); }
     }
     public int TopOffset
     {
         get => _settings.TopOffset;
-        set { _settings.TopOffset = Math.Clamp(value, VerticalOffsetMinimum, VerticalOffsetMaximum); RaisePropertyChanged(); _apply(); }
+        set { _settings.TopOffset = Math.Clamp(value, VerticalOffsetMinimum, VerticalOffsetMaximum); RaisePropertyChanged(); _applyLayout(); }
     }
     public void RefreshPositionControls()
     {
@@ -298,7 +300,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         setter(Math.Clamp(value, min, max));
         RaisePropertyChanged(property);
-        _apply();
+        if (property is nameof(InterfaceScale) or nameof(ClockSize) or nameof(DateSize) or nameof(BatterySize)
+            or nameof(MediaTitleSize) or nameof(MediaArtistSize) or nameof(VolumeSize) or nameof(CompactTextSize)
+            or nameof(IslandFontSizePercent) or nameof(QuoteSize)) _applyLayout();
+        else _apply();
     }
     public int InterfaceScale { get => _settings.InterfaceScale; set => SetSize(v => _settings.InterfaceScale = v, value, 70, 150); }
     public int ClockSize { get => _settings.ClockSize; set => SetSize(v => _settings.ClockSize = v, value, 60, 160); }
@@ -310,8 +315,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int CompactTextSize { get => _settings.CompactTextSize; set => SetSize(v => _settings.CompactTextSize = v, value, 60, 160); }
 
     // ===== Colours & font =====
-    public bool UseCustomColors { get => _settings.UseCustomColors; set { Set(v => _settings.UseCustomColors = v, value); _apply(); } }
-    public bool AdaptiveAccent { get => _settings.AdaptiveAccent; set { Set(v => _settings.AdaptiveAccent = v, value); _apply(); } }
+    public bool UseCustomColors { get => _settings.UseCustomColors; set => Set(v => _settings.UseCustomColors = v, value); }
+    public bool AdaptiveAccent { get => _settings.AdaptiveAccent; set => Set(v => _settings.AdaptiveAccent = v, value); }
     public string AccentColorHex
     {
         get => _settings.AccentColorHex;
@@ -334,34 +339,34 @@ public sealed partial class SettingsViewModel : ObservableObject
         ["#5AA7FF", "#30D158", "#FF375F", "#BF5AF2", "#FF9F0A", "#64D2FF", "#FFD60A", "#FF6482"];
 
     // ===== Behaviour =====
-    public bool AlwaysExpanded { get => _settings.AlwaysExpanded; set { Set(v => _settings.AlwaysExpanded = v, value); _apply(); } }
-    public bool AutoGrowPill { get => _settings.AutoGrowPill; set { Set(v => _settings.AutoGrowPill = v, value); _apply(); } }
-    public bool IdleDimming { get => _settings.IdleDimming; set { Set(v => _settings.IdleDimming = v, value); _apply(); } }
+    public bool AlwaysExpanded { get => _settings.AlwaysExpanded; set => Set(v => _settings.AlwaysExpanded = v, value); }
+    public bool AutoGrowPill { get => _settings.AutoGrowPill; set => Set(v => _settings.AutoGrowPill = v, value); }
+    public bool IdleDimming { get => _settings.IdleDimming; set => Set(v => _settings.IdleDimming = v, value); }
     public int IdleOpacityPercent { get => _settings.IdleOpacityPercent; set => SetSize(v => _settings.IdleOpacityPercent = v, value, 20, 100); }
-    public bool AutoHideFullscreen { get => _settings.AutoHideFullscreen; set { Set(v => _settings.AutoHideFullscreen = v, value); _apply(); } }
+    public bool AutoHideFullscreen { get => _settings.AutoHideFullscreen; set => Set(v => _settings.AutoHideFullscreen = v, value); }
 
     // ===== Position / monitor =====
     public ObservableCollection<string> MonitorOptions { get; } = [];
-    public string PreferredMonitor { get => _settings.PreferredMonitor; set { Set(v => _settings.PreferredMonitor = v ?? "", value); _apply(); } }
-    public bool FollowActiveScreen { get => _settings.FollowActiveScreen; set { Set(v => _settings.FollowActiveScreen = v, value); _apply(); } }
+    public string PreferredMonitor { get => _settings.PreferredMonitor; set => Set(v => _settings.PreferredMonitor = v ?? "", value); }
+    public bool FollowActiveScreen { get => _settings.FollowActiveScreen; set => Set(v => _settings.FollowActiveScreen = v, value); }
 
     // ===== Media =====
     public bool ClickArtOpensApp { get => _settings.ClickArtOpensApp; set => Set(v => _settings.ClickArtOpensApp = v, value); }
 
     // ===== Live activities =====
-    public bool ShowWeather { get => _settings.ShowWeather; set { Set(v => _settings.ShowWeather = v, value); _apply(); } }
-    public string WeatherLocation { get => _settings.WeatherLocation; set { Set(v => _settings.WeatherLocation = v ?? "", value); _apply(); } }
-    public bool WeatherFahrenheit { get => _settings.WeatherFahrenheit; set { Set(v => _settings.WeatherFahrenheit = v, value); _apply(); } }
-    public bool ShowSystemMonitor { get => _settings.ShowSystemMonitor; set { Set(v => _settings.ShowSystemMonitor = v, value); _apply(); } }
-    public bool ShowRamInCompact { get => _settings.ShowRamInCompact; set { Set(v => _settings.ShowRamInCompact = v, value); _apply(); } }
-    public bool RealAudioSpectrum { get => _settings.RealAudioSpectrum; set { Set(v => _settings.RealAudioSpectrum = v, value); _apply(); } }
-    public bool ShowMusicVisualizer { get => _settings.ShowMusicVisualizer; set { Set(v => _settings.ShowMusicVisualizer = v, value); _apply(); } }
-    public bool ShowEqualizerInCompact { get => _settings.ShowEqualizerInCompact; set { Set(v => _settings.ShowEqualizerInCompact = v, value); _apply(); } }
-    public bool ShowConnectivity { get => _settings.ShowConnectivity; set { Set(v => _settings.ShowConnectivity = v, value); _apply(); } }
+    public bool ShowWeather { get => _settings.ShowWeather; set => Set(v => _settings.ShowWeather = v, value); }
+    public string WeatherLocation { get => _settings.WeatherLocation; set => Set(v => _settings.WeatherLocation = v ?? "", value); }
+    public bool WeatherFahrenheit { get => _settings.WeatherFahrenheit; set => Set(v => _settings.WeatherFahrenheit = v, value); }
+    public bool ShowSystemMonitor { get => _settings.ShowSystemMonitor; set => Set(v => _settings.ShowSystemMonitor = v, value); }
+    public bool ShowRamInCompact { get => _settings.ShowRamInCompact; set => Set(v => _settings.ShowRamInCompact = v, value); }
+    public bool RealAudioSpectrum { get => _settings.RealAudioSpectrum; set => Set(v => _settings.RealAudioSpectrum = v, value); }
+    public bool ShowMusicVisualizer { get => _settings.ShowMusicVisualizer; set => Set(v => _settings.ShowMusicVisualizer = v, value); }
+    public bool ShowEqualizerInCompact { get => _settings.ShowEqualizerInCompact; set => Set(v => _settings.ShowEqualizerInCompact = v, value); }
+    public bool ShowConnectivity { get => _settings.ShowConnectivity; set => Set(v => _settings.ShowConnectivity = v, value); }
 
     // ===== Widgets / live activities (new) =====
-    public bool ShowQuickLaunch { get => _settings.ShowQuickLaunch; set { Set(v => _settings.ShowQuickLaunch = v, value); _apply(); } }
-    public string QuickLaunchItems { get => _settings.QuickLaunchItems; set { Set(v => _settings.QuickLaunchItems = v ?? "", value); _apply(); } }
+    public bool ShowQuickLaunch { get => _settings.ShowQuickLaunch; set => Set(v => _settings.ShowQuickLaunch = v, value); }
+    public string QuickLaunchItems { get => _settings.QuickLaunchItems; set => Set(v => _settings.QuickLaunchItems = v ?? "", value); }
 
     // ===== Quick-launch list editor =====
     public ObservableCollection<LaunchListItem> QuickLaunchList { get; } = [];
@@ -427,23 +432,23 @@ public sealed partial class SettingsViewModel : ObservableObject
         QuickLaunchList.Move(i, j);
         SyncQuickLaunch();
     }
-    public bool ShowCountdown { get => _settings.ShowCountdown; set { Set(v => _settings.ShowCountdown = v, value); _apply(); } }
-    public string CountdownLabel { get => _settings.CountdownLabel; set { Set(v => _settings.CountdownLabel = v ?? "", value); _apply(); } }
-    public string CountdownDate { get => _settings.CountdownDate; set { Set(v => _settings.CountdownDate = v ?? "", value); _apply(); } }
+    public bool ShowCountdown { get => _settings.ShowCountdown; set => Set(v => _settings.ShowCountdown = v, value); }
+    public string CountdownLabel { get => _settings.CountdownLabel; set => Set(v => _settings.CountdownLabel = v ?? "", value); }
+    public string CountdownDate { get => _settings.CountdownDate; set => Set(v => _settings.CountdownDate = v ?? "", value); }
 
     // ===== Quotes =====
     public Array QuotePlacementOptions => Enum.GetValues<QuotePlacement>();
     public Array QuoteRotationOptions => Enum.GetValues<QuoteRotation>();
-    public QuotePlacement QuotePlacement { get => _settings.QuotePlacement; set { Set(v => _settings.QuotePlacement = v, value); _apply(); } }
-    public QuoteRotation QuoteRotation { get => _settings.QuoteRotation; set { Set(v => _settings.QuoteRotation = v, value); _apply(); } }
-    public string QuotesText { get => _settings.QuotesText; set { Set(v => _settings.QuotesText = v ?? "", value); _apply(); } }
+    public QuotePlacement QuotePlacement { get => _settings.QuotePlacement; set => Set(v => _settings.QuotePlacement = v, value); }
+    public QuoteRotation QuoteRotation { get => _settings.QuoteRotation; set => Set(v => _settings.QuoteRotation = v, value); }
+    public string QuotesText { get => _settings.QuotesText; set => Set(v => _settings.QuotesText = v ?? "", value); }
     public int QuoteSize { get => _settings.QuoteSize; set => SetSize(v => _settings.QuoteSize = v, value, 60, 160); }
-    public bool ShowStocks { get => _settings.ShowStocks; set { Set(v => _settings.ShowStocks = v, value); _apply(); } }
-    public string StockSymbols { get => _settings.StockSymbols; set { Set(v => _settings.StockSymbols = v ?? "", value); _apply(); } }
-    public bool ShowWorldClocks { get => _settings.ShowWorldClocks; set { Set(v => _settings.ShowWorldClocks = v, value); _apply(); } }
-    public string WorldClockZones { get => _settings.WorldClockZones; set { Set(v => _settings.WorldClockZones = v ?? "", value); _apply(); } }
-    public bool ShowNextMeeting { get => _settings.ShowNextMeeting; set { Set(v => _settings.ShowNextMeeting = v, value); _apply(); } }
-    public bool ShowNotifications { get => _settings.ShowNotifications; set { Set(v => _settings.ShowNotifications = v, value); _apply(); } }
+    public bool ShowStocks { get => _settings.ShowStocks; set => Set(v => _settings.ShowStocks = v, value); }
+    public string StockSymbols { get => _settings.StockSymbols; set => Set(v => _settings.StockSymbols = v ?? "", value); }
+    public bool ShowWorldClocks { get => _settings.ShowWorldClocks; set => Set(v => _settings.ShowWorldClocks = v, value); }
+    public string WorldClockZones { get => _settings.WorldClockZones; set => Set(v => _settings.WorldClockZones = v ?? "", value); }
+    public bool ShowNextMeeting { get => _settings.ShowNextMeeting; set => Set(v => _settings.ShowNextMeeting = v, value); }
+    public bool ShowNotifications { get => _settings.ShowNotifications; set => Set(v => _settings.ShowNotifications = v, value); }
     public double NotificationPollSeconds
     {
         get => _settings.NotificationPollSeconds;
@@ -465,10 +470,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int StocksPollMinutes { get => _settings.StocksPollMinutes; set => SetSize(v => _settings.StocksPollMinutes = v, value, 1, 60); }
     public int WeatherPollMinutes { get => _settings.WeatherPollMinutes; set => SetSize(v => _settings.WeatherPollMinutes = v, value, 1, 180); }
     public Array NotificationFilterOptions => Enum.GetValues<NotificationFilter>();
-    public NotificationFilter NotificationFilterMode { get => _settings.NotificationFilterMode; set { Set(v => _settings.NotificationFilterMode = v, value); _apply(); } }
-    public string NotificationAppFilter { get => _settings.NotificationAppFilter; set { Set(v => _settings.NotificationAppFilter = v ?? "", value); _apply(); } }
-    public bool ShowPrivacyIndicators { get => _settings.ShowPrivacyIndicators; set { Set(v => _settings.ShowPrivacyIndicators = v, value); _apply(); } }
-    public bool QEnabled { get => _settings.QEnabled; set { Set(v => _settings.QEnabled = v, value); _apply(); } }
+    public NotificationFilter NotificationFilterMode { get => _settings.NotificationFilterMode; set => Set(v => _settings.NotificationFilterMode = v, value); }
+    public string NotificationAppFilter { get => _settings.NotificationAppFilter; set => Set(v => _settings.NotificationAppFilter = v ?? "", value); }
+    public bool ShowPrivacyIndicators { get => _settings.ShowPrivacyIndicators; set => Set(v => _settings.ShowPrivacyIndicators = v, value); }
+    public bool QEnabled { get => _settings.QEnabled; set => Set(v => _settings.QEnabled = v, value); }
     private QActivationShortcuts ActivationKeys => QActivationPolicy.Resolve(_settings.QActivationKeys, _settings.QActivationHotkey);
     public bool QCtrlAltQ { get => ActivationKeys.HasFlag(QActivationShortcuts.CtrlAltQ); set => SetActivation(QActivationShortcuts.CtrlAltQ, value); }
     public bool QShiftA { get => ActivationKeys.HasFlag(QActivationShortcuts.ShiftA); set => SetActivation(QActivationShortcuts.ShiftA, value); }
@@ -493,8 +498,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _apply();
         _ = _settingsService.SaveAsync(_settings);
     }
-    public bool QAutoExpandIsland { get => _settings.QAutoExpandIsland; set { Set(v => _settings.QAutoExpandIsland = v, value); _apply(); } }
-    public bool QAutoCloseAfterResponse { get => _settings.QAutoCloseAfterResponse; set { Set(v => _settings.QAutoCloseAfterResponse = v, value); _apply(); } }
+    public bool QAutoExpandIsland { get => _settings.QAutoExpandIsland; set => Set(v => _settings.QAutoExpandIsland = v, value); }
+    public bool QAutoCloseAfterResponse { get => _settings.QAutoCloseAfterResponse; set => Set(v => _settings.QAutoCloseAfterResponse = v, value); }
     public int QAutoCloseDelaySeconds { get => _settings.QAutoCloseDelaySeconds; set => SetSize(v => _settings.QAutoCloseDelaySeconds = v, value, 1, 300); }
     public string QSelectedProvider
     {
@@ -522,7 +527,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         set
         {
             if (string.IsNullOrWhiteSpace(value) || value == _settings.QSelectedModel) return;
-            Set(v => _settings.QSelectedModel = v.Trim(), value);
+            _settings.QSelectedModel = value.Trim();
+            RaisePropertyChanged();
             NormalizeProviderEffort();
             RaisePropertyChanged(nameof(QReasoningEffortOptions));
             RaisePropertyChanged(nameof(QWebSearchDescription));
@@ -537,14 +543,27 @@ public sealed partial class SettingsViewModel : ObservableObject
             _qSecrets.Set(_settings.QSelectedProvider, value.Trim());
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(QApiKeyStatus));
+            RaisePropertyChanged(nameof(QHasProviderKey));
             RaisePropertyChanged(nameof(QSavedKeyProviders));
         }
     }
     public IReadOnlyList<QProviderChoice> QProviderOptions => _qProviders.Providers
         .Select(provider => new QProviderChoice(provider.Info.Id, provider.Info.Id == "codex"
             ? CodexProviderLabel.For(_codexAccount.Snapshot.Account) : provider.Info.DisplayName)).ToArray();
-    public string QApiKeyStatus => string.IsNullOrWhiteSpace(QApiKey)
-        ? "No key saved for this provider." : "Key saved for this provider. Paste a new key below to replace it.";
+    public bool QHasProviderKey => !string.IsNullOrWhiteSpace(QApiKey);
+    public string QApiKeyHelp => QIsCodexSelected
+        ? "Codex uses account sign-in. Choose another provider to manage its API key."
+        : string.Equals(QSelectedProvider, "ollama", StringComparison.OrdinalIgnoreCase)
+            ? "Local Ollama chat works without a key. Only Ollama web search needs an API key."
+            : "Windows encrypts each key for your user account. Switching providers keeps your saved keys.";
+    public string QApiKeyStatus
+    {
+        get
+        {
+            var name = _qProviders.Find(QSelectedProvider)?.Info.DisplayName ?? QSelectedProvider;
+            return QHasProviderKey ? $"Key saved for {name}. Paste another to replace it." : $"No key saved for {name}.";
+        }
+    }
     public string QSavedKeyProviders
     {
         get
@@ -557,13 +576,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         foreach (var property in new[] { nameof(QSelectedProvider), nameof(QModelOptions), nameof(QSelectedModel),
             nameof(QReasoningEffortOptions), nameof(QReasoningEffort), nameof(QApiKey), nameof(QApiKeyStatus),
-            nameof(QSavedKeyProviders), nameof(QIsCodexSelected), nameof(QShowApiKey), nameof(QWebSearchDescription) })
+            nameof(QSavedKeyProviders), nameof(QApiKeyHelp), nameof(QHasProviderKey), nameof(QIsCodexSelected), nameof(QShowApiKey), nameof(QWebSearchDescription) })
             RaisePropertyChanged(property);
         QConnectionStatus = "Not tested";
     }
     public bool QIsCodexSelected => string.Equals(_settings.QSelectedProvider, "codex", StringComparison.OrdinalIgnoreCase);
     public bool QShowApiKey => !QIsCodexSelected;
-    public bool QWebSearchEnabled { get => _settings.QWebSearchEnabled; set { Set(v => _settings.QWebSearchEnabled = v, value); _apply(); } }
+    public bool QWebSearchEnabled { get => _settings.QWebSearchEnabled; set => Set(v => _settings.QWebSearchEnabled = v, value); }
     public string QWebSearchDescription => QWebSearch.Description(_settings.QSelectedProvider, _settings.QSelectedModel);
     private CodexModel? SelectedCodexModel => _codexModels.FirstOrDefault(model => string.Equals(model.Id, _settings.QSelectedModel, StringComparison.OrdinalIgnoreCase));
     public IReadOnlyList<string> QModelOptions => QIsCodexSelected && _codexModels.Count > 0
@@ -573,25 +592,32 @@ public sealed partial class SettingsViewModel : ObservableObject
                 .Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()!
             : QProviderPolicy.ModelSuggestions(_settings.QSelectedProvider, _settings.QSelectedModel);
     public Array QCaptureModeOptions => Enum.GetValues<Models.QCaptureMode>();
-    public Models.QCaptureMode QCaptureMode { get => _settings.QCaptureMode; set { Set(v => _settings.QCaptureMode = v, value); _apply(); } }
-    public bool QIncludeScreenImage { get => _settings.QIncludeScreenImage; set { Set(v => _settings.QIncludeScreenImage = v, value); _apply(); } }
-    public string QOllamaBaseUrl { get => _settings.QOllamaBaseUrl; set { Set(v => _settings.QOllamaBaseUrl = v ?? "http://localhost:11434", value); _apply(); } }
+    public Models.QCaptureMode QCaptureMode { get => _settings.QCaptureMode; set => Set(v => _settings.QCaptureMode = v, value); }
+    public bool QIncludeScreenImage { get => _settings.QIncludeScreenImage; set => Set(v => _settings.QIncludeScreenImage = v, value); }
+    public string QOllamaBaseUrl { get => _settings.QOllamaBaseUrl; set => Set(v => _settings.QOllamaBaseUrl = v ?? "http://localhost:11434", value); }
     public int QTimeoutSeconds { get => _settings.QTimeoutSeconds; set => SetSize(v => _settings.QTimeoutSeconds = v, value, 10, 300); }
     public int QMaxResponseTokens { get => _settings.QMaxResponseTokens; set => SetSize(v => _settings.QMaxResponseTokens = v, value, 2048, 32768); }
     public string QReasoningEffort
     {
         get => _settings.QReasoningEffort;
-        set { if (string.IsNullOrWhiteSpace(value)) return; Set(v => _settings.QReasoningEffort = v, value); NormalizeProviderEffort(); _apply(); }
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            _settings.QReasoningEffort = value;
+            NormalizeProviderEffort();
+            RaisePropertyChanged();
+            _apply();
+        }
     }
     public IReadOnlyList<string> QReasoningEffortOptions => QIsCodexSelected
         ? CodexModelSelectionPolicy.EffortOptions(SelectedCodexModel)
         : QProviderPolicy.EffortOptions(_settings.QSelectedProvider, _settings.QSelectedModel);
-    public string QAskSystemPrompt { get => _settings.QAskSystemPrompt; set { Set(v => _settings.QAskSystemPrompt = v ?? "", value); _apply(); } }
-    public string QSaySystemPrompt { get => _settings.QSaySystemPrompt; set { Set(v => _settings.QSaySystemPrompt = v ?? "", value); _apply(); } }
+    public string QAskSystemPrompt { get => _settings.QAskSystemPrompt; set => Set(v => _settings.QAskSystemPrompt = v ?? "", value); }
+    public string QSaySystemPrompt { get => _settings.QSaySystemPrompt; set => Set(v => _settings.QSaySystemPrompt = v ?? "", value); }
     public string QHotkeyShortcut
     {
         get => string.IsNullOrWhiteSpace(_settings.QHotkeyShortcut) ? "None" : _settings.QHotkeyShortcut;
-        set { Set(v => _settings.QHotkeyShortcut = string.Equals(v, "None", StringComparison.Ordinal) ? "" : v ?? "", value); _apply(); }
+        set => Set(v => _settings.QHotkeyShortcut = string.Equals(v, "None", StringComparison.Ordinal) ? "" : v ?? "", value);
     }
     public IReadOnlyList<string> QHotkeyShortcutOptions => ["None", .. QShortcutList.Select(item => item.Name).Where(name => !string.IsNullOrWhiteSpace(name))];
     private string _commandPaletteStatus = "";
@@ -605,9 +631,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string CommandPaletteShortcut
     {
         get => _settings.CommandPaletteHotkey;
-        set { Set(v => _settings.CommandPaletteHotkey = v ?? "", value); _apply(); }
+        set => Set(v => _settings.CommandPaletteHotkey = v ?? "", value);
     }
-    public string ScreenshotShortcut { get=>_settings.ScreenshotHotkey; set { Set(v=>_settings.ScreenshotHotkey=v??"",value);_apply(); } }
+    public string ScreenshotShortcut { get=>_settings.ScreenshotHotkey; set => Set(v => _settings.ScreenshotHotkey = v ?? "", value); }
     private string _screenshotStatus="";
     public string ScreenshotStatus => _screenshotStatus;
     public void SetScreenshotStatus(string text) { _screenshotStatus=text;RaisePropertyChanged(nameof(ScreenshotStatus)); }
@@ -792,13 +818,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher is null || dispatcher.CheckAccess()) Apply(); else dispatcher.BeginInvoke(Apply);
     }
-    public bool ShowClipboard { get => _settings.ShowClipboard; set { Set(v => _settings.ShowClipboard = v, value); _apply(); } }
-    public bool ShowBatteryTime { get => _settings.ShowBatteryTime; set { Set(v => _settings.ShowBatteryTime = v, value); _apply(); } }
-    public bool LowBatteryWarning { get => _settings.LowBatteryWarning; set { Set(v => _settings.LowBatteryWarning = v, value); _apply(); } }
+    public bool ShowClipboard { get => _settings.ShowClipboard; set => Set(v => _settings.ShowClipboard = v, value); }
+    public bool ShowBatteryTime { get => _settings.ShowBatteryTime; set => Set(v => _settings.ShowBatteryTime = v, value); }
+    public bool LowBatteryWarning { get => _settings.LowBatteryWarning; set => Set(v => _settings.LowBatteryWarning = v, value); }
     public int LowBatteryThreshold { get => _settings.LowBatteryThreshold; set => SetSize(v => _settings.LowBatteryThreshold = v, value, 5, 50); }
 
     // ===== Volume warning =====
-    public bool VolumeWarningEnabled { get => _settings.VolumeWarningEnabled; set { Set(v => _settings.VolumeWarningEnabled = v, value); _apply(); } }
+    public bool VolumeWarningEnabled { get => _settings.VolumeWarningEnabled; set => Set(v => _settings.VolumeWarningEnabled = v, value); }
     public int VolumeWarningThreshold { get => _settings.VolumeWarningThreshold; set => SetSize(v => _settings.VolumeWarningThreshold = v, value, 10, 100); }
 
     // ===== Module order =====
@@ -933,18 +959,30 @@ public sealed partial class SettingsViewModel : ObservableObject
         RefreshPresets();
     }
 
+    private static readonly (string Name, IslandSize Size, int Width, int Height, int Radius)[] IslandPresets =
+    [
+        ("Pill", IslandSize.Normal, AppSettings.DefaultIslandWidth, AppSettings.DefaultIslandHeight, AppSettings.DefaultIslandHeight / 2),
+        ("Minimal", IslandSize.Compact, 210, 54, 20),
+        ("Balanced", IslandSize.Normal, 230, 62, 22),
+        ("Roomy", IslandSize.Large, 260, 70, 26)
+    ];
+
+    public string ActiveIslandPreset => IslandPresets.FirstOrDefault(p =>
+        p.Width == IslandWidth && p.Height == IslandHeight && p.Radius == IslandCornerRadius).Name ?? "Custom";
+
+    private void ApplyShape()
+    {
+        RaisePropertyChanged(nameof(ActiveIslandPreset));
+        _applyLayout();
+    }
+
     private void ApplyIslandPreset(string? preset)
     {
-        var (size, width, height, radius) = preset switch
-        {
-            "Minimal" => (IslandSize.Compact, 210, 54, 20),
-            "Roomy" => (IslandSize.Large, 260, 70, 26),
-            _ => (IslandSize.Normal, 230, 62, 22)
-        };
-        _settings.IslandSize = size;
-        _settings.IslandWidth = width;
-        _settings.IslandHeight = height;
-        _settings.IslandCornerRadius = radius;
+        var shape = IslandPresets.FirstOrDefault(p => p.Name == preset, IslandPresets[0]);
+        _settings.IslandSize = shape.Size;
+        _settings.IslandWidth = shape.Width;
+        _settings.IslandHeight = shape.Height;
+        _settings.IslandCornerRadius = shape.Radius;
         _settings.AutoGrowPill = false;
         RaisePropertyChanged(nameof(IslandSize));
         RaisePropertyChanged(nameof(IslandWidth));
@@ -953,7 +991,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RaisePropertyChanged(nameof(AutoGrowPill));
         RaisePropertyChanged(nameof(PreviewExpandedCorner));
         RaisePropertyChanged(nameof(PreviewMiniCorner));
-        _apply();
+        ApplyShape();
     }
 
     private void Export()

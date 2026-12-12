@@ -204,7 +204,8 @@ public sealed class FlowPipeline : IDisposable
     private async Task ProcessAsync(CancellationToken token, FlowTarget? target, TimeSpan held, int generation)
     {
         TimeSpan? settle = null;
-        void Fail(string reason) => settle = Report(new FlowStatus(FlowState.Error, reason), _timing.ErrorSettle);
+        bool hasUndeliveredText = false;
+        void Fail(string reason) => settle = Report(new FlowStatus(FlowState.Error, reason, HasUndeliveredText: hasUndeliveredText), _timing.ErrorSettle);
         try
         {
             var recording = await _audio.StopAsync().ConfigureAwait(false);
@@ -212,11 +213,15 @@ public sealed class FlowPipeline : IDisposable
             if (recording.Seconds < 0.35 || recording.Peak < 0.015) { Fail("Didn't hear anything"); return; }
 
             _publish(new FlowStatus(FlowState.Released));
-            await Task.Delay(_timing.ReleaseBeat, token).ConfigureAwait(false);
             CheckStillWanted(token);
-            _publish(new FlowStatus(FlowState.Polishing));
+            // Whisper can work during the release animation. Always observe the transcription,
+            // even when cancellation wins the race, before making the recorder available again.
+            var transcription = _transcribe(recording, token);
+            if (!transcription.IsCompleted && _timing.ReleaseBeat > TimeSpan.Zero)
+                await Task.WhenAny(transcription, Task.Delay(_timing.ReleaseBeat, token)).ConfigureAwait(false);
+            if (!token.IsCancellationRequested && _enabled()) _publish(new FlowStatus(FlowState.Polishing));
 
-            var raw = (await _transcribe(recording, token).ConfigureAwait(false) ?? "").Trim();
+            var raw = (await transcription.ConfigureAwait(false) ?? "").Trim();
             CheckStillWanted(token);
             if (raw.Length == 0 || FlowTextCleaner.IsLikelyHallucination(raw, recording.VoicedSeconds))
                 throw new FlowException("Didn't catch that");
@@ -230,14 +235,23 @@ public sealed class FlowPipeline : IDisposable
             // Text that wasn't delivered is handed back (not put on the clipboard) so the user can
             // choose to copy it. After a partial typing, only the part that didn't make it is held,
             // so copying it never duplicates what is already in the field.
-            if (outcome == FlowPasteOutcome.PartlyTyped) { if (!string.IsNullOrEmpty(result.Remaining)) _onUndelivered(result.Remaining); }
-            else if (outcome != FlowPasteOutcome.Pasted) _onUndelivered(text);
+            var undelivered = outcome switch
+            {
+                FlowPasteOutcome.Pasted => null,
+                FlowPasteOutcome.PartlyTyped => result.Remaining,
+                _ => text
+            };
+            if (!string.IsNullOrEmpty(undelivered))
+            {
+                _onUndelivered(undelivered);
+                hasUndeliveredText = true;
+            }
             switch (outcome)
             {
                 case FlowPasteOutcome.Pasted:
                     var words = FlowTextCleaner.WordCount(text);
                     _onPasted(words);
-                    settle = Report(new FlowStatus(FlowState.Pasted, $"{words} words", words), _timing.PastedSettle);
+                    settle = Report(new FlowStatus(FlowState.Pasted, words == 1 ? "1 word" : $"{words} words", words), _timing.PastedSettle);
                     break;
                 case FlowPasteOutcome.TargetChanged:
                     Fail("Focus changed or couldn't be verified; text is held to copy"); break;

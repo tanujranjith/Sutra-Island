@@ -26,6 +26,7 @@ public partial class SutraMascotView : System.Windows.Controls.UserControl
     internal bool HasBulbMotion { get; private set; }
     internal bool IsBulbVisible => CornerBulb.Visibility == Visibility.Visible;
     internal bool HasEyeMotion { get; private set; }
+    private bool _speakingLoop;
     internal double EyeOpenness => Blink.ScaleY;
     internal double GazeX => Gaze.X;
     internal double GazeY => Gaze.Y;
@@ -43,7 +44,8 @@ public partial class SutraMascotView : System.Windows.Controls.UserControl
     {
         Blink.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         Gaze.BeginAnimation(TranslateTransform.XProperty, null); Gaze.BeginAnimation(TranslateTransform.YProperty, null);
-        HasEyeMotion = false;
+        Gaze.X = Gaze.Y = 0;
+        _speakingLoop = HasEyeMotion = false;
         BulbFloat.BeginAnimation(TranslateTransform.YProperty, null);
         HasBulbMotion = false;
     }
@@ -65,6 +67,11 @@ public partial class SutraMascotView : System.Windows.Controls.UserControl
         var blink = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(220), FillBehavior = FillBehavior.Stop };
         blink.KeyFrames.Add(new LinearDoubleKeyFrame(.08, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
         blink.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(220))));
+        blink.Completed += (_, _) =>
+        {
+            if (HasEyeMotion && IsVisible && !ReducedMotion && Expression == SutraMascotExpression.Open)
+                Blink.BeginAnimation(ScaleTransform.ScaleYProperty, CreateBlinkAnimation());
+        };
         Blink.BeginAnimation(ScaleTransform.ScaleYProperty, blink);
     }
     private static ImageSource? _greyArtwork;
@@ -92,28 +99,44 @@ public partial class SutraMascotView : System.Windows.Controls.UserControl
     }
     private void Update()
     {
-        var oldX = Gaze.X; var oldY = Gaze.Y;
-        StopMotion(); Blink.ScaleY = 1;
         ApplyExpression();
         CornerBulb.Visibility = ShowThinkingBulb ? Visibility.Visible : Visibility.Collapsed;
-        var thinking = State is QRunState.Thinking or QRunState.Capturing;
-        Gaze.X = thinking ? 12 : 0;
-        Gaze.Y = thinking ? -12 : State == QRunState.Listening ? -6 : State == QRunState.Error ? 6 : 0;
-        if (Expression != SutraMascotExpression.Open) { Gaze.X = Gaze.Y = 0; }
-        if (ReducedMotion || !IsLoaded || !IsVisible) { Gaze.X = Gaze.Y = 0; return; }
-        HasEyeMotion = true;
-        if (IsBulbVisible)
+        if (ReducedMotion || !IsLoaded || !IsVisible) { StopMotion(); return; }
+
+        // Preserve the phase of independent loops when only the reply state changes.
+        if (HasBulbMotion != IsBulbVisible)
         {
-            HasBulbMotion = true;
-            BulbFloat.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-1.2, 1.2, TimeSpan.FromMilliseconds(1600))
-            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+            HasBulbMotion = IsBulbVisible;
+            BulbFloat.BeginAnimation(TranslateTransform.YProperty, HasBulbMotion
+                ? new DoubleAnimation(-1.2, 1.2, TimeSpan.FromMilliseconds(1600))
+                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }
+                : null);
         }
-        if (Expression == SutraMascotExpression.Open) Blink.BeginAnimation(ScaleTransform.ScaleYProperty, CreateBlinkAnimation());
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(260);
-        Gaze.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(oldX, Gaze.X, duration) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
-        Gaze.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(oldY, Gaze.Y, duration) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
-        if (Speaking)
-            Gaze.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-3, 3, TimeSpan.FromMilliseconds(480)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+        var open = Expression == SutraMascotExpression.Open;
+        if (HasEyeMotion != open)
+        {
+            HasEyeMotion = open;
+            Blink.BeginAnimation(ScaleTransform.ScaleYProperty, open ? CreateBlinkAnimation() : null);
+        }
+        var thinking = State is QRunState.Thinking or QRunState.Capturing;
+        var speaking = open && Speaking;
+        var x = open && thinking ? 12d : 0;
+        var y = !open ? 0d : thinking ? -12 : State == QRunState.Listening ? -6 : State == QRunState.Error ? 6 : 0;
+        MoveGaze(TranslateTransform.XProperty, x);
+        if (speaking && !_speakingLoop)
+            Gaze.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-3, 3, TimeSpan.FromMilliseconds(480))
+            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+        else if (!speaking)
+            MoveGaze(TranslateTransform.YProperty, y, _speakingLoop);
+        _speakingLoop = speaking;
+    }
+
+    private void MoveGaze(DependencyProperty axis, double to, bool leavingSpeech = false)
+    {
+        if (!leavingSpeech && (double)Gaze.GetAnimationBaseValue(axis) == to) return;
+        var from = (double)Gaze.GetValue(axis);
+        Gaze.SetValue(axis, to);
+        Gaze.BeginAnimation(axis, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(245))
+        { EasingFunction = IslandWindow.IslandMorphEase(true), FillBehavior = FillBehavior.Stop });
     }
 }

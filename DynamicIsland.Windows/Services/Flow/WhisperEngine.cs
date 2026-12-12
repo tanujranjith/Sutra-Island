@@ -1,6 +1,5 @@
 using System.Net.Http;
 using System.Reflection;
-using System.Security.Cryptography;
 using Whisper.net;
 using Whisper.net.LibraryLoader;
 
@@ -27,7 +26,10 @@ public sealed class WhisperEngine : IDisposable
     private WhisperFactory? _factory;
     private int _disposed;
     private string? _factoryPath;
-    private Task? _download;
+    private readonly SpeechModelDownloads _downloads;
+    private readonly CancellationTokenSource _downloadStop = new();
+    private static readonly TimeSpan DownloadIdleTimeout = TimeSpan.FromSeconds(90);
+    private string? _failedModelPath;
     private volatile string? _invalidModelPath;
     private double _downloadProgress = -1;
 
@@ -38,6 +40,7 @@ public sealed class WhisperEngine : IDisposable
     {
         _log = log;
         _language = language ?? (() => "en");
+        _downloads = new SpeechModelDownloads(DownloadAsync, Raise);
     }
 
     /// <summary>The language code in use; English gets the faster English-only model.</summary>
@@ -48,14 +51,23 @@ public sealed class WhisperEngine : IDisposable
 
     public static string Folder => Path.Combine(Infrastructure.AppDataPaths.Root, "SutraFlow");
     public string ModelPath => Path.Combine(Folder, "models", ModelFileName);
-    public bool IsModelInstalled => _invalidModelPath != ModelPath && File.Exists(ModelPath) && new FileInfo(ModelPath).Length >= MinModelBytes;
-    public bool IsDownloading => _download is { IsCompleted: false };
+    private bool Installed(string path) => _invalidModelPath != path && new FileInfo(path) is { Exists: true, Length: >= MinModelBytes };
+    public bool IsModelInstalled => Installed(ModelPath);
+    public bool IsDownloading => _downloads.ActivePath == ModelPath || IsQueued;
+    internal bool IsQueued => _downloads.IsQueued(ModelPath);
+    internal void ClearPendingDownload()
+    {
+        _downloads.ClearPending();
+        Raise();
+    }
     /// <summary>0..1 while downloading, otherwise -1.</summary>
-    public double DownloadProgress => _downloadProgress;
-    public string? LastDownloadError { get; private set; }
+    public double DownloadProgress => Volatile.Read(ref _downloadProgress);
+    private string? _downloadError;
+    public string? LastDownloadError => _failedModelPath == ModelPath ? _downloadError : null;
 
-    public string ModelStatusText => IsDownloading
-        ? $"Downloading speech model… {Math.Max(0, _downloadProgress) * 100:0}%"
+    public string ModelStatusText => _downloads.ActivePath == ModelPath
+        ? $"Downloading {ModelName}… {Math.Max(0, DownloadProgress) * 100:0}%"
+        : IsQueued ? $"{ModelName} will download next."
         : IsModelInstalled ? $"{ModelName} · installed"
         : LastDownloadError is { } error ? $"Download failed: {error}"
         : $"{ModelName} not installed (148 MB)";
@@ -64,52 +76,47 @@ public sealed class WhisperEngine : IDisposable
     public Task EnsureModelAsync()
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        if (IsModelInstalled) return Task.CompletedTask;
-        lock (NativeFiles)
+        var path = ModelPath;
+        if (!Installed(path))
         {
-            if (_download is { IsCompleted: false }) return _download;
-            _download = DownloadAsync();
-            return _download;
+            var request = _downloads.RequestAsync(path);
+            if (IsQueued) Raise();
+            return request;
         }
+        _downloads.ClearPending();
+        return Task.CompletedTask;
     }
 
-    private async Task DownloadAsync()
+    private async Task DownloadAsync(string modelPath)
     {
-        LastDownloadError = null;
-        _downloadProgress = 0;
+        if (Volatile.Read(ref _disposed) != 0 || modelPath != ModelPath || Installed(modelPath)) return;
+        _failedModelPath = null;
+        _downloadError = null;
+        Volatile.Write(ref _downloadProgress, 0);
         Raise();
-        var modelPath = ModelPath;
         var modelName = Path.GetFileName(modelPath);
         var url = ModelBaseUrl + modelName;
         var part = modelPath + ".part";
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(modelPath)!);
-            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+            var shutdown = _downloadStop.Token;
+            using var http = new HttpClient { Timeout = DownloadIdleTimeout };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("SutraIsland/1.3 (+https://github.com/tanujranjith/Sutra-Island)");
-            using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, shutdown).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             var total = response.Content.Headers.ContentLength ?? 147_964_211L;
-            await using (var input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+            await using (var input = await response.Content.ReadAsStreamAsync(shutdown).ConfigureAwait(false))
             await using (var output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, true))
             {
-                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                var buffer = new byte[1 << 16];
-                long read = 0;
-                var lastRaise = DateTime.UtcNow;
-                int n;
-                while ((n = await input.ReadAsync(buffer).ConfigureAwait(false)) > 0)
+                var (read, digest) = await SpeechModelDownloads.CopyAndHashAsync(input, output, MaxModelBytes, DownloadIdleTimeout, count =>
                 {
-                    read += n;
-                    if (read > MaxModelBytes) throw new IOException("the model download exceeded the size limit");
-                    hash.AppendData(buffer, 0, n);
-                    await output.WriteAsync(buffer.AsMemory(0, n)).ConfigureAwait(false);
-                    _downloadProgress = Math.Min(0.999, read / (double)total);
-                    if ((DateTime.UtcNow - lastRaise).TotalMilliseconds > 250) { lastRaise = DateTime.UtcNow; Raise(); }
-                }
+                    Volatile.Write(ref _downloadProgress, Math.Min(0.999, count / (double)Math.Max(1, total)));
+                    Raise();
+                }, shutdown).ConfigureAwait(false);
                 if (read < MinModelBytes || (response.Content.Headers.ContentLength is long expected && read != expected))
                     throw new IOException("the download was incomplete");
-                if (!WhisperModelIntegrity.Matches(hash.GetHashAndReset(), WhisperModelIntegrity.ExpectedSha256(modelName)))
+                if (!WhisperModelIntegrity.Matches(digest, WhisperModelIntegrity.ExpectedSha256(modelName)))
                     throw new IOException("the speech model failed its integrity check");
             }
             File.Move(part, modelPath, overwrite: true);
@@ -118,14 +125,20 @@ public sealed class WhisperEngine : IDisposable
         }
         catch (Exception ex)
         {
-            LastDownloadError = ex is HttpRequestException ? "check your internet connection" : ex.Message;
-            _log.Error("Sutra Flow: speech model download failed.", ex);
             try { if (File.Exists(part)) File.Delete(part); } catch { }
+            if (Volatile.Read(ref _disposed) != 0) return;
+            _downloadError = ex switch
+            {
+                OperationCanceledException => "no data arrived for 90 seconds. Check your connection and retry.",
+                HttpRequestException => "check your internet connection",
+                _ => ex.Message
+            };
+            _failedModelPath = modelPath;
+            _log.Error("Sutra Flow: speech model download failed.", ex);
         }
         finally
         {
-            _downloadProgress = -1;
-            Raise();
+            Volatile.Write(ref _downloadProgress, -1);
         }
     }
 
@@ -259,6 +272,8 @@ public sealed class WhisperEngine : IDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _downloads.ClearPending();
+        _downloadStop.Cancel();
         // Do not dispose native state under an in-flight transcription. The caller cancels its
         // session; cleanup waits without blocking the UI and no new transcription can enter.
         _ = Task.Run(CleanupWhenIdleAsync);
@@ -271,5 +286,8 @@ public sealed class WhisperEngine : IDisposable
             await DeferredEngineDisposal.RunAsync(_gate, () => { _factory?.Dispose(); _factory = null; }).ConfigureAwait(false);
         }
         catch (Exception ex) { _log.Error("Sutra Flow: speech engine cleanup failed.", ex); }
+        try { await _downloads.CurrentWork.ConfigureAwait(false); }
+        catch (Exception ex) { _log.Error("Sutra Flow: speech download cleanup failed.", ex); }
+        finally { _downloadStop.Dispose(); }
     }
 }

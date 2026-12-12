@@ -11,6 +11,9 @@ internal static partial class UpgradeVerification
     private static async Task VerifyPalettePresentationAsync(CommandPaletteViewModel vm, CommandPaletteWindow window, LoggingService log, Action<bool,string> check, string output)
     {
         await window.PrimePresentationAsync(); window.PrepareForShow();
+        var initialRows = vm.Suggestions;
+        vm.Reset();
+        check(ReferenceEquals(initialRows, vm.Suggestions), "Reopening with unchanged commands reuses measured suggestions");
         window.StartPresentationMaintenance();
         var warms=window.HiddenWarmCount; window.WarmHiddenPresentation();
         check(window.HiddenWarmCount==warms+1 && !window.IsVisible,"Idle preparation renders the hidden palette without showing it or taking focus");

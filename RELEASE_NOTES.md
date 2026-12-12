@@ -1,3 +1,15 @@
+# Sutra Island v1.4.14
+
+- The collapsed Island now defaults to a 230 × 44 pill. Custom dimensions and notch settings stay in place. Choose **Balanced** under **Settings → Appearance → Shape presets** for the previous height.
+- Expansion, collapse, and docking change direction smoothly when you reverse a gesture. Reduced Motion skips these transitions.
+- Press **Ctrl+F** in Settings to jump to a control. On smaller screens, switching to the preview and back keeps your place. Timer controls stay in reach as you scroll.
+- Sutra Assistant keeps your draft when you retry a question or use a shortcut. Press **Up** in an empty prompt to edit your last question. Comparing answers is easier on narrow screens.
+- Sutra Flow starts transcribing as soon as you release the key. If a paste fails, copy or discard the undelivered text within two minutes. Speech model downloads can recover from a stalled connection with **Retry**.
+- The command palette reuses unchanged results when it reopens. Audio analysis sleeps while the visualizer is idle.
+
+To install from an earlier version, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.13
 
 - After a successful in-app update, the Island expands, draws a checkmark, and shows the installed version before returning to its compact view. Reduced Motion shows a still confirmation.

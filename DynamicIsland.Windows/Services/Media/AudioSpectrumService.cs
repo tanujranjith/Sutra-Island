@@ -29,10 +29,24 @@ public sealed class AudioSpectrumService(LoggingService log) : IDisposable
     private double _loudness;
     private long _lastEmit;
 
-    public event EventHandler<double[]>? BandsChanged;
-    public bool IsActive { get; private set; }
+    // Publish only the most recent complete frame. The UI samples it at its own cadence.
+    private readonly double[] _latestBands = new double[BandCount];
+    internal void CopyLatestBands(Span<double> destination)
+    {
+        lock (_latestBands) _latestBands.AsSpan().CopyTo(destination);
+    }
+    private volatile bool _active;
+    public bool IsActive => _active;
 
-    internal void SetAnalysisRequested(bool requested) => _analysisRequested = requested;
+    internal void SetAnalysisRequested(bool requested)
+    {
+        lock (_lifecycleLock)
+        {
+            if (_analysisRequested == requested) return;
+            _analysisRequested = requested;
+            if (requested) Monitor.PulseAll(_lifecycleLock);
+        }
+    }
 
     public void Start()
     {
@@ -63,6 +77,7 @@ public sealed class AudioSpectrumService(LoggingService log) : IDisposable
             _thread = null;
             _shutdown = null;
             shutdown.Cancel();
+            Monitor.PulseAll(_lifecycleLock);
         }
         // Do not dispose the token source while a stalled native call could still return
         // to the loop and access its token. A normal stop completes well within this bound.
@@ -76,10 +91,12 @@ public sealed class AudioSpectrumService(LoggingService log) : IDisposable
         {
             while (!token.IsCancellationRequested)
             {
-                if (!_analysisRequested)
+                // Wait for demand instead of waking 12.5 times per second while idle.
+                lock (_lifecycleLock)
                 {
-                    token.WaitHandle.WaitOne(80);
-                    continue;
+                    while (!_analysisRequested && !token.IsCancellationRequested)
+                        Monitor.Wait(_lifecycleLock);
+                    if (token.IsCancellationRequested) break;
                 }
                 CaptureOnce(token);
                 if (_analysisRequested && token.WaitHandle.WaitOne(TimeSpan.FromSeconds(2)))
@@ -129,7 +146,8 @@ public sealed class AudioSpectrumService(LoggingService log) : IDisposable
             Marshal.ThrowExceptionForHR(client.GetService(ref captureIid, out var captureObj));
             capture = (IAudioCaptureClient)captureObj;
             Marshal.ThrowExceptionForHR(client.Start());
-            IsActive = true;
+            lock (_latestBands) Array.Clear(_latestBands);
+            _active = true;
 
             var channels = Math.Max(1, (int)format.nChannels);
             var sampleRate = format.nSamplesPerSec;
@@ -161,7 +179,7 @@ public sealed class AudioSpectrumService(LoggingService log) : IDisposable
         }
         finally
         {
-            IsActive = false;
+            _active = false;
             try { client?.Stop(); } catch { }
             if (formatPtr != nint.Zero) Marshal.FreeCoTaskMem(formatPtr);
             CoreAudioFactory.Release(capture);
@@ -233,7 +251,7 @@ public sealed class AudioSpectrumService(LoggingService log) : IDisposable
         var now = Environment.TickCount64;
         if (now - _lastEmit < 33) return; // Match the visualizer's display cadence.
         _lastEmit = now;
-        BandsChanged?.Invoke(this, (double[])_bands.Clone());
+        lock (_latestBands) _bands.CopyTo(_latestBands, 0);
     }
 
     public void Dispose()

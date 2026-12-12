@@ -29,7 +29,7 @@ public enum FlowCleanupMode
 }
 
 
-public sealed record FlowStatus(FlowState State, string Detail = "", int Words = 0);
+public sealed record FlowStatus(FlowState State, string Detail = "", int Words = 0, bool HasUndeliveredText = false);
 
 /// <summary>One push-to-talk recording: 16 kHz mono samples plus the loudest sample.</summary>
 public sealed record FlowRecording(float[] Samples, float Peak)

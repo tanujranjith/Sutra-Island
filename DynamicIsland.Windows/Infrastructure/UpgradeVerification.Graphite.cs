@@ -38,7 +38,10 @@ internal static partial class UpgradeVerification
         check(shellForTooltip.ToolTip is null && compactForTooltip.ToolTip is string && vm.DateToolTip is not null,
             "Date tooltip stays on the compact island instead of covering the expanded dashboard");
         var deck = (FrameworkElement)window.FindName("GraphiteDeck");
-        check(deck.IsVisible && deck.ActualWidth >= 800 && deck.ActualHeight >= 300, "Graphite expanded dashboard lays out at its intended size");
+        var viewport = (System.Windows.Controls.ScrollViewer)window.FindName("ExpandedViewport");
+        check(deck.IsVisible && deck.ActualWidth >= Math.Min(800, viewport.ViewportWidth - 2)
+            && deck.ActualWidth <= viewport.ViewportWidth + 1 && deck.ActualHeight >= 300
+            && viewport.ScrollableWidth < 1, "Graphite fills its available width without hiding controls offscreen");
         Capture((FrameworkElement)window.FindName("GlassShell"), "graphite-island");
         var mediaDeck=(GraphiteIslandView)deck;
         var equalizer=(FrameworkElement)mediaDeck.FindName("GraphiteEqualizer");
@@ -99,9 +102,14 @@ internal static partial class UpgradeVerification
         var timerList=(System.Windows.Controls.ListBox)timerView.FindName("TimerItemsList");
         check(timerList.Items.Count >= 2 && timerList.ActualHeight >= 75, "Timer list displays multiple rows without clipping them to a single line");
         var startButton=VisualDescendants(timerView).OfType<System.Windows.Controls.Button>().Single(button=>ReferenceEquals(button.Command,timerVm.StartCustomCommand));
-        check(startButton.TranslatePoint(new System.Windows.Point(0,startButton.ActualHeight),scroller).Y <= scroller.ViewportHeight+1, "Start timer remains fully visible without scrolling at the reference size");
+        var startEdge = startButton.TranslatePoint(new System.Windows.Point(startButton.ActualWidth, startButton.ActualHeight), timerView);
+        check(startButton.IsVisible && startEdge.Y <= timerView.ActualHeight + 1 && startEdge.X <= timerView.ActualWidth + 1
+            && startEdge.Y - startButton.ActualHeight >= scroller.ActualHeight, "Start timer stays fully visible below the scrollable options");
+        scroller.ScrollToEnd(); await Layout();
+        check(startButton.TranslatePoint(new System.Windows.Point(startButton.ActualWidth, startButton.ActualHeight), timerView) == startEdge,
+            "Scrolling running timers never displaces the custom duration and start button");
         Capture((FrameworkElement)window.FindName("TimerPanelHost"), "graphite-timer");
-        timerView.Width=600; timerView.UpdateLayout();
+        timerView.Width=480; timerView.UpdateLayout();
         var options=(FrameworkElement)timerView.FindName("OptionsPanel");
         check(System.Windows.Controls.Grid.GetRow(options)==3 && options.ActualWidth>300, "Narrow timer panel stacks the controls at a usable width");
         timerView.Width=double.NaN; timerView.UpdateLayout();
@@ -112,7 +120,19 @@ internal static partial class UpgradeVerification
         try
         {
             editorVm.SelectedSectionKey="content"; editor.Show(); await Layout(); editor.UpdateLayout();
-            check(editor.ActualWidth == 1260 && editor.ActualHeight == 740, "Settings uses the reference three-column window dimensions");
+            var area = SystemParameters.WorkArea;
+            check(editor.ActualWidth == Math.Min(1260, area.Width - 16) && editor.ActualHeight == Math.Min(740, area.Height - 16),
+                "Settings stays inside the work area up to the preferred desktop size");
+            Capture((FrameworkElement)editor.Content, "graphite-settings-fitted");
+            // Windows caps a top-level resize at the active monitor's tracking limit.
+            // Constrain this hidden reference render explicitly, even on a small test display.
+            editor.MinWidth = editor.Width = 1260;
+            editor.MinHeight = editor.Height = 740;
+            await Layout();
+            check(editor.ActualWidth == 1260 && editor.ActualHeight == 740
+                && ((FrameworkElement)editor.FindName("PreviewPane")).IsVisible
+                && ((FrameworkElement)editor.FindName("PreferencesPane")).IsVisible,
+                $"Settings uses the reference three-column window dimensions ({editor.ActualWidth} × {editor.ActualHeight})");
             Capture((FrameworkElement)editor.Content,"graphite-settings");
         }
         finally { editor.Close(); }

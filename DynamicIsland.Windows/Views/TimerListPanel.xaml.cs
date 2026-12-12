@@ -11,18 +11,30 @@ public partial class TimerListPanel : System.Windows.Controls.UserControl
 
     private void UpdateLayoutMode()
     {
-        var narrow = ActualWidth > 0 && ActualWidth < 680;
-        TimerLayout.ColumnDefinitions[0].Width = narrow
+        var stacked = ActualWidth is > 0 and < 520;
+        TimerLayout.ColumnDefinitions[0].Width = stacked
             ? new System.Windows.GridLength(1, System.Windows.GridUnitType.Star)
-            : new System.Windows.GridLength(360);
-        TimerLayout.ColumnDefinitions[1].Width = narrow
+            : new System.Windows.GridLength(Math.Clamp(ActualWidth * .4, 216, 360));
+        TimerLayout.ColumnDefinitions[1].Width = stacked
             ? new System.Windows.GridLength(0)
             : new System.Windows.GridLength(1, System.Windows.GridUnitType.Star);
-        System.Windows.Controls.Grid.SetColumn(TimerRingPanel, 0);
-        System.Windows.Controls.Grid.SetRow(TimerRingPanel, 2);
-        System.Windows.Controls.Grid.SetColumn(OptionsPanel, narrow ? 0 : 1);
-        System.Windows.Controls.Grid.SetRow(OptionsPanel, narrow ? 3 : 2);
-        TimerRingPanel.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
-        OptionsPanel.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+        System.Windows.Controls.Grid.SetColumn(OptionsPanel, stacked ? 0 : 1);
+        System.Windows.Controls.Grid.SetRow(OptionsPanel, stacked ? 3 : 2);
+        TimerRingPanel.Margin = stacked ? new System.Windows.Thickness(0, 0, 0, 20) : new System.Windows.Thickness(0, 0, 16, 0);
+        OptionsPanel.Margin = stacked ? new System.Windows.Thickness(0) : new System.Windows.Thickness(12, 0, 0, 0);
+        TimerRing.Width = Math.Clamp(Math.Min(ActualHeight - 165, ActualWidth * .4 - 24), 130, 250);
+        var scale = 250 / TimerRing.Width;
+        RunningTimerState.FontSize = 11 * scale;
+        RunningTimerLabel.FontSize = Math.Min(20, 13 * scale);
+        TimerItemsList.MaxHeight = Math.Clamp(ActualHeight - 215, 96, 144);
+    }
+
+    private void TimerEntry_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None
+            || e.OriginalSource is not System.Windows.Controls.TextBox) return;
+        e.Handled = true;
+        if (!e.IsRepeat && StartCustomTimer.Command?.CanExecute(null) == true)
+            StartCustomTimer.Command.Execute(null);
     }
 }

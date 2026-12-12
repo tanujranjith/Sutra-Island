@@ -10,6 +10,7 @@ using DynamicIsland.Windows.Infrastructure.CommandPalette;
 using DynamicIsland.Windows.Models;
 using DynamicIsland.Windows.Services;
 using DynamicIsland.Windows.Services.Q;
+using DynamicIsland.Windows.Services.Flow;
 using DynamicIsland.Windows.ViewModels;
 using DynamicIsland.Windows.Views;
 
@@ -33,6 +34,12 @@ internal static partial class UpgradeVerification
         Check(migrated.SchemaVersion == new AppSettings().SchemaVersion && migrated.NotificationPollSeconds == 1 && !migrated.ShowCompactDate && !migrated.WakeListeningEnabled && !migrated.ShowDate && migrated.QSelectedModel == "local", "Settings migration preserves preferences and adds opt-in voice/compact date defaults");
         File.WriteAllText(persistence.SettingsPath, "{\"SchemaVersion\":12,\"NotificationPollSeconds\":8}");
         Check((await persistence.LoadAsync()).NotificationPollSeconds == 8, "Custom notification polling interval survives migration");
+        File.WriteAllText(persistence.SettingsPath, """{"SchemaVersion":16,"IslandWidth":230,"IslandHeight":62,"IslandCornerRadius":22}""");
+        var stock = await persistence.LoadAsync();
+        Check(stock.IslandHeight == 44 && stock.IslandWidth == 230 && stock.IslandCornerRadius == 22, "Old stock shape upgrades to the pill");
+        File.WriteAllText(persistence.SettingsPath, """{"SchemaVersion":16,"IslandWidth":173,"IslandHeight":38,"IslandCornerRadius":18}""");
+        var custom = await persistence.LoadAsync();
+        Check(custom.IslandHeight == 38 && custom.IslandWidth == 173 && custom.IslandCornerRadius == 18, "Custom compact dimensions survive migration");
         using var media = new MediaSessionService(log); using var audio = new AudioSessionService(log); using var battery = new BatteryService(); using var clock = new ClockService();
         using var timers = new TimerAlarmService(log); using var theme = new ThemeService(); using var weather = new WeatherService(log); using var monitor = new SystemMonitorService();
         var privacyFixture = PrivacySensorState.None;
@@ -147,6 +154,8 @@ internal static partial class UpgradeVerification
             if (graphiteOnly) { await VerifyGraphiteAsync(vm, timerVm, window, persistence, log, registry, Check, output); await VerifyGraphiteMaterialAsync(vm,window,timerVm,media,timers,persistence,log,history,Check,output); bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog); bindingLog.Close(); bindingClosed = true; Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"), "Graphite screens render without WPF binding errors"); return; }
             if (mascotOnly)
             {
+                await VerifyCompactVoiceMotionAsync(vm, Check, output);
+                await VerifyMascotMotionAsync(Check, output);
                 await VerifyMascotCornerBulbAsync(Check, output);
                 await VerifyAssistantReplyMotionAsync(Check, output);
                 bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
@@ -157,6 +166,165 @@ internal static partial class UpgradeVerification
             if (composerOnly)
             {
                 window.Show(); await Idle();
+                var shell = (NotchBorder)window.FindName("GlassShell");
+                Check(shell.ActualHeight == 44 && shell.CornerRadius.TopLeft == shell.ActualHeight / 2, "Default shell has full pill ends");
+                spectrum.Start();
+                await Task.Delay(120);
+                var stopWatch = Stopwatch.StartNew();
+                spectrum.Stop();
+                Check(stopWatch.Elapsed < TimeSpan.FromSeconds(1), "An idle spectrum worker wakes for shutdown without a join timeout");
+                var logo = VisualDescendants(shell).OfType<SutraLogoView>().First(v => v.IsVisible);
+                await WaitForSutraAsync(() => logo.HasAnimationFrames);
+                logo.ReducedMotion = true;
+                Check(!logo.HasAnimationFrames && ((System.Windows.Controls.Image)logo.FindName("LogoImage")).Source is BitmapSource and not CroppedBitmap,
+                    "Settled logo releases its animation frames and displays a standalone image");
+                await CaptureSutraAsync(window, output, "default-pill");
+                settings.IslandWidth = 173; settings.IslandHeight = 38; settings.IslandCornerRadius = 18;
+                settings.ShowRamInCompact = true;
+                vm.ApplySettings(); window.ApplySettings(); await Idle();
+                await CaptureSutraAsync(window, output, "narrow-pill");
+                settings.FlowEnabled = settings.FlowSounds = settings.FlowDuckAudio = false;
+                using var flow = new FlowController(settings, persistence, window.Dispatcher, log, registry, new FakeSecrets());
+                var flowVm = new FlowSettingsViewModel(settings, persistence, flow);
+                window.AttachFlow(flow);
+                var flowMenu = (System.Windows.Controls.MenuItem)window.FindName("FlowCopyMenu");
+                typeof(FlowController).GetMethod("Hold", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(flow, ["fixture only"]);
+                Check(flowMenu.Visibility == Visibility.Visible && flowVm.CopyHeldTextCommand.CanExecute(null) &&
+                    flowVm.HeldDescription.Contains("Clears in"), "Undelivered Flow text enables recovery with a countdown");
+                var publishFlow = typeof(FlowController).GetMethod("Publish", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                publishFlow.Invoke(flow, [new FlowStatus(FlowState.Error, "Focus changed", HasUndeliveredText: true)]);
+                await Task.Delay(420);
+                var hint = (TextBlock)window.FindName("FlowRecoveryHint");
+                Check(hint.IsVisible && hint.ActualWidth > 0 && hint.ActualWidth + 56 <= shell.ActualWidth,
+                    "Narrow pill shows a recovery hint with room for the error mark");
+                await CaptureSutraAsync(window, output, "flow-hint");
+                publishFlow.Invoke(flow, [new FlowStatus(FlowState.Idle)]);
+                using var fixtureCodex = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
+                var fullUpdates = 0;
+                var fixtureEditorVm = new SettingsViewModel(settings, persistence, new StartupService(log),
+                    () => { fullUpdates++; vm.ApplySettings(); window.ApplySettings(); }, () => { }, () => { },
+                    new FakeSecrets(), registry, new CodexAccountCoordinator(fixtureCodex.Client, log), window.ApplyLayoutSettings);
+                var fixtureEditor = new SettingsWindow(fixtureEditorVm, vm, window) { Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+                try
+                {
+                    var flowPage = (FrameworkElement)fixtureEditor.FindName("FlowPage");
+                    flowPage.DataContext = flowVm;
+                    fixtureEditor.Show(); await Idle();
+                    var findBox = (System.Windows.Controls.TextBox)fixtureEditor.FindName("SettingsSearchBox");
+                    var results = (ItemsControl)fixtureEditor.FindName("SettingsMatches");
+                    findBox.Text = "Flow failed paste";
+                    await Idle();
+                    Check(results.IsVisible && results.Items[0] is SettingSearchEntry { Property: "CopyHeldTextCommand" }, "Settings surfaces a direct match for a failed Flow paste");
+                    ((System.Windows.Controls.Button)VisualDescendants(results).First(item => item is System.Windows.Controls.Button))
+                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    await Idle();
+                    Check(flowPage.IsVisible, "Search reaches recovery in Sutra Flow");
+                    await CaptureSutraAsync(fixtureEditor, output, "flow-recovery");
+                    flowVm.DiscardHeldTextCommand.Execute(null);
+                    Check(flowMenu.Visibility == Visibility.Collapsed && !flowVm.CopyHeldTextCommand.CanExecute(null),
+                        "Discard removes both Flow recovery actions");
+                    findBox.Text = "pill";
+                    await Idle();
+                    Check(results.IsVisible && results.Items[0] is SettingSearchEntry { Property: "ApplyIslandPresetCommand" }, "Searching for pill finds the appearance presets");
+                    await CaptureSutraAsync(fixtureEditor, output, "settings-search");
+                    fixtureEditor.OpenSearch(nameof(SettingsViewModel.ShowRamInCompact)); await Idle();
+                    var ramToggle = FeatureLogicalDescendants(fixtureEditor).OfType<System.Windows.Controls.CheckBox>()
+                        .Single(x => x.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.ParentBinding.Path?.Path == nameof(SettingsViewModel.ShowRamInCompact));
+                    var click = typeof(System.Windows.Controls.Primitives.ToggleButton).GetMethod("OnClick", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    var updates = fullUpdates;
+                    click.Invoke(ramToggle, null);
+                    Check(fullUpdates == updates + 1 && !settings.ShowRamInCompact, "A settings toggle applies once");
+                    var thumb = (FrameworkElement)ramToggle.Template.FindName("Thumb", ramToggle);
+                    Check(thumb.RenderTransform is TranslateTransform { HasAnimatedProperties: true }, "A visible switch slides when clicked");
+                    click.Invoke(ramToggle, null);
+                    click.Invoke(ramToggle, null);
+                    await WaitForSutraAsync(() => Math.Abs(((TranslateTransform)thumb.RenderTransform).X) < .001);
+                    Check(ramToggle.IsChecked == false && !settings.ShowRamInCompact, "Rapid switch reversals keep the final preference");
+                    fixtureEditor.OpenSearch("ApplyIslandPresetCommand"); await Idle();
+                    var shapeUpdates = fullUpdates;
+                    var priorScale = fixtureEditorVm.InterfaceScale;
+                    var priorClockSize = vm.CompactClockFontSize;
+                    fixtureEditorVm.InterfaceScale = 110;
+                    Check(fullUpdates == shapeUpdates && vm.CompactClockFontSize > priorClockSize,
+                        "Changing interface scale updates typography without a service restart");
+                    fixtureEditorVm.InterfaceScale = priorScale;
+                    fixtureEditorVm.IslandWidth = 85;
+                    await Idle();
+                    Check(vm.IsHolePunchMode && !vm.ShowCompactStatusContent && shell.Width == 85,
+                        "Dragging width across the hole-punch boundary updates the live layout");
+                    var pillOption = (System.Windows.Controls.RadioButton)fixtureEditor.FindName("ShapePill");
+                    Check(fixtureEditorVm.ActiveIslandPreset == "Custom" && pillOption.IsChecked == false,
+                        "Manual dimensions clear the shape selection");
+                    fixtureEditorVm.ApplyIslandPresetCommand.Execute("Pill"); await Idle();
+                    Check(pillOption.IsChecked == true && fixtureEditorVm.ActiveIslandPreset == "Pill", "The active shape is marked in Settings");
+                    Check(fullUpdates == shapeUpdates && vm.ShowCompactStatusContent &&
+                        ((FrameworkElement)fixtureEditor.FindName("PreviewPill")).Width == shell.Width,
+                        "Layout edits update the island and preview without reconfiguring unrelated services");
+                    Check(shell.ActualWidth == 230 && shell.ActualHeight == 44 && shell.CornerRadius.TopLeft == 22 &&
+                        fixtureEditorVm.SelectedSectionKey == "appearance", "Pill preset restores the stock shape from custom dimensions");
+                    await Task.Delay(245);
+                    await CaptureSutraAsync(fixtureEditor, output, "pill-settings");
+                    void Preview(string name) => ((System.Windows.Controls.Button)fixtureEditor.FindName(name))
+                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    var settingsScroll = (ScrollViewer)fixtureEditor.FindName("SettingsContentScroller");
+                    var priorOffset = settingsScroll.VerticalOffset;
+                    var showPreview = (FrameworkElement)fixtureEditor.FindName("ShowPreviewButton");
+                    if (showPreview.IsVisible) Preview("ShowPreviewButton");
+                    await Idle();
+                    var preview = (FrameworkElement)fixtureEditor.FindName("PreviewPill");
+                    Check(preview.IsVisible, "The live preview is accessible at the available screen width");
+                    var compactPreview = (FrameworkElement)fixtureEditor.FindName("CompactPreviewContent");
+                    var expandedPreview = (FrameworkElement)fixtureEditor.FindName("ExpandedPreviewContent");
+                    Preview("ExpandedPreviewButton");
+                    await Task.Delay(45);
+                    Preview("CompactPreviewButton");
+                    await Task.Delay(300);
+                    Check(compactPreview.IsVisible && compactPreview.Opacity == 1 && !expandedPreview.IsVisible &&
+                        Math.Abs(preview.Width - 230) < .01, "Preview reversal restores the compact size and foreground");
+                    settings.AnimationIntensity = AnimationIntensity.Reduced;
+                    vm.ApplySettings(); window.ApplySettings();
+                    Preview("ExpandedPreviewButton");
+                    Check(expandedPreview.IsVisible && expandedPreview.Opacity == 1 && !compactPreview.IsVisible,
+                        "Reduced motion switches the preview immediately");
+                    Preview("CompactPreviewButton");
+                    if (!pillOption.IsVisible)
+                    {
+                        await CaptureSutraAsync(fixtureEditor, output, "small-preview");
+                        Preview("CollapsePreviewButton"); await Idle();
+                        Check(pillOption.IsVisible && showPreview.IsVisible && Math.Abs(priorOffset - settingsScroll.VerticalOffset) < 1,
+                            "Leaving inline preview returns to the selected settings page and position");
+                    }
+                    settings.AnimationIntensity = AnimationIntensity.Normal;
+                    vm.ApplySettings(); window.ApplySettings();
+                }
+                finally { fixtureEditor.Close(); }
+                vm.IsExpanded = true;
+                await Task.Delay(55);
+                vm.IsExpanded = false;
+                await WaitForSutraAsync(() => shell.VisibleSize.Width == 230 && shell.Width == 230);
+                Check(((FrameworkElement)window.FindName("CompactContent")).Opacity == 1 &&
+                    ((TranslateTransform)window.FindName("ExpandedLift")).Y == 0, "Reversing the main morph settles cleanly");
+                window.ShowTimerPanel(); await Task.Delay(80); window.CloseTimerPanel();
+                await WaitForSutraAsync(() => !vm.TimerEditorOpen);
+                Check(!((FrameworkElement)window.FindName("TimerPanelHost")).IsVisible,
+                    "Closing the timer during entry retires its presentation");
+                var dots = (FlowDotMatrixView)window.FindName("FlowDots");
+                var overlay = (FrameworkElement)window.FindName("FlowOverlay");
+                publishFlow.Invoke(flow, [new FlowStatus(FlowState.Listening)]);
+                Check(dots.IsRendering, "Flow renders live input");
+                publishFlow.Invoke(flow, [new FlowStatus(FlowState.Pasted)]);
+                await WaitForSutraAsync(() => !dots.IsRendering);
+                await CaptureSutraAsync(window, output, "flow-check");
+                publishFlow.Invoke(flow, [new FlowStatus(FlowState.Polishing)]);
+                Check(dots.IsRendering, "Flow shows processing while work is in progress");
+                settings.AnimationIntensity = AnimationIntensity.Reduced;
+                vm.ApplySettings(); window.ApplySettings(); await Idle();
+                Check(!dots.IsRendering && overlay.IsVisible && overlay.Opacity == 1, "Switching to reduced motion settles a visible Flow pose without frame callbacks");
+                publishFlow.Invoke(flow, [new FlowStatus(FlowState.Idle)]);
+                Check(!overlay.IsVisible, "Reduced motion retires the Flow overlay immediately");
+                settings.AnimationIntensity = AnimationIntensity.Normal;
+                vm.ApplySettings(); window.ApplySettings();
+                position.VerificationWorkArea = (640, 480);
                 await VerifyComposerKeysAsync(vm, window, Check);
                 bindingLog.Flush();
                 PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
@@ -164,10 +332,14 @@ internal static partial class UpgradeVerification
                 Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"), "Composer keyboard verification completed without WPF binding errors");
                 return;
             }
-            if (commandPanelsOnly)
+            var paletteMotionOnly = Environment.GetEnvironmentVariable("ISLAND_VERIFY_PALETTE_MOTION") == "1";
+            if (commandPanelsOnly || paletteMotionOnly)
             {
-                await VerifyBrandingAndMiniPlaybackAsync(vm, window, Check, output);
-                await VerifyComposerKeysAsync(vm, window, Check);
+                if (commandPanelsOnly)
+                {
+                    await VerifyBrandingAndMiniPlaybackAsync(vm, window, Check, output);
+                    await VerifyComposerKeysAsync(vm, window, Check);
+                }
                 var panelAudio = new PaletteAudioFixture();
                 var panelMedia = new PaletteSeekFixture();
                 var panelClipboard = new PaletteClipboardFixture(); var panelOutputs = new PaletteOutputFixture();
@@ -177,6 +349,15 @@ internal static partial class UpgradeVerification
                 var panelWindow = new CommandPaletteWindow(panelVm, () => true) { Opacity = 0, ShowActivated = false };
                 try
                 {
+                    if (paletteMotionOnly)
+                    {
+                        await VerifyPalettePresentationAsync(panelVm, panelWindow, log, Check, output);
+                        await VerifyAssistantActionMotionAsync(Check, output);
+                        bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+                        bindingLog.Close(); bindingClosed = true;
+                        Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"), "Palette and Assistant actions have no WPF binding errors");
+                        return;
+                    }
                     await VerifyCommandPanelsAsync(panelVm, panelWindow, panelAudio, timers, Check, output);
                     await VerifySeekPanelAsync(panelVm, panelWindow, panelMedia, Check, output);
                     await VerifyToolPanelsAsync(panelVm, panelWindow, panelClipboard, panelOutputs, history, window, Check, output);
@@ -348,7 +529,7 @@ internal static partial class UpgradeVerification
         var timeout = Stopwatch.StartNew();
         while (!condition())
         {
-            if (timeout.Elapsed > TimeSpan.FromSeconds(4)) throw new TimeoutException("Voice lifetime fixture did not reach its expected state.");
+            if (timeout.Elapsed > TimeSpan.FromSeconds(4)) throw new TimeoutException("The desktop verification did not reach the expected state within four seconds.");
             await Task.Delay(20);
         }
     }

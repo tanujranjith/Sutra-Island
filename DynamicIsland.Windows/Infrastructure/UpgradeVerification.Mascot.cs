@@ -5,11 +5,64 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DynamicIsland.Q.Core;
 using DynamicIsland.Windows.Views;
+using DynamicIsland.Windows.ViewModels;
 
 namespace DynamicIsland.Windows.Infrastructure;
 
 internal static partial class UpgradeVerification
 {
+    private static async Task VerifyCompactVoiceMotionAsync(IslandViewModel vm, Action<bool, string> check, string output)
+    {
+        var voice = new CompactVoiceView { BaseHeight = 56, LevelSource = () => .6f, DataContext = vm };
+        var host = new Window
+        {
+            Content = voice, Width = 318, Height = 80, WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize, Opacity = 0, ShowActivated = false, ShowInTaskbar = false
+        };
+        var mascot = (SutraMascotView)voice.FindName("Mascot");
+        var answer = (TextBlock)voice.FindName("AnswerText");
+        var orbit = (RotateTransform)voice.FindName("OrbitAngle");
+        var mascotHost = (FrameworkElement)voice.FindName("MascotHost");
+        try
+        {
+            voice.State = CompactVoiceState.Listening;
+            check(!voice.HasLoopMotion && !voice.BarsRunning, "Offscreen voice view defers its ripples and level sampling");
+            host.Show();
+            await WaitForSutraAsync(() => voice.HasLoopMotion && voice.BarsRunning && mascotHost.Opacity > .99);
+            host.Hide();
+            check(!voice.HasLoopMotion && !voice.BarsRunning && !mascot.HasEyeMotion, "Hiding a listening orb releases its motion and level timer");
+            host.Show();
+            await WaitForSutraAsync(() => voice.HasLoopMotion && voice.BarsRunning);
+            voice.Transcript = "What's next on my list?";
+            voice.State = CompactVoiceState.Thinking;
+            check(!voice.BarsRunning && orbit.HasAnimatedProperties, "Thinking replaces the listening bars with a single orbit");
+            voice.ReducedMotion = true;
+            check(!voice.HasLoopMotion && !orbit.HasAnimatedProperties && !mascot.HasEyeMotion, "Switching to reduced motion stops active voice loops immediately");
+            voice.ReducedMotion = false;
+            check(voice.HasLoopMotion && orbit.HasAnimatedProperties, "Restoring normal motion resumes the current voice state");
+            voice.Answer = "Your next reminder is at 4 PM.";
+            voice.State = CompactVoiceState.Answer;
+            voice.ReducedMotion = true;
+            check(answer.Text == voice.Answer && !voice.HasLoopMotion, "Reducing motion during a typed reply shows the complete answer");
+            voice.ReducedMotion = false;
+            voice.IsSearching = true;
+            voice.IsSearching = false;
+            check(answer.Text == voice.Answer && voice.HasLoopMotion, "Search cleanup and re-enabling motion do not restart a finished reply");
+            await Task.Delay(390);
+            await CaptureSutraAsync(host, output, "compact-voice-answer");
+            voice.State = CompactVoiceState.Exit;
+            await Task.Delay(90);
+            var leavingOpacity = mascotHost.Opacity;
+            voice.State = CompactVoiceState.Wake;
+            check(leavingOpacity > .1 && Math.Abs(mascotHost.Opacity - leavingOpacity) < .1, $"A new wake reverses a closing mascot from its visible position ({leavingOpacity:F2} to {mascotHost.Opacity:F2})");
+            await Task.Delay(240);
+            check(mascotHost.Opacity > .99 && voice.BarsRunning, "The recovered wake settles with a visible mascot and live bars");
+            voice.State = CompactVoiceState.Idle;
+            check(!voice.HasLoopMotion && !voice.BarsRunning && !voice.IsVisible, "Idle voice mode has no running effects");
+        }
+        finally { host.Close(); }
+    }
+
     private static async Task VerifyMascotMotionAsync(Action<bool,string> check, string output)
     {
         var mascot = new SutraMascotView { Width = 128, Height = 128 };

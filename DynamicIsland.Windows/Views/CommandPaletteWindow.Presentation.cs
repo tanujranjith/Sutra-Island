@@ -53,17 +53,19 @@ public partial class CommandPaletteWindow
     public void PresentFromIsland(Rect anchor, Rect workArea, bool reducedMotion)
     {
         var generation = ++_presentationGeneration;
+        var start = IsVisible && IsDismissing ? PaletteMorph.RevealProgress : 0d;
         IsDismissing = false; _presentationMotionEnabled = !reducedMotion;
         _paletteWorkArea = workArea;
         _paletteAnchor = anchor;
         PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
-        PaletteMorph.RevealProgress = reducedMotion ? 1 : 0;
+        PaletteMorph.RevealProgress = reducedMotion ? 1 : start;
         Left = Math.Max(workArea.Left + 8, Math.Min(anchor.Left + anchor.Width / 2 - Width / 2, workArea.Right - Width - 8));
         // The host has a 14-DIP inset; its neck reaches four DIPs into the island.
         Top = Math.Max(workArea.Top, anchor.Bottom - 2);
         Show(); UpdateLayout(); KeepOnScreen();
         if (reducedMotion) return;
-        var animation = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(380)) { FillBehavior = FillBehavior.Stop };
+        var duration = Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(380), 1 - start, 1);
+        var animation = new DoubleAnimation(start, 1, duration);
         animation.Completed += (_, _) =>
         {
             if (generation != _presentationGeneration || IsDismissing || !IsVisible) return;
@@ -78,7 +80,8 @@ public partial class CommandPaletteWindow
         if (!_presentationMotionEnabled) { Hide(); return; }
         var generation = ++_presentationGeneration;
         IsDismissing = true;
-        var animation = new DoubleAnimation(PaletteMorph.RevealProgress, 0, TimeSpan.FromMilliseconds(170)) { FillBehavior = FillBehavior.Stop };
+        var start = PaletteMorph.RevealProgress;
+        var animation = new DoubleAnimation(start, 0, Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(170), start, 1));
         animation.Completed += (_, _) => { if (generation == _presentationGeneration && IsDismissing) Hide(); };
         PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, animation);
     }

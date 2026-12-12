@@ -6,9 +6,13 @@ Sutra Flow is push-to-talk dictation built into Sutra Island. Hold **Right Ctrl*
 
 1. Click into any text field: a document, a chat box, a browser address bar.
 2. Hold **Right Ctrl** and talk. After about a quarter of a second the island's content dissolves into a dot grid, and the columns move with your voice.
-3. Let go. The dots flatten into a row, shimmer while the text is polished, and draw a green check when it's pasted.
+3. Let go. Transcription starts as the dots flatten into a row. The dots shimmer during processing and draw a green check after a successful paste.
 
 A quick tap of Right Ctrl does nothing. Pressing another key within 0.3 seconds (Right Ctrl+C, Right Ctrl+V) works as a normal shortcut and cancels the dictation. After that the dictation locks: other keys are ignored and never reach the app, so an accidental arrow key can't move your cursor or stop you. Press **Esc** to cancel.
+
+### Recovering text
+
+If a paste fails, click the notification or right-click the island and choose **Copy undelivered dictation**. Under **Settings → Sutra Flow → Undelivered dictation**, you can see the remaining time, copy the text, or discard it. Flow keeps only the most recent undelivered text in memory for up to two minutes. If typing stopped partway through, only the missing portion is held.
 
 ### Island states
 
@@ -30,7 +34,8 @@ A quick tap of Right Ctrl does nothing. Pressing another key within 0.3 seconds 
   - *Basic* (default) runs on your PC: removes "um" and "uh", collapses stutters ("the the"), turns spoken "comma", "period", "question mark", "new line", and "new paragraph" into punctuation, handles "scratch that", and fixes capitals. It does not resolve changes of mind like "tomato soup... actually no, chicken parmesan"; that needs AI.
   - *AI* runs Basic first, then asks the provider and model chosen under **AI cleanup provider**, **AI cleanup model**, and **AI cleanup reasoning** (by default, the same ones as Sutra Assistant) to resolve self-corrections ("Monday, no wait, Tuesday", or a whole restarted sentence) and spoken lists. If the provider is slow (over 8 seconds) or errors, or if the result looks unfaithful (much longer, much shorter without a spoken correction, or using words you didn't say), Flow falls back to the Basic text. Codex is not used for cleanup.
 - **Vocabulary:** comma-separated names and terms (for example `Sutra, Tanuj, DCCC`). Whisper and AI cleanup use them as the spelling to match.
-- **Speech model:** status of the Whisper model, with a Download button if it is missing.
+- **Speech model** shows the current Whisper model and download progress. Choose **Download** if the file is missing or **Retry** after a failed download. If you switch languages during setup, Flow finishes the active transfer before downloading the model for the latest selection. Switching back or disabling Flow clears the queued transfer.
+- **Manage provider keys** opens the Assistant's saved provider settings. Choose a provider before entering its key. Opening the page leaves your current selection unchanged.
 - **Usage:** total words dictated.
 
 ## Speech model
@@ -41,7 +46,7 @@ Flow uses Whisper `base.en` (about 148 MB) through whisper.cpp. It is not bundle
 %LOCALAPPDATA%\DynamicIsland.Windows\SutraFlow\models\ggml-base.en.bin
 ```
 
-Model files are downloaded from a fixed upstream revision and checked against pinned SHA-256 digests before use. If verification fails, Flow asks for a fresh download.
+Model files are downloaded from a fixed upstream revision and checked against pinned SHA-256 digests before use. If verification fails or the transfer receives no data for 90 seconds, open **Settings → Sutra Flow** and choose **Retry**.
 
 The whisper.cpp native libraries are embedded in the exe and extracted on first use to `%LOCALAPPDATA%\DynamicIsland.Windows\SutraFlow\runtime\<version>\`. Expect about one to two seconds of transcription for a short sentence on a typical CPU.
 
@@ -51,7 +56,7 @@ The whisper.cpp native libraries are embedded in the exe and extracted on first 
 - With AI cleanup, the transcript, cleanup instructions and up to 60 vocabulary entries are sent to the selected provider using its configured key. The code-editor name is also included when code-aware cleanup is active. Local basic cleanup does not send that request.
 - Auto-add corrected words is off for new settings. If enabled, it reads the original non-password field through Windows accessibility after dictation, skips fields over 20,000 characters, compares later edits, and saves learned words to local vocabulary. Vocabulary may be included in AI cleanup requests. Existing explicit settings are preserved.
 - Flow captures the window and caret at key-down, then checks them again at key-up and before pasting. It also requests a Windows UI Automation field ID asynchronously at each point. If focus changes or a field cannot be verified, it holds the text for you to copy. The asynchronous field-ID read cannot completely rule out a very fast same-window focus change with indistinguishable native focus and caret readings.
-- When Flow can't paste safely, your clipboard is left alone. The text is held in memory for two minutes: click the notification, or use **Copy** under Settings → Sutra Flow → Last undelivered dictation. It is never saved to disk.
+- When Flow can't paste safely, your clipboard is left alone. You have two minutes to click the notification or use **Copy** under Settings → Sutra Flow → Undelivered dictation. Flow keeps the missing text in memory only.
 - Known limits: apps that do not expose a stable focused field through UI Automation cannot be verified safely; dictation is held for you to copy instead of being pasted automatically. In apps like Chrome, the first dictation after launch may be held while accessibility wakes up.
 - Pasting briefly puts the text on the clipboard. It is marked to stay out of Windows clipboard history (Win+V) and cloud clipboard. About half a second later Flow attempts to restore the captured clipboard formats, including supported images, rich text, copied files, and privacy markers. Restore is best-effort: a locked clipboard can prevent it, and a small race remains between checking the clipboard and changing it. If a change is detected after Flow writes its text, Flow leaves the newer clipboard alone. If the clipboard holds something Flow can't save and restore exactly, Flow doesn't touch the clipboard and types single-line text as keystrokes instead. It never types Enter, so it can't send a message or submit a form; multi-line text is held for you to copy. If Windows stops the typing partway, only the part that wasn't typed is held, so copying it never repeats what's already in the field.
 - Turning Flow off in Settings stops a recording and abandons any dictation still being transcribed or cleaned up; nothing is pasted. A recording still held after three minutes is stopped and discarded as a safety cutoff.
@@ -61,7 +66,7 @@ The whisper.cpp native libraries are embedded in the exe and extracted on first 
 
 | Problem | Fix |
 | --- | --- |
-| Notification: "Speech model downloading" | Wait for the download to finish (progress in Settings → Sutra Flow). |
+| Whisper model downloading or queued | Wait for the download to finish (progress in Settings → Sutra Flow). |
 | Notification: "Install the Microsoft Visual C++ Redistributable (x64)" | whisper.cpp needs the Visual C++ 2015–2022 runtime, including `vcomp140.dll`. Install the x64 redistributable from Microsoft and restart Island. |
 | Notification: "Microphone access blocked" or "No microphone found" | Windows Settings → Privacy & security → Microphone: allow desktop apps. Check the default input device. |
 | Red X with no notification | The recording was too short or too quiet. Hold the key a little longer and speak up. |

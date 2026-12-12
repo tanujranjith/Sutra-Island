@@ -1,8 +1,21 @@
 # Sutra Assistant
 
-This guide describes the assistant in Sutra Island v1.1.9. Ordinary chat starts without screen capture. Select **Use screen** for a question or deliberately invoke a screen-help shortcut to include screen context. Provider availability, models and account access depend on the configured provider.
+Ordinary chat starts without screen capture. Select **Use screen** for a question or deliberately invoke a screen-help shortcut to include screen context. Provider availability, models and account access depend on the configured provider.
 
 **Use screen** applies to the next chat question. A screen-help shortcut starts a screen session: follow-up questions in that session can capture screen context again until you start a regular chat or clear the session. Screen image inclusion also depends on your settings and provider capabilities.
+
+## Editing a question
+
+Press **Enter** to send or **Shift + Enter** to start a new line. With an empty prompt, press **Up** or choose **Edit** under the reply to bring back the previous question. Edit it, then press **Enter** when ready.
+
+**Retry** resends the last question. Retry and quick actions keep any follow-up you're drafting. Auto-close pauses while you have a draft or scroll up to read. Choose the down arrow to follow the latest text and resume the countdown.
+
+## Compare answers
+
+In the Assistant menu, select **Compare two providers**. Pick a provider and model for each answer. **Copy** and **Retry** apply to their own answer. On smaller screens the two answers share one scroll area above the composer. Auto-close pauses until you reach the end.
+
+To reach more quick actions, scroll the mouse wheel over the shortcuts or drag the horizontal scrollbar.
+
 ## Control the island
 
 Typed chat and Hey Sutra share the island's existing controls. Clear requests run locally; the selected provider can map other natural phrasing to the same actions. Results come from the control service, including errors.

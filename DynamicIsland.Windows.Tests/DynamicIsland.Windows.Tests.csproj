@@ -45,6 +45,7 @@
     <Compile Include="..\DynamicIsland.Windows\Services\Flow\WakePhrase.cs" Link="WakePhrase.cs" />
     <Compile Include="..\DynamicIsland.Windows\Infrastructure\CompactVoice.cs" Link="CompactVoice.cs" />
     <Compile Include="..\DynamicIsland.Windows\Services\Flow\FlowCorrections.cs" Link="FlowCorrections.cs" />
+    <Compile Include="..\DynamicIsland.Windows\Services\Flow\SpeechModelDownloads.cs" Link="SpeechModelDownloads.cs" />
     <Compile Include="..\DynamicIsland.Windows\Services\Flow\VoiceSegmenter.cs" Link="VoiceSegmenter.cs" />
     <Compile Include="..\DynamicIsland.Windows\Infrastructure\SpectrumAnalyzer.cs" Link="SpectrumAnalyzer.cs" />
     <Compile Include="..\DynamicIsland.Windows\Infrastructure\VisualizerDynamics.cs" Link="VisualizerDynamics.cs" />
@@ -59,6 +60,7 @@
     <Compile Include="..\DynamicIsland.Windows\Infrastructure\ViewModelNotificationGroups.cs" Link="ViewModelNotificationGroups.cs" />
     <Compile Include="..\DynamicIsland.Windows\Infrastructure\MediaPresentation.cs" Link="MediaPresentation.cs" />
     <Compile Include="..\DynamicIsland.Windows\Infrastructure\TextEncodingRepair.cs" Link="TextEncodingRepair.cs" />
+    <Compile Include="..\DynamicIsland.Windows\Infrastructure\IslandMotion.cs" Link="IslandMotion.cs" />
     <Compile Include="..\DynamicIsland.Windows\Infrastructure\WindowSizingPolicy.cs" Link="WindowSizingPolicy.cs" />
     <Compile Include="..\DynamicIsland.Windows\Services\System\CaptureOverlayGeometry.cs" Link="CaptureOverlayGeometry.cs" />
     <Compile Include="..\DynamicIsland.Windows\Models\MediaInfo.cs" Link="MediaInfo.cs" />

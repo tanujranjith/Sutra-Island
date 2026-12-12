@@ -25,15 +25,33 @@ public sealed class FlowDotMatrixView : FrameworkElement
 
     private FlowController? _controller;
     private FlowState _state = FlowState.Idle;
-    private DateTime _stateAt = DateTime.UtcNow;
-    private DateTime _shownAt = DateTime.UtcNow;
+    private long _stateAt;
+    private long _shownAt;
     private bool _rendering;
     private readonly float[] _history = new float[64];
     private int _historyHead;
+    private TimeSpan? _lastFrame;
+    private double _levelSamples;
     private float[] _seeds = [];
     private readonly Dictionary<Color, SolidColorBrush> _brushes = [];
 
-    public bool ReducedMotion { get; set; }
+    private bool _reducedMotion;
+    public bool ReducedMotion
+    {
+        get => _reducedMotion;
+        set { if (_reducedMotion != value) { _reducedMotion = value; UpdateRendering(); } }
+    }
+
+    internal bool IsRendering => _rendering;
+    private bool NeedsFrames => _state switch
+    {
+        FlowState.Listening => true,
+        FlowState.Polishing => !ReducedMotion,
+        FlowState.Released => !ReducedMotion && System.Diagnostics.Stopwatch.GetElapsedTime(_stateAt).TotalSeconds < .24,
+        FlowState.Pasted => !ReducedMotion && System.Diagnostics.Stopwatch.GetElapsedTime(_stateAt).TotalSeconds < .39,
+        FlowState.Error => !ReducedMotion && System.Diagnostics.Stopwatch.GetElapsedTime(_stateAt).TotalSeconds < .24,
+        _ => false
+    };
 
     public void Attach(FlowController controller) => _controller = controller;
     /// <summary>Where the voice level comes from when no Flow controller is attached (the assistant's dots).</summary>
@@ -43,9 +61,11 @@ public sealed class FlowDotMatrixView : FrameworkElement
     public void SetState(FlowState state)
     {
         if (state == _state) return;
-        if (_state == FlowState.Idle) { _shownAt = DateTime.UtcNow; Array.Clear(_history); }
+        if (_state == FlowState.Idle) { _shownAt = System.Diagnostics.Stopwatch.GetTimestamp(); Array.Clear(_history); }
         _state = state;
-        _stateAt = DateTime.UtcNow;
+        _lastFrame = null;
+        _levelSamples = 0;
+        _stateAt = System.Diagnostics.Stopwatch.GetTimestamp();
         UpdateRendering();
     }
 
@@ -60,7 +80,7 @@ public sealed class FlowDotMatrixView : FrameworkElement
 
     private void UpdateRendering()
     {
-        var want = IsVisible && _state != FlowState.Idle;
+        var want = IsVisible && NeedsFrames;
         if (want == _rendering) { InvalidateVisual(); return; }
         _rendering = want;
         if (want) CompositionTarget.Rendering += OnFrame;
@@ -70,10 +90,25 @@ public sealed class FlowDotMatrixView : FrameworkElement
 
     private void OnFrame(object? sender, EventArgs e)
     {
+        // Invalidate once at the final pose, then unsubscribe until the next transition.
+        if (!NeedsFrames) { UpdateRendering(); return; }
         if (_state == FlowState.Listening && (_controller is not null || LevelSource is not null))
         {
-            _history[_historyHead] = _controller?.Level ?? LevelSource!.Invoke();
-            _historyHead = (_historyHead + 1) % _history.Length;
+            // Sample history in time, so the ripple travels at the same speed on 60 and 144 Hz screens.
+            var now = ((RenderingEventArgs)e).RenderingTime;
+            _levelSamples += _lastFrame is { } last ? Math.Clamp((now - last).TotalSeconds * 60, 0, 4) : 1;
+            _lastFrame = now;
+            if (_levelSamples < 1 && (ReducedMotion || System.Diagnostics.Stopwatch.GetElapsedTime(_shownAt).TotalSeconds > .24)) return;
+            if (_levelSamples >= 1)
+            {
+                var level = _controller?.Level ?? LevelSource!.Invoke();
+                while (_levelSamples >= 1)
+                {
+                    _history[_historyHead] = level;
+                    _historyHead = (_historyHead + 1) % _history.Length;
+                    _levelSamples--;
+                }
+            }
         }
         InvalidateVisual();
     }
@@ -107,16 +142,16 @@ public sealed class FlowDotMatrixView : FrameworkElement
             _seeds = Enumerable.Range(0, cols * Rows).Select(_ => (float)rng.NextDouble()).ToArray();
         }
 
-        var now = DateTime.UtcNow;
-        var sinceShown = (now - _shownAt).TotalSeconds;
-        var since = (now - _stateAt).TotalSeconds;
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        var sinceShown = System.Diagnostics.Stopwatch.GetElapsedTime(_shownAt, now).TotalSeconds;
+        var since = System.Diagnostics.Stopwatch.GetElapsedTime(_stateAt, now).TotalSeconds;
         var center = (cols - 1) / 2.0;
         var midRow = (Rows - 1) / 2.0;
         var reducedMotion = ReducedMotion;
-        var released = _state == FlowState.Released ? Smooth(since / 0.24) : 0;
+        var released = _state == FlowState.Released ? (reducedMotion ? 1 : Smooth(since / 0.24)) : 0;
         var polishing = _state == FlowState.Polishing;
         var shimmerPosition = polishing ? -4 + (reducedMotion ? 0.5 : (since % 1.15) / 1.15) * (cols + 8) : 0;
-        var polishingBaseline = polishing ? 0.85 * (1 - Smooth(since / 0.35)) : 0;
+        var polishingBaseline = polishing && !reducedMotion ? 0.85 * (1 - Smooth(since / 0.35)) : 0;
         var errorOn = _state == FlowState.Error ? (reducedMotion ? 1 : Smooth(since / 0.18)) : 0;
         var showLevels = _state is FlowState.Listening or FlowState.Released;
 

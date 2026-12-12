@@ -170,6 +170,38 @@ public sealed class FlowPipelineTests
     }
 
     [Fact]
+    public async Task TranscriptionOverlapsReleaseAndFastResultsDoNotWaitForAnimation()
+    {
+        var rig = new Rig(Fast with { ReleaseBeat = TimeSpan.FromMinutes(1) });
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = false;
+        rig.Transcribe = (_, _) => { started = true; return pending.Task; };
+        rig.Pipeline.Press();
+        var release = rig.Pipeline.Release();
+        Assert.True(started);
+        Assert.Equal(FlowState.Released, rig.Last);
+        pending.SetResult("hello world");
+        await release.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Single(rig.Paster.Pastes);
+        lock (rig.Statuses) Assert.Contains(rig.Statuses, s => s.State == FlowState.Polishing);
+    }
+
+    [Fact]
+    public async Task NewErrorDoesNotOfferAnOlderDictation()
+    {
+        var rig = new Rig();
+        rig.Paster.Outcome = FlowPasteOutcome.TargetChanged;
+        rig.Pipeline.Press();
+        await rig.Pipeline.Release();
+        rig.Audio.Next = Hiss(.1);
+        rig.Pipeline.Press();
+        await rig.Pipeline.Release();
+        lock (rig.Statuses)
+            Assert.Equal(new[] { true, false }, rig.Statuses.Where(s => s.State == FlowState.Error).Select(s => s.HasUndeliveredText));
+        Assert.Single(rig.Held);
+    }
+
+    [Fact]
     public async Task TurningFlowOffAbandonsPendingDictation()
     {
         var rig = new Rig();

@@ -21,7 +21,7 @@ namespace DynamicIsland.Windows.Views;
 /// </summary>
 public partial class CompactVoiceView : UserControl
 {
-    public static readonly DependencyProperty IsSearchingProperty = DependencyProperty.Register(nameof(IsSearching), typeof(bool), typeof(CompactVoiceView), new PropertyMetadata(false, (d, _) => { var v = (CompactVoiceView)d; if (v.SearchLayer is not null) v.ApplyState(v.State, v.State); }));
+    public static readonly DependencyProperty IsSearchingProperty = DependencyProperty.Register(nameof(IsSearching), typeof(bool), typeof(CompactVoiceView), new PropertyMetadata(false, (d, _) => { var v = (CompactVoiceView)d; if (v.SearchLayer is not null && v.State == CompactVoiceState.Thinking) v.ApplyState(v.State, v.State); }));
     public static readonly DependencyProperty SearchStatusProperty = DependencyProperty.Register(nameof(SearchStatus), typeof(string), typeof(CompactVoiceView), new PropertyMetadata("", (d, _) => ((CompactVoiceView)d).UpdateSearchText()));
     public static readonly DependencyProperty SourceCountProperty = DependencyProperty.Register(nameof(SourceCount), typeof(int), typeof(CompactVoiceView), new PropertyMetadata(0, (d, _) => ((CompactVoiceView)d).UpdateSearchText()));
     public bool IsSearching { get => (bool)GetValue(IsSearchingProperty); set => SetValue(IsSearchingProperty, value); }
@@ -32,7 +32,7 @@ public partial class CompactVoiceView : UserControl
         if (SearchTitle is null) return;
         SearchTitle.Text = string.IsNullOrWhiteSpace(SearchStatus) ? "Searching the web…" : SearchStatus;
         SearchDetail.Text = SourceCount > 0 ? $"{SourceCount} source{(SourceCount == 1 ? "" : "s")} found" : "Finding sources…";
-        OpenInChatLink.Text = SourceCount > 0 ? $"{SourceCount} sources · Open in chat" : "Open in chat";
+        OpenInChatLink.Text = SourceCount > 0 ? $"{SourceCount} source{(SourceCount == 1 ? "" : "s")} · Open in chat" : "Open in chat";
     }
     public static readonly DependencyProperty StateProperty = DependencyProperty.Register(nameof(State), typeof(CompactVoiceState), typeof(CompactVoiceView), new PropertyMetadata(CompactVoiceState.Idle, (d, e) => ((CompactVoiceView)d).ApplyState((CompactVoiceState)e.OldValue, (CompactVoiceState)e.NewValue)));
     public static readonly DependencyProperty TranscriptProperty = DependencyProperty.Register(nameof(Transcript), typeof(string), typeof(CompactVoiceView), new PropertyMetadata("", (d, _) => ((CompactVoiceView)d).UpdateTranscript()));
@@ -40,7 +40,7 @@ public partial class CompactVoiceView : UserControl
     public static readonly DependencyProperty ActionFeedbackProperty = DependencyProperty.Register(nameof(ActionFeedback), typeof(AssistantActionFeedback), typeof(CompactVoiceView), new PropertyMetadata(null, (d, _) => ((CompactVoiceView)d).OnActionChanged()));
     public static readonly DependencyProperty ActionFromLevelProperty = DependencyProperty.Register(nameof(ActionFromLevel), typeof(double?), typeof(CompactVoiceView), new PropertyMetadata(null));
     public static readonly DependencyProperty ErrorTextProperty = DependencyProperty.Register(nameof(ErrorText), typeof(string), typeof(CompactVoiceView), new PropertyMetadata("", (d, e) => ((CompactVoiceView)d).ErrorMessageText.Text = (string?)e.NewValue ?? ""));
-    public static readonly DependencyProperty ReducedMotionProperty = DependencyProperty.Register(nameof(ReducedMotion), typeof(bool), typeof(CompactVoiceView), new PropertyMetadata(false, (d, _) => { var v = (CompactVoiceView)d; if (v.VoiceSearchGlobe is not null) { v.VoiceSearchGlobe.ReducedMotion = v.ReducedMotion; if (v.ReducedMotion) v.SearchShimmer.BeginAnimation(TranslateTransform.XProperty, null); } }));
+    public static readonly DependencyProperty ReducedMotionProperty = DependencyProperty.Register(nameof(ReducedMotion), typeof(bool), typeof(CompactVoiceView), new PropertyMetadata(false, (d, _) => { var v = (CompactVoiceView)d; if (v.VoiceSearchGlobe is not null) v.RefreshMotionPreference(); }));
     public static readonly DependencyProperty PaletteProperty = DependencyProperty.Register(nameof(Palette), typeof(ThemePalette), typeof(CompactVoiceView), new PropertyMetadata(ThemePalette.Dark, (d, _) => ((CompactVoiceView)d).RefreshTranscriptColor()));
     /// <summary>The compact island height the orb lays out against (the answer grows below it).</summary>
     public static readonly DependencyProperty BaseHeightProperty = DependencyProperty.Register(nameof(BaseHeight), typeof(double), typeof(CompactVoiceView), new PropertyMetadata(62d, (d, _) => ((CompactVoiceView)d).ApplyMetrics()));
@@ -81,7 +81,8 @@ public partial class CompactVoiceView : UserControl
     private string[] _words = [];
     private DispatcherTimer? _barsTimer;
     private readonly double[] _barLevels = new double[5];
-    private DateTime _barsStarted;
+    private long _barsStarted;
+    private bool _suspended;
     private double _k = 62d / 110d, _barWidth = 4, _barPitch = 8.5, _barMax = 22;
 
     public CompactVoiceView()
@@ -89,7 +90,17 @@ public partial class CompactVoiceView : UserControl
         InitializeComponent();
         _bars = [Bar0, Bar1, Bar2, Bar3, Bar4];
         SizeChanged += (_, _) => { LayoutSlider(); RenderLevel((double)GetValue(DisplayedLevelProperty)); };
-        Unloaded += (_, _) => { StopLoops(); StopBarsTimer(); };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible) SuspendMotion();
+            else if (_suspended)
+            {
+                _suspended = false;
+                StartLoops();
+                if (State is CompactVoiceState.Wake or CompactVoiceState.Listening) StartBars();
+            }
+        };
+        Unloaded += (_, _) => SuspendMotion();
         ApplyMetrics();
     }
 
@@ -174,7 +185,7 @@ public partial class CompactVoiceView : UserControl
     // ===== State =====
     private void ApplyState(CompactVoiceState from, CompactVoiceState to)
     {
-        var motion = CompactVoiceMotion.For(to, ReducedMotion);
+        _suspended = false;
         var searching = IsSearching && to == CompactVoiceState.Thinking;
         StopLoops();
         if (to == CompactVoiceState.Idle) { ResetToIdle(); return; }
@@ -187,7 +198,7 @@ public partial class CompactVoiceView : UserControl
         }
         var fadeMs = ReducedMotion ? 150 : 220;
         var entering = from is CompactVoiceState.Idle or CompactVoiceState.Exit && to != CompactVoiceState.Exit;
-        if (entering) Enter();
+        if (entering) Enter(from == CompactVoiceState.Exit);
 
         Mascot.ReducedMotion = ReducedMotion;
         Mascot.Desaturated = to == CompactVoiceState.Error;
@@ -207,9 +218,7 @@ public partial class CompactVoiceView : UserControl
 
         var listen = !searching && to is CompactVoiceState.Wake or CompactVoiceState.Listening or CompactVoiceState.Thinking;
         Fade(SearchLayer, searching ? 1 : 0, fadeMs);
-        VoiceSearchGlobe.Active = searching; VoiceSearchGlobe.ReducedMotion = ReducedMotion;
         UpdateSearchText();
-        if (searching && !ReducedMotion) SearchShimmer.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(1.3, -1.3, TimeSpan.FromSeconds(2.2)) { RepeatBehavior = RepeatBehavior.Forever });
         Fade(ListenLayer, listen ? 1 : 0, fadeMs);
         Fade(AnswerLayer, to == CompactVoiceState.Answer ? 1 : 0, fadeMs, to == CompactVoiceState.Answer && !ReducedMotion ? 120 : 0);
         Fade(ActionLayer, to == CompactVoiceState.Action ? 1 : 0, fadeMs);
@@ -225,7 +234,45 @@ public partial class CompactVoiceView : UserControl
         if (to == CompactVoiceState.Action) ApplyAction();
         if (to == CompactVoiceState.Exit) Leave();
 
-        // Loops: each runs only in its state, and never with reduced motion.
+        StartLoops();
+    }
+
+    private void SuspendMotion()
+    {
+        _suspended = State != CompactVoiceState.Idle;
+        StopBarsTimer();
+        StopLoops();
+    }
+
+    private void RefreshMotionPreference()
+    {
+        Mascot.ReducedMotion = VoiceSearchGlobe.ReducedMotion = ReducedMotion;
+        if (State == CompactVoiceState.Idle) return;
+        StopLoops();
+        if (ReducedMotion)
+        {
+            MascotScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            MascotScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            MascotShift.BeginAnimation(TranslateTransform.XProperty, null);
+            MascotScale.ScaleX = MascotScale.ScaleY = 1;
+            MascotShift.X = 0;
+            if (State == CompactVoiceState.Answer) StartTyping();
+            if (State == CompactVoiceState.Action) ApplyAction();
+        }
+        StartLoops();
+    }
+
+    private void StartLoops()
+    {
+        var to = State;
+        if (to == CompactVoiceState.Idle) return;
+        if (!IsVisible) { _suspended = true; return; }
+        var motion = CompactVoiceMotion.For(to, ReducedMotion);
+        var searching = IsSearching && to == CompactVoiceState.Thinking;
+        VoiceSearchGlobe.ReducedMotion = ReducedMotion;
+        VoiceSearchGlobe.Active = searching;
+        if (searching && !ReducedMotion)
+            SearchShimmer.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(1.3, -1.3, TimeSpan.FromSeconds(2.2)) { RepeatBehavior = RepeatBehavior.Forever });
         if (motion.Ripples) { StartRipple(Ripple1, Ripple1Scale, 0); StartRipple(Ripple2, Ripple2Scale, 550); }
         if (motion.Orbit && !searching)
         {
@@ -247,18 +294,39 @@ public partial class CompactVoiceView : UserControl
                     MascotBreath.BeginAnimation(axis, new DoubleAnimation(1, 1.03, TimeSpan.FromMilliseconds(455)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
                 AnswerGlow.BeginAnimation(OpacityProperty, new DoubleAnimation(0.55, 0.95, TimeSpan.FromMilliseconds(455)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
             }
-            else AnswerGlow.BeginAnimation(OpacityProperty, Anim(0.7, fadeMs));
+            else AnswerGlow.BeginAnimation(OpacityProperty, Anim(0.7, 150));
         }
         HasLoopMotion = searching && !ReducedMotion || motion.Ripples || motion.Orbit || motion.Bob || motion.Shimmer || (to == CompactVoiceState.Answer && motion.Breathe);
     }
 
-    private void Enter()
+    private void Enter(bool reversing)
     {
         var reduced = ReducedMotion;
+        var opacity = MascotHost.Opacity;
+        var scale = MascotScale.ScaleX;
+        var x = MascotShift.X;
         OrbContent.BeginAnimation(OpacityProperty, null); OrbContent.Opacity = 1;
         MascotHost.BeginAnimation(OpacityProperty, null);
         MascotScale.BeginAnimation(ScaleTransform.ScaleXProperty, null); MascotScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         MascotShift.BeginAnimation(TranslateTransform.XProperty, null);
+        if (reversing)
+        {
+            // A second wake can arrive while the first mascot is still on its way out.
+            // WPF can render the base value before the new clock's first tick.
+            MascotHost.Opacity = opacity;
+            MascotScale.ScaleX = MascotScale.ScaleY = reduced ? 1 : scale;
+            MascotShift.X = reduced ? 0 : x;
+            DoubleAnimation Resume(double from, double to) => new(from, to, TimeSpan.FromMilliseconds(195))
+                { EasingFunction = IslandWindow.IslandMorphEase(true) };
+            MascotHost.BeginAnimation(OpacityProperty, Resume(opacity, 1));
+            if (!reduced)
+            {
+                MascotShift.BeginAnimation(TranslateTransform.XProperty, Resume(x, 0));
+                MascotScale.BeginAnimation(ScaleTransform.ScaleXProperty, Resume(scale, 1));
+                MascotScale.BeginAnimation(ScaleTransform.ScaleYProperty, Resume(scale, 1));
+            }
+            return;
+        }
         if (reduced)
         {
             MascotScale.ScaleX = MascotScale.ScaleY = 1; MascotShift.X = 0; MascotHost.Opacity = 0;
@@ -330,7 +398,8 @@ public partial class CompactVoiceView : UserControl
         MascotBreath.ScaleX = MascotBreath.ScaleY = 1;
         var glow = AnswerGlow.Opacity;
         AnswerGlow.BeginAnimation(OpacityProperty, null); AnswerGlow.Opacity = glow;
-        if (State != CompactVoiceState.Answer) AnswerGlow.BeginAnimation(OpacityProperty, Anim(0, 200, from: glow));
+        if (State != CompactVoiceState.Answer && IsVisible && glow > 0)
+            AnswerGlow.BeginAnimation(OpacityProperty, Anim(0, 200, from: glow));
         SearchShimmer.BeginAnimation(TranslateTransform.XProperty, null);
         VoiceSearchGlobe.Active = false;
         HasLoopMotion = false;
@@ -445,6 +514,7 @@ public partial class CompactVoiceView : UserControl
         var from = Math.Clamp(ActionFromLevel ?? to, 0, 100);
         Dispatcher.BeginInvoke(() =>
         {
+            if (State != CompactVoiceState.Action || ActionFeedback != action) return;
             LayoutSlider();
             if (ReducedMotion) { BeginAnimation(DisplayedLevelProperty, null); SetValue(DisplayedLevelProperty, to); RenderLevel(to); return; }
             // The slider and the number move from the old level to what the system reports, over ~1 s.
@@ -462,14 +532,15 @@ public partial class CompactVoiceView : UserControl
 
     private void StartBars()
     {
+        if (!IsVisible || BarsRunning) return;
         Fade(Bars, 1, 200);
-        for (var i = 0; i < _bars.Length; i++) { _bars[i].BeginAnimation(HeightProperty, null); _barLevels[i] = 0; SetBarHeight(i, _barWidth); }
+        for (var i = 0; i < _bars.Length; i++) { _bars[i].BeginAnimation(HeightProperty, null); _bars[i].BeginAnimation(Canvas.TopProperty, null); _barLevels[i] = 0; SetBarHeight(i, _barWidth); }
         if (_barsTimer is null)
         {
             _barsTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
             _barsTimer.Tick += (_, _) => TickBars();
         }
-        _barsStarted = DateTime.UtcNow;
+        _barsStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         _barsTimer.Start();
     }
 
@@ -477,7 +548,7 @@ public partial class CompactVoiceView : UserControl
     {
         if (!IsVisible || State is not (CompactVoiceState.Wake or CompactVoiceState.Listening)) { StopBarsTimer(); return; }
         var level = Math.Clamp(LevelSource?.Invoke() ?? 0f, 0f, 1f);
-        var t = (DateTime.UtcNow - _barsStarted).TotalSeconds;
+        var t = System.Diagnostics.Stopwatch.GetElapsedTime(_barsStarted).TotalSeconds;
         for (var i = 0; i < _bars.Length; i++)
         {
             var wobble = ReducedMotion ? 1 : 0.78 + 0.22 * Math.Sin(t * (7 + i * 1.7) + i);
@@ -497,9 +568,14 @@ public partial class CompactVoiceView : UserControl
         for (var i = 0; i < _bars.Length; i++)
         {
             var bar = _bars[i];
-            Canvas.SetTop(bar, (Bars.Height - _barWidth) / 2);
-            bar.BeginAnimation(HeightProperty, new DoubleAnimation(bar.ActualHeight > 0 ? bar.ActualHeight : bar.Height, _barWidth, duration) { FillBehavior = FillBehavior.Stop });
+            // Keep each bar centered while it shrinks, including interrupted transitions.
+            var start = bar.Height;
+            var top = (Bars.Height - _barWidth) / 2;
+            var ease = IslandWindow.IslandMorphEase(false);
+            Canvas.SetTop(bar, top);
             bar.Height = _barWidth;
+            bar.BeginAnimation(HeightProperty, new DoubleAnimation(start, _barWidth, duration) { FillBehavior = FillBehavior.Stop, EasingFunction = ease });
+            bar.BeginAnimation(Canvas.TopProperty, new DoubleAnimation((Bars.Height - start) / 2, top, duration) { FillBehavior = FillBehavior.Stop, EasingFunction = ease });
         }
         Fade(Bars, 0, 250, ReducedMotion ? 0 : 220);
     }

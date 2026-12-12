@@ -40,6 +40,27 @@ internal static partial class UpgradeVerification
             window.Show(); await Layout(); check(reply.HasWorkingMotion, "Showing a still-active reply resumes its activity cue");
             reply.Active = false; reply.Text = "The provider reported an error. Try again."; await Layout();
             check(!reply.HasWorkingMotion && !reply.HasCaretMotion && reply.DisplayedText == reply.Text, "Error and cancellation text stay visible without a false responding animation");
+
+            reply.TypingState = DynamicIsland.Q.Core.QRunState.Thinking;
+            reply.Text = reply.RawText = "";
+            await Layout();
+            const string body = "The next steps are ready. 👩🏽‍💻 Café and e\u0301 stay intact.";
+            reply.RawText = "**Next steps**\n\n" + body;
+            reply.Text = "Next steps\n\n" + body;
+            reply.TypingState = DynamicIsland.Q.Core.QRunState.Streaming;
+            await Layout();
+            var textBlock = (TextBlock)reply.FindName("Answer");
+            var heading = textBlock.Inlines.FirstInline;
+            reply.TypingState = DynamicIsland.Q.Core.QRunState.Complete;
+            await WaitForSutraAsync(() => !reply.HasCaretMotion);
+            var runs = textBlock.Inlines.OfType<System.Windows.Documents.Run>().ToArray();
+            check(runs.Length == 2 && ReferenceEquals(heading, runs[0]) && runs[0].FontWeight == FontWeights.SemiBold &&
+                runs[0].Text == "Next steps" && runs[1].Text == "\n" + body, "Heading replies retain the original run, paragraph spacing and Unicode text throughout the reveal");
+            await CaptureSutraAsync(window, output, "assistant-heading");
+            reply.RawText = reply.Text = "Back to ordinary text.";
+            await Layout();
+            check(textBlock.Inlines.OfType<System.Windows.Documents.Run>().Single().Text == reply.Text,
+                "A new ordinary answer removes the previous heading and body cleanly");
         }
         finally { window.Close(); }
         check(!reply.HasWorkingMotion, "Closing the reply surface releases repeating animation clocks");

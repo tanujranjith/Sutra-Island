@@ -21,6 +21,7 @@ public static class SettingsSearchIndex
         new("VoiceReadAloud", "Read voice replies aloud", "Speak replies to voice questions"),
         new("CompactVoiceMode", "Compact voice mode", "Voice turns stay in the compact island instead of the chat panel"),
         new("VoiceName", "Assistant voice", "Choose a local voice"),
+        new("QApiKey", "Provider API keys", "Manage saved API keys for Sutra Assistant and Flow cleanup"),
         new("QSelectedProvider", "Assistant provider", "Choose an AI service or local model"),
         new("QSelectedModel", "Assistant model", "Choose the model for chat"),
         new("QIncludeScreenImage", "Screen images", "Include an image when screen help is requested"),
@@ -55,6 +56,21 @@ public static class SettingsSearchIndex
         new("Theme", "Theme", "Choose system, light, dark, or custom colors"),
         new("AnimationIntensity", "Animation intensity", "Normal, expressive, or reduced motion"),
         new("IslandOpeningSpeedPercent", "Island opening speed", "Adjust how fast the main island expands"),
+        new("ApplyIslandPresetCommand", "Pill and shape presets", "Restore the default collapsed island or choose Minimal, Balanced or Roomy"),
+        new("Enabled", "Sutra Flow", "Enable or disable push-to-talk dictation"),
+        new("PushKey", "Sutra Flow push-to-talk key", "Choose a shortcut for dictation"),
+        new("Microphone", "Sutra Flow microphone", "Choose the dictation input device"),
+        new("Language", "Sutra Flow language", "Choose the speech recognition language"),
+        new("Cleanup", "Sutra Flow cleanup", "Choose basic or AI cleanup for dictation"),
+        new("Vocabulary", "Sutra Flow vocabulary", "Teach dictation names and spellings"),
+        new("AutoDictionary", "Sutra Flow dictionary", "Learn corrected words automatically"),
+        new("DuckAudio", "Sutra Flow audio ducking", "Lower other audio while dictating"),
+        new("SmartFormatting", "Sutra Flow smart formatting", "Format dictated text"),
+        new("AiProvider", "Sutra Flow AI provider", "Choose which service cleans up dictation"),
+        new("AiModel", "Sutra Flow AI model", "Choose the model for dictation cleanup"),
+        new("CreatorMode", "Sutra Flow creator mode", "Show the creator label during dictation"),
+        new("CopyHeldTextCommand", "Recover undelivered dictation", "Copy Sutra Flow text after a failed paste"),
+        new("DownloadModelCommand", "Sutra Flow speech model", "Download Whisper for local transcription"),
         new("IslandWidth", "Island width", "Compact island size in DIPs"),
         new("IslandHeight", "Island height", "Compact island size in DIPs"),
         new("TopNotchMode", "Mac notch mode", "Anchor to the top center of the display with curved MacBook notch shoulders"),
@@ -165,16 +181,20 @@ public static class SettingsSearchIndex
 
     public static IEnumerable<SettingSearchEntry> Search(string query)
     {
-        var words = query.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var term = query.Trim();
+        if (term.Length == 0) return [];
+        var words = term.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
         return All.Where(entry =>
         {
-            if (words.Length == 0) return false;
-
             var searchText = SearchTextFor(entry);
             foreach (var word in words)
                 if (!searchText.Contains(word, StringComparison.OrdinalIgnoreCase)) return false;
 
             return true;
-        }).Take(8);
+        }).OrderBy(entry =>
+            entry.Name.Equals(term, comparison) || entry.Property.Equals(term, comparison) ? 0 :
+            entry.Name.StartsWith(term, comparison) ? 1 :
+            entry.Name.Contains(term, comparison) ? 2 : 3).Take(8);
     }
 }

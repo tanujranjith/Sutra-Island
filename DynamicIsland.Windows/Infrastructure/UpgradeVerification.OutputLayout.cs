@@ -23,7 +23,7 @@ internal static partial class UpgradeVerification
         await WaitForSutraAsync(()=>!vm.ToolsLoading); outputs.Pending=null; await Layout();
         var list=(System.Windows.Controls.ListBox)tools.FindName("OutputList");
         var morph=(NotificationMorphHost)window.FindName("PaletteMorph");
-        check(vm.Outputs.Count==2 && list.ActualHeight>60 && Fits() && ((System.Windows.Controls.Border)morph.Children[0]).Clip is null,
+        check(vm.Outputs.Count==2 && list.ActualHeight>60 && Fits() && morph.Children[0].Clip is null,
             $"Late output discovery expands the entire card beyond its old reveal mask (window={window.ActualHeight:0.0}, list={list.ActualHeight:0.0})");
         await CaptureSutraAsync(window,output,"audio-output-loaded");
         vm.OutputFilter="head"; await Layout(); check(vm.Outputs.Count==1 && list.ActualHeight>25 && Fits(),"Filtering audio outputs keeps the device row and footer visible");

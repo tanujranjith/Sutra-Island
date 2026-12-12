@@ -50,13 +50,13 @@ internal static partial class UpgradeVerification
         var seedBounds = host.CurrentSurfaceBounds;
         check(seedBounds.Width < 50 && seedBounds.Y < -12 && host.HasConnection && !host.IsHitTestVisible,
             "Notification motion: seed overlaps the island and ignores clicks while opening");
-        await Task.Delay(175); window.UpdateLayout();
+        await WaitForSutraAsync(() => host.RevealProgress >= .4); window.UpdateLayout();
         check(host.RevealProgress > 0 && host.RevealProgress < 1
             && host.CurrentSurfaceBounds.Width > seedBounds.Width && host.HasConnection,
             "Notification motion: real animation renders a growing connected intermediate shape");
         check(shell.RenderSize == shellSize && card.RenderSize == contentSize && card.RenderTransform is TranslateTransform,
             "Notification motion: island stays anchored and text retains its final measured size");
-        await Task.Delay(300); window.UpdateLayout();
+        await WaitForSutraAsync(() => host.RevealProgress == 1 && !host.HasAnimatedProperties); window.UpdateLayout();
         check(host.RevealProgress == 1 && !host.HasConnection && host.IsHitTestVisible && card.Opacity == 1,
             "Notification motion: final card releases the connection and enables controls");
         var root = (UIElement)window.Content;
@@ -76,8 +76,11 @@ internal static partial class UpgradeVerification
         vm.DismissCurrentNotificationCommand.Execute(null);
         check(host.Visibility == Visibility.Collapsed && !host.HasAnimatedProperties,
             "Notification motion: dismissing during entry removes the animation clock");
-        Deliver(1003); await Task.Delay(450); window.UpdateLayout();
-        check(host.Visibility == Visibility.Visible && host.RevealProgress == 1 && card.Opacity == 1,
+        Deliver(1003);
+        await WaitForSutraAsync(() => host.RevealProgress == 1 && !host.HasAnimatedProperties);
+        window.UpdateLayout();
+        check(host.Visibility == Visibility.Visible && host.RevealProgress == 1 && card.Opacity == 1 &&
+              host.IsHitTestVisible && vm.BannerTitle == "Your file is ready 1003",
             "Notification motion: a stale dismissed entrance cannot hide the next notification");
         vm.DismissCurrentNotificationCommand.Execute(null);
         settings.AnimationIntensity = AnimationIntensity.Reduced;

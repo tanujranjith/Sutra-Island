@@ -58,6 +58,16 @@ internal static partial class UpgradeVerification
         foreach (var size in new[] { IslandSize.Compact, IslandSize.Normal, IslandSize.Large })
         {
             vm.Settings.IslandSize = size; await Layout();
+            var viewport = (ScrollViewer)window.FindName("ExpandedViewport");
+            var collapse = (Button)deck.FindName("GraphiteCollapseButton");
+            var rightEdge = collapse.TranslatePoint(new System.Windows.Point(collapse.ActualWidth, 0), viewport).X;
+            check(viewport.ScrollableWidth <= 1 && collapse.IsVisible && rightEdge <= viewport.ViewportWidth - 10,
+                $"{size} keeps the full header and collapse action inside the expanded island");
+            var transport = (Button)deck.FindName("GraphiteSeekForward");
+            var pane = (FrameworkElement)deck.FindName("MediaPane");
+            var forwardEdge = transport.TranslatePoint(new System.Windows.Point(transport.ActualWidth, 0), pane).X;
+            check(transport.IsVisible && forwardEdge + 34 <= pane.ActualWidth,
+                $"{size} keeps the next-track button beside the skip controls");
             foreach (var button in new[] { down, up, outputButton })
             {
                 var topLeft = button.TranslatePoint(new System.Windows.Point(), tile);

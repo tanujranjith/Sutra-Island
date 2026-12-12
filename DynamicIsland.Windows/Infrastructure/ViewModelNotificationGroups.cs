@@ -12,7 +12,7 @@ public static class ViewModelNotificationGroups
 
     public static readonly IReadOnlySet<string> MediaPresentationProperties = new HashSet<string>(StringComparer.Ordinal)
     {
-        "MediaTitle", "MediaArtist", "IsPlaying", "PlayPauseGlyph",
+        "CompactMediaTitle", "CompactMediaSubtitle", "MediaTitle", "MediaArtist", "IsPlaying", "PlayPauseGlyph",
         "MediaProgress", "ShowMediaTimes", "MediaElapsedText", "MediaTotalText",
         "MediaTimeRemaining", "MediaTrailingTimeText", "ShowNowPlaying", "ShowExplicitBadge",
         "CanSeek", "SeekBackTooltip", "SeekForwardTooltip",

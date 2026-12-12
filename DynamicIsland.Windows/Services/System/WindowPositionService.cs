@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
-using System.Windows.Threading;
+using System.Windows.Media;
 using System.Windows.Interop;
 using DynamicIsland.Windows.Infrastructure;
 using DynamicIsland.Windows.Interop;
@@ -83,7 +83,7 @@ public sealed class WindowPositionService
 
     private readonly Dictionary<Window, (double Width, double Height)> _visibleSizes = [];
     private readonly Dictionary<Window, bool> _notchModes = [];
-    private readonly Dictionary<Window, (DispatcherTimer Timer, int X, int Y, int Width, int Height)> _anchorMotions = [];
+    private readonly Dictionary<Window, (Action Cancel, int X, int Y, int Width, int Height)> _anchorMotions = [];
 
     public void PositionInitial(Window window, AppSettings settings, double? visiblePillWidthDip = null, double? visiblePillHeightDip = null)
     {
@@ -136,29 +136,46 @@ public sealed class WindowPositionService
         var height = (int)Math.Round(heightDip * scale);
         var modeChanged = _notchModes.TryGetValue(window, out var priorMode) && priorMode != settings.TopNotchMode;
         _notchModes[window] = settings.TopNotchMode;
-        if (_anchorMotions.TryGetValue(window, out var motion))
+        var allowMotion = settings.AnimationIntensity != AnimationIntensity.Reduced && window.IsVisible;
+        var reversing = _anchorMotions.TryGetValue(window, out var motion);
+        if (reversing)
         {
-            if (!modeChanged && motion.X == x && motion.Y == y && motion.Width == width && motion.Height == height) return;
-            motion.Timer.Stop();
-            _anchorMotions.Remove(window);
+            if (allowMotion && !modeChanged && motion.X == x && motion.Y == y && motion.Width == width && motion.Height == height) return;
+            motion.Cancel();
         }
-        if (modeChanged && settings.AnimationIntensity != AnimationIntensity.Reduced && window.IsVisible
-            && NativeMethods.GetWindowRect(handle, out var origin))
+        if (modeChanged && allowMotion && NativeMethods.GetWindowRect(handle, out var origin)
+            && (origin.Left != x || origin.Top != y))
         {
-            var watch = Stopwatch.StartNew();
-            var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
-            _anchorMotions[window] = (timer, x, y, width, height);
-            timer.Tick += (_, _) =>
+            // Move on WPF render frames so the native anchor follows the notch mask at any refresh rate.
+            var fullTravel = reversing ? Math.Abs(motion.X - x) + Math.Abs(motion.Y - y) : 0;
+            var remaining = Math.Abs(origin.Left - x) + Math.Abs(origin.Top - y);
+            var duration = IslandMotion.DockDuration(fullTravel > 0 ? (double)remaining / fullTravel : 1);
+            var started = Stopwatch.GetTimestamp();
+            var lastX = origin.Left;
+            var lastY = origin.Top;
+            void Cancel()
             {
-                var p = Math.Clamp(watch.Elapsed.TotalMilliseconds / 380d, 0, 1);
-                var eased = p * p * (3 - 2 * p);
-                NativeMethods.SetWindowPos(handle, nint.Zero,
-                    (int)Math.Round(origin.Left + (x - origin.Left) * eased),
-                    (int)Math.Round(origin.Top + (y - origin.Top) * eased), width, height,
+                CompositionTarget.Rendering -= Move;
+                window.Closed -= OnClosed;
+                _anchorMotions.Remove(window);
+            }
+            void OnClosed(object? sender, EventArgs args) => Cancel();
+            void Move(object? sender, EventArgs args)
+            {
+                var progress = Stopwatch.GetElapsedTime(started).TotalMilliseconds / duration.TotalMilliseconds;
+                var eased = IslandMotion.Smooth(progress);
+                var nextX = (int)Math.Round(origin.Left + (x - origin.Left) * eased);
+                var nextY = (int)Math.Round(origin.Top + (y - origin.Top) * eased);
+                if (progress >= 1) Cancel();
+                else if (nextX == lastX && nextY == lastY) return;
+                lastX = nextX;
+                lastY = nextY;
+                NativeMethods.SetWindowPos(handle, nint.Zero, nextX, nextY, width, height,
                     NativeMethods.SwpNoActivate | NativeMethods.SwpNoZOrder);
-                if (p >= 1) { timer.Stop(); _anchorMotions.Remove(window); }
-            };
-            timer.Start();
+            }
+            _anchorMotions[window] = (Cancel, x, y, width, height);
+            window.Closed += OnClosed;
+            CompositionTarget.Rendering += Move;
             return;
         }
         if (NativeMethods.GetWindowRect(handle, out var current)

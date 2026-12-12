@@ -12,7 +12,7 @@ namespace DynamicIsland.Windows.Views;
 public sealed class NotchBorder : Border
 {
     public static readonly DependencyProperty IsNotchProperty = DependencyProperty.Register(nameof(IsNotch), typeof(bool), typeof(NotchBorder), new PropertyMetadata(false, ModeChanged));
-    public static readonly DependencyProperty ReducedMotionProperty = DependencyProperty.Register(nameof(ReducedMotion), typeof(bool), typeof(NotchBorder), new PropertyMetadata(false));
+    public static readonly DependencyProperty ReducedMotionProperty = DependencyProperty.Register(nameof(ReducedMotion), typeof(bool), typeof(NotchBorder), new PropertyMetadata(false, MotionChanged));
     public static readonly DependencyProperty NotchProgressProperty = DependencyProperty.Register(nameof(NotchProgress), typeof(double), typeof(NotchBorder), new PropertyMetadata(0d, ShapeChanged));
     private readonly RectangleGeometry _roundReveal = new();
     private Geometry? _shape;
@@ -61,6 +61,14 @@ public sealed class NotchBorder : Border
         if (e.Property == BackgroundProperty || e.Property == BorderBrushProperty || e.Property == BorderThicknessProperty)
             RefreshDrawingStyle();
     }
+    private static void MotionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (!(bool)e.NewValue) return;
+        var shell = (NotchBorder)d;
+        shell.BeginAnimation(NotchProgressProperty, null);
+        shell.NotchProgress = shell.IsNotch ? 1 : 0;
+    }
+
     private static void ModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var shell = (NotchBorder)d;
@@ -70,7 +78,14 @@ public sealed class NotchBorder : Border
             shell.BeginAnimation(NotchProgressProperty, null);
             shell.NotchProgress = target;
         }
-        else shell.BeginAnimation(NotchProgressProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(380)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
+        else
+        {
+            var start = shell.NotchProgress;
+            var duration = Infrastructure.IslandMotion.DockDuration(Math.Abs(target - start));
+            shell.NotchProgress = start;
+            shell.BeginAnimation(NotchProgressProperty, new DoubleAnimation(start, target, duration)
+                { EasingFunction = IslandWindow.IslandMorphEase(false) });
+        }
     }
     private static void ShapeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {

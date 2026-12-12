@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:DynamicIsland.Windows.Views"
              FontFamily="Segoe UI Variable Text" Foreground="{DynamicResource QText}">
-    <ScrollViewer x:Name="ComparisonScroller" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="ComparisonScroller" PanningMode="VerticalOnly" PreviewMouseWheel="ComparisonScroller_PreviewMouseWheel" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="ComparisonLayout">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <Border Background="{DynamicResource QCard}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" CornerRadius="16" Padding="18,12" Margin="0,0,0,16">
@@ -24,12 +24,12 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding QLeftStatus}" Foreground="{DynamicResource QAccent}" FontSize="12" />
                     </StackPanel>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+                    <ScrollViewer x:Name="LeftScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
                         <views:AssistantReplyView x:Name="LeftResponse" Text="{Binding QLeftAnswer}" RawText="{Binding QLeftRawResponse}" Active="{Binding QLeftBusy}" Status="{Binding QLeftStatus}" Searching="{Binding QLeftSearching}" SearchUsed="{Binding QLeftSearchUsed}" Sources="{Binding QLeftSources}" SearchNotice="{Binding QLeftSearchNotice}" SuggestionsHtml="{Binding QLeftSuggestions}" ReducedMotion="{Binding IsReducedMotion}" />
                     </ScrollViewer>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-                        <Button Content="Copy" Click="LeftCopy_Click" IsEnabled="{Binding QLeftCanCopy}" Style="{DynamicResource QResponseActionButton}" Margin="0,0,8,0" />
-                        <Button Content="Retry" Click="LeftRetry_Click" IsEnabled="{Binding QCompareCanRetry}" Style="{DynamicResource QResponseActionButton}" />
+                        <Button x:Name="LeftCopy" Content="Copy" Click="Copy_Click" AutomationProperties.Name="Copy first answer" IsEnabled="{Binding QLeftCanCopy}" Style="{DynamicResource QResponseActionButton}" Margin="0,0,8,0" />
+                        <Button Content="Retry" Click="LeftRetry_Click" AutomationProperties.Name="Retry first question" IsEnabled="{Binding QCompareCanRetry}" Style="{DynamicResource QResponseActionButton}" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -43,12 +43,12 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding QRightStatus}" Foreground="{DynamicResource QAccent}" FontSize="12" />
                     </StackPanel>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+                    <ScrollViewer x:Name="RightScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
                         <views:AssistantReplyView x:Name="RightResponse" Text="{Binding QRightAnswer}" RawText="{Binding QRightRawResponse}" Active="{Binding QRightBusy}" Status="{Binding QRightStatus}" Searching="{Binding QRightSearching}" SearchUsed="{Binding QRightSearchUsed}" Sources="{Binding QRightSources}" SearchNotice="{Binding QRightSearchNotice}" SuggestionsHtml="{Binding QRightSuggestions}" ReducedMotion="{Binding IsReducedMotion}" />
                     </ScrollViewer>
                     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-                        <Button Content="Copy" Click="RightCopy_Click" IsEnabled="{Binding QRightCanCopy}" Style="{DynamicResource QResponseActionButton}" Margin="0,0,8,0" />
-                        <Button Content="Retry" Click="RightRetry_Click" IsEnabled="{Binding QCompareCanRetry}" Style="{DynamicResource QResponseActionButton}" />
+                        <Button x:Name="RightCopy" Content="Copy" Click="Copy_Click" AutomationProperties.Name="Copy second answer" IsEnabled="{Binding QRightCanCopy}" Style="{DynamicResource QResponseActionButton}" Margin="0,0,8,0" />
+                        <Button Content="Retry" Click="RightRetry_Click" AutomationProperties.Name="Retry second question" IsEnabled="{Binding QCompareCanRetry}" Style="{DynamicResource QResponseActionButton}" />
                     </StackPanel>
                 </Grid>
             </Border>

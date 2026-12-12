@@ -50,8 +50,11 @@ public partial class AssistantReplyView
         if (remaining == 0) StopTyping();
         else
         {
+            // A text panel should keep pace with incoming chunks. Once generation has
+            // finished, settle the remaining characters without a second long wait.
+            var catchUpSeconds = TypingState == QRunState.Complete ? .38 : .72;
             _charactersPerSecond = Math.Max(_charactersPerSecond, Math.Max(
-                1 / CompactVoiceTimings.PerCharacter.TotalSeconds, remaining / CompactVoiceTimings.MaxTyping.TotalSeconds));
+                1 / CompactVoiceTimings.PerCharacter.TotalSeconds, remaining / catchUpSeconds));
             if (!IsTyping)
             {
                 IsTyping = true;

@@ -13,6 +13,7 @@ namespace DynamicIsland.Windows.Views;
 public partial class IslandWindow
 {
     private bool _compactVoiceMorphing;
+    private bool _voiceRimActive;
     private (double W, double H) _compactVoiceMorphTarget;
     private int _compactVoiceMorphGeneration;
     private bool _lastCompactVoiceWide, _lastCompactVoiceTall, _lastCompactVoiceVisible;
@@ -67,16 +68,21 @@ public partial class IslandWindow
             }
         }
         // The lavender rim fades in with the wake and out with the exit.
-        if (wide && visible)
+        var rim = wide && visible;
+        if (rim != _voiceRimActive || reduced)
         {
-            CompactVoiceRim.Visibility = Visibility.Visible;
-            CompactVoiceRim.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(reduced ? 150 : 280)));
-        }
-        else if (CompactVoiceRim.Visibility == Visibility.Visible)
-        {
-            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(reduced ? 150 : CompactVoiceTimings.ExitMascot.TotalMilliseconds));
-            fade.Completed += (_, _) => { if (!_viewModel.CompactVoiceWide) CompactVoiceRim.Visibility = Visibility.Collapsed; };
-            CompactVoiceRim.BeginAnimation(OpacityProperty, fade);
+            _voiceRimActive = rim;
+            var from = CompactVoiceRim.Visibility == Visibility.Visible ? CompactVoiceRim.Opacity : 0;
+            CompactVoiceRim.Opacity = rim ? 1 : 0;
+            CompactVoiceRim.Visibility = rim || !reduced ? Visibility.Visible : Visibility.Collapsed;
+            if (reduced) CompactVoiceRim.BeginAnimation(OpacityProperty, null);
+            else
+            {
+                var fade = new DoubleAnimation(from, rim ? 1 : 0, rim ? TimeSpan.FromMilliseconds(235) : CompactVoiceTimings.ExitMascot)
+                    { EasingFunction = IslandMorphEase(rim), FillBehavior = FillBehavior.Stop };
+                fade.Completed += (_, _) => { if (!_voiceRimActive) CompactVoiceRim.Visibility = Visibility.Collapsed; };
+                CompactVoiceRim.BeginAnimation(OpacityProperty, fade);
+            }
         }
 
         if (wide == _lastCompactVoiceWide && tall == _lastCompactVoiceTall) return;

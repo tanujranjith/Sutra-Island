@@ -28,7 +28,7 @@ public sealed partial class SettingsViewModel
     public string WakeTrainingStatus => string.IsNullOrEmpty(_wakeTrainingStatus)
         ? _settings.WakeVoiceProfile?.IsValid == true
             ? $"Trained with {_settings.WakeVoiceProfile.SampleCount} examples. You can retrain if your microphone or surroundings change."
-            : "No voice training yet. Record five examples of “Hey Sutra”. Matching examples are kept while you repeat any that need another try."
+            : "No voice training yet. Say “Hey Sutra” five times. Sutra keeps each match, so you only repeat examples that sound different."
         : _wakeTrainingStatus;
     public RelayCommand TrainWakeCommand { get; private set; } = null!;
     public RelayCommand CancelWakeTrainingCommand { get; private set; } = null!;

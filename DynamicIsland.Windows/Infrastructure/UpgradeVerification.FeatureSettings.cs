@@ -171,6 +171,14 @@ internal static partial class UpgradeVerification
             FeatureLogicalDescendants(flowPage).OfType<TextBlock>().First().BringIntoView(); await Layout();
             await CaptureSutraAsync(editor, output, "feature-settings-flow-restored");
 
+            var originalProvider = editorVm.QSelectedProvider;
+            var keyLink = (Button)editor.FindName("FlowProviderKeysButton");
+            keyLink.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); await Layout();
+            check(editorVm.SelectedSectionKey == "q" && ((FrameworkElement)editor.FindName("QProviderKeysRow")).IsVisible &&
+                originalProvider == editorVm.QSelectedProvider, "Flow links directly to saved credentials without changing the assistant provider");
+            await CaptureSutraAsync(editor, output, "flow-provider-link");
+            flowTab.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); await Layout();
+
             // Change the model directly and refresh bindings. Flow preference setters
             // normally reconfigure/download the engine; this fixture stays offline.
             vm.Settings.FlowEnabled = false;

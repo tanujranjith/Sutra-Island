@@ -15,7 +15,7 @@ public sealed class AppSettings
     public IslandGlance PinnedGlance { get; set; }
     public List<TrayItem> DropTrayItems { get; set; } = [];
     public List<CapturedNote> CapturedNotes { get; set; } = [];
-    public int SchemaVersion { get; set; } = 16;
+    public int SchemaVersion { get; set; } = 17;
     public bool LaunchOnStartup { get; set; }
     public bool AlwaysOnTop { get; set; } = true;
     public bool LockPosition { get; set; }
@@ -70,8 +70,10 @@ public sealed class AppSettings
     public IslandVisualMode IslandVisualMode { get; set; } = IslandVisualMode.Apple;
     public int IslandCornerRadius { get; set; } = 22; // outer island corner radius in DIP (0–48)
     // Direct compact-island dimensions in DIPs. These supplement the simple size presets.
-    public int IslandWidth { get; set; } = 230;
-    public int IslandHeight { get; set; } = 62;
+    public const int DefaultIslandWidth = 230;
+    public const int DefaultIslandHeight = 44;
+    public int IslandWidth { get; set; } = DefaultIslandWidth;
+    public int IslandHeight { get; set; } = DefaultIslandHeight;
     public AnimationIntensity AnimationIntensity { get; set; } = AnimationIntensity.Normal;
     public const int MinimumIslandOpeningSpeedPercent = 50;
     public const int MaximumIslandOpeningSpeedPercent = 150;

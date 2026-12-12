@@ -86,12 +86,29 @@ internal static partial class UpgradeVerification
             editorVm.TopNotchMode = false; await Idle();
             Interop.NativeMethods.GetWindowRect(handle, out var restored);
             check(!shell.IsNotch && shell.NotchProgress == 0 && Math.Abs(restored.Left - floating.Left) <= 1 && Math.Abs(restored.Top - floating.Top) <= 1, "Switching notch off restores the exact floating position and rounded shell");
-            settings.AnimationIntensity = AnimationIntensity.Normal; vm.ApplySettings(); island.ApplySettings();
+            editorVm.AnimationIntensity = AnimationIntensity.Normal; await Idle();
+            check(shell.IsLoaded && !shell.ReducedMotion, "Switching back to normal motion enables live docking");
+            // A fixed delay can miss the morph entirely while a cold dispatcher is busy.
+            // Reverse on a rendered frame so we exercise both the intermediate mask and anchor.
+            var frame = new TaskCompletionSource<double>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void ObserveFrame(object? sender, EventArgs args)
+            {
+                if (shell.NotchProgress is >= .1 and < 1)
+                    frame.TrySetResult(shell.NotchProgress);
+            }
             editorVm.TopNotchMode = true;
-            await Task.Delay(100); await Idle();
-            check(shell.NotchProgress > 0 && shell.NotchProgress < 1, "Docking morph renders intermediate geometry");
+            CompositionTarget.Rendering += ObserveFrame;
+            try
+            {
+                await Task.WhenAny(frame.Task, Task.Delay(2000));
+                check(frame.Task.IsCompletedSuccessfully && frame.Task.Result is > 0 and < 1,
+                    $"Docking morph renders intermediate geometry (progress={shell.NotchProgress:F3}, docked={shell.IsNotch}, reduced={shell.ReducedMotion})");
+            }
+            finally { CompositionTarget.Rendering -= ObserveFrame; }
             editorVm.TopNotchMode = false;
-            await Task.Delay(480); await Idle();
+            await WaitForSutraAsync(() => shell.NotchProgress < .001 && Interop.NativeMethods.GetWindowRect(handle, out var bounds)
+                && Math.Abs(bounds.Left - floating.Left) <= 1 && Math.Abs(bounds.Top - floating.Top) <= 1);
+            await Idle();
             check(shell.NotchProgress < .001 && !settings.TopNotchMode, "A reversed docking morph settles cleanly back into floating mode");
             Interop.NativeMethods.GetWindowRect(handle, out var reversed);
             check(Math.Abs(reversed.Left - floating.Left) <= 1 && Math.Abs(reversed.Top - floating.Top) <= 1, "Reversing a docking animation also restores the native window anchor");

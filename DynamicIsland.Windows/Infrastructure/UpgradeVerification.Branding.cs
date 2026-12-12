@@ -22,8 +22,6 @@ internal static partial class UpgradeVerification
             "Both supplied logos load from the published app as shared decoded image resources");
         check(window.FindName("AssistantBrandLogo") is SutraMascotView && ((TextBlock)window.FindName("AssistantBrandTitle")).Margin.Left > 0,
             "Assistant header keeps the original Sutra mascot beside its title");
-        check(window.FindName("QResponseMascot") is SutraMascotView { ShowThinkingBulb: true },
-            "Assistant response row keeps the mascot and its floating lightbulb");
         using (var trayIcon = (System.Drawing.Icon)typeof(TrayService).GetMethod("CreateIcon", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null)!)
             check(trayIcon.Width == 32 && trayIcon.Height == 32, "Branded tray icon loads its 32-pixel embedded Windows icon");
 
@@ -45,6 +43,8 @@ internal static partial class UpgradeVerification
             vm.Settings.ShowEqualizerInCompact = true; vm.Settings.AnimationIntensity = AnimationIntensity.Reduced;
             vm.Settings.IslandVisualMode = IslandVisualMode.Apple; vm.IsExpanded = false; vm.ApplySettings();
             window.Show(); await Layout();
+            check(window.FindName("QResponseMascot") is SutraMascotView { ShowThinkingBulb: true },
+                "Assistant response row keeps the mascot and its floating lightbulb");
             var providerSelector = (ComboBox)window.FindName("QProviderSelector"); providerSelector.ApplyTemplate();
             var providerLabel = (TextBlock)providerSelector.Template.FindName("SelectedLabel", providerSelector);
             check(providerLabel.Text == vm.QCompactProviderLabel && !string.IsNullOrWhiteSpace(providerLabel.Text), "Provider selector displays its saved provider identity");
@@ -103,9 +103,9 @@ internal static partial class UpgradeVerification
             vm.Settings.AnimationIntensity = AnimationIntensity.Reduced; vm.ApplySettings(); await Layout();
             audioChanged.Invoke(vm, [null, new AudioState { Availability = AudioAvailability.Available, ActiveAudioOutput = true }]); await Layout();
             check(lane.Width == 32.5 && lane.Opacity == 1 && !lane.HasAnimatedProperties, "Reduced motion shows the equalizer immediately without transition clocks");
-            vm.Settings.IslandWidth = 280; vm.ApplySettings(); await Layout();
+            vm.Settings.IslandWidth = 280; vm.ApplySettings(); window.ApplySettings(); await Layout();
             check(Math.Abs(shell.Width - 280) < .01 && vm.ShowCompactEqualizer, "Larger compact layouts retain their configured width with the equalizer visible");
-            vm.Settings.IslandVisualMode = IslandVisualMode.Stats; vm.Settings.IslandWidth = 136; vm.ApplySettings(); await Layout();
+            vm.Settings.IslandVisualMode = IslandVisualMode.Stats; vm.Settings.IslandWidth = 136; vm.ApplySettings(); window.ApplySettings(); await Layout();
             check(Math.Abs(shell.Width - 136) < .01, "Stats compact layout also preserves the configured width during playback");
         }
         finally
@@ -114,7 +114,7 @@ internal static partial class UpgradeVerification
             vm.Settings.ShowEqualizerInCompact = originalEqualizer; vm.Settings.IslandVisualMode = originalMode;
             vm.Settings.AnimationIntensity = originalMotion;
             mediaChanged.Invoke(vm, [null, originalMedia]); audioChanged.Invoke(vm, [null, originalAudio]);
-            vm.IsExpanded = originalExpanded; vm.ApplySettings();
+            vm.IsExpanded = originalExpanded; vm.ApplySettings(); window.ApplySettings();
         }
     }
 }

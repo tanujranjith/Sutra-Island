@@ -6,6 +6,9 @@ namespace DynamicIsland.Windows.Tests;
 public sealed class SettingsSearchIndexTests
 {
     [Theory]
+    [InlineData("pill shape", "ApplyIslandPresetCommand")]
+    [InlineData("Flow failed paste", "CopyHeldTextCommand")]
+    [InlineData("Flow vocabulary", "Vocabulary")]
     [InlineData("COMPACT date", "ShowCompactDate")]
     [InlineData("LOCAL MICROPHONE", "WakeListeningEnabled")]
     [InlineData("qincludescreen", "QIncludeScreenImage")]
@@ -13,6 +16,15 @@ public sealed class SettingsSearchIndexTests
     {
         Assert.Contains(SettingsSearchIndex.Search(query), entry => entry.Property == property);
     }
+
+    [Theory]
+    [InlineData("API key", "QApiKey")]
+    [InlineData("microphone", "Microphone")]
+    [InlineData("Sutra Flow", "Enabled")]
+    [InlineData("island width", "IslandWidth")]
+    [InlineData("  pill  ", "ApplyIslandPresetCommand")]
+    public void MatchingNamesTakePriorityOverDescriptions(string query, string property) =>
+        Assert.Equal(property, SettingsSearchIndex.Search(query).First().Property);
 
     [Fact]
     public void SearchRequiresEveryWordAndReturnsAtMostEightResults()

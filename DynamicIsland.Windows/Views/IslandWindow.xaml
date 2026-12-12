@@ -202,31 +202,57 @@
         </Style>
 
         <Style x:Key="QScrollBar" TargetType="ScrollBar">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollBar">
-                        <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="{TemplateBinding Orientation}">
                             <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False" />
+                                <RepeatButton x:Name="PageBack" Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False"/>
                             </Track.DecreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb MinHeight="38">
+                                <Thumb x:Name="Handle" MinHeight="32" Background="{DynamicResource QMuted}" Opacity="0.65">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Background="#FF56647A" CornerRadius="4" Margin="2,0" />
+                                            <Border Background="Transparent">
+                                                <Border x:Name="Grip" Background="{TemplateBinding Background}" MaxWidth="5" CornerRadius="2.5" Margin="2"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="Horizontal">
+                                                    <Setter TargetName="Grip" Property="MaxWidth" Value="Infinity"/>
+                                                    <Setter TargetName="Grip" Property="MaxHeight" Value="5"/>
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
                             </Track.Thumb>
                             <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" Focusable="False" />
+                                <RepeatButton x:Name="PageForward" Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" Focusable="False"/>
                             </Track.IncreaseRepeatButton>
                         </Track>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="Handle" Property="MinHeight" Value="0"/>
+                                <Setter TargetName="Handle" Property="MinWidth" Value="32"/>
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                                <Setter TargetName="PageBack" Property="Command" Value="{x:Static ScrollBar.PageLeftCommand}"/>
+                                <Setter TargetName="PageForward" Property="Command" Value="{x:Static ScrollBar.PageRightCommand}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Handle" Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="10"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style x:Key="QSelectorComboBoxItem" TargetType="ComboBoxItem">
@@ -307,6 +333,16 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsEditable" Value="True"><Setter TargetName="DropDownToggle" Property="Width" Value="26" /><Setter TargetName="DropDownToggle" Property="HorizontalAlignment" Value="Right" /><Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" /><Setter TargetName="SelectedLabel" Property="Visibility" Value="Collapsed" /></Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsEditable" Value="True"/>
+                                    <Condition Property="IsKeyboardFocusWithin" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="SelectedLabel" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="SelectedLabel" Property="IsHitTestVisible" Value="False"/>
+                                <Setter TargetName="SelectedLabel" Property="Text" Value="{Binding Text, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                <Setter TargetName="PART_EditableTextBox" Property="Opacity" Value="0"/>
+                            </MultiTrigger>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectorChrome" Property="BorderBrush" Value="#FF5685B9" /><Setter TargetName="SelectorChrome" Property="Background" Value="{DynamicResource QHover}" /></Trigger>
                             <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SelectorChrome" Property="BorderBrush" Value="#FF4D9AFF" /><Setter TargetName="SelectorChrome" Property="BorderThickness" Value="1" /></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="SelectorChrome" Property="Opacity" Value="0.45" /></Trigger>
@@ -489,10 +525,12 @@
     </Window.Resources>
 
     <Grid Background="{x:Null}">
-        <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="62" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
+        <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="44" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
                            AllowDrop="True" PreviewDragOver="WorkspaceShell_DragOver" PreviewDrop="WorkspaceShell_Drop">
                 <views:NotchBorder.ContextMenu>
                     <ContextMenu Opened="IslandContextMenu_Opened" Closed="IslandContextMenu_Closed">
+                        <MenuItem x:Name="FlowCopyMenu" Header="Copy undelivered dictation" Visibility="Collapsed" Click="FlowCopyMenu_Click"/>
+                        <Separator x:Name="FlowCopyDivider" Visibility="Collapsed"/>
                         <MenuItem Header="Drop Tray" Click="WorkspaceTray_Click"/>
                         <MenuItem Header="Transfers" Click="WorkspaceTransfers_Click"/>
                         <MenuItem Header="Pinned item" Click="WorkspacePinned_Click"/>
@@ -522,8 +560,8 @@
                         </Border>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding MediaArtist}" Margin="0,2,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding CompactMediaSubtitle}" ToolTip="{Binding MediaArtist}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Grid Grid.Column="0" Width="{Binding QCompactIconSize}" Height="{Binding QCompactIconSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactQContent, Converter={StaticResource BoolToVisibility}}">
                         <Border CornerRadius="{Binding CompactIconCorner}" Background="Transparent" AutomationProperties.Name="Sutra Assistant">
@@ -546,8 +584,8 @@
                     <TextBlock Grid.ColumnSpan="3" Text="{Binding QCompactText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactPrimaryFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0" Visibility="{Binding ShowCompactHolePunchQOutput, Converter={StaticResource BoolToVisibility}}" />
                     <StackPanel x:Name="CompactStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
                         <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
-                        <Border Width="1" Height="30" Margin="0,0,12,0" Background="{Binding IslandDividerBrush}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}" />
-                        <StackPanel Margin="0,0,13,0" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}">
+                        <Border Width="1" Height="26" Margin="{Binding CompactDividerMargin}" Background="{Binding IslandDividerBrush}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}" />
+                        <StackPanel Margin="{Binding CompactRamMargin}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="RAM" FontFamily="{Binding UiFontFamily}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=8}" Foreground="{Binding SecondaryTextBrush}" HorizontalAlignment="Right" />
                             <TextBlock Text="{Binding RamText}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactSecondaryFontSize}" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Right" />
                         </StackPanel>
@@ -615,6 +653,7 @@
 
                 <!-- Expanded: one focused now-playing card. -->
                 <ScrollViewer x:Name="ExpandedViewport" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Hidden" UseLayoutRounding="True" SnapsToDevicePixels="True" CanContentScroll="False"><Grid x:Name="ExpandedContent" Margin="28,22" Opacity="0" IsHitTestVisible="False">
+                    <Grid.RenderTransform><TranslateTransform x:Name="ExpandedLift" /></Grid.RenderTransform>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -836,7 +875,7 @@
                     <DockPanel x:Name="AccessoryLane" SizeChanged="AccessoryLane_SizeChanged" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" LastChildFill="True" Margin="25,0,25,12">
                         <Border x:Name="LiveWidgetsStrip" DockPanel.Dock="Right" Width="{Binding LiveWidgetRailWidth}" Height="64" Margin="{Binding LiveWidgetRailMargin}" CornerRadius="16" Background="Transparent" Visibility="{Binding ShowGraphiteWidgets, Converter={StaticResource BoolToVisibility}}">
                             <Grid>
-                            <ScrollViewer x:Name="LiveWidgetsScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly" CanContentScroll="False" PreviewMouseWheel="LiveWidgetsScroller_PreviewMouseWheel" ScrollChanged="LiveWidgetsScroller_ScrollChanged" PreviewKeyDown="LiveWidgetsScroller_PreviewKeyDown" GotKeyboardFocus="LiveWidgetsScroller_GotKeyboardFocus">
+                            <ScrollViewer x:Name="LiveWidgetsScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly" CanContentScroll="False" PreviewMouseWheel="HorizontalScroller_PreviewMouseWheel" ScrollChanged="LiveWidgetsScroller_ScrollChanged" PreviewKeyDown="LiveWidgetsScroller_PreviewKeyDown" GotKeyboardFocus="LiveWidgetsScroller_GotKeyboardFocus">
                                 <StackPanel Orientation="Horizontal">
                             <Border Width="{Binding SmallLiveWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="10,5" CornerRadius="16" Background="#FF1A2028" Visibility="Collapsed">
                                 <Grid>
@@ -1061,7 +1100,7 @@
                 <!-- Sutra chat: selected conversation-canvas layout, retaining the animated mascot. -->
                 <Grid x:Name="QContent" Grid.Row="0" Grid.Column="0" Grid.RowSpan="7" Grid.ColumnSpan="3" Panel.ZIndex="90" Margin="0" Background="Transparent" ClipToBounds="False" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
                     <Border x:Name="QShell" infra:TypingAccent.IsEnabled="True" CornerRadius="23" Background="{DynamicResource QSurface}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" ClipToBounds="True">
-                        <Grid Margin="20,0,20,22">
+                        <Grid x:Name="QCanvas" Margin="20,0,20,22">
                             <Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid Grid.Row="0" Margin="8,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -1085,12 +1124,12 @@
                                 </StackPanel>
                             </Grid>
                             <Border Grid.Row="0" BorderBrush="{DynamicResource QBorder}" BorderThickness="0,0,0,1" Margin="-20,0" IsHitTestVisible="False"/>
-                            <Grid Grid.Row="1" Margin="24,22,24,14" Visibility="{Binding QShowSingleTranscript, Converter={StaticResource BoolToVisibility}}">
+                            <Grid x:Name="QTranscriptFrame" Grid.Row="1" Margin="24,22,24,14" Visibility="{Binding QShowSingleTranscript, Converter={StaticResource BoolToVisibility}}">
                                 <ScrollViewer x:Name="QTranscriptScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" ScrollChanged="QTranscriptScroll_ScrollChanged" Padding="0,0,8,0">
                                     <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource QScrollBar}"/></ScrollViewer.Resources>
                                     <StackPanel x:Name="QConversationColumn" HorizontalAlignment="Stretch">
                                         <Border Margin="0,0,0,18" Padding="16,12" Background="{DynamicResource QCard}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" CornerRadius="14" Visibility="{Binding QNeedsConsent, Converter={StaticResource BoolToVisibility}}">
-                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Connect Sutra Assistant to your provider?" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QText}"/><TextBlock Text="{Binding QDisclosureText}" Margin="0,5,16,0" FontSize="13" Foreground="{DynamicResource QMuted}" TextWrapping="Wrap"/></StackPanel><Button Grid.Column="1" Content="Allow" Click="QAllow_Click" Style="{StaticResource QPrimaryButton}" VerticalAlignment="Center"/></Grid>
+                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Connect Sutra Assistant to your provider?" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QText}"/><TextBlock Text="{Binding QDisclosureText}" Margin="0,5,16,0" FontSize="13" Foreground="{DynamicResource QMuted}" TextWrapping="Wrap"/></StackPanel><Button x:Name="QAllowButton" Grid.Column="1" Content="Allow" Click="QAllow_Click" Style="{StaticResource QPrimaryButton}" VerticalAlignment="Center"/></Grid>
                                         </Border>
                                         <Grid x:Name="QUserTurn" Visibility="{Binding QHasPrompt, Converter={StaticResource BoolToVisibility}}" Margin="52,0,0,24">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
@@ -1107,11 +1146,13 @@
                                                 <TextBlock Text="Sutra" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource QMuted}" Margin="0,0,0,9"/>
                                                 <views:AssistantActionView x:Name="QDeviceAction" Feedback="{Binding QActionFeedback}" ReducedMotion="{Binding IsReducedMotion}" Margin="0,0,0,10" Visibility="{Binding QHasActionFeedback, Converter={StaticResource BoolToVisibility}}"/>
                                                 <views:AssistantReplyView x:Name="QReply" BodyFontSize="15" BodyLineHeight="23" LeadFontSize="19" Searching="{Binding QIsSearching}" SearchUsed="{Binding QSearchUsed}" Sources="{Binding QWebSources}" SearchNotice="{Binding QSearchNotice}" SuggestionsHtml="{Binding QSearchSuggestions}" RawText="{Binding QResponse}" Active="{Binding QShowInlineThinking}" Status="{Binding QInlineStatusText}" Text="{Binding QResponseDisplay}" TypingState="{Binding QState}" ReducedMotion="{Binding IsReducedMotion}"/>
-                                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                                <StackPanel x:Name="QReplyActions" Orientation="Horizontal" Margin="0,14,0,0">
                                                     <Button x:Name="QCopyButton" Click="QCopy_Click" Style="{StaticResource QCanvasResponseButton}" Margin="0,0,18,0" Visibility="{Binding QCanCopyResponse, Converter={StaticResource BoolToVisibility}}" ToolTip="Copy response" AutomationProperties.Name="Copy response"><StackPanel Orientation="Horizontal"><TextBlock x:Name="QCopyButtonGlyph" Text="&#xE8C8;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center"/><TextBlock x:Name="QCopyButtonLabel" Text="Copy" Margin="8,0,0,0"/></StackPanel></Button>
-                                                    <Button Click="QRetry_Click" Style="{StaticResource QCanvasResponseButton}" Visibility="{Binding QCanRetry, Converter={StaticResource BoolToVisibility}}" ToolTip="Retry question" AutomationProperties.Name="Retry question"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center"/><TextBlock Text="Retry" Margin="8,0,0,0"/></StackPanel></Button>
+                                                    <Button x:Name="QEditButton" Click="QEdit_Click" Style="{StaticResource QCanvasResponseButton}" Margin="0,0,18,0" Visibility="{Binding QCanRetry, Converter={StaticResource BoolToVisibility}}" ToolTip="Edit the last question (Up in an empty prompt)" AutomationProperties.Name="Edit last question"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center"/><TextBlock Text="Edit" Margin="8,0,0,0"/></StackPanel></Button>
+                                                    <Button x:Name="QRetryButton" Click="QRetry_Click" Style="{StaticResource QCanvasResponseButton}" Visibility="{Binding QCanRetry, Converter={StaticResource BoolToVisibility}}" ToolTip="Retry question" AutomationProperties.Name="Retry question"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center"/><TextBlock Text="Retry" Margin="8,0,0,0"/></StackPanel></Button>
                                                 </StackPanel>
-                                                <ScrollViewer x:Name="QQuickActions" Margin="0,14,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Visibility="{Binding QShowConversationPrompts, Converter={StaticResource BoolToVisibility}}">
+                                                <ScrollViewer x:Name="QQuickActions" PanningMode="HorizontalOnly" PreviewMouseWheel="HorizontalScroller_PreviewMouseWheel" Margin="0,14,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Visibility="{Binding QShowConversationPrompts, Converter={StaticResource BoolToVisibility}}">
+                                                    <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource QScrollBar}"/></ScrollViewer.Resources>
                                                     <ItemsControl ItemsSource="{Binding QConversationPrompts}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding Name}" Tag="{Binding Prompt}" Click="QQuickAction_Click" Style="{StaticResource QCanvasPromptButton}" Margin="0,0,14,0" ToolTip="Run prompt"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
                                                 </ScrollViewer>
                                             </StackPanel>
@@ -1120,7 +1161,11 @@
                                 </ScrollViewer>
                                 <Button x:Name="QJumpToLatestButton" Content="&#xE74B;" Click="QJumpToLatest_Click" Style="{StaticResource QCircleButton}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,12" Visibility="Collapsed" ToolTip="Jump to latest response" AutomationProperties.Name="Jump to latest response"/>
                             </Grid>
-                            <views:QComparisonView x:Name="QComparisonPanel" Grid.Row="1" Margin="0,12,0,8" Visibility="{Binding QShowComparison, Converter={StaticResource BoolToVisibility}}"/>
+                            <views:QComparisonView x:Name="QComparisonPanel" Grid.Row="1" Margin="0,12,0,8" Visibility="{Binding QShowComparison, Converter={StaticResource BoolToVisibility}}">
+                                <views:QComparisonView.Resources>
+                                    <Style TargetType="ScrollBar" BasedOn="{StaticResource QScrollBar}"/>
+                                </views:QComparisonView.Resources>
+                            </views:QComparisonView>
                             <Grid Grid.Row="2">
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <views:FlowDotMatrixView x:Name="QVoiceDots" Height="116" Visibility="Collapsed" AutomationProperties.Name="Sutra Assistant voice"/>
@@ -1128,7 +1173,7 @@
                                     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                         <Grid MinHeight="34" Margin="0,0,6,8">
                                             <AdornerDecorator>
-                                                <TextBox x:Name="QPromptBox" MinHeight="32" MaxHeight="120" Style="{StaticResource QComposerTextBox}" FontSize="15" Background="Transparent" BorderThickness="0" Padding="0" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" ToolTip="Enter to send; Shift + Enter for a new line" AutomationProperties.Name="Sutra Assistant prompt" TextChanged="QPromptBox_TextChanged" PreviewKeyDown="QPromptBox_KeyDown"/>
+                                                <TextBox x:Name="QPromptBox" MinHeight="32" MaxHeight="120" Style="{StaticResource QComposerTextBox}" FontSize="15" Background="Transparent" BorderThickness="0" Padding="0" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" ToolTip="Enter to send • Shift + Enter for a new line • Up to edit the last question when empty" AutomationProperties.Name="Sutra Assistant prompt" TextChanged="QPromptBox_TextChanged" PreviewKeyDown="QPromptBox_KeyDown"/>
                                             </AdornerDecorator>
                                             <TextBlock x:Name="QPromptPlaceholder" Text="{Binding QComposerPlaceholder}" IsHitTestVisible="False" FontFamily="Segoe UI Variable Text" FontSize="15" Foreground="{DynamicResource QMuted}" VerticalAlignment="Center"/>
                                         </Grid>
@@ -1137,10 +1182,19 @@
                                             <WrapPanel VerticalAlignment="Center" Margin="-8,0,8,0">
                                                 <ComboBox x:Name="QProviderSelector" Width="105" Height="34" Style="{StaticResource QCanvasSelector}" ItemsSource="{Binding QProviderOptions}" SelectedValuePath="Id" DisplayMemberPath="Name" Tag="{Binding QCompactProviderLabel}" SelectedValue="{Binding QSelectedProvider, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding QCanChangeProvider}" ToolTip="{Binding QSelectedProviderLabel}" AutomationProperties.Name="Sutra Assistant provider"/>
                                                 <Border Width="1" Height="20" Background="{DynamicResource QBorder}" Margin="4,0,12,0"/>
-                                                <ComboBox x:Name="QModelSelector" Width="184" Height="34" IsEditable="True" IsTextSearchEnabled="False" Text="{Binding QSelectedModel, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Style="{StaticResource QCanvasSelector}" ItemsSource="{Binding QModelOptions}" SelectedItem="{Binding QSelectedModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding QCanChangeProvider}" ToolTip="Select a model or enter its exact model ID" AutomationProperties.Name="Sutra Assistant model"/>
+                                                <ComboBox x:Name="QModelSelector" Width="184" Height="34" IsEditable="True" IsTextSearchEnabled="False" Text="{Binding QSelectedModel, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Style="{StaticResource QCanvasSelector}" ItemsSource="{Binding QModelOptions}" SelectedItem="{Binding QSelectedModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding QCanChangeProvider}" AutomationProperties.Name="Sutra Assistant model">
+                                                    <ComboBox.ToolTip>
+                                                        <ToolTip>
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding QSelectedModel}" FontWeight="SemiBold" MaxWidth="360" TextWrapping="Wrap"/>
+                                                                <TextBlock Text="Choose a model or type its exact ID."/>
+                                                            </StackPanel>
+                                                        </ToolTip>
+                                                    </ComboBox.ToolTip>
+                                                </ComboBox>
                                                 <ComboBox x:Name="QEffortSelector" Width="100" Height="34" Style="{StaticResource QCanvasSelector}" ItemsSource="{Binding QReasoningEffortOptions}" SelectedItem="{Binding QReasoningEffort, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding QReasoningEffortLabel}" IsEnabled="{Binding QCanChangeProvider}" ToolTip="Reasoning effort" AutomationProperties.Name="Reasoning effort"/>
-                                                <Border Width="1" Height="20" Background="{DynamicResource QBorder}" Margin="8,0,12,0"/>
-                                                <Button x:Name="QVoiceModeButton" Click="QMic_Click" Style="{StaticResource QCanvasResponseButton}" Height="34" IsEnabled="{Binding QSpeechAvailable}" ToolTip="Ask with your voice" AutomationProperties.Name="Ask with your voice"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE720;" FontFamily="Segoe Fluent Icons" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Voice mode"/></StackPanel></Button>
+                                                <Border x:Name="QVoiceSeparator" Width="1" Height="20" Background="{DynamicResource QBorder}" Margin="8,0,12,0"/>
+                                                <Button x:Name="QVoiceModeButton" Click="QMic_Click" Style="{StaticResource QCanvasResponseButton}" Height="34" IsEnabled="{Binding QSpeechAvailable}" ToolTip="Ask with your voice" AutomationProperties.Name="Ask with your voice"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE720;" FontFamily="Segoe Fluent Icons" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock x:Name="QVoiceLabel" Text="Voice mode"/></StackPanel></Button>
                                             </WrapPanel>
                                             <CheckBox x:Name="UseScreenCheckBox" Grid.Column="1" Style="{StaticResource QScreenToggle}" Content="Use screen" IsChecked="{Binding QUseScreenNext, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" ToolTip="Capture the active window only for the next question" AutomationProperties.Name="Use screen"/>
                                             <Grid Grid.Column="2" Width="42" Height="42" VerticalAlignment="Center">
@@ -1257,9 +1311,11 @@
                 <!-- Same surface as the island itself so only the content changes, not the island's colour. -->
                 <Border x:Name="FlowOverlay" Panel.ZIndex="500" Margin="-1" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandSurfaceBrush}" BorderBrush="#8CB9A5FD" BorderThickness="1" AutomationProperties.Name="Sutra Flow dictation">
                     <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <views:FlowDotMatrixView x:Name="FlowDots" RenderTransformOrigin="0.5,0.5">
                             <views:FlowDotMatrixView.RenderTransform><ScaleTransform x:Name="FlowDotsScale" ScaleX="1" ScaleY="1" /></views:FlowDotMatrixView.RenderTransform>
                         </views:FlowDotMatrixView>
+                        <TextBlock x:Name="FlowRecoveryHint" Grid.Column="1" Visibility="Collapsed" Text="Right-click to copy" FontSize="11" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" Margin="0,0,15,0" VerticalAlignment="Center"/>
                         <!-- Creator mode: tells an audience (a stream, a recording) why text is appearing. -->
                         <TextBlock x:Name="FlowCreatorLabel" Text="Dictating with Sutra Flow" Visibility="Collapsed" FontSize="9.5" FontWeight="SemiBold" Foreground="#CCF3EFE7" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" IsHitTestVisible="False" />
                     </Grid>

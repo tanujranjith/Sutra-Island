@@ -29,6 +29,9 @@ public sealed class FlowController : IDisposable
     private bool _ducking;
     private string? _heldText;
     private DispatcherTimer? _heldTimer;
+    private long _heldUntil;
+    public int HeldSeconds => (int)Math.Max(0, (_heldUntil - Environment.TickCount64 + 999) / 1000);
+    public event EventHandler? HeldTimeChanged;
     /// <summary>How long undelivered dictation stays available to copy (memory only, never saved).</summary>
     private static readonly TimeSpan HoldFor = TimeSpan.FromMinutes(2);
 
@@ -79,7 +82,7 @@ public sealed class FlowController : IDisposable
     {
         _hook.Configure(_settings.FlowEnabled, FlowKeyGate.KeyFor(_settings.FlowPushKey));
         if (_settings.FlowEnabled) _ = Engine.EnsureModelAsync();
-        else _pipeline.Disable();
+        else { Engine.ClearPendingDownload(); _pipeline.Disable(); }
     }
 
     private IReadOnlyList<string> Vocabulary() =>
@@ -90,13 +93,19 @@ public sealed class FlowController : IDisposable
         if (!Engine.IsModelInstalled)
         {
             _ = Engine.EnsureModelAsync();
-            throw new FlowException(Engine.IsDownloading
-                ? $"Speech model downloading {Math.Max(0, Engine.DownloadProgress) * 100:0}%"
-                : "Speech model missing; see Settings");
+            throw new FlowException(Engine.IsDownloading ? Engine.ModelStatusText
+                : "Speech model missing. Open Sutra Flow settings to download it.");
         }
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(60));
-        return await Task.Run(() => Engine.TranscribeAsync(recording.Samples, Vocabulary(), limit.Token, _settings.FlowExpressive), limit.Token).ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(() => Engine.TranscribeAsync(recording.Samples, Vocabulary(), limit.Token, _settings.FlowExpressive), limit.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested && limit.IsCancellationRequested)
+        {
+            throw new FlowException("Transcription timed out. Try a shorter recording.");
+        }
     }
 
     private string? _lastPasted;
@@ -152,30 +161,39 @@ public sealed class FlowController : IDisposable
     public bool CreatorMode => _settings.FlowCreatorMode;
 
     /// <summary>True while a dictation that couldn't be pasted is waiting for the user to copy it.</summary>
-    public bool HasHeldText => _heldText is not null;
+    public bool HasHeldText => _heldText is not null && HeldSeconds > 0;
     /// <summary>Raised on the UI thread when held text appears or goes away.</summary>
     public event EventHandler? HeldTextChanged;
 
-    private void Hold(string text) => _ui.BeginInvoke(() =>
+    private void Hold(string text)
     {
+        if (!_ui.CheckAccess()) { _ui.BeginInvoke(() => Hold(text)); return; }
+        HeldVersion++;
         _heldText = text;
         _heldTimer?.Stop();
-        _heldTimer = new DispatcherTimer { Interval = HoldFor };
-        _heldTimer.Tick += (_, _) => ClearHeld();
+        _heldUntil = Environment.TickCount64 + (long)HoldFor.TotalMilliseconds;
+        _heldTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _heldTimer.Tick += (_, _) =>
+        {
+            if (!HasHeldText) ClearHeld();
+            else HeldTimeChanged?.Invoke(this, EventArgs.Empty);
+        };
         _heldTimer.Start();
         HeldTextChanged?.Invoke(this, EventArgs.Empty);
-    });
+    }
+
+    internal int HeldVersion { get; private set; }
 
     /// <summary>Copies the held dictation because the user asked to (UI thread). Clears it afterwards.</summary>
     public bool CopyHeldText()
     {
-        if (_heldText is not { } text) return false;
+        if (!HasHeldText || _heldText is not { } text) return false;
         var copied = _injector.CopyForUser(text);
         if (copied) ClearHeld();
         return copied;
     }
 
-    private void ClearHeld()
+    internal void ClearHeld()
     {
         _heldTimer?.Stop();
         if (_heldText is null) return;
@@ -318,6 +336,7 @@ public sealed class FlowController : IDisposable
 
     public void Dispose()
     {
+        _heldTimer?.Stop();
         _heldText = null;
         _ducker.Dispose();
         _pipeline.Dispose();

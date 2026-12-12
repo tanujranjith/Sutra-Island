@@ -94,9 +94,19 @@ internal static partial class UpgradeVerification
         void Invoke(string name, params object?[] args) => typeof(IslandViewModel).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(vm, args);
         async Task Capture(string name)
         {
+            // Let a simulated desktop exceed the host machine's window tracking limit.
+            // Keep the real shell and its content constrained to the chosen work area.
+            if (position.VerificationWorkArea is { } desktop)
+            {
+                var bounds = window.Metrics(desktop);
+                window.MinWidth = bounds.winW;
+                window.MinHeight = bounds.winH;
+                window.ApplySettings();
+            }
             window.UpdateLayout(); await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
-            Check(shell.ActualWidth <= window.ActualWidth, name + ": shell fits window width");
+            Check(shell.ActualWidth <= window.ActualWidth, $"{name}: shell fits window width ({shell.ActualWidth}/{window.ActualWidth})");
+            Check(shell.ActualHeight <= window.ActualHeight, $"{name}: shell fits window height ({shell.ActualHeight}/{window.ActualHeight})");
             foreach (var scale in new[] { 1d, 1.5d, 2d })
             {
                 var bitmap = new RenderTargetBitmap((int)Math.Ceiling(window.ActualWidth * scale), (int)Math.Ceiling(window.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
@@ -158,7 +168,7 @@ internal static partial class UpgradeVerification
         }
         Check(samples.Zip(samples.Skip(1)).All(pair => pair.First <= pair.Second)
             && samples.Distinct().Count() >= 3, "The shell clip advances monotonically through intermediate widths");
-        await Task.Delay(240); window.UpdateLayout();
+        await WaitForSutraAsync(() => shell.UseLayoutRounding); window.UpdateLayout();
         expandedContent.SizeChanged -= countResize;
         Check(contentResizes <= 1, "Expanded content avoids per-frame layout resizing");
         Check(ReferenceEquals(shell.Clip, stableShellClip), "Main island reuses the rounded clip across expansion frames");
@@ -167,7 +177,7 @@ internal static partial class UpgradeVerification
         Check(Math.Abs(shell.ActualWidth - viewport.ActualWidth) < 1 && Math.Abs(shell.ActualHeight - viewport.ActualHeight) < 1,
             "Expansion lands on the content viewport bounds");
         await Capture("expansion-settled");
-        vm.IsExpanded = false; await Task.Delay(70); window.UpdateLayout();
+        vm.IsExpanded = false; await WaitForSutraAsync(() => shell.VisibleSize.Width < shell.ActualWidth - 1); window.UpdateLayout();
         var midCollapse = shell.VisibleSize;
         var midCollapseOpacity = expandedContent.Opacity;
         Check(shell.Effect is null, "Collapse also skips the full-shell shadow effect");
@@ -177,15 +187,15 @@ internal static partial class UpgradeVerification
         vm.IsExpanded = true;
         Check(shell.VisibleSize == midCollapse && Math.Abs(expandedContent.Opacity - midCollapseOpacity) < 0.001,
             "Reversing a collapse continues from the visible shape and content opacity");
-        await Task.Delay(490); window.UpdateLayout();
+        await WaitForSutraAsync(() => shell.UseLayoutRounding); window.UpdateLayout();
         Check(Math.Abs(shell.ActualWidth - viewport.ActualWidth) < 1, "Interrupted morph returns to the expanded bounds");
         vm.IsExpanded = false; window.UpdateLayout();
-        await Task.Delay(90); window.UpdateLayout();
+        await WaitForSutraAsync(() => shell.VisibleSize.Width < shell.ActualWidth - 1); window.UpdateLayout();
         Check(expandedContent.Visibility == Visibility.Visible && !expandedContent.IsHitTestVisible,
             "Collapse keeps the outgoing content mounted and disables its controls during the shrink");
         Check(viewport.Visibility == Visibility.Visible && shell.VisibleSize.Width > settings.IslandWidth && shell.VisibleSize.Width < shell.ActualWidth,
             "Collapse uses the expanded layout bounds until the morph completes");
-        await Task.Delay(360); window.UpdateLayout();
+        await WaitForSutraAsync(() => shell.UseLayoutRounding); window.UpdateLayout();
         Check(Math.Abs(shell.ActualWidth - settings.IslandWidth) < 1 && compactContent.Visibility == Visibility.Visible,
             "Collapse commits the compact layout after the morph");
         Check(viewport.Visibility == Visibility.Hidden && !expandedContent.IsVisible && !expandedContent.IsHitTestVisible
@@ -277,7 +287,7 @@ internal static partial class UpgradeVerification
         window.ApplySettings(); await Capture("narrow-apple");
         Check(shell.ActualWidth <= 616 && shell.ActualHeight <= 404, "Narrow working area bounds both dimensions");
         viewport.ScrollToRightEnd(); await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-        Check(viewport.HorizontalOffset > 0, "Constrained outer viewport still scrolls with hidden chrome");
+        Check(viewport.ScrollableWidth < 1 && viewport.HorizontalOffset == 0, "The constrained dashboard fits without hidden horizontal scrolling");
         viewport.ScrollToLeftEnd();
         window.ShowTimerPanel(); await Capture("narrow-timers"); window.CloseTimerPanel();
         await q.BeginAsync(QMode.Ask, "fixture", "fixture", null); vm.IsExpanded = true; window.ApplySettings(); await Capture("narrow-q");
@@ -370,7 +380,9 @@ internal static partial class UpgradeVerification
         check(secrets.Get("gemini") is null && secrets.Get("openai") is not null && secrets.Get("anthropic") is not null,
             "Remove key affects only the selected provider");
         editor.QSelectedProvider = "codex"; check(!editor.QShowApiKey, "Codex keeps account sign-in instead of API keys");
-        editor.QSelectedProvider = "ollama"; check(!editor.QShowApiKey, "Ollama remains keyless");
+        editor.QSelectedProvider = "ollama";
+        check(editor.QShowApiKey && !editor.QHasProviderKey && editor.QApiKeyHelp.Contains("without a key")
+            && editor.QApiKeyHelp.Contains("web search"), "Local Ollama needs no key and its optional web search key stays available");
         editor.QSelectedProvider = "gemini";
         settings.QShortcuts = [new() { Name = "MCQ/OPEN", Prompt = "Fixture" }, new() { Name = "Explain", Prompt = "Fixture" }, new() { Name = "?", Prompt = "Fixture" }];
         vm.ApplySettings();
@@ -380,9 +392,9 @@ internal static partial class UpgradeVerification
             var toolbar = (FrameworkElement)window.FindName("QShell");
             var top = actions.TranslatePoint(new System.Windows.Point(), toolbar);
             check(actions.ActualHeight >= 29 && top.Y >= 0 && top.Y + actions.ActualHeight <= toolbar.ActualHeight + 1,
-                "Entire shortcut row fits inside the assistant");
+                $"Entire shortcut row fits inside the assistant (top {top.Y}, height {actions.ActualHeight}, available {toolbar.ActualHeight})");
             var promptTop = prompt.TranslatePoint(new System.Windows.Point(), toolbar);
-            check(top.Y + actions.ActualHeight + 10 <= promptTop.Y, "Shortcut buttons have clearance above the composer");
+            check(top.Y + actions.ActualHeight + 10 <= promptTop.Y, $"Shortcut buttons have clearance above the composer (bottom {top.Y + actions.ActualHeight}, input {promptTop.Y})");
         }
         position.VerificationWorkArea = (1920, 1080); window.ApplySettings(); await capture("q-provider-selector");
         CheckToolbar();
@@ -398,6 +410,11 @@ internal static partial class UpgradeVerification
         var overflow = (ScrollViewer)window.FindName("QQuickActions");
         overflow.ScrollToRightEnd(); await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         check(overflow.HorizontalOffset > 0, "Overflow shortcuts are reachable by horizontal scrolling");
+        var actionTrack = VisualDescendants(overflow).OfType<System.Windows.Controls.Primitives.Track>()
+            .First(track => track.IsVisible && track.Orientation == System.Windows.Controls.Orientation.Horizontal);
+        check(!actionTrack.IsDirectionReversed && actionTrack.ActualWidth > 100 && actionTrack.Thumb.ActualHeight >= 8,
+            "Shortcut overflow has a draggable horizontal thumb");
+        await capture("q-provider-overflow");
         CheckToolbar();
         settingsWindow.Close();
     }
@@ -470,8 +487,8 @@ internal static partial class UpgradeVerification
         check(secondProvider.SelectedItem is QProviderChoice choice && choice.Id == vm.QCompareProvider
             && ((TextBlock)secondProvider.Template.FindName("SelectedLabel", secondProvider)).Text == choice.Name,
             "Second provider template renders the actual selected provider name");
-        var leftText = (TextBlock)comparison.FindName("LeftResponse");
-        var rightText = (TextBlock)comparison.FindName("RightResponse");
+        var leftText = (AssistantReplyView)comparison.FindName("LeftResponse");
+        var rightText = (AssistantReplyView)comparison.FindName("RightResponse");
         check(leftText.Text == vm.QLeftAnswer && rightText.Text == vm.QRightAnswer, "Expanded columns bind the two independent answers");
         var shell = (FrameworkElement)window.FindName("GlassShell");
         void Crop(string name)
@@ -492,9 +509,15 @@ internal static partial class UpgradeVerification
         check(shell.ActualWidth >= 480, "Compare mode reserves readable compact width without changing normal settings");
         vm.IsExpanded = true; position.VerificationWorkArea = (640, 480); window.ApplySettings(); await capture("compare-narrow");
         var scroller = (ScrollViewer)comparison.FindName("ComparisonScroller");
+        var rightCard = (FrameworkElement)comparison.FindName("RightCard");
+        check(double.IsNaN(rightCard.Height) && rightCard.ActualHeight < 260 && scroller.ScrollableHeight > 0
+            && !vm.FollowLatestAnswer, "Stacked answers fit their text and keep the assistant open while there is more to read");
+        check(((ScrollViewer)comparison.FindName("LeftScroller")).VerticalScrollBarVisibility == ScrollBarVisibility.Disabled
+            && ((ScrollViewer)comparison.FindName("RightScroller")).VerticalScrollBarVisibility == ScrollBarVisibility.Disabled,
+            "Stacked cards share a single scroll owner");
         scroller.ScrollToBottom(); await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         await capture("compare-narrow-scrolled");
-        check(scroller.VerticalOffset > 0, "Both stacked answers remain reachable on small screens");
+        check(scroller.VerticalOffset > 0 && vm.FollowLatestAnswer, "Both stacked answers remain reachable and reading resumes at the end");
         var prompt = (FrameworkElement)window.FindName("QPromptBox"); var point = prompt.TranslatePoint(new System.Windows.Point(), shell);
         check(point.Y + prompt.ActualHeight <= shell.ActualHeight + 1, "Compare composer remains on-screen on a small display");
         await persistence.SaveAsync(settings); var loaded = await persistence.LoadAsync();

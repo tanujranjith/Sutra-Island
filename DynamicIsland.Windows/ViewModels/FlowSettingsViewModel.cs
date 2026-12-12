@@ -22,7 +22,12 @@ public sealed class FlowSettingsViewModel : ObservableObject
         _settingsService = settingsService;
         _flow = flow;
         DownloadModelCommand = new RelayCommand(() => _ = _flow.Engine.EnsureModelAsync(), () => !_flow.Engine.IsModelInstalled && !_flow.Engine.IsDownloading);
-        CopyHeldTextCommand = new RelayCommand(() => _flow.CopyHeldText(), () => _flow.HasHeldText);
+        CopyHeldTextCommand = new RelayCommand(() =>
+        {
+            _heldNote = _flow.CopyHeldText() ? "Copied to the clipboard." : "Clipboard busy. Try copying again.";
+            RaisePropertyChanged(nameof(HeldDescription));
+        }, () => _flow.HasHeldText);
+        DiscardHeldTextCommand = new RelayCommand(_flow.ClearHeld, () => _flow.HasHeldText);
         RefreshUsageCommand = new RelayCommand(() => RaisePropertyChanged(nameof(WordsDictated)));
         ImportVocabularyCommand = new RelayCommand(ImportVocabulary);
         TestDuckingCommand = new RelayCommand(TestDucking);
@@ -32,11 +37,24 @@ public sealed class FlowSettingsViewModel : ObservableObject
             LearnedNote = "Just added: " + string.Join(", ", words);
             RaisePropertyChanged(nameof(Vocabulary));
         };
-        _flow.HeldTextChanged += (_, _) => ((RelayCommand)CopyHeldTextCommand).RaiseCanExecuteChanged();
+        _flow.HeldTextChanged += (_, _) =>
+        {
+            _heldNote = null;
+            ((RelayCommand)CopyHeldTextCommand).RaiseCanExecuteChanged();
+            ((RelayCommand)DiscardHeldTextCommand).RaiseCanExecuteChanged();
+            RaisePropertyChanged(nameof(HeldDescription));
+            RaisePropertyChanged(nameof(HasHeldText));
+        };
+        _flow.HeldTimeChanged += (_, _) => RaisePropertyChanged(nameof(HeldDescription));
+        _flow.StatusChanged += (_, status) =>
+        {
+            if (status.State == FlowState.Pasted) RaisePropertyChanged(nameof(WordsDictated));
+        };
         _flow.Engine.ModelStatusChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             RaisePropertyChanged(nameof(ModelStatus));
             RaisePropertyChanged(nameof(ModelReady));
+            RaisePropertyChanged(nameof(ModelAction));
             ((RelayCommand)DownloadModelCommand).RaiseCanExecuteChanged();
         });
     }
@@ -49,7 +67,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
             if (_settings.FlowEnabled == value) return;
             _settings.FlowEnabled = value;
             RaisePropertyChanged();
-            Save();
+            Save(reconfigure: true);
         }
     }
 
@@ -68,11 +86,11 @@ public sealed class FlowSettingsViewModel : ObservableObject
             _settings.FlowPushKey = key;
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(PushKeyNote));
-            Save();
+            Save(reconfigure: true);
         }
     }
-    public string PushKeyNote => $"Hold {PushKey} and speak. A quick tap or a quick shortcut ({PushKey}+C) still works as normal."
-        + (_settings.FlowPushKey == "RightAlt" ? " Right Alt is reserved for Flow, so AltGr characters won't type while it's selected." : "");
+    public string PushKeyNote => $"Hold {PushKey} to speak. Quick taps and shortcuts still work. During dictation, only Esc can interrupt you."
+        + (_settings.FlowPushKey == "RightAlt" ? " Right Alt replaces AltGr while selected." : "");
 
     private const string DefaultMic = "Windows default";
     public IReadOnlyList<string> MicrophoneOptions => [DefaultMic, .. FlowRecorder.Microphones()];
@@ -106,8 +124,9 @@ public sealed class FlowSettingsViewModel : ObservableObject
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(ModelStatus));
             RaisePropertyChanged(nameof(ModelReady));
+            RaisePropertyChanged(nameof(ModelAction));
             ((RelayCommand)DownloadModelCommand).RaiseCanExecuteChanged();
-            Save(); // starts the multilingual model download when needed
+            Save(reconfigure: true); // starts the multilingual model download when needed
         }
     }
 
@@ -166,7 +185,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
             if (!property.Name.StartsWith("Flow", StringComparison.Ordinal) || property.Name == nameof(AppSettings.FlowWordsDictated) || !property.CanWrite) continue;
             property.SetValue(_settings, property.GetValue(defaults));
         }
-        Save();
+        Save(reconfigure: true);
         Refresh();
     }
 
@@ -316,7 +335,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
     public string CleanupNote => _settings.FlowCleanup switch
     {
         FlowCleanupMode.Off => "Pastes exactly what Whisper heard.",
-        FlowCleanupMode.Basic => "Removes um and uh, stutters, and spoken punctuation like \"comma\" or \"new line\". Nothing leaves your PC. It doesn't resolve changes of mind (\"actually no...\"); choose AI for that.",
+        FlowCleanupMode.Basic => "Cleans up fillers and stutters on this PC. Say “comma” or “new line” for punctuation. Choose AI to handle self-corrections.",
         _ => _flow.AiUnavailableReason is { } reason
             ? $"{reason}. Until then, Basic cleanup is used."
             : "Also resolves self-corrections (\"Monday, no wait, Tuesday\") and lists. Sends only the text, never audio, to the provider chosen below. Falls back to Basic if it is slow or rewrites too much.",
@@ -338,8 +357,16 @@ public sealed class FlowSettingsViewModel : ObservableObject
 
     public string ModelStatus => _flow.Engine.ModelStatusText;
     public bool ModelReady => _flow.Engine.IsModelInstalled;
+    public string ModelAction => ModelReady ? "Installed" : _flow.Engine.IsQueued ? "Queued"
+        : _flow.Engine.IsDownloading ? "Downloading…"
+        : _flow.Engine.LastDownloadError is not null ? "Retry" : "Download";
     public ICommand DownloadModelCommand { get; }
-    /// <summary>Copies the last dictation that couldn't be pasted (kept in memory for two minutes).</summary>
+    private string? _heldNote;
+    public bool HasHeldText => _flow.HasHeldText;
+    public string HeldDescription => HasHeldText
+        ? $"{_heldNote ?? "Ready to copy."} Clears in {TimeSpan.FromSeconds(_flow.HeldSeconds):m\\:ss}."
+        : _heldNote ?? "If a paste fails, copy your text here or right-click the island within two minutes.";
+    public ICommand DiscardHeldTextCommand { get; }
     public ICommand CopyHeldTextCommand { get; }
     public ICommand RefreshUsageCommand { get; }
     public string WordsDictated => _settings.FlowWordsDictated == 1 ? "1 word dictated" : $"{_settings.FlowWordsDictated:N0} words dictated";
@@ -347,14 +374,16 @@ public sealed class FlowSettingsViewModel : ObservableObject
     public void Refresh()
     {
         foreach (var name in new[] { nameof(Enabled), nameof(PushKey), nameof(PushKeyNote), nameof(MicrophoneOptions), nameof(Microphone), nameof(Language),
-                     nameof(Sounds), nameof(SmartFormatting), nameof(CreatorMode), nameof(AutoDictionary), nameof(CodeVariables), nameof(FileTagging), nameof(DuckAudio), nameof(DuckPercent), nameof(DuckLevel), nameof(Expressive), nameof(Cleanup), nameof(CleanupNote), nameof(Vocabulary), nameof(ModelStatus), nameof(ModelReady), nameof(WordsDictated) })
+                     nameof(Sounds), nameof(SmartFormatting), nameof(CreatorMode), nameof(AutoDictionary), nameof(CodeVariables), nameof(FileTagging), nameof(DuckAudio), nameof(DuckPercent), nameof(DuckLevel), nameof(Expressive), nameof(Cleanup), nameof(CleanupNote), nameof(Vocabulary), nameof(ModelStatus), nameof(ModelReady), nameof(ModelAction), nameof(WordsDictated) })
             RaisePropertyChanged(name);
         RaiseAi(); // keys and the Assistant's provider can change on other settings pages
     }
 
-    private void Save()
+    private void Save(bool reconfigure = false)
     {
-        _flow.ApplySettings();
+        // Only the recording key, enabled state and recognition language affect
+        // the hook or installed model. Other options are read on the next turn.
+        if (reconfigure) _flow.ApplySettings();
         _ = _settingsService.SaveAsync(_settings);
     }
 }

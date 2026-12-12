@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
+using System.Windows.Media;
 
 namespace DynamicIsland.Windows.Views;
 
@@ -13,9 +13,15 @@ public partial class SutraLogoView : System.Windows.Controls.UserControl
     private const int FrameSize = 280;
     private const int Columns = 12;
     private const int FrameCount = 115;
-    private static readonly BitmapSource Atlas = LoadAtlas();
-    private static readonly BitmapSource[] Frames = LoadFrames();
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(1000.0 / 30.0) };
+    // CroppedBitmap retains its whole source. Share the sheet while animations run,
+    // then let it be collected even while the final pose remains visible.
+    private static WeakReference<BitmapSource[]>? _cache;
+    private static Task<BitmapSource[]>? _loading;
+    private static BitmapSource? _still;
+    private BitmapSource[]? _frames;
+    private int _generation;
+    internal bool HasAnimationFrames => _frames is not null;
+    private TimeSpan? _started;
     private int _frame;
     private bool _hasPlayed;
 
@@ -30,38 +36,78 @@ public partial class SutraLogoView : System.Windows.Controls.UserControl
     public SutraLogoView()
     {
         InitializeComponent();
-        LogoImage.Source = Frames[^1];
-        _timer.Tick += AdvanceFrame;
+        LogoImage.Source = Still;
         Loaded += (_, _) => { if (IsVisible) Play(); };
         IsVisibleChanged += (_, _) => { if (IsVisible && IsLoaded) Play(); else Stop(); };
         Unloaded += (_, _) => Stop();
     }
 
-    private void Play()
+    private static BitmapSource Still => _still ?? (BitmapSource)System.Windows.Application.Current.FindResource("SutraIslandLogo");
+
+    private async void Play()
     {
         Stop();
         if (ReducedMotion || (_hasPlayed && !ReplayOnShow)) return;
         _hasPlayed = true;
-        _frame = 0;
-        LogoImage.Source = Frames[_frame++];
-        _timer.Start();
+        int generation = _generation;
+        // Avoid flashing the finished logo before the first frame of the reveal.
+        LogoImage.Source = null;
+        try
+        {
+            var frames = await GetFramesAsync();
+            if (generation != _generation || !IsLoaded || !IsVisible || ReducedMotion) return;
+            _frames = frames;
+            _frame = 0;
+            LogoImage.Source = frames[_frame];
+            CompositionTarget.Rendering += AdvanceFrame;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning("Logo animation unavailable: {0}", ex.Message);
+            if (generation == _generation) Stop();
+        }
+    }
+
+    private static async Task<BitmapSource[]> GetFramesAsync()
+    {
+        if (_cache is not null && _cache.TryGetTarget(out var frames)) return frames;
+        var loading = _loading ??= Task.Run(LoadFrames);
+        try
+        {
+            frames = await loading;
+            _cache = new(frames);
+            // Make a standalone copy of just the last pose, at full resolution.
+            if (_still is null)
+            {
+                var still = new WriteableBitmap(frames[^1]);
+                still.Freeze();
+                _still = still;
+            }
+            return frames;
+        }
+        finally { if (ReferenceEquals(_loading, loading)) _loading = null; }
     }
 
     private void Stop()
     {
-        _timer.Stop();
-        LogoImage.Source = Frames[^1];
+        ++_generation;
+        if (_frames is not null) CompositionTarget.Rendering -= AdvanceFrame;
+        _started = null;
+        _frames = null;
+        LogoImage.Source = Still;
     }
 
     private void AdvanceFrame(object? sender, EventArgs e)
     {
-        if (_frame >= Frames.Length)
-        {
-            _timer.Stop();
-            LogoImage.Source = Frames[^1];
-            return;
-        }
-        LogoImage.Source = Frames[_frame++];
+        if (_frames is null) return;
+        // Match the original clip duration even when startup work delays a render.
+        var now = ((RenderingEventArgs)e).RenderingTime;
+        _started ??= now;
+        var index = (int)((now - _started.Value).TotalSeconds * 30);
+        if (index >= _frames.Length - 1) { Stop(); return; }
+        if (index <= _frame) return;
+        _frame = index;
+        LogoImage.Source = _frames[index];
     }
 
     private static BitmapSource LoadAtlas()
@@ -81,9 +127,10 @@ public partial class SutraLogoView : System.Windows.Controls.UserControl
 
     private static BitmapSource[] LoadFrames()
     {
+        var atlas = LoadAtlas();
         return Enumerable.Range(0, FrameCount).Select(index =>
         {
-            var frame = new CroppedBitmap(Atlas, new Int32Rect((index % Columns) * FrameSize,
+            var frame = new CroppedBitmap(atlas, new Int32Rect((index % Columns) * FrameSize,
                 (index / Columns) * FrameSize, FrameSize, FrameSize));
             frame.Freeze();
             return (BitmapSource)frame;
