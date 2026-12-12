@@ -21,6 +21,7 @@ public static class SettingsSearchIndex
         new("VoiceReadAloud", "Read voice replies aloud", "Speak replies to voice questions"),
         new("CompactVoiceMode", "Compact voice mode", "Voice turns stay in the compact island instead of the chat panel"),
         new("VoiceName", "Assistant voice", "Choose a local voice"),
+        new("IslandUpdateButton", "App updates", "Check for updates or install a new version of Sutra Island"),
         new("QApiKey", "Provider API keys", "Manage saved API keys for Sutra Assistant and Flow cleanup"),
         new("QSelectedProvider", "Assistant provider", "Choose an AI service or local model"),
         new("QSelectedModel", "Assistant model", "Choose the model for chat"),

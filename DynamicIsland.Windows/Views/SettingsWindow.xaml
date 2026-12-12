@@ -22,6 +22,7 @@
             <Setter Property="Margin" Value="0,0,0,5" />
         </Style>
         <Style x:Key="PageDescription" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
             <Setter Property="Margin" Value="0,0,0,24" />
@@ -350,7 +351,7 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" MouseLeftButtonDown="GraphiteHeader_Drag">
-                        <Border x:Name="SettingsBrandLogo" Width="34" Height="34" CornerRadius="9" Background="Transparent" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Sutra Island"><views:SutraLogoView Margin="2" ReducedMotion="{Binding DataContext.IsReducedMotion, ElementName=PreviewIslandData}" /></Border>
+                        <Border x:Name="SettingsBrandLogo" Width="34" Height="34" CornerRadius="9" Background="Transparent" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Sutra Island"><views:SutraLogoView Margin="2" ReplayOnShow="False" ReducedMotion="{Binding DataContext.IsReducedMotion, ElementName=PreviewIslandData}" /></Border>
                         <TextBlock Text="Sutra Island" FontFamily="Segoe UI Variable Display" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Text="Desktop companion" FontSize="11.5" Foreground="#98989D" Margin="0,8,0,0" />
@@ -1069,6 +1070,17 @@
                                         <TextBlock Text="Sutra Island" Style="{StaticResource RowTitle}" />
                                         <TextBlock x:Name="IslandUpdateVersion" Style="{StaticResource RowDescription}" />
                                         <TextBlock x:Name="IslandUpdateStatus" Style="{StaticResource RowDescription}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                        <ProgressBar x:Name="SettingsUpdateMeter" Visibility="Collapsed" Height="4" Maximum="100" Margin="0,8,0,2"
+                                                     AutomationProperties.Name="Update download progress">
+                                            <ProgressBar.Template>
+                                                <ControlTemplate TargetType="ProgressBar">
+                                                    <Grid x:Name="PART_Track">
+                                                        <Border Background="#424148" CornerRadius="2"/>
+                                                        <Border x:Name="PART_Indicator" Background="#B9A6FF" CornerRadius="2" HorizontalAlignment="Left"/>
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </ProgressBar.Template>
+                                        </ProgressBar>
                                     </StackPanel>
                                     <Button x:Name="IslandUpdateButton" Grid.Column="1" Content="Check for updates" Click="IslandUpdate_Click" Style="{StaticResource ActionButton}" VerticalAlignment="Top" />
                                 </Grid>

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -115,7 +116,7 @@ public partial class IslandWindow : Window
         _idleTimer.Tick += (_, _) =>
         {
             _idleTimer.Stop();
-            if (_viewModel.Settings.IdleDimming && !_settingsWindowOpen && !GlassShell.IsMouseOver && !(_viewModel.IsExpanded && _viewModel.ShowQSurface)) SetDimmed(true);
+            if (_viewModel.Settings.IdleDimming && !_installingUpdate && !_settingsWindowOpen && !GlassShell.IsMouseOver && !(_viewModel.IsExpanded && _viewModel.ShowQSurface)) SetDimmed(true);
         };
         _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
         _fullscreenTimer.Start();
@@ -250,13 +251,13 @@ public partial class IslandWindow : Window
 
     // The timer editor is a separate surface with its own cadence.
     private TimeSpan PillMorphDuration(bool expanded) => TimeSpan.FromMilliseconds(expanded
-        ? (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 400d : 320d)
-        : (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 280d : 220d));
+        ? (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 340d : 280d)
+        : (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 240d : 195d));
 
     // A gentle, monotonic ease lets the island settle without a width overshoot or flash.
     private TimeSpan IslandMorphDuration(bool expanded) => TimeSpan.FromMilliseconds(expanded
-        ? (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 265d : 190d)
-        : (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 205d : 150d));
+        ? (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 235d : 190d)
+        : (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 180d : 150d));
     internal TimeSpan MainIslandMorphDuration(bool expanded)
     {
         var duration = IslandMorphDuration(expanded);
@@ -805,6 +806,8 @@ public partial class IslandWindow : Window
         // both states, so adjusting the mini island could distort the expanded layout.
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
+        // Give the label and percentage room even in hole-punch mode. Never write this to Settings.
+        if (_installingUpdate) compactWidth = Math.Max(compactWidth, 168d);
         // Compact voice orb: the island widens (and grows taller for an answer) without expanding.
         if (_viewModel.CompactVoiceWide)
             (compactWidth, compactHeight) = Infrastructure.CompactVoicePolicy.Size(compactWidth, compactHeight, _viewModel.CompactVoiceTall);
@@ -1010,8 +1013,10 @@ public partial class IslandWindow : Window
     private void ApplyVisualMode()
     {
         var expanded = _viewModel.IsExpanded;
-        SetModeContent(CompactContent, !expanded && ActiveCompactContent == CompactContent);
-        SetModeContent(StatsCompactContent, !expanded && ActiveCompactContent == StatsCompactContent);
+        var active = ActiveCompactContent;
+        SetModeContent(CompactContent, !expanded && active == CompactContent);
+        SetModeContent(StatsCompactContent, !expanded && active == StatsCompactContent);
+        SetModeContent(CompactUpdateContent, !expanded && active == CompactUpdateContent);
         // Keep the expanded panel laid out while compact so current widget sizes are ready
         // before the opening animation. Hidden content stays out of rendering and hit testing.
         ExpandedViewport.Visibility = expanded ? Visibility.Visible : Visibility.Hidden;
@@ -1032,7 +1037,8 @@ public partial class IslandWindow : Window
         content.IsHitTestVisible = visible;
     }
 
-    private Grid ActiveCompactContent => _viewModel.IsAppleStyle || _viewModel.IsEdgePill ||
+    private Grid ActiveCompactContent => _installingUpdate ? CompactUpdateContent :
+        _viewModel.IsAppleStyle || _viewModel.IsEdgePill ||
         _viewModel.IsHolePunchMode || _viewModel.QShowCompactComparison ? CompactContent : StatsCompactContent;
 
     // Lay out the expanded subtree once at its destination size. The shell's rounded clip
@@ -1109,8 +1115,11 @@ public partial class IslandWindow : Window
 
         GlassShell.BeginAnimation(WidthProperty, null);
         GlassShell.BeginAnimation(HeightProperty, null);
-        GlassShell.Width = Math.Max(current.Width, targetW);
-        GlassShell.Height = Math.Max(current.Height, targetH);
+        // Reversing an incomplete opening must not recenter the full-size dashboard
+        // inside a smaller layout. Keep its canvas fixed and reverse just the mask.
+        var preserveCanvas = reversing && !expanded;
+        GlassShell.Width = Math.Max(preserveCanvas ? GlassShell.Width : current.Width, targetW);
+        GlassShell.Height = Math.Max(preserveCanvas ? GlassShell.Height : current.Height, targetH);
         SetSurfaceInMotion(GlassShell, moving: true);
         SuspendPillShadow();
 
@@ -1126,8 +1135,9 @@ public partial class IslandWindow : Window
             compactContent.Height = Math.Max(1, compactH - 2d);
             compactContent.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
             compactContent.VerticalAlignment = VerticalAlignment.Top;
-            var otherCompact = compactContent == CompactContent ? StatsCompactContent : CompactContent;
-            SetModeContent(otherCompact, false);
+            if (compactContent != CompactContent) SetModeContent(CompactContent, false);
+            if (compactContent != StatsCompactContent) SetModeContent(StatsCompactContent, false);
+            if (compactContent != CompactUpdateContent) SetModeContent(CompactUpdateContent, false);
             ExpandedContent.Visibility = compactContent.Visibility = Visibility.Visible;
             ExpandedContent.IsHitTestVisible = expanded;
             compactContent.IsHitTestVisible = !expanded;
@@ -1142,30 +1152,22 @@ public partial class IslandWindow : Window
         StopPillFrames();
         GlassShell.BeginReveal(current, to);
         var ease = IslandMorphEase(expanded);
-        var total = duration.TotalMilliseconds;
-        var lift = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 12d : 6d;
+        var started = Stopwatch.GetTimestamp();
         TimeSpan? lastFrame = null;
-        var elapsed = 0d;
         _pillRender = (_, args) =>
         {
             var frame = ((RenderingEventArgs)args).RenderingTime;
             if (frame == lastFrame) return;
-            // Start moving on the first render, even after the compositor has been idle.
-            elapsed += lastFrame is { } previous
-                ? IslandMotion.FrameStep((frame - previous).TotalMilliseconds)
-                : 1000d / 120;
             lastFrame = frame;
-            GlassShell.SetRevealProgress(ease.Ease(Math.Min(1d, elapsed / total)));
+            var progress = IslandMotion.Progress(Stopwatch.GetElapsedTime(started), duration);
+            GlassShell.SetRevealProgress(ease.Ease(progress));
             if (crossFade)
             {
-                // Move the outgoing text away before revealing the incoming baseline.
-                // Normalized timings also work on a short reversal or at 150% opening speed.
-                var progress = elapsed / total;
-                ExpandedContent.Opacity = PillFadeOpacity(expandedOpacity, expanded, progress);
-                compactContent.Opacity = PillFadeOpacity(compactOpacity, !expanded, progress);
-                ExpandedLift.Y = -lift * (1 - ExpandedContent.Opacity);
+                // Keep text on a fixed baseline while the shell moves around it.
+                ExpandedContent.Opacity = IslandMotion.ContentOpacity(expandedOpacity, expanded, progress);
+                compactContent.Opacity = IslandMotion.ContentOpacity(compactOpacity, !expanded, progress);
             }
-            if (elapsed >= total) FinishPillMorph(generation, to, keepVoiceMorph: false);
+            if (progress >= 1) FinishPillMorph(generation, to, keepVoiceMorph: false);
         };
         CompositionTarget.Rendering += _pillRender;
         if (!_loggedAnimationStart)
@@ -1173,12 +1175,6 @@ public partial class IslandWindow : Window
             _loggedAnimationStart = true;
             _log.Info($"Island morph started: expanded={expanded}, from={current.Width:0.#}x{current.Height:0.#}, target={targetW:0.#}x{targetH:0.#}, duration={duration.TotalMilliseconds:0}ms");
         }
-    }
-
-    private static double PillFadeOpacity(double from, bool fadeIn, double progress)
-    {
-        var eased = fadeIn ? IslandMotion.Smooth((progress - .18) / .67) : IslandMotion.Smooth(progress / .45);
-        return from + ((fadeIn ? 1d : 0d) - from) * eased;
     }
 
     private void StopPillFrames()
@@ -1201,12 +1197,12 @@ public partial class IslandWindow : Window
             GlassShell.BeginAnimation(HeightProperty, null);
             GlassShell.Width = target.Width;
             GlassShell.Height = target.Height;
-            GlassShell.EndReveal();
+            GlassShell.EndReveal(target);
             SetSurfaceInMotion(GlassShell, moving: false);
         }
         if (wasAnimating)
         {
-            foreach (var compact in new[] { CompactContent, StatsCompactContent })
+            foreach (var compact in new[] { CompactContent, StatsCompactContent, CompactUpdateContent })
             {
                 compact.Width = double.NaN;
                 compact.Height = double.NaN;
@@ -1216,7 +1212,6 @@ public partial class IslandWindow : Window
         }
 
         ApplyVisualMode();
-        ExpandedLift.Y = 0;
         _settledExpanded = _viewModel.IsExpanded;
         _expandAnimating = false;
         _pillTarget = null;
@@ -1632,7 +1627,8 @@ public partial class IslandWindow : Window
             // — the window stays "Visible" to WPF but renders behind everything (the "island vanished until
             // I hit Recenter" case). This heartbeat puts it back on top; SWP_NOMOVE/NOSIZE/NOACTIVATE keep
             // it cheap and non-disruptive (no reposition, no focus steal).
-            if (!legitimatelyHidden && Topmost) ReassertTopmost();
+            // Raising the owner behind an open Settings window can flash both layered surfaces.
+            if (!legitimatelyHidden && Topmost && !_settingsWindowOpen) ReassertTopmost();
             EnsureOnScreen();
         }
         catch { }

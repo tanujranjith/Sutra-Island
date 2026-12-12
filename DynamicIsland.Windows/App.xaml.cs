@@ -233,7 +233,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _islandWindow.OpenSettingsRequested += (_, _) => ShowSettings();
         _screenshots=new ScreenshotTool(_islandWindow,_qScreen,()=>_islandViewModel.IsReducedMotion,_clipboard.RememberScreenshot);
         _islandWindow.ScreenshotRequested+=(_,_)=>_screenshots.Open();
-        _islandWindow.OpenQSettingsRequested += (_, _) => { ShowSettings(); _settingsWindow?.OpenQSettings(); };
+        _islandWindow.OpenQSettingsRequested += (_, _) => PresentSettings(window => window.OpenQSettings());
         _islandWindow.OpenClipboardRequested += (_, _) => _ = ShowClipboardAsync();
         _islandWindow.RecenterRequested += (_, _) => Recenter();
         _islandWindow.Closed += (_, _) => { if (!_isShuttingDown) ShutdownApplication(); };
@@ -337,11 +337,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         // Media discovery continues while the modeless walkthrough is open.
         var mediaStart = _media.StartAsync();
         if (!_settings.HasOnboarded || openWelcomeFromCommandLine) await ShowWelcomeAsync();
-        if (openSettingsFromCommandLine || openVoiceSettingsFromCommandLine)
-        {
-            ShowSettings();
-            if (openVoiceSettingsFromCommandLine) _settingsWindow?.OpenQSettings();
-        }
+        if (openVoiceSettingsFromCommandLine) PresentSettings(window => window.OpenQSettings());
+        else if (openSettingsFromCommandLine) ShowSettings();
         if (updateCompleted) _ = ShowUpdateConfirmationAsync();
         // WinRT media discovery is independent of the requested Settings window.
         if (!_isShuttingDown) await mediaStart;
@@ -375,7 +372,9 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         await _islandViewModel.ConfigureVoiceAsync();
     }
 
-    private void ShowSettings()
+    private void ShowSettings() => PresentSettings(null);
+
+    private void PresentSettings(Action<SettingsWindow>? navigate)
     {
         if (_settingsViewModel is null) return;
         if (_settingsWindow is null)
@@ -394,13 +393,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
                 _settingsWindow.Hide();
             };
         }
-        var opening = !_settingsWindow.IsVisible;
-        _settingsWindow.Show();
-        _settingsViewModel.RefreshQProviderControls();
-        _settingsViewModel.RefreshRuntimePreferences();
-        _settingsViewModel.RefreshPositionControls();
-        _settingsWindow.Activate();
-        if (opening && _islandViewModel?.IsReducedMotion == false) FadeIn(_settingsWindow);
+        _settingsWindow.Present(navigate);
     }
 
     private void ReportIslandUpdate(IslandUpdate? update, bool shouldNotify)
@@ -411,22 +404,9 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         var version = update.Version.ToString(3);
         _tray?.ShowNotification("Sutra Island update available", $"Version {version} is ready. Click to open App Updates.", () =>
         {
-            ShowSettings();
-            _settingsWindow?.OpenAppUpdates();
+            PresentSettings(window => window.OpenAppUpdates());
         });
         _log?.Info($"Showed update notification for version {version}.");
-    }
-
-    private static void FadeIn(Window window)
-    {
-        window.Opacity = 1;
-        window.BeginAnimation(Window.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(
-            .3, 1, TimeSpan.FromMilliseconds(170))
-        {
-            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop,
-            EasingFunction = new System.Windows.Media.Animation.CubicEase
-            { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
-        });
     }
 
     private void ShowTimerAlarm()
@@ -581,7 +561,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         if (Dispatcher.CheckAccess()) OpenChatNow();
         else Dispatcher.BeginInvoke(OpenChatNow);
     }
-    void ICommandPaletteHost.ShowSettingsSearch(string query) => Dispatcher.BeginInvoke(() => { ShowSettings(); _settingsWindow?.OpenSearch(query); });
+    void ICommandPaletteHost.ShowSettingsSearch(string query) => Dispatcher.BeginInvoke(() => PresentSettings(window => window.OpenSearch(query)));
     void ICommandPaletteHost.RecenterIsland() => Recenter();
     Task ICommandPaletteHost.OpenClipboardAsync() => ShowClipboardAsync();
     Task ICommandPaletteHost.OpenCommandPanelAsync(string command) => OpenCommandPaletteAsync(command);

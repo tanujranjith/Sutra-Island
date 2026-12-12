@@ -47,7 +47,9 @@ public partial class SettingsWindow : Window
         MinHeight = Math.Min(MinHeight, Math.Max(1, work.Height - 16));
         Width = Math.Min(Width, Math.Max(1, work.Width - 16));
         Height = Math.Min(Height, Math.Max(1, work.Height - 16));
-        SizeChanged += (_, _) => UpdateWorkspaceLayout();
+        // Lay out the final columns before Windows can paint the first layered frame.
+        UpdateWorkspaceLayout(Width, Height);
+        SizeChanged += (_, args) => UpdateWorkspaceLayout(args.NewSize.Width, args.NewSize.Height);
         GraphiteSettingsShell.SizeChanged += (_, _) => GraphiteSettingsShell.Clip =
             new RectangleGeometry(new Rect(0, 0, GraphiteSettingsShell.ActualWidth, GraphiteSettingsShell.ActualHeight), 25, 25);
         _islandViewModel = islandViewModel;
@@ -59,7 +61,15 @@ public partial class SettingsWindow : Window
         DataContext = settingsViewModel;
         settingsViewModel.PropertyChanged += SettingsOnPropertyChanged;
         Closed += (_, _) => settingsViewModel.PropertyChanged -= SettingsOnPropertyChanged;
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { _clearSearchHighlight?.Invoke(); QApiKeyBox.Clear(); settingsViewModel.CancelWakeTraining(); } };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) return;
+            // The same window is reused. Never reopen on a partially faded page.
+            SettlePresentation();
+            _clearSearchHighlight?.Invoke();
+            QApiKeyBox.Clear();
+            settingsViewModel.CancelWakeTraining();
+        };
         PreviewIslandData.DataContext = islandViewModel;
         PreviewIslandData.SizeChanged += PreviewIslandData_SizeChanged;
         Closed += (_, _) => PreviewIslandData.SizeChanged -= PreviewIslandData_SizeChanged;
@@ -69,6 +79,25 @@ public partial class SettingsWindow : Window
         SetPreviewExpanded(false, animate: false);
         ShowSection("content");
         UpdateNavigationFilter(string.Empty);
+    }
+
+    internal void Present(Action<SettingsWindow>? navigate)
+    {
+        // Keep the top-level window opaque on every frame. In particular, do not
+        // show a cached full-brightness frame and then fade it back up from 30%.
+        if (!IsVisible && DataContext is SettingsViewModel settings)
+        {
+            settings.RefreshQProviderControls();
+            settings.RefreshRuntimePreferences();
+            settings.RefreshPositionControls();
+        }
+        navigate?.Invoke(this);
+        if (!IsVisible)
+        {
+            Show();
+            RevealSelectedTab();
+        }
+        if (!IsActive && ShowActivated) Activate();
     }
 
     private async void IslandUpdate_Click(object sender, RoutedEventArgs e)
@@ -86,11 +115,7 @@ public partial class SettingsWindow : Window
                 return;
             }
 
-            IslandUpdateStatus.Text = "Downloading update…";
-            var progress = new Progress<int>(percent => IslandUpdateStatus.Text =
-                percent < 100 ? $"Downloading update… {percent}%" : "Verifying update…");
-            await IslandUpdateService.PrepareRestartAsync(update, progress);
-            IslandUpdateStatus.Text = "Restarting Island…";
+            await PrepareIslandUpdateAsync(update, IslandUpdateService.PrepareRestartAsync);
             app.RestartForUpdate();
         }
         catch (UnauthorizedAccessException)
@@ -109,6 +134,41 @@ public partial class SettingsWindow : Window
         {
             RefreshUpdateButton();
             IslandUpdateButton.IsEnabled = !app.IsShuttingDown;
+        }
+    }
+
+    internal async Task PrepareIslandUpdateAsync(IslandUpdate update, Func<IslandUpdate, IProgress<int>, Task> prepare)
+    {
+        // Progress<T> posts to the UI dispatcher. Ignore queued packets after an error
+        // or handoff so they cannot overwrite the final status or a later attempt.
+        var receiving = true;
+        void Report(int percent)
+        {
+            if (!receiving) return;
+            SettingsUpdateMeter.Value = percent;
+            IslandUpdateStatus.Text = percent < 100 ? $"Downloading update… {percent}%" : "Verifying update…";
+            _islandWindow.ReportUpdateProgress(percent);
+        }
+
+        try
+        {
+            _islandWindow.BeginUpdateProgress(update.Version);
+            SettingsUpdateMeter.Visibility = Visibility.Visible;
+            SettingsUpdateMeter.Value = 0;
+            IslandUpdateStatus.Text = "Downloading update… 0%";
+            await prepare(update, new Progress<int>(Report));
+            receiving = false;
+            IslandUpdateStatus.Text = "Restarting Island…";
+            SettingsUpdateMeter.Value = 100;
+            _islandWindow.ReportUpdateProgress(100, restarting: true);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+        catch
+        {
+            receiving = false;
+            SettingsUpdateMeter.Visibility = Visibility.Collapsed;
+            _islandWindow.EndUpdateProgress();
+            throw;
         }
     }
 
@@ -155,12 +215,12 @@ public partial class SettingsWindow : Window
             });
     }
 
-    private void UpdateWorkspaceLayout()
+    private void UpdateWorkspaceLayout(double width, double height)
     {
-        _inlinePreview = ActualWidth < 1060;
+        _inlinePreview = width < 1060;
         if (!_inlinePreview) _showInlinePreview = false;
-        var compact = ActualWidth < 800;
-        var shortWindow = ActualHeight < 650;
+        var compact = width < 800;
+        var shortWindow = height < 650;
         NavigationColumn.Width = new GridLength(compact ? 196 : 216);
         NavigationLayout.Margin = shortWindow ? new Thickness(10, 10, 10, 9) : new Thickness(12, 24, 12, 17);
         SearchField.Margin = shortWindow ? new Thickness(0, 10, 0, 6) : new Thickness(0, 20, 0, 13);
@@ -169,7 +229,7 @@ public partial class SettingsWindow : Window
         SettingsContentScroller.Padding = new Thickness(inset, 6, inset, 30);
         WakeTrainingMascot.Width = WakeTrainingMascot.Height = shortWindow ? 90 : 180;
         PreviewFooter.Visibility = shortWindow ? Visibility.Collapsed : Visibility.Visible;
-        PreviewIslandData.Height = PreviewBackdrop.Height = Math.Clamp(ActualHeight - 236, 86, 285);
+        PreviewIslandData.Height = PreviewBackdrop.Height = Math.Clamp(height - 236, 86, 285);
         UpdatePreviewPane();
     }
 
@@ -298,13 +358,18 @@ public partial class SettingsWindow : Window
         PreviewPill.Height = height;
     }
 
+    private void SettlePresentation()
+    {
+        SurfaceMotion.Settle(SectionSurface);
+        SurfaceMotion.Settle(PreviewPane);
+        if (PreviewPill.HasAnimatedProperties || CompactPreviewContent.HasAnimatedProperties || ExpandedPreviewContent.HasAnimatedProperties)
+            SetPreviewExpanded(_previewExpanded, false);
+    }
+
     private void IslandPreviewOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(IslandViewModel.IsReducedMotion) && _islandViewModel.IsReducedMotion)
-        {
-            SetPreviewExpanded(_previewExpanded, false);
-            SurfaceMotion.Enter(SectionSurface, Models.AnimationIntensity.Reduced);
-        }
+            SettlePresentation();
         if (e.PropertyName is not (nameof(IslandViewModel.PreviewIslandWidth)
             or nameof(IslandViewModel.PreviewIslandHeight))) return;
         var (width, height) = PreviewSize(_previewExpanded);
@@ -431,6 +496,7 @@ public partial class SettingsWindow : Window
         if (_settingTargets.Count > 0) return;
         // A password box intentionally has no binding to its contents.
         _settingTargets.Add(nameof(SettingsViewModel.QApiKey), ("q", QProviderKeysRow));
+        _settingTargets.Add(nameof(IslandUpdateButton), ("advanced", IslandUpdateButton));
         var pages = new (FrameworkElement Page, string Key)[] { (ContentPage, "content"), (AppearancePage, "appearance"), (PositionPage, "position"), (ActivitiesPage, "activities"), (PollingPage, "polling"), (QPage, "q"), (FlowPage, "flow"), (ShortcutsPage, "shortcuts"), (AdvancedPage, "advanced") };
         var properties = new[] { System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
             System.Windows.Controls.Primitives.Selector.SelectedItemProperty, System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
@@ -459,7 +525,8 @@ public partial class SettingsWindow : Window
             if (entry is null)
             {
                 SettingsSearchBox.Text = query;
-                SettingsSearchBox.Focus();
+                if (IsVisible) SettingsSearchBox.Focus();
+                else Dispatcher.BeginInvoke(() => SettingsSearchBox.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
                 return;
             }
             target = _settingTargets[entry.Property];

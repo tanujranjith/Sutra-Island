@@ -189,6 +189,19 @@ internal static partial class UpgradeVerification
             "Reversing a collapse continues from the visible shape and content opacity");
         await WaitForSutraAsync(() => shell.UseLayoutRounding); window.UpdateLayout();
         Check(Math.Abs(shell.ActualWidth - viewport.ActualWidth) < 1, "Interrupted morph returns to the expanded bounds");
+        // A single rendering tick may change the mask more than once before
+        // layout settles. Record every change the attached alert strip observes.
+        var lastWidth = shell.VisibleSize.Width;
+        var lastHeight = shell.VisibleSize.Height;
+        var monotonicCollapse = true;
+        void CheckCollapseBounds(object? sender, EventArgs args)
+        {
+            var size = shell.VisibleSize;
+            monotonicCollapse &= size.Width <= lastWidth + 1 && size.Height <= lastHeight + 1;
+            lastWidth = size.Width;
+            lastHeight = size.Height;
+        }
+        shell.VisibleSizeChanged += CheckCollapseBounds;
         vm.IsExpanded = false; window.UpdateLayout();
         await WaitForSutraAsync(() => shell.VisibleSize.Width < shell.ActualWidth - 1); window.UpdateLayout();
         Check(expandedContent.Visibility == Visibility.Visible && !expandedContent.IsHitTestVisible,
@@ -196,6 +209,9 @@ internal static partial class UpgradeVerification
         Check(viewport.Visibility == Visibility.Visible && shell.VisibleSize.Width > settings.IslandWidth && shell.VisibleSize.Width < shell.ActualWidth,
             "Collapse uses the expanded layout bounds until the morph completes");
         await WaitForSutraAsync(() => shell.UseLayoutRounding); window.UpdateLayout();
+        shell.VisibleSizeChanged -= CheckCollapseBounds;
+        Check(monotonicCollapse && Math.Abs(lastWidth - settings.IslandWidth) < 1,
+            "Collapse never reports the old expanded size to the clip or alert anchors");
         Check(Math.Abs(shell.ActualWidth - settings.IslandWidth) < 1 && compactContent.Visibility == Visibility.Visible,
             "Collapse commits the compact layout after the morph");
         Check(viewport.Visibility == Visibility.Hidden && !expandedContent.IsVisible && !expandedContent.IsHitTestVisible

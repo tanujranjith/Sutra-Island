@@ -1,3 +1,13 @@
+# Sutra Island v1.4.15
+
+- Track update downloads in the compact Island or the expanded dashboard. The percentage stays visible when you close Settings. The Island also shows when it is verifying the download and restarting.
+- Search for **App updates** in Settings or the command palette to jump straight to the update button.
+- Settings opens directly on the requested page without flashing. Closing it during a transition and reopening it restores the page at full brightness.
+- Opening and closing the Island now keeps pace after a slow frame. Text stays in place, and attached alerts no longer jump as the Island finishes collapsing. Your size, opening speed, and Reduced Motion preferences stay in place.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**. The new progress meter appears on downloads started from v1.4.15 or later.
+
+---
 # Sutra Island v1.4.14
 
 - The collapsed Island now defaults to a 230 × 44 pill. Custom dimensions and notch settings stay in place. Choose **Balanced** under **Settings → Appearance → Shape presets** for the previous height.

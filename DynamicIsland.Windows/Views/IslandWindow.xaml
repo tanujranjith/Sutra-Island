@@ -627,6 +627,29 @@
                     </Border>
                 </Grid>
 
+                <!-- Update progress temporarily occupies the compact slot in either visual mode. -->
+                <Grid x:Name="CompactUpdateContent" Margin="14,0" Visibility="Collapsed" Panel.ZIndex="20"
+                      AutomationProperties.Name="Sutra Island update">
+                    <Grid VerticalAlignment="Center" MaxWidth="264">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid Width="25" Height="25" Margin="0,0,9,0">
+                            <Ellipse Fill="{DynamicResource QAccent}" Opacity="0.16"/>
+                            <TextBlock x:Name="UpdateStageGlyph" FontFamily="Segoe Fluent Icons" FontSize="14"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource QAccent}"/>
+                        </Grid>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <DockPanel LastChildFill="True" Margin="0,0,0,4">
+                                <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" Foreground="{DynamicResource QAccent}"
+                                           FontFamily="Segoe UI Variable Text" FontSize="12" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+                                <TextBlock x:Name="UpdateStageLabel" Foreground="{Binding PrimaryTextBrush}" FontFamily="Segoe UI Variable Text"
+                                           FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                            </DockPanel>
+                            <ProgressBar x:Name="UpdateMeter" Style="{StaticResource AppleProgress}" Height="4" Maximum="100"
+                                         Foreground="{DynamicResource QAccent}" AutomationProperties.Name="Update download progress"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
                 <!-- Stats-heavy compact mode: keep the glanceable lane, but expose the key status values. -->
                 <Grid x:Name="StatsCompactContent" ToolTip="{Binding DateToolTip}" Margin="14,0" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
@@ -653,7 +676,6 @@
 
                 <!-- Expanded: one focused now-playing card. -->
                 <ScrollViewer x:Name="ExpandedViewport" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Hidden" UseLayoutRounding="True" SnapsToDevicePixels="True" CanContentScroll="False"><Grid x:Name="ExpandedContent" Margin="28,22" Opacity="0" IsHitTestVisible="False">
-                    <Grid.RenderTransform><TranslateTransform x:Name="ExpandedLift" /></Grid.RenderTransform>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />

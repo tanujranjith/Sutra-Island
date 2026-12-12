@@ -18,6 +18,8 @@ public sealed class SettingsSearchIndexTests
     }
 
     [Theory]
+    [InlineData("check for updates", "IslandUpdateButton")]
+    [InlineData("app updates", "IslandUpdateButton")]
     [InlineData("API key", "QApiKey")]
     [InlineData("microphone", "Microphone")]
     [InlineData("Sutra Flow", "Enabled")]

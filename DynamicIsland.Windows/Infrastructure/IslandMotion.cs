@@ -7,7 +7,7 @@ internal static class IslandMotion
     {
         var t = Math.Clamp(progress, 0, 1);
         var remaining = 1 - t;
-        return 1 - remaining * remaining * remaining * (1 + 2 * t);
+        return 1 - remaining * remaining * (1 - .2 * t);
     }
 
     public static double Smooth(double progress)
@@ -26,6 +26,14 @@ internal static class IslandMotion
     public static TimeSpan DockDuration(double remaining) =>
         Retarget(TimeSpan.FromMilliseconds(320), remaining, 1);
 
-    // Respect 30/60/120 Hz render intervals. Bound the jump after a stalled UI thread.
-    public static double FrameStep(double deltaMs) => Math.Clamp(deltaMs, 0, 1000d / 30);
+    // Sample elapsed time from the start of this transition. A busy frame must not
+    // leave a backlog of animation time to play out after the UI thread recovers.
+    public static double Progress(TimeSpan elapsed, TimeSpan duration) =>
+        duration <= TimeSpan.Zero ? 1 : Math.Clamp((double)elapsed.Ticks / duration.Ticks, 0, 1);
+
+    public static double ContentOpacity(double from, bool entering, double progress)
+    {
+        var amount = entering ? Smooth((progress - .1) / .5) : Smooth(progress / .5);
+        return from + ((entering ? 1d : 0d) - from) * amount;
+    }
 }

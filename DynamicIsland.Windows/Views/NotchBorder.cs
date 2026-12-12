@@ -42,12 +42,14 @@ public sealed class NotchBorder : Border
         UpdateShape();
     }
 
-    internal void EndReveal()
+    internal void EndReveal(Size? destination = null)
     {
         if (!_revealing) return;
         _revealing = false;
         InvalidateVisual();
-        UpdateShape();
+        // During a collapse ActualWidth still describes the large canvas until
+        // WPF arranges the new size. Keep the mask and alert anchors at the target.
+        UpdateShape(destination);
     }
     public bool IsNotch { get => (bool)GetValue(IsNotchProperty); set => SetValue(IsNotchProperty, value); }
     public bool ReducedMotion { get => (bool)GetValue(ReducedMotionProperty); set => SetValue(ReducedMotionProperty, value); }
@@ -105,10 +107,10 @@ public sealed class NotchBorder : Border
             ? new Pen(brush, BorderThickness.Left * 2)
             : null;
     }
-    private void UpdateShape()
+    private void UpdateShape(Size? destination = null)
     {
         if (ActualWidth <= 0 || ActualHeight <= 0) return;
-        var size = new Size(ActualWidth, ActualHeight);
+        var size = destination ?? new Size(ActualWidth, ActualHeight);
         if (_revealing)
         {
             size = new Size(

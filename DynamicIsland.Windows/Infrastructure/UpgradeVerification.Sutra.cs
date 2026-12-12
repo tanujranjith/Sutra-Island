@@ -210,6 +210,7 @@ internal static partial class UpgradeVerification
                     var flowPage = (FrameworkElement)fixtureEditor.FindName("FlowPage");
                     flowPage.DataContext = flowVm;
                     fixtureEditor.Show(); await Idle();
+                    await VerifyUpdateProgressAsync(window, fixtureEditor, vm, Check, output);
                     var findBox = (System.Windows.Controls.TextBox)fixtureEditor.FindName("SettingsSearchBox");
                     var results = (ItemsControl)fixtureEditor.FindName("SettingsMatches");
                     findBox.Text = "Flow failed paste";
@@ -303,7 +304,7 @@ internal static partial class UpgradeVerification
                 vm.IsExpanded = false;
                 await WaitForSutraAsync(() => shell.VisibleSize.Width == 230 && shell.Width == 230);
                 Check(((FrameworkElement)window.FindName("CompactContent")).Opacity == 1 &&
-                    ((TranslateTransform)window.FindName("ExpandedLift")).Y == 0, "Reversing the main morph settles cleanly");
+                    window.ExpandedContent.RenderTransform.Value.IsIdentity && shell.UseLayoutRounding, "Reversing the main morph settles cleanly");
                 window.ShowTimerPanel(); await Task.Delay(80); window.CloseTimerPanel();
                 await WaitForSutraAsync(() => !vm.TimerEditorOpen);
                 Check(!((FrameworkElement)window.FindName("TimerPanelHost")).IsVisible,

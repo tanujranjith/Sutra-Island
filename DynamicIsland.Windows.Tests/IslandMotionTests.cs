@@ -25,8 +25,33 @@ public class IslandMotionTests
     [InlineData(144)]
     public void AnimationClockTracksDisplayCadence(int hz)
     {
-        Assert.Equal(1000, IslandMotion.FrameStep(1000d / hz) * hz, 5);
-        Assert.InRange(IslandMotion.FrameStep(300), 33, 34);
+        for (var frame = 0; frame <= hz; frame++)
+            Assert.Equal((double)frame / hz, IslandMotion.Progress(TimeSpan.FromSeconds((double)frame / hz), TimeSpan.FromSeconds(1)), 5);
+    }
+
+    [Fact]
+    public void MissedFramesDoNotStretchTheTransition()
+    {
+        var duration = TimeSpan.FromMilliseconds(190);
+        Assert.Equal(0, IslandMotion.Progress(TimeSpan.FromMilliseconds(-2), duration));
+        Assert.Equal(.8, IslandMotion.Progress(TimeSpan.FromMilliseconds(152), duration));
+        Assert.Equal(1, IslandMotion.Progress(TimeSpan.FromMilliseconds(240), duration));
+        Assert.Equal(1, IslandMotion.Progress(TimeSpan.Zero, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void LabelsCrossFadeWithoutADarkGapOrAJumpOnReversal()
+    {
+        for (var i = 0; i <= 100; i++)
+        {
+            var p = i / 100d;
+            var outgoing = IslandMotion.ContentOpacity(1, false, p);
+            var incoming = IslandMotion.ContentOpacity(0, true, p);
+            Assert.InRange(outgoing + incoming, .70, 1.01);
+            Assert.Equal(incoming, IslandMotion.ContentOpacity(incoming, false, 0));
+            Assert.Equal(outgoing, IslandMotion.ContentOpacity(outgoing, true, 0));
+        }
+        Assert.Equal(1, IslandMotion.ContentOpacity(0, true, .6));
     }
 
     [Fact]
