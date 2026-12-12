@@ -168,12 +168,19 @@ internal static class IslandUpdateService
             File.Copy(download, pending);
             backup = Path.Combine(stage, "previous.exe");
             File.Copy(target, backup);
+
+            // MainModule can resolve the path without keeping a process handle open.
+            // Acquire that handle before signaling readiness. The parent may exit
+            // immediately after ready.Set(), and WaitForExit must still be able to
+            // wait on that same process even after its PID is gone.
+            _ = parent.SafeHandle;
             ready.Set();
             parentExited = parent.WaitForExit(90_000);
             if (!parentExited)
                 throw new IOException("Island did not close in time.");
 
-            File.Move(pending, target, overwrite: true);
+            parent.Dispose();
+            ReplaceExecutable(pending, target);
             replaced = true;
             using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"));
             return 0;
@@ -187,7 +194,7 @@ internal static class IslandUpdateService
                 try
                 {
                     if (replaced)
-                        File.Move(backup!, target, overwrite: true);
+                        ReplaceExecutable(backup!, target);
                     using var restored = Start(target, "--settings", CleanupArgument, token.ToString("N"));
                 }
                 catch (Exception restoreError)
@@ -200,6 +207,25 @@ internal static class IslandUpdateService
             }
             System.Windows.MessageBox.Show(message, "Sutra Island update", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
+        }
+    }
+
+    private static void ReplaceExecutable(string source, string target)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Move(source, target, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (attempt < 20 && ex.HResult is
+                unchecked((int)0x80070005) or // Access denied while the old image is being released.
+                unchecked((int)0x80070020) or // Sharing violation.
+                unchecked((int)0x80070021))   // Lock violation.
+            {
+                Thread.Sleep(250);
+            }
         }
     }
 

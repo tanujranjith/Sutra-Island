@@ -1,3 +1,11 @@
+# Sutra Island v1.4.17
+
+- Fixed a timing issue that could prevent an update from finishing when Island closed quickly.
+- The updater now retries briefly if Windows still has the old executable locked after Island closes.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.16
 
 - Sutra Assistant decides when current information needs a web search. It answers ordinary questions directly, uses conversation context for follow-ups, and respects “don't search” for an individual chat or voice turn.
