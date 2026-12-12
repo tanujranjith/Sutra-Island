@@ -125,7 +125,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             _availableUpdate = null;
-            var reason = ex is InvalidDataException ? ex.Message : "Try again in a moment.";
+            var reason = ex is InvalidDataException or UpdateHandoffException ? ex.Message : "Try again in a moment.";
             var action = update is null ? "check for updates" : "install the update";
             IslandUpdateStatus.Text = $"Couldn't {action}. {reason}";
             app.LogUpdateFailure(ex);

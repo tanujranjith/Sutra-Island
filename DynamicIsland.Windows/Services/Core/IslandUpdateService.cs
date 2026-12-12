@@ -10,6 +10,7 @@ namespace DynamicIsland.Windows.Services;
 internal static class IslandUpdateService
 {
     internal const string ApplyArgument = "--apply-island-update";
+    private const string ApprovalArgument = "--wait-for-update-approval";
     private const string CleanupArgument = "--clean-island-update";
     private const string CompletedArgument = "--island-update-completed";
     private const string ExecutableAsset = "DynamicIsland.exe";
@@ -82,20 +83,33 @@ internal static class IslandUpdateService
         {
             await DownloadAsync(update, download, progress).ConfigureAwait(false);
             using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, ReadyEventName(token));
-            using var helper = Start(download, ApplyArgument, Environment.ProcessId.ToString(), token.ToString("N"));
+            using var approval = new EventWaitHandle(false, EventResetMode.ManualReset, ApprovalEventName(token));
+            using var helper = Start(download, ApplyArgument, Environment.ProcessId.ToString(), token.ToString("N"), ApprovalArgument);
             var accepted = await Task.Run(() =>
             {
                 var timeout = Stopwatch.StartNew();
-                while (!helper.HasExited && timeout.Elapsed < TimeSpan.FromSeconds(30))
+                while (timeout.Elapsed < TimeSpan.FromMinutes(2))
                 {
-                    if (ready.WaitOne(100))
-                        return true;
+                    if (ready.WaitOne(100)) return !helper.HasExited;
+                    if (helper.HasExited) return false;
                 }
                 return false;
             }).ConfigureAwait(false);
 
             if (!accepted)
-                throw new IOException("The update could not prepare to restart Island.");
+            {
+                // Before approval the helper cannot replace the app. Release any
+                // lock on its download so the failed attempt can be cleaned up.
+                try
+                {
+                    if (!helper.HasExited) helper.Kill();
+                    helper.WaitForExit(5000);
+                }
+                catch (InvalidOperationException) { } // It exited before cancellation.
+                catch (System.ComponentModel.Win32Exception) when (helper.HasExited) { }
+                throw new UpdateHandoffException("Island is still running. Try again or download the installer from the GitHub release page.");
+            }
+            approval.Set();
         }
         catch
         {
@@ -147,11 +161,22 @@ internal static class IslandUpdateService
     // The verified download doubles as the helper, so even a portable install can replace its own executable.
     internal static int Apply(string[] args)
     {
-        if (args.Length != 3 || !int.TryParse(args[1], out var pid) || !Guid.TryParseExact(args[2], "N", out var token))
+        if (args.Length is not (3 or 4) || !int.TryParse(args[1], out var pid) ||
+            !Guid.TryParseExact(args[2], "N", out var token) || (args.Length == 4 && args[3] != ApprovalArgument))
             return 2;
+
+        // Older Island versions allow only 30 seconds for this process to start.
+        // If that attempt expired, leave the running app alone. Its Settings window
+        // already reports the failure and there is no active request to resume.
+        if (!EventWaitHandle.TryOpenExisting(ReadyEventName(token), out var ready)) return 3;
+        using var readyEvent = ready;
+        EventWaitHandle? approval = null;
+        if (args.Length == 4 && !EventWaitHandle.TryOpenExisting(ApprovalEventName(token), out approval)) return 3;
+        using var approvalEvent = approval;
 
         string? target = null;
         string? backup = null;
+        var handoffAccepted = false;
         var parentExited = false;
         var replaced = false;
         try
@@ -163,23 +188,25 @@ internal static class IslandUpdateService
             if (!string.Equals(Environment.ProcessPath, download, StringComparison.OrdinalIgnoreCase))
                 return 2;
 
-            using var ready = EventWaitHandle.OpenExisting(ReadyEventName(token));
-            var pending = Path.Combine(stage, "replacement.exe");
-            File.Copy(download, pending);
-            backup = Path.Combine(stage, "previous.exe");
-            File.Copy(target, backup);
-
             // MainModule can resolve the path without keeping a process handle open.
             // Acquire that handle before signaling readiness. The parent may exit
             // immediately after ready.Set(), and WaitForExit must still be able to
             // wait on that same process even after its PID is gone.
             _ = parent.SafeHandle;
-            ready.Set();
+            readyEvent.Set();
+            if (approvalEvent is not null && !approvalEvent.WaitOne(TimeSpan.FromSeconds(30))) return 3;
+            handoffAccepted = true;
             parentExited = parent.WaitForExit(90_000);
             if (!parentExited)
                 throw new IOException("Island did not close in time.");
 
             parent.Dispose();
+            // Copy the large executable files after the handoff. A slow disk or
+            // scan cannot delay the ready signal on a previous version of Island.
+            var pending = Path.Combine(stage, "replacement.exe");
+            File.Copy(download, pending);
+            backup = Path.Combine(stage, "previous.exe");
+            File.Copy(target, backup);
             ReplaceExecutable(pending, target);
             replaced = true;
             using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"));
@@ -188,6 +215,7 @@ internal static class IslandUpdateService
         catch (Exception ex)
         {
             LogFailure(ex);
+            if (!handoffAccepted) return 1; // The running app reports preparation errors.
             var message = $"Island could not finish the update. {ex.Message}";
             if (parentExited && target is not null)
             {
@@ -279,6 +307,7 @@ internal static class IslandUpdateService
         Path.Combine(Path.GetDirectoryName(target)!, $".sutra-update-{token:N}");
 
     private static string ReadyEventName(Guid token) => $@"Local\SutraIsland.UpdateReady.{token:N}";
+    private static string ApprovalEventName(Guid token) => $@"Local\SutraIsland.UpdateApproval.{token:N}";
 
     private static Process Start(string executable, params string[] arguments)
     {
@@ -306,3 +335,5 @@ internal static class IslandUpdateService
         catch (UnauthorizedAccessException) { }
     }
 }
+
+internal sealed class UpdateHandoffException(string message) : IOException(message);

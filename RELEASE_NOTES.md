@@ -1,3 +1,11 @@
+# Sutra Island v1.4.19
+
+- Fixed the “No handle of the given name exists” update error. A helper that starts after the attempt expires now exits quietly, leaving the running app open.
+- The updater signals readiness before copying large files. Island also gives the helper more time to start and confirms the handoff before the current app closes.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**. You can also use the Windows installer from this release if an older copy times out.
+
+---
 # Sutra Island v1.4.18
 
 - During a download, update progress drops down in a separate card beneath the compact Island. Your usual controls and stats stay visible, and the card shows the percentage once.
