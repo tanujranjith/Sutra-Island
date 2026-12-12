@@ -12,6 +12,51 @@ namespace DynamicIsland.Windows.Infrastructure;
 
 internal static partial class UpgradeVerification
 {
+    private static async Task VerifyUpdateConfirmationAsync(IslandWindow window, IslandViewModel vm,
+        Action<bool, string> check, string output, string scenario)
+    {
+        var reduced = scenario == "reduced";
+        vm.Settings.IslandWidth = 173;
+        vm.Settings.IslandHeight = 38;
+        vm.Settings.IslandCornerRadius = 18;
+        vm.Settings.AnimationIntensity = reduced ? AnimationIntensity.Reduced : AnimationIntensity.Expressive;
+        vm.Settings.IslandOpeningSpeedPercent = 150;
+        vm.ApplySettings();
+        window.Show();
+        var version = IslandUpdateService.CurrentVersion.ToString(3);
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        var run = window.ShowUpdateConfirmationAsync(version);
+        var overlay = window.UpdateConfirmation;
+        await WaitForSutraAsync(() => overlay.IsVisible || run.IsCompleted);
+        check(overlay.IsVisible && !overlay.IsHitTestVisible && elapsed.ElapsedMilliseconds < 600,
+            $"Confirmation starts at first layout without blocking input ({elapsed.ElapsedMilliseconds} ms)");
+        if (scenario == "interrupt")
+        {
+            var opening = window.UpdateConfirmationOpening;
+            check(!opening.IsCompleted, "Palette warm-up waits for the opening animation");
+            window.SetSettingsWindowOpen(true);
+            await Task.WhenAll(opening, run).WaitAsync(TimeSpan.FromSeconds(1));
+            check(await run && !overlay.IsVisible && vm.IsCompact,
+                "Settings cancels the reveal, releases startup work and avoids a second notification");
+            return;
+        }
+        if (reduced)
+            check(overlay.Opacity == 1 && window.UpdateConfirmationContent.Opacity == 1 && window.UpdateConfirmationCheck.StrokeDashOffset == 0,
+                "Reduced motion shows the completed confirmation immediately");
+        await WaitForSutraAsync(() => window.UpdateConfirmationCheck.StrokeDashOffset == 0 && window.UpdateConfirmationContent.Opacity == 1);
+        check(window.UpdateConfirmationVersion.Text.EndsWith(version) && overlay.Opacity == 1 && elapsed.ElapsedMilliseconds < 850,
+            $"Version and check are fully visible ({elapsed.ElapsedMilliseconds} ms, configured opening {window.MainIslandMorphDuration(true).TotalMilliseconds:F0} ms)");
+        await CaptureSutraAsync(window, output, "update-confirmation");
+        await window.UpdateConfirmationOpening.WaitAsync(TimeSpan.FromSeconds(1));
+        check(!run.IsCompleted && overlay.IsVisible, "Palette can warm up during the reading pause");
+        check(await run.WaitAsync(TimeSpan.FromSeconds(5)), "Confirmation displayed successfully");
+        check(reduced ? elapsed.ElapsedMilliseconds >= 3100 : elapsed.ElapsedMilliseconds is >= 1800 and < 3200,
+            $"Confirmation finishes on time ({elapsed.ElapsedMilliseconds} ms)");
+        check(!overlay.IsVisible && vm.IsCompact && window.GlassShell.ActualWidth == 173 && window.GlassShell.ActualHeight == 38,
+            "Returns to the original compact island with no lingering overlay");
+        check(!await window.ShowUpdateConfirmationAsync(version), "Confirmation does not replay on a duplicate event");
+    }
+
     private static async Task VerifyUpdateProgressAsync(IslandWindow window, SettingsWindow editor,
         IslandViewModel vm, Action<bool, string> check, string output)
     {

@@ -850,7 +850,18 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,20,0"><TextBlock Text="Enable web search" Style="{StaticResource RowTitle}" /><TextBlock Text="{Binding QWebSearchDescription}" Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QWebSearchEnabled}" AutomationProperties.Name="Enable web search" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,20,0">
+                                        <TextBlock Text="Automatic web search" Style="{StaticResource RowTitle}" />
+                                        <TextBlock Text="{Binding QWebSearchDescription}" Style="{StaticResource RowDescription}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="QWebSearchToggle" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                              IsChecked="{Binding QWebSearchEnabled}" AutomationProperties.Name="Automatic web search"
+                                              AutomationProperties.HelpText="{Binding QWebSearchDescription}" />
+                                </Grid>
+                            </Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Reasoning effort" Style="{StaticResource RowTitle}" /><TextBlock Text="Auto uses the provider default; explicit values are sent when supported by the selected model." Style="{StaticResource RowDescription}" /></StackPanel><ComboBox Grid.Column="1" Width="130" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QReasoningEffortOptions}" SelectedItem="{Binding QReasoningEffort, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
                             <Border x:Name="QProviderKeysRow" Style="{StaticResource PreferenceRow}">
                                 <StackPanel>

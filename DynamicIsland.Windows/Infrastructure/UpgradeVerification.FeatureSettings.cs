@@ -276,6 +276,34 @@ internal static partial class UpgradeVerification
                 "Compact voice customization persists while restored Flow verification remains idle and offline");
             check(reloaded.WakeVoiceProfile is null && !editorVm.IsWakeTraining,
                 "Settings verification never enrolls a voice or records microphone audio");
+
+            editorVm.QSelectedProvider = "gemini";
+            editorVm.QSelectedModel = "gemini-3.7-flash";
+            editor.OpenSearch("web search"); await Layout();
+            var search = editor.QWebSearchToggle;
+            check(editorVm.SelectedSectionKey == "q" && search.IsVisible && search.IsChecked == false &&
+                System.Windows.Automation.AutomationProperties.GetName(search) == "Automatic web search",
+                "Settings finds Automatic web search and keeps it opt-in");
+            search.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            await Layout();
+            check(vm.Settings.QWebSearchEnabled && System.Windows.Automation.AutomationProperties.GetHelpText(search).Contains("don’t search"),
+                "The switch enables per-turn decisions and explains how to skip one lookup");
+            await CaptureSutraAsync(editor, output, "automatic-web-search");
+            var provider = (ProviderFixture)registry.Find("gemini")!;
+            await vm.StartChatAsync("Where is Paris?", newConversation: true); await Layout();
+            check(provider.LastRequest is { WebSearch: true, ScreenContext: null } && !vm.QSearchUsed && !vm.QIsSearching,
+                "A direct chat reply can skip search without showing search activity");
+            provider.UseSearch = true;
+            await vm.SubmitVoiceTurnAsync("Will it rain there tomorrow?", CancellationToken.None); await Layout();
+            check(provider.LastRequest is { WebSearch: true, History.Count: 2 } && vm.QSearchUsed && vm.QWebSourceCount == 1,
+                "A spoken follow-up carries the conversation and displays a confirmed source");
+            await vm.SubmitVoiceTurnAsync("Do not search. Summarize that.", CancellationToken.None); await Layout();
+            check(provider.LastRequest is { WebSearch: false } && vm.QWebSourceCount == 0 && !vm.QSearchUsed && vm.Settings.QWebSearchEnabled,
+                "A spoken opt-out clears search results for this turn without changing the preference");
+            search.SetCurrentValue(ToggleButton.IsCheckedProperty, false); await Layout();
+            await vm.SubmitQAsync("Look up today's weather"); await Layout();
+            check(provider.LastRequest is { WebSearch: false } && vm.QSearchNotice.Contains("off") && !vm.QSearchUsed,
+                "Explicit lookup respects a disabled switch and explains how to enable search");
         }
         finally { editor.Close(); }
     }

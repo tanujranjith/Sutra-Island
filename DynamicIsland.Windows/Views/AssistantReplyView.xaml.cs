@@ -278,7 +278,7 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
             else Answer.Inlines.Add(new Run(text));
         }
         var sources = (Sources ?? []).Where(s => QWebSearch.IsWebUrl(s.Url)).ToArray();
-        if (sources.Length == 0)
+        if (sources.Length == 0 && !fullValue.Contains("](", StringComparison.Ordinal))
         {
             AddStyledText(value, 0);
             Answer.Inlines.Add(CaretHost);
@@ -324,7 +324,7 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
             cursor = Math.Min(value.Length, md.Index + md.Length);
         }
         AddText(cursor, value.Length);
-        if (!IsTyping && !SourcesBelowAnswer && linked.Count == 0 && !string.IsNullOrWhiteSpace(value))
+        if (!IsTyping && !SourcesBelowAnswer && urls.Length > 0 && linked.Count == 0 && !string.IsNullOrWhiteSpace(value))
         {
             Answer.Inlines.Add(new Run("\nSources: "));
             foreach (var url in urls) Answer.Inlines.Add(Link(url, $"[{Array.IndexOf(urls, url) + 1}] ", sources.First(s => s.Url == url).Title));
@@ -347,8 +347,10 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
 
     private bool NeedsInlineSources(string text)
     {
+        // Links can be useful even when the provider answered without searching.
+        if (text.Contains("](", StringComparison.Ordinal)) return true;
         if (Sources is not { Count: > 0 } sources) return false;
-        return !SourcesBelowAnswer || text.Contains("](", StringComparison.Ordinal) ||
+        return !SourcesBelowAnswer ||
             sources.Any(source => !string.IsNullOrWhiteSpace(source.CitedText) ||
                 source.StartIndex is >= 0 && source.EndIndex > source.StartIndex);
     }

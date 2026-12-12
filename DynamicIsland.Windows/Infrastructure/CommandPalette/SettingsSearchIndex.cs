@@ -26,7 +26,7 @@ public static class SettingsSearchIndex
         new("QSelectedProvider", "Assistant provider", "Choose an AI service or local model"),
         new("QSelectedModel", "Assistant model", "Choose the model for chat"),
         new("QIncludeScreenImage", "Screen images", "Include an image when screen help is requested"),
-        new("QWebSearchEnabled", "Enable web search", "Let supported providers search for current information in chat and voice"),
+        new("QWebSearchEnabled", "Automatic web search", "Enable web search so Sutra can look up current information in chat and voice"),
         new("QEnabled", "Enable Sutra Assistant", "Chat and screen help"),
         new("ShowNotifications", "Windows notifications", "Mirror Windows notification banners"),
         new("NotificationPollSeconds", "Notification recovery interval", "Seconds between recovery snapshots"),

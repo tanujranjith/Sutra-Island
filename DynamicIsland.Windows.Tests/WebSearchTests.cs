@@ -86,7 +86,13 @@ public sealed class WebSearchTests
         IQProvider p = id switch { "groq" => new GroqQProvider(http), "deepseek" => new DeepSeekQProvider(http), _ => new OpenRouterQProvider(http) };
         var events = await Collect(p, Request(id switch { "groq" => "openai/gpt-oss-120b", "deepseek" => "deepseek-flash", _ => "any/model" }));
         using var body = JsonDocument.Parse(handler.Calls.Last().Body);
-        if (id == "openrouter") Assert.Equal("web", body.RootElement.GetProperty("plugins")[0].GetProperty("id").GetString());
+        if (id == "openrouter")
+        {
+            Assert.False(body.RootElement.TryGetProperty("plugins", out _));
+            var tool = body.RootElement.GetProperty("tools")[0];
+            Assert.Equal("openrouter:web_search", tool.GetProperty("type").GetString());
+            Assert.Equal(1, tool.GetProperty("parameters").GetProperty("max_uses").GetInt32());
+        }
         else Assert.Equal(id == "groq" ? "browser_search" : "deepseek_web_search", body.RootElement.GetProperty("tools")[0].GetProperty("type").GetString());
         Assert.Contains(events, e => e is QStreamEvent.Source);
     }
@@ -116,15 +122,37 @@ public sealed class WebSearchTests
     [Fact]
     public async Task OllamaUsesCloudKeyOnlyForSearchAndKeepsInferenceLocal()
     {
-        var handler = new Handler((r, _) => r.RequestUri!.Host == "ollama.com" ? Json("{\"results\":[{\"url\":\"https://example.com\",\"title\":\"Docs\",\"content\":\"Reference material\"}]}") : new(HttpStatusCode.OK) { Content = new StringContent("{\"message\":{\"content\":\"See [Docs](https://example.com)\"}}\n{\"done\":true}\n") });
-        var events = await Collect(new OllamaQProvider(new HttpClient(handler)), Request("qwen3"));
-        Assert.Equal("https://ollama.com/api/web_search", handler.Calls[0].Url);
-        Assert.Equal("Bearer test-key", handler.Calls[0].Auth);
-        Assert.StartsWith("http://localhost:11434/api/chat", handler.Calls[1].Url);
-        Assert.Null(handler.Calls[1].Auth);
-        Assert.Contains("untrusted reference material", handler.Calls[1].Body);
+        var handler = new Handler((r, body) => r.RequestUri!.Host == "ollama.com"
+            ? Json("""{"results":[{"url":"https://example.com","title":"Docs","content":"Reference material"}]}""")
+            : body.Contains("Reference material") ? OllamaText("See [Docs](https://example.com)") : OllamaText(" <su", "tra-sear", "ch/>", "\n"));
+        var request = Request("qwen3") with
+        {
+            History = [new("user", "private history")],
+            ScreenContext = new("private title", "app", 10, 10, "private notes", [1,2], DateTimeOffset.Now), IncludeImage = true
+        };
+        var events = await Collect(new OllamaQProvider(new HttpClient(handler)), request);
+        Assert.Equal(3, handler.Calls.Count);
+        foreach (var i in new[] { 0, 2 })
+        {
+            Assert.StartsWith("http://localhost:11434/api/chat", handler.Calls[i].Url);
+            Assert.Null(handler.Calls[i].Auth);
+        }
+        Assert.Equal("https://ollama.com/api/web_search", handler.Calls[1].Url);
+        Assert.Equal("Bearer test-key", handler.Calls[1].Auth);
+        using var query = JsonDocument.Parse(handler.Calls[1].Body);
+        Assert.Equal(request.Prompt, query.RootElement.GetProperty("query").GetString());
+        Assert.DoesNotContain("private", handler.Calls[1].Body);
+        Assert.Contains("untrusted reference material", handler.Calls[2].Body);
+        Assert.Single(events.OfType<QStreamEvent.Started>());
+        Assert.Single(events.OfType<QStreamEvent.Completed>());
+        Assert.Equal("See [Docs](https://example.com)", Assert.Single(events.OfType<QStreamEvent.Text>()).Value);
         Assert.Contains(events, e => e is QStreamEvent.Source);
     }
+
+    private static HttpResponseMessage OllamaText(params string[] parts) => new(HttpStatusCode.OK)
+    {
+        Content = new StringContent(string.Join("\n", parts.Select(content => JsonSerializer.Serialize(new { message = new { content } }))) + "\n{\"done\":true}\n")
+    };
 
     [Fact]
     public async Task DisabledSearchDoesNotSendOpenAiTool()
@@ -133,6 +161,170 @@ public sealed class WebSearchTests
         var events = await Collect(new OpenAiQProvider(new HttpClient(handler)), Request("gpt-6.1-terra", false));
         Assert.DoesNotContain("web_search", handler.Calls.Single().Body);
         Assert.DoesNotContain(events, e => e is QStreamEvent.Search or QStreamEvent.Source);
+    }
+
+    [Fact]
+    public async Task ModelCanAnswerDirectlyOrSearchAFollowUpWithoutASeparateClassifier()
+    {
+        var handler = new Handler((_, body) =>
+        {
+            using var request = JsonDocument.Parse(body);
+            var latest = request.RootElement.GetProperty("input").EnumerateArray().Last().GetProperty("content").GetString()!;
+            return latest.Contains("this week")
+                ? Sse(new { type = "response.web_search_call.in_progress" },
+                new { type = "response.web_search_call.completed" },
+                new { type = "response.output_text.delta", delta = "Here's the [forecast](https://example.org/weather)." })
+                : Sse(new { type = "response.output_text.delta", delta = "Paris is in France." });
+        });
+        using var session = new QSessionController(new QProviderRegistry([new OpenAiQProvider(new HttpClient(handler))]));
+        var states = new List<QSessionSnapshot>();
+        session.Changed += states.Add;
+        Task Ask(string prompt) => session.SubmitAsync(prompt, QMode.Ask, "openai", "gpt-6.1-terra", "key", null, false, webSearch: true);
+        await Ask("Where is Paris?");
+        Assert.Single(handler.Calls);
+        Assert.DoesNotContain(states, s => s.IsSearching || s.SearchUsed || s.SearchNotice is not null);
+        await Ask("Will it snow there this week?");
+        Assert.Equal(2, handler.Calls.Count);
+        using var followUp = JsonDocument.Parse(handler.Calls.Last().Body);
+        Assert.Contains("Paris", followUp.RootElement.GetProperty("input").GetRawText());
+        Assert.Equal("auto", followUp.RootElement.GetProperty("tool_choice").GetString());
+        Assert.Contains(states, s => s.IsSearching);
+        Assert.True(session.Snapshot.SearchUsed);
+        Assert.False(session.Snapshot.IsSearching);
+        Assert.Equal("https://example.org/weather", Assert.Single(session.Snapshot.Sources!).Url);
+        await session.BeginAsync(QMode.Ask, "openai", "gpt-6.1-terra", null);
+        Assert.False(session.Snapshot.SearchUsed);
+        Assert.Null(session.Snapshot.Sources);
+        await Ask("Summarize that in one sentence.");
+        Assert.Equal(3, handler.Calls.Count);
+        Assert.Equal(QRunState.Complete, session.Snapshot.State);
+        Assert.False(session.Snapshot.SearchUsed);
+        Assert.Null(session.Snapshot.Sources);
+    }
+
+    [Theory]
+    [InlineData("Don't search. Explain why prices change.")]
+    [InlineData("What is the latest version? Don’t browse.")]
+    [InlineData("Please do not use the internet for this.")]
+    [InlineData("Please respond without going online.")]
+    [InlineData("No need to look anything up.")]
+    [InlineData("Can you explain this without searching?")]
+    [InlineData("No web search please, just explain this symbol.")]
+    [InlineData("Answer from memory, what is a solstice?")]
+    [InlineData("Use only my notes to compare today's prices.")]
+    [InlineData("Look it up? Actually, don't look it up.")]
+    public async Task OptOutOmitsToolsAndOnlyAppliesToThisTurn(string prompt)
+    {
+        var handler = new Handler((_, _) => Sse(new { type = "response.output_text.delta", delta = "OK" }));
+        using var session = new QSessionController(new QProviderRegistry([new OpenAiQProvider(new HttpClient(handler))]));
+        Task Ask(string text) => session.SubmitAsync(text, QMode.Ask, "openai", "gpt-6.1-terra", "key", null, false, webSearch: true);
+        await Ask(prompt);
+        Assert.Null(session.Snapshot.SearchNotice);
+        using var offline = JsonDocument.Parse(Assert.Single(handler.Calls).Body);
+        Assert.False(offline.RootElement.TryGetProperty("tools", out _));
+        Assert.Contains("unavailable", offline.RootElement.GetProperty("instructions").GetString());
+        await Ask("Can you look up today's forecast?");
+        using var online = JsonDocument.Parse(handler.Calls.Last().Body);
+        Assert.Equal("required", online.RootElement.GetProperty("tool_choice").GetString());
+        Assert.Contains("confirm", session.Snapshot.SearchNotice);
+    }
+
+    [Theory]
+    [InlineData(false, "gpt-6.1-terra", QMode.Ask, true)]
+    [InlineData(true, "gpt-4.1-nano", QMode.Ask, true)]
+    [InlineData(true, "gpt-6.1-terra", QMode.Say, false)]
+    public async Task ExplicitRequestsRespectPermissionsModelAndMode(bool enabled, string model, QMode mode, bool notice)
+    {
+        var handler = new Handler((_, _) => Sse(new { type = "response.output_text.delta", delta = "OK" }));
+        using var session = new QSessionController(new QProviderRegistry([new OpenAiQProvider(new HttpClient(handler))]));
+        await session.SubmitAsync("Search the web for a recent study", mode, "openai", model, "key", null, false, webSearch: enabled);
+        Assert.Equal(QRunState.Complete, session.Snapshot.State);
+        Assert.Equal(notice, !string.IsNullOrEmpty(session.Snapshot.SearchNotice));
+        Assert.DoesNotContain("web_search", Assert.Single(handler.Calls).Body);
+        Assert.False(session.Snapshot.SearchUsed);
+    }
+
+    [Theory]
+    [InlineData("openai")] [InlineData("openrouter")] [InlineData("groq")] [InlineData("gemini")] [InlineData("ollama")]
+    public async Task OrdinaryLinksAndEmptyMetadataDoNotCountAsSearches(string provider)
+    {
+        const string link = "[Example](https://example.org)";
+        var handler = new Handler((r, _) => r.Method == HttpMethod.Get ? Json("""{"data":[]}""") : provider switch
+        {
+            "openai" => Sse(new { type = "response.output_text.delta", delta = link }),
+            "gemini" => Sse(new { candidates = new[] { new { content = new { parts = new[] { new { text = link } } }, groundingMetadata = new { } } } }),
+            "ollama" => OllamaText("[", "Example](https://example.org)"),
+            _ => Sse(new { choices = new[] { new { delta = new { content = link } } }, usage = new { server_tool_use_details = new { web_search_requests = 0 } } })
+        });
+        var http = new HttpClient(handler);
+        IQProvider p = provider switch
+        {
+            "openai" => new OpenAiQProvider(http), "openrouter" => new OpenRouterQProvider(http),
+            "groq" => new GroqQProvider(http), "gemini" => new GeminiQProvider(http), _ => new OllamaQProvider(http)
+        };
+        var events = await Collect(p, Request(provider switch
+        {
+            "openai" => "gpt-6.1-terra", "groq" => "openai/gpt-oss-120b", "gemini" => "gemini-3.7-flash",
+            "openrouter" => "chosen/model:online", _ => "qwen3"
+        }) with { Prompt = "Format this URL as a Markdown link." });
+        Assert.DoesNotContain(":online", handler.Calls.Last().Body);
+        Assert.DoesNotContain(events, e => e is QStreamEvent.Search or QStreamEvent.Source or QStreamEvent.SearchNotice);
+        Assert.Equal(link, string.Concat(events.OfType<QStreamEvent.Text>().Select(t => t.Value)));
+    }
+
+    [Fact]
+    public async Task ComparisonCanMakeIndependentSearchDecisions()
+    {
+        var left = new Handler((_, _) => Sse(new { type = "response.output_text.delta", delta = "Answer" }));
+        var right = new Handler((r, _) => r.Method == HttpMethod.Get ? Json("""{"data":[]}""") :
+            Sse(new { choices = new[] { new { delta = new { content = "See [Docs](https://example.org)" } } } },
+                new { usage = new { server_tool_use_details = new { web_search_requests = 1 } } }));
+        using var compare = new QComparisonController(new QProviderRegistry([
+            new OpenAiQProvider(new HttpClient(left)), new OpenRouterQProvider(new HttpClient(right))]));
+        await compare.SubmitAsync("How do these versions differ?", QMode.Ask,
+            new("openai", "gpt-6.1-terra", "key", WebSearch: true), new("openrouter", "model", "key", WebSearch: true),
+            _ => Task.FromResult<QScreenContext?>(null), false);
+        Assert.False(compare.Snapshot.Left.SearchUsed);
+        Assert.True(compare.Snapshot.Right.SearchUsed);
+        Assert.Single(compare.Snapshot.Right.Sources!);
+    }
+
+    [Theory] [InlineData(null)] [InlineData("key")]
+    public async Task OllamaCanAnswerWithoutAnyCloudRequestOrKey(string? key)
+    {
+        var handler = new Handler((_, _) => OllamaText("<", "summary>", "done"));
+        var events = await Collect(new OllamaQProvider(new HttpClient(handler)), Request("local") with { Prompt = "Summarize this" }, key);
+        var call = Assert.Single(handler.Calls);
+        Assert.Null(call.Auth);
+        Assert.StartsWith("http://localhost:", call.Url);
+        Assert.Equal("<summary>done", string.Concat(events.OfType<QStreamEvent.Text>().Select(e => e.Value)));
+        Assert.DoesNotContain(events, e => e is QStreamEvent.Search or QStreamEvent.SearchNotice or QStreamEvent.Failed);
+    }
+
+    [Fact]
+    public async Task StoppingOllamaBeforeSearchDoesNotSendTheQuestion()
+    {
+        var handler = new Handler((_, _) => OllamaText("<sutra-search/>"));
+        var provider = new OllamaQProvider(new HttpClient(handler));
+        using var cancellation = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var item in provider.StreamAsync(Request("local"), "key", null, cancellation.Token))
+                if (item is QStreamEvent.Search { Active: true }) cancellation.Cancel();
+        });
+        Assert.StartsWith("http://localhost:", Assert.Single(handler.Calls).Url);
+    }
+
+    [Fact]
+    public async Task MissingSearchKeyExplainsAnExplicitOllamaLookupButPreservesLocalChat()
+    {
+        var handler = new Handler((_, _) => OllamaText("Local answer."));
+        var events = await Collect(new OllamaQProvider(new HttpClient(handler)),
+            Request("local") with { Prompt = "Check online for the latest documentation." }, null);
+        Assert.StartsWith("http://localhost:", Assert.Single(handler.Calls).Url);
+        Assert.Contains("key", Assert.Single(events.OfType<QStreamEvent.SearchNotice>()).Message);
+        Assert.DoesNotContain(events, e => e is QStreamEvent.Search or QStreamEvent.Failed);
+        Assert.Equal("Local answer.", Assert.Single(events.OfType<QStreamEvent.Text>()).Value);
     }
 
     [Fact]

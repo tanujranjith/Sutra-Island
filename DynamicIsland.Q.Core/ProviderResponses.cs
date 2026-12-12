@@ -21,7 +21,7 @@ public abstract partial class HttpQProvider
         if (request.WebSearch)
         {
             body["tools"] = new[] { new { type = searchType } };
-            body["tool_choice"] = "auto";
+            body["tool_choice"] = Info.Id == "openai" && QWebSearch.ExplicitLookup().IsMatch(request.Prompt) ? "required" : "auto";
             if (Info.Id == "openai") body["include"] = new[] { "web_search_call.action.sources" };
         }
         using var message = new HttpRequestMessage(HttpMethod.Post, Endpoint(baseUrl, fallback, "/responses")) { Content = Json(body) };
@@ -30,7 +30,7 @@ public abstract partial class HttpQProvider
         using var response = await Http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         await EnsureSuccessAsync(response, Info.DisplayName, cancellationToken).ConfigureAwait(false);
         yield return new QStreamEvent.Started();
-        var answer = new StringBuilder(); var searching = false;
+        var answer = new StringBuilder(); var searching = false; var searched = false;
         var seen = new HashSet<QWebSource>();
         await foreach (var data in SseDataAsync(response, cancellationToken).ConfigureAwait(false))
         {
@@ -51,7 +51,9 @@ public abstract partial class HttpQProvider
                 itemType == "custom_tool_call" && ProviderJson.String(item, "name").Contains("search", StringComparison.OrdinalIgnoreCase)))
             {
                 var active = !type.EndsWith("completed") && !type.EndsWith(".done");
-                searching |= active; yield return new QStreamEvent.Search(active);
+                if (!searched || active != searching) yield return new QStreamEvent.Search(active);
+                searched = true;
+                searching = active;
             }
             if (type is "response.output_text.delta" or "response.refusal.delta")
             {
@@ -59,11 +61,11 @@ public abstract partial class HttpQProvider
                 if (delta.Length > 0) { answer.Append(delta); yield return new QStreamEvent.Text(delta); }
             }
             if (request.WebSearch)
-                foreach (var source in QWebSearch.ReadSources(root, answer.ToString()))
+                foreach (var source in QWebSearch.StreamSources(root, data, answer))
                     if (seen.Add(source)) yield return new QStreamEvent.Source(source);
         }
         if (searching) yield return new QStreamEvent.Search(false);
-        if (request.WebSearch)
+        if (searched && seen.Count == 0)
             foreach (var source in QWebSearch.MarkdownSources(answer.ToString())) if (seen.Add(source)) yield return new QStreamEvent.Source(source);
         if (answer.Length == 0) { yield return new QStreamEvent.Failed($"{Info.DisplayName} completed without returning text."); yield break; }
         yield return new QStreamEvent.Completed();

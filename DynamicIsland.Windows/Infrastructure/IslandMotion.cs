@@ -31,6 +31,14 @@ internal static class IslandMotion
     public static double Progress(TimeSpan elapsed, TimeSpan duration) =>
         duration <= TimeSpan.Zero ? 1 : Math.Clamp((double)elapsed.Ticks / duration.Ticks, 0, 1);
 
+    // Reveal the label as soon as the compact mask has room. The check finishes
+    // on the same clock, and stays drawn until the label fades on the way back.
+    public static (double Shell, double Opacity, double Content, double Check) UpdateConfirmation(double progress, bool closing) =>
+        (closing ? Smooth(progress) : Reveal(progress),
+         Smooth(progress / .30),
+         closing ? Smooth((progress - .32) / .40) : Smooth((progress - .14) / .44),
+         closing ? 1d : Smooth((progress - .28) / .72));
+
     public static double ContentOpacity(double from, bool entering, double progress)
     {
         var amount = entering ? Smooth((progress - .1) / .5) : Smooth(progress / .5);

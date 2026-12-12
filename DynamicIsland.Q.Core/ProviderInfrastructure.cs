@@ -240,8 +240,7 @@ public abstract partial class HttpQProvider(HttpClient? httpClient = null) : IQP
         if (additionalBody is not null)
             foreach (var pair in additionalBody) body[pair.Key] = pair.Value;
 
-        if (request.WebSearch && Info.Id == "openrouter") yield return new QStreamEvent.Search(true);
-        if (request.WebSearch && Info.Id == "groq") yield return new QStreamEvent.Search(true, "Checking web sources…", false);
+        var searched = false;
         using var message = new HttpRequestMessage(HttpMethod.Post, Endpoint(baseUrl, fallback, "/chat/completions")) { Content = Json(body) };
         AddBearer(message, credential);
         message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
@@ -263,7 +262,9 @@ public abstract partial class HttpQProvider(HttpClient? httpClient = null) : IQP
                             foreach (var tool in tools.EnumerateArray())
                             {
                                 var kind = ProviderJson.String(tool, "type");
-                                if (kind.Contains("search", StringComparison.OrdinalIgnoreCase) || kind == "visit_website") yield return new QStreamEvent.Search(false);
+                                if (!kind.Contains("search", StringComparison.OrdinalIgnoreCase) && kind != "visit_website") continue;
+                                searched = true;
+                                yield return new QStreamEvent.Search(false);
                                 foreach (var source in QWebSearch.MarkdownSources(ProviderJson.String(tool, "output"))) yield return new QStreamEvent.Source(source);
                             }
             }
@@ -271,7 +272,7 @@ public abstract partial class HttpQProvider(HttpClient? httpClient = null) : IQP
             if (TryFinishReason(root, out var finish) && finish == "length") { yield return new QStreamEvent.Failed("Groq reached the output-token limit before finishing."); yield break; }
             if (content.Length == 0) { yield return new QStreamEvent.Failed("Groq completed without returning text."); yield break; }
             yield return new QStreamEvent.Text(content);
-            if (request.WebSearch) foreach (var source in QWebSearch.MarkdownSources(content)) yield return new QStreamEvent.Source(source);
+            if (searched) foreach (var source in QWebSearch.MarkdownSources(content)) yield return new QStreamEvent.Source(source);
             yield return new QStreamEvent.Completed(); yield break;
         }
         var sawText = false;
@@ -289,24 +290,36 @@ public abstract partial class HttpQProvider(HttpClient? httpClient = null) : IQP
             }
             if (request.WebSearch)
             {
+                if (!searched && Info.Id == "openrouter" && root.TryGetProperty("usage", out var usage)
+                    && usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty("server_tool_use_details", out var details)
+                    && details.ValueKind == JsonValueKind.Object && details.TryGetProperty("web_search_requests", out var count)
+                    && count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var queries) && queries > 0)
+                {
+                    searched = true;
+                    yield return new QStreamEvent.Search(false);
+                }
                 if (root.TryGetProperty("choices", out var searchChoices) && searchChoices.ValueKind == JsonValueKind.Array)
                     foreach (var choice in searchChoices.EnumerateArray())
                     {
                         if (choice.TryGetProperty("server_tool_event", out var toolEvent))
                         {
                             var eventType = ProviderJson.String(toolEvent, "type");
-                            if (eventType is "call_started" or "call_completed") yield return new QStreamEvent.Search(eventType == "call_started");
-                            foreach (var source in QWebSearch.ReadSources(toolEvent, answer.ToString()))
+                            if (eventType is "call_started" or "call_completed")
+                            {
+                                searched = true;
+                                yield return new QStreamEvent.Search(eventType == "call_started");
+                            }
+                            foreach (var source in QWebSearch.StreamSources(toolEvent, data, answer))
                                 if (seenSources.Add(source)) yield return new QStreamEvent.Source(source);
                         }
                     }
-                foreach (var source in QWebSearch.ReadSources(root, answer.ToString()))
+                foreach (var source in QWebSearch.StreamSources(root, data, answer))
                     if (seenSources.Add(source)) yield return new QStreamEvent.Source(source);
             }
             sawReasoning |= ProviderJson.HasChatReasoning(root);
             foreach (var text in ProviderJson.ChatText(root))
             {
-                sawText = true; answer.Append(text);
+                sawText = true; if (request.WebSearch) answer.Append(text);
                 yield return new QStreamEvent.Text(text);
             }
             if (TryFinishReason(root, out var reason) && string.Equals(reason, "length", StringComparison.OrdinalIgnoreCase))
@@ -316,7 +329,7 @@ public abstract partial class HttpQProvider(HttpClient? httpClient = null) : IQP
             }
         }
 
-        if (request.WebSearch)
+        if (searched && seenSources.Count == 0)
             foreach (var source in QWebSearch.MarkdownSources(answer.ToString())) if (seenSources.Add(source)) yield return new QStreamEvent.Source(source);
         if (!sawText && sawReasoning)
         {

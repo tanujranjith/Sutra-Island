@@ -116,6 +116,11 @@ internal static partial class UpgradeVerification
                 Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"), "Privacy indicators render without WPF binding errors");
                 return;
             }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_CONFIRMATION") is { Length: > 0 } scenario)
+            {
+                await VerifyUpdateConfirmationAsync(window, vm, Check, output, scenario);
+                return;
+            }
             if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_NOTCH")=="1")
             {
                 await VerifyNotchAsync(vm, window, persistence, log, registry, Check, output);

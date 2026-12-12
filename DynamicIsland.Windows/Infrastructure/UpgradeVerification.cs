@@ -591,13 +591,21 @@ internal static partial class UpgradeVerification
         public QProviderInfo Info { get; } = new(id, id, QProviderCapabilities.Text | QProviderCapabilities.Streaming, id + "-default");
         public string? LastCredential { get; private set; }
         public string? LastModel { get; private set; }
+        public QRequest? LastRequest { get; private set; }
+        public bool UseSearch { get; set; }
         public Task<IReadOnlyList<QModelInfo>> GetModelsAsync(string? credential, CancellationToken cancellationToken, string? baseUrl = null)
             => Task.FromResult<IReadOnlyList<QModelInfo>>([]);
         public async IAsyncEnumerable<QStreamEvent> StreamAsync(QRequest request, string? credential, string? baseUrl,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
         {
-            LastCredential = credential; LastModel = request.Model;
+            LastCredential = credential; LastModel = request.Model; LastRequest = request;
             yield return new QStreamEvent.Started();
+            if (UseSearch && request.WebSearch)
+            {
+                yield return new QStreamEvent.Search(true);
+                yield return new QStreamEvent.Source(new("https://example.org/forecast", "Forecast"));
+                yield return new QStreamEvent.Search(false);
+            }
             if (holdAfterFirstChunk)
             {
                 yield return new QStreamEvent.Text("First response chunk");

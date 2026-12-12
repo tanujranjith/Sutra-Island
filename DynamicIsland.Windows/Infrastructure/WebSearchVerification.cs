@@ -58,6 +58,11 @@ internal static class WebSearchVerification
         Check(answer.Inlines.OfType<Hyperlink>().Any(), "Cited answer text contains clickable inline links");
         Check(!globe.IsAnimating && !voiceGlobe.IsAnimating, "Search animation stops when the answer arrives");
         Capture(window, Path.Combine(output, "complete.png"));
+        reply.Sources = []; reply.SearchUsed = false;
+        reply.RawText = reply.Text = "Visit [Example](https://example.org).";
+        await Pause(600);
+        Check(answer.Inlines.OfType<Hyperlink>().Any(link => link.NavigateUri?.Host == "example.org")
+            && !activity.Layout.IsVisible && !globe.IsAnimating, "A direct answer keeps links clickable without displaying search activity");
         reply.Searching = true; reply.Active = true; reply.ReducedMotion = true;
         voice.State = CompactVoiceState.Thinking; voice.IsSearching = true; voice.ReducedMotion = true;
         // Reduced-motion changes take effect during an active search.

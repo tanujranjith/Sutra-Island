@@ -9,8 +9,31 @@ public sealed record QWebSource(string Url, string Title, int? StartIndex = null
     public string Domain => Uri.TryCreate(Url, UriKind.Absolute, out var uri) ? uri.Host : Url;
 }
 
-public static class QWebSearch
+public static partial class QWebSearch
 {
+    // Only explicit instructions override the model's decision. The topic of the
+    // question (and the context of a follow-up) is for the model to interpret.
+    private const RegexOptions Phrase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.IgnorePatternWhitespace | RegexOptions.NonBacktracking;
+
+    [GeneratedRegex("""
+        \b(?:
+            (?:do\s+not|don['’]?t|never|without|avoid|no(?:\s+need\s+to)?)\s+(?:(?:using|use)\s+)?
+            (?:(?:web\s+)?search(?:es|ing)?|brows(?:e|ing)|googl(?:e|ing)|(?:the\s+)?(?:web|internet)
+              |(?:go|going)\s+online|look(?:ing)?\s+(?:(?:it|this|that|anything)\s+)?up)
+          | offline\s+only | (?:answer|work)\s+(?:offline|from\s+memory)
+          | (?:use\s+only|only\s+use)\s+(?:(?:my|the|this|these)\s+(?:notes|text|document|context|screen|passage)|what\s+I\s+(?:provided|pasted))
+        )\b
+        """, Phrase)]
+    internal static partial Regex OptOut();
+
+    [GeneratedRegex("""
+        ^\s*(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?
+        (?:search\s+(?:the\s+web|the\s+internet|online)|web\s+search\s+for
+          |(?:check|verify|find)\s+online|browse\s+the\s+(?:web|internet)
+          |look\s+(?:(?:it|this|that)\s+)?up)\b
+        """, Phrase)]
+    internal static partial Regex ExplicitLookup();
+
     public static bool Supports(string? provider, string? model)
     {
         var m = (model ?? "").ToLowerInvariant();
@@ -31,12 +54,12 @@ public static class QWebSearch
     {
         "groq" when !Supports(provider, model) => "Choose openai/gpt-oss-120b, openai/gpt-oss-20b, or a Groq Compound model for web search.",
         "deepseek" when !Supports(provider, model) => "Choose deepseek-flash or deepseek-v4-pro for DeepSeek web search.",
-        "ollama" => "Searches each enabled question using Ollama’s web-search API. Save an Ollama API key below; your selected local model writes the answer.",
-        "openrouter" => "OpenRouter’s web plugin searches each enabled question, using native search where available and Exa otherwise.",
+        "ollama" => "Your local model decides when to search. Add an Ollama API key below for cloud lookups. Local answers need no key.",
+        "openrouter" => "The model decides when to search in chat and voice. OpenRouter search charges may apply.",
         "anthropic" => "Claude can search when needed. Web search must also be enabled for your Anthropic organization.",
         "codex" => "Lets Codex search the live web when needed. Your account’s managed search restrictions still apply.",
         _ when !Supports(provider, model) => "The selected model does not advertise a supported web-search integration. Choose a supported model to use this setting.",
-        _ => "Lets the selected model search when needed. Applies to chat and voice. Provider search charges may apply."
+        _ => "Sutra decides when to look up facts in chat and voice. Say “don’t search” to skip a lookup. Provider charges may apply."
     };
 
     public static bool IsWebUrl(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" && !string.IsNullOrWhiteSpace(uri.Host);
@@ -47,6 +70,17 @@ public static class QWebSearch
         foreach (var rune in text.EnumerateRunes()) { if (codePoints-- <= 0) break; offset += rune.Utf16SequenceLength; }
         return offset;
     }
+
+    private static readonly string[] SourceContainers = ["annotations", "annotation", "url_citation", "citation", "citations",
+        "sources", "results", "content", "output", "message", "delta", "choices", "content_block", "action", "item",
+        "response", "search_results", "browser_results", "executed_tools", "server_tool_calls", "calls", "call", "page", "web", "groundingChunks"];
+
+    // Almost every streaming event is plain text. Only materialize the answer for
+    // citation-bearing events that can actually refer to its character offsets.
+    internal static IEnumerable<QWebSource> StreamSources(JsonElement value, string data, StringBuilder answer)
+        => data.Contains("\"url\"", StringComparison.Ordinal) || data.Contains("\"uri\"", StringComparison.Ordinal)
+            ? ReadSources(value, data.Contains("\"start_index\"", StringComparison.Ordinal) ? answer.ToString() : null)
+            : [];
 
     public static IEnumerable<QWebSource> ReadSources(JsonElement value, string? text = null, int depth = 0)
     {
@@ -72,7 +106,7 @@ public static class QWebSearch
             yield return new(url, title.Length > 0 ? title : new Uri(url).Host, start, end, cited.Length > 0 ? cited : null);
         }
         // Follow only documented tool/citation containers, never arbitrary response strings.
-        foreach (var key in new[] { "annotations", "annotation", "url_citation", "citation", "citations", "sources", "results", "content", "output", "message", "delta", "choices", "content_block", "action", "item", "response", "search_results", "browser_results", "executed_tools", "server_tool_calls", "calls", "call", "page", "web", "groundingChunks" })
+        foreach (var key in SourceContainers)
             if (value.TryGetProperty(key, out var child)) foreach (var source in ReadSources(child, text, depth + 1)) yield return source;
     }
 

@@ -28,7 +28,8 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
             Context = context,
             ProviderId = providerId,
             Model = model,
-            Action = null
+            Action = null,
+            IsSearching = false, SearchUsed = false, Sources = null, SearchNotice = null, SearchSuggestionsHtml = null
         });
         return Task.CompletedTask;
     }
@@ -93,12 +94,16 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
             Emit(Snapshot with { State = QRunState.Thinking, Prompt = prompt, Mode = mode, Context = context, Response = string.Empty, Error = null, ProviderId = providerId, Model = model, Status = "Thinking…", Action = null });
             QMessage[] history;
             lock (_gate) history = _history.ToArray();
+            var canSearch = mode == QMode.Ask && !QWebSearch.OptOut().IsMatch(prompt);
+            var requested = canSearch && QWebSearch.ExplicitLookup().IsMatch(prompt);
+            var allowed = canSearch && webSearch && QWebSearch.Supports(providerId, model);
             var request = new QRequest(mode, prompt, context, history, model,
                 includeImage && context?.HasImage == true && provider.Info.Capabilities.HasFlag(QProviderCapabilities.Images),
-                Math.Clamp(maxResponseTokens, 2048, 32768), customSystemPrompt, reasoningEffort, controls?.Instructions, webSearch && QWebSearch.Supports(providerId, model));
+                Math.Clamp(maxResponseTokens, 2048, 32768), customSystemPrompt, reasoningEffort, controls?.Instructions, allowed);
             var response = new System.Text.StringBuilder();
-            if (webSearch && !QWebSearch.Supports(providerId, model))
-                Emit(Snapshot with { SearchNotice = QWebSearch.Description(providerId, model) });
+            if (requested && !allowed)
+                Emit(Snapshot with { SearchNotice = webSearch ? QWebSearch.Description(providerId, model)
+                    : "Web search is off. Turn on Automatic web search in Sutra Assistant settings to look this up." });
             await foreach (var item in provider.StreamAsync(request, credential, baseUrl, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
@@ -137,6 +142,8 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
             }
 
             var answer = response.ToString().Trim();
+            if (requested && allowed && !Snapshot.SearchUsed && Snapshot.SearchNotice is null)
+                Emit(Snapshot with { SearchNotice = "The provider didn’t confirm a web lookup for this answer." });
             if (answer.Length == 0)
                 throw new InvalidOperationException("The provider returned an empty response. Retry the question or switch models.");
             if (controls is not null && AssistantControlProtocol.MustBuffer(answer))

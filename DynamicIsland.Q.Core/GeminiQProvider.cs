@@ -60,7 +60,6 @@ public sealed class GeminiQProvider(HttpClient? httpClient = null) : HttpQProvid
         using var response = await Http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         await EnsureSuccessAsync(response, Info.DisplayName, cancellationToken).ConfigureAwait(false);
         yield return new QStreamEvent.Started();
-        if (request.WebSearch) yield return new QStreamEvent.Search(true, "Checking web sources…", false);
 
         var sawText = false;
         await foreach (var data in SseDataAsync(response, cancellationToken).ConfigureAwait(false))
@@ -84,9 +83,11 @@ public sealed class GeminiQProvider(HttpClient? httpClient = null) : HttpQProvid
             if (!root.TryGetProperty("candidates", out var candidates) || candidates.ValueKind != JsonValueKind.Array) continue;
             foreach (var candidate in candidates.EnumerateArray())
             {
-                if (request.WebSearch && candidate.TryGetProperty("groundingMetadata", out var grounding))
+                if (request.WebSearch && candidate.TryGetProperty("groundingMetadata", out var grounding)
+                    && grounding.ValueKind == JsonValueKind.Object)
                 {
-                    yield return new QStreamEvent.Search(false);
+                    if (grounding.TryGetProperty("webSearchQueries", out var queries) && queries.ValueKind == JsonValueKind.Array && queries.GetArrayLength() > 0)
+                        yield return new QStreamEvent.Search(false);
                     foreach (var source in QWebSearch.ReadSources(grounding)) yield return new QStreamEvent.Source(source);
                     if (grounding.TryGetProperty("groundingChunks", out var chunks) && chunks.ValueKind == JsonValueKind.Array &&
                         grounding.TryGetProperty("groundingSupports", out var supports) && supports.ValueKind == JsonValueKind.Array)

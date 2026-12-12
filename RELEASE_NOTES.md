@@ -1,3 +1,13 @@
+# Sutra Island v1.4.16
+
+- Sutra Assistant decides when current information needs a web search. It answers ordinary questions directly, uses conversation context for follow-ups, and respects “don't search” for an individual chat or voice turn.
+- OpenRouter search now runs only when the model requests it. Ollama can answer locally first and perform a cloud lookup only when needed. Search requests exclude screenshots, recognized screen text, and conversation history.
+- Search activity and citations appear only when the provider confirms a lookup. Direct answers can still include clickable links.
+- The update confirmation opens at the island's selected animation speed. Startup work now waits until the confirmation is visible, so its checkmark appears promptly after restart.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.15
 
 - Track update downloads in the compact Island or the expanded dashboard. The percentage stays visible when you close Settings. The Island also shows when it is verifying the download and restarting.

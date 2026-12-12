@@ -134,9 +134,14 @@ public sealed class OpenRouterQProvider(HttpClient? httpClient = null) : HttpQPr
     public override async IAsyncEnumerable<QStreamEvent> StreamAsync(QRequest request, string? credential, string? baseUrl,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The legacy :online suffix runs a lookup even when no tool is offered.
+        const string online = ":online";
+        if (request.Model.EndsWith(online, StringComparison.OrdinalIgnoreCase))
+            request = request with { Model = request.Model[..^online.Length] };
         var profile = await GetReasoningProfileAsync(request.Model, credential, cancellationToken).ConfigureAwait(false);
         var extra = new Dictionary<string, object?>(BuildReasoningBody(profile, request.ReasoningEffort) ?? new Dictionary<string, object?>());
-        if (request.WebSearch) extra["plugins"] = new[] { new { id = "web", max_results = 5 } };
+        if (request.WebSearch)
+            extra["tools"] = new[] { new { type = "openrouter:web_search", parameters = new { max_results = 5, max_uses = 1 } } };
         await foreach (var item in StreamChatCompletionsAsync(request, credential, baseUrl, Info.DefaultBaseUrl!,
             "max_completion_tokens", extra, cancellationToken).ConfigureAwait(false)) yield return item;
     }

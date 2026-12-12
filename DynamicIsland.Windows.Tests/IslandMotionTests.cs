@@ -55,6 +55,17 @@ public class IslandMotionTests
     }
 
     [Fact]
+    public void UpdateTextAndCheckAppearDuringTheOpening()
+    {
+        Assert.Equal((0d, 0d, 0d, 0d), IslandMotion.UpdateConfirmation(0, false));
+        var middle = IslandMotion.UpdateConfirmation(.5, false);
+        Assert.True(middle.Shell > .75 && middle.Opacity == 1 && middle.Content > .85 && middle.Check > 0);
+        Assert.Equal((1d, 1d, 1d, 1d), IslandMotion.UpdateConfirmation(1, false));
+        Assert.Equal(IslandMotion.UpdateConfirmation(1, false), IslandMotion.UpdateConfirmation(1, true));
+        Assert.Equal((0d, 0d, 0d, 1d), IslandMotion.UpdateConfirmation(0, true));
+    }
+
+    [Fact]
     public void ReversingPartwayThroughDockingUsesLessTime()
     {
         Assert.Equal(320, IslandMotion.DockDuration(1).TotalMilliseconds);

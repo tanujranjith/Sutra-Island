@@ -312,10 +312,18 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         };
         _ = Dispatcher.BeginInvoke(async () =>
         {
-            PrepareCommandPalette();
-            await _paletteWindow!.PrimePresentationAsync();
             RegisterCommandPaletteHotkey();
             RegisterScreenshotHotkey();
+            // Measuring and priming another HWND can occupy several opening frames.
+            // Shortcuts above still work immediately via the on-demand path.
+            if (updateCompleted && !_islandWindow.UpdateConfirmationOpening.IsCompleted)
+            {
+                await _islandWindow.UpdateConfirmationOpening;
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+            if (_isShuttingDown) return;
+            PrepareCommandPalette();
+            await _paletteWindow!.PrimePresentationAsync();
         }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         _clock.Start();
         _battery.Start();
