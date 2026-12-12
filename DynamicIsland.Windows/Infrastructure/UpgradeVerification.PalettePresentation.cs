@@ -32,7 +32,15 @@ internal static partial class UpgradeVerification
         check(morph.IsHitTestVisible && Math.Abs(query.ActualWidth-finalQueryWidth)<=1,$"Finished palette reveal enables controls at their final layout (hitTest={morph.IsHitTestVisible}, width={query.ActualWidth:0.00}, initialWidth={finalQueryWidth:0.00})");
         var logo = (System.Windows.Controls.Image)window.FindName("PaletteBrandLogo");
         var stillLogo = window.FindResource("SutraIslandLogo");
-        check(ReferenceEquals(logo.Source, stillLogo), "The quick panel displays the still logo with motion enabled");
+        var surface = (System.Windows.Controls.Border)window.FindName("PaletteSurface");
+        var logoOrigin = logo.TranslatePoint(new System.Windows.Point(), surface);
+        var queryOrigin = query.TranslatePoint(new System.Windows.Point(), surface);
+        check(logo.IsVisible && ReferenceEquals(logo.Source, stillLogo) &&
+            logoOrigin.X < queryOrigin.X && Math.Abs(logoOrigin.Y - queryOrigin.Y) <= 4,
+            "The palette uses the still Sutra logo at the left of the search field");
+        check(surface.Background is SolidColorBrush fill && fill.Color == Colors.Black &&
+            surface.BorderBrush is SolidColorBrush rim && rim.Color == System.Windows.Media.Color.FromRgb(57, 56, 60),
+            "The palette uses an opaque black surface and a thin charcoal outline");
         await CaptureSutraAsync(window,output,"palette-morph-open");
         warms=window.HiddenWarmCount; window.WarmHiddenPresentation(); check(window.HiddenWarmCount==warms,"Maintenance skips the visible palette");
         window.Dismiss(); check(window.IsDismissing,"Hotkey dismissal retracts the palette");

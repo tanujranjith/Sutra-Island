@@ -13,6 +13,7 @@ internal static class IslandUpdateService
     private const string ApprovalArgument = "--wait-for-update-approval";
     private const string CleanupArgument = "--clean-island-update";
     private const string CompletedArgument = "--island-update-completed";
+    private const string ConfirmStartupArgument = "--confirm-island-update-startup";
     private const string ExecutableAsset = "DynamicIsland.exe";
     private const string Repository = "tanujranjith/Sutra-Island";
     private const long MaximumDownloadBytes = 1024L * 1024 * 1024;
@@ -209,7 +210,18 @@ internal static class IslandUpdateService
             File.Copy(target, backup);
             ReplaceExecutable(pending, target);
             replaced = true;
-            using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"));
+            using var startup = new EventWaitHandle(false, EventResetMode.ManualReset, StartupEventName(token));
+            using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"), ConfirmStartupArgument);
+            if (!WaitForStartup(restarted, startup))
+            {
+                if (!restarted.HasExited) restarted.Kill();
+                if (!restarted.WaitForExit(10_000))
+                    throw new IOException("The updated Island did not stop after startup timed out.");
+                throw new IOException("The updated Island did not open.");
+            }
+            // The new app removes the staging folder after this helper has exited.
+            // Until startup succeeds, only the helper is allowed to remove the rollback copy.
+            CleanStage(stage, removeBackup: true);
             return 0;
         }
         catch (Exception ex)
@@ -224,6 +236,7 @@ internal static class IslandUpdateService
                     if (replaced)
                         ReplaceExecutable(backup!, target);
                     using var restored = Start(target, "--settings", CleanupArgument, token.ToString("N"));
+                    if (replaced) message += "\n\nIsland restored the previous version and launched it again.";
                 }
                 catch (Exception restoreError)
                 {
@@ -236,6 +249,17 @@ internal static class IslandUpdateService
             System.Windows.MessageBox.Show(message, "Sutra Island update", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
+    }
+
+    private static bool WaitForStartup(Process restarted, EventWaitHandle startup)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (elapsed.Elapsed < TimeSpan.FromSeconds(90))
+        {
+            if (startup.WaitOne(200)) return !restarted.HasExited;
+            if (restarted.HasExited) return false;
+        }
+        return false;
     }
 
     private static void ReplaceExecutable(string source, string target)
@@ -269,24 +293,39 @@ internal static class IslandUpdateService
         catch (UnauthorizedAccessException) { }
     }
 
-    internal static bool CompleteRestart(string[] args)
+    private static bool TryGetRestartStage(string[] args, out Guid token, out string stage)
     {
+        token = default;
+        stage = "";
         var index = Array.IndexOf(args, CleanupArgument);
-        if (index < 0 || index + 1 >= args.Length || !Guid.TryParseExact(args[index + 1], "N", out var token)
+        if (index < 0 || index + 1 >= args.Length || !Guid.TryParseExact(args[index + 1], "N", out token)
             || Environment.ProcessPath is not { } target)
             return false;
 
-        var stage = StagePath(target, token);
-        var upgraded = args.Contains(CompletedArgument) && InstalledOverOlderVersion(stage);
+        stage = StagePath(target, token);
+        return true;
+    }
+
+    internal static bool IsCompletedUpdate(string[] args) => args.Contains(CompletedArgument) &&
+        TryGetRestartStage(args, out _, out var stage) && InstalledOverOlderVersion(stage);
+
+    internal static void ConfirmRestart(string[] args)
+    {
+        if (!TryGetRestartStage(args, out var token, out var stage)) return;
+        var helperOwnsBackup = args.Contains(ConfirmStartupArgument);
+        if (helperOwnsBackup)
+        {
+            if (!EventWaitHandle.TryOpenExisting(StartupEventName(token), out var startup)) return;
+            using (startup) startup.Set();
+        }
         _ = Task.Run(async () =>
         {
             for (var attempt = 0; attempt < 30 && Directory.Exists(stage); attempt++)
             {
-                CleanStage(stage, removeBackup: true);
+                CleanStage(stage, removeBackup: !helperOwnsBackup);
                 await Task.Delay(1000).ConfigureAwait(false);
             }
         });
-        return upgraded;
     }
 
     private static bool InstalledOverOlderVersion(string stage)
@@ -308,6 +347,7 @@ internal static class IslandUpdateService
 
     private static string ReadyEventName(Guid token) => $@"Local\SutraIsland.UpdateReady.{token:N}";
     private static string ApprovalEventName(Guid token) => $@"Local\SutraIsland.UpdateApproval.{token:N}";
+    private static string StartupEventName(Guid token) => $@"Local\SutraIsland.UpdateStartup.{token:N}";
 
     private static Process Start(string executable, params string[] arguments)
     {
@@ -325,10 +365,11 @@ internal static class IslandUpdateService
     {
         try
         {
-            File.Delete(Path.Combine(stage, ExecutableAsset));
-            File.Delete(Path.Combine(stage, "replacement.exe"));
+            // The helper is still running out of the download, which may be locked.
             if (removeBackup)
                 File.Delete(Path.Combine(stage, "previous.exe"));
+            File.Delete(Path.Combine(stage, ExecutableAsset));
+            File.Delete(Path.Combine(stage, "replacement.exe"));
             Directory.Delete(stage);
         }
         catch (IOException) { }

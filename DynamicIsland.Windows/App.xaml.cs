@@ -139,7 +139,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             Shutdown();
             return;
         }
-        var updateCompleted = IslandUpdateService.CompleteRestart(e.Args);
+        var updateCompleted = IslandUpdateService.IsCompletedUpdate(e.Args);
         _showSettingsSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSettingsSignalName);
         _showSettingsRegistration = ThreadPool.RegisterWaitForSingleObject(_showSettingsSignal, (_, _) =>
         {
@@ -249,7 +249,15 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _timerAlarm.EventRaised += (_, args) => Dispatcher.BeginInvoke(() =>
             _tray.ShowNotification(args.Title, args.Message));
 
-        _islandWindow.ContentRendered += (_, _) => _log.Debug($"Island first render: startupMs={_startupWatch.Elapsed.TotalMilliseconds:0}.");
+        var startupInitialized = false;
+        var firstRender = false;
+        _islandWindow.ContentRendered += (_, _) =>
+        {
+            if (firstRender) return;
+            firstRender = true;
+            _log.Debug($"Island first render: startupMs={_startupWatch.Elapsed.TotalMilliseconds:0}.");
+            if (startupInitialized) IslandUpdateService.ConfirmRestart(e.Args);
+        };
         _islandWindow.Show();
         if (!Infrastructure.AppDataPaths.IsPreview) _keyboardLocks.Start();
         _flow = new Services.Flow.FlowController(_settings, _settingsService, Dispatcher, _log, providers, _qSecrets);
@@ -345,6 +353,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         }
         // Media discovery continues while the modeless walkthrough is open.
         var mediaStart = _media.StartAsync();
+        startupInitialized = true;
+        if (firstRender) IslandUpdateService.ConfirmRestart(e.Args);
         if (!_settings.HasOnboarded || openWelcomeFromCommandLine) await ShowWelcomeAsync();
         if (openVoiceSettingsFromCommandLine) PresentSettings(window => window.OpenQSettings());
         else if (openSettingsFromCommandLine) ShowSettings();

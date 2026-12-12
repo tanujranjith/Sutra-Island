@@ -1,3 +1,11 @@
+# Sutra Island v1.4.21
+
+- The command palette has a black surface, a subtle charcoal outline, and the Sutra logo next to the search field.
+- The updater waits for Island to open before removing the backup. If the new version fails to start, the updater restores the previous executable and tries to reopen it.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.20
 
 - A slim **Update available** reminder appears beneath the Island when a new version is ready. The normal Island remains visible, and the reminder shows the new version number.

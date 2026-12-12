@@ -25,6 +25,26 @@ public sealed class NotificationMorphHost : Grid
     private static readonly Brush Surface = FrozenBrush(Color.FromArgb(255, 29, 31, 37));
     private static readonly Pen Edge = new(FrozenBrush(Color.FromArgb(22, 255, 255, 255)), 1);
 
+    public static readonly DependencyProperty RevealFillProperty = DependencyProperty.Register(
+        nameof(RevealFill), typeof(Brush), typeof(NotificationMorphHost),
+        new FrameworkPropertyMetadata(Surface, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty RevealStrokeProperty = DependencyProperty.Register(
+        nameof(RevealStroke), typeof(Pen), typeof(NotificationMorphHost),
+        new FrameworkPropertyMetadata(Edge, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public Brush RevealFill
+    {
+        get => (Brush)GetValue(RevealFillProperty);
+        set => SetValue(RevealFillProperty, value);
+    }
+
+    public Pen RevealStroke
+    {
+        get => (Pen)GetValue(RevealStrokeProperty);
+        set => SetValue(RevealStrokeProperty, value);
+    }
+
     public double RevealProgress
     {
         get => (double)GetValue(RevealProgressProperty);
@@ -118,7 +138,7 @@ public sealed class NotificationMorphHost : Grid
             var remainingAlpha=childAlpha>=1 ? 0 : (targetAlpha-childAlpha)/(1-childAlpha);
             drawingContext.PushOpacity(Math.Clamp(remainingAlpha,0,1));
         }
-        drawingContext.DrawGeometry(Surface, Edge, shape);
+        drawingContext.DrawGeometry(RevealFill, RevealStroke, shape);
         if (BlendSurfaceWithContent) drawingContext.Pop();
     }
 }
