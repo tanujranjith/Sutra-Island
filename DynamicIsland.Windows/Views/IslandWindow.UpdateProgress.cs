@@ -16,6 +16,7 @@ public partial class IslandWindow
     internal void BeginUpdateProgress(Version version)
     {
         _installingUpdate = true;
+        ClearUpdateAvailability();
         _updateConfirmationCancellation?.Cancel();
         _idleTimer.Stop();
         SetDimmed(false);
@@ -69,8 +70,7 @@ public partial class IslandWindow
     private void SyncUpdateProgressCard()
     {
         if (UpdateProgressPopup is null) return;
-        var show = _installingUpdate && IsLoaded && IsVisible && _viewModel.IsCompact && !_expandAnimating && !_timerPanelOpen &&
-            NotifBanner.Visibility != Visibility.Visible && UrgentAlertStrip.Visibility != Visibility.Visible;
+        var show = _installingUpdate && _viewModel.IsCompact && CanShowUpdatePopup();
         if (show && !UpdateProgressPopup.IsOpen)
             UpdateProgressPopup.CustomPopupPlacementCallback = PlaceUpdateProgressCard;
         UpdateProgressPopup.IsOpen = show;
@@ -79,7 +79,11 @@ public partial class IslandWindow
             UpdateProgressCard.BeginAnimation(OpacityProperty, null);
             UpdateCardSlide.BeginAnimation(TranslateTransform.YProperty, null);
         }
+        SyncUpdateAvailablePopup();
     }
+
+    private bool CanShowUpdatePopup() => IsLoaded && IsVisible && !_expandAnimating &&
+        !_timerPanelOpen && NotifBanner.Visibility != Visibility.Visible && UrgentAlertStrip.Visibility != Visibility.Visible;
 
     private static CustomPopupPlacement[] PlaceUpdateProgressCard(Size popup, Size target, Point offset)
     {
@@ -95,25 +99,33 @@ public partial class IslandWindow
 
     private void RepositionUpdateProgressCard()
     {
-        if (UpdateProgressPopup?.IsOpen != true) return;
         // Popup placement is recalculated when an offset changes, including on native window moves.
-        UpdateProgressPopup.HorizontalOffset = UpdateProgressPopup.HorizontalOffset == 0 ? .01 : 0;
+        if (UpdateProgressPopup?.IsOpen == true)
+            UpdateProgressPopup.HorizontalOffset = UpdateProgressPopup.HorizontalOffset == 0 ? .01 : 0;
+        if (UpdateAvailablePopup?.IsOpen == true)
+            UpdateAvailablePopup.HorizontalOffset = UpdateAvailablePopup.HorizontalOffset == 0 ? .01 : 0;
     }
 
     private void UpdateProgressPopup_Opened(object? sender, EventArgs e)
     {
         ApplyUpdateCardWindowStyle();
+        AnimateUpdatePopup(UpdateProgressCard, UpdateCardSlide);
+    }
+
+    private void AnimateUpdatePopup(FrameworkElement content, TranslateTransform slide)
+    {
         var reduced = _viewModel.IsReducedMotion;
         var duration = MainIslandMorphDuration(expanded: true);
-        UpdateProgressCard.BeginAnimation(OpacityProperty, reduced ? null :
+        content.BeginAnimation(OpacityProperty, reduced ? null :
             new DoubleAnimation(0, 1, duration) { FillBehavior = FillBehavior.Stop });
-        UpdateCardSlide.BeginAnimation(TranslateTransform.YProperty, reduced ? null :
+        slide.BeginAnimation(TranslateTransform.YProperty, reduced ? null :
             new DoubleAnimation(-5, 0, duration)
             { FillBehavior = FillBehavior.Stop, EasingFunction = IslandMorphEase(true) });
     }
 
     private void ApplyUpdateCardWindowStyle()
     {
+        if (UpdateAvailablePopup?.IsOpen == true) ApplyUpdatePopupCaptureAffinity(UpdateAvailableButton);
         if (UpdateProgressPopup?.IsOpen != true ||
             PresentationSource.FromVisual(UpdateProgressCard) is not HwndSource source) return;
         var handle = source.Handle;
@@ -121,7 +133,13 @@ public partial class IslandWindow
         if ((style & Interop.NativeMethods.WsExTransparent) == 0)
             Interop.NativeMethods.SetWindowLongPtr(handle, Interop.NativeMethods.GwlExStyle,
                 new nint(style | Interop.NativeMethods.WsExTransparent));
-        Interop.NativeMethods.SetWindowDisplayAffinity(handle, _viewModel.Settings.ShowIslandInScreenshots
-            ? Interop.NativeMethods.WdaNone : Interop.NativeMethods.WdaExcludeFromCapture);
+        ApplyUpdatePopupCaptureAffinity(UpdateProgressCard);
+    }
+
+    private void ApplyUpdatePopupCaptureAffinity(Visual content)
+    {
+        if (PresentationSource.FromVisual(content) is HwndSource source)
+            Interop.NativeMethods.SetWindowDisplayAffinity(source.Handle, _viewModel.Settings.ShowIslandInScreenshots
+                ? Interop.NativeMethods.WdaNone : Interop.NativeMethods.WdaExcludeFromCapture);
     }
 }

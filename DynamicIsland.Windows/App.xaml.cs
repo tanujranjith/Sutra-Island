@@ -231,6 +231,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _timerViewModel = new TimerAlarmViewModel(_timerAlarm, _settings.Use24HourClock);
         _islandWindow = new IslandWindow(_islandViewModel, _timerViewModel, _position, _settingsService, _log, _qScreen);
         _islandWindow.OpenSettingsRequested += (_, _) => ShowSettings();
+        _islandWindow.OpenAppUpdatesRequested += (_, _) => PresentSettings(window => window.OpenAppUpdates());
         _screenshots=new ScreenshotTool(_islandWindow,_qScreen,()=>_islandViewModel.IsReducedMotion,_clipboard.RememberScreenshot);
         _islandWindow.ScreenshotRequested+=(_,_)=>_screenshots.Open();
         _islandWindow.OpenQSettingsRequested += (_, _) => PresentSettings(window => window.OpenQSettings());
@@ -407,14 +408,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     private void ReportIslandUpdate(IslandUpdate? update, bool shouldNotify)
     {
         _settingsWindow?.ShowAvailableUpdate(update);
-        if (!shouldNotify || update is null) return;
-
-        var version = update.Version.ToString(3);
-        _tray?.ShowNotification("Sutra Island update available", $"Version {version} is ready. Click to open App Updates.", () =>
-        {
-            PresentSettings(window => window.OpenAppUpdates());
-        });
-        _log?.Info($"Showed update notification for version {version}.");
+        _islandWindow?.ReportUpdateAvailability(update?.Version, shouldNotify);
     }
 
     private void ShowTimerAlarm()

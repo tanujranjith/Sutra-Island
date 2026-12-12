@@ -1,3 +1,11 @@
+# Sutra Island v1.4.20
+
+- A slim **Update available** reminder appears beneath the Island when a new version is ready. The normal Island remains visible, and the reminder shows the new version number.
+- Click the reminder to open **App Updates** in Settings. You can start the download there when you're ready.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.19
 
 - Fixed the “No handle of the given name exists” update error. A helper that starts after the attempt expires now exits quietly, leaving the running app open.

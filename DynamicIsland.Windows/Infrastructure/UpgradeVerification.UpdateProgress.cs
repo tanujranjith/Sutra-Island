@@ -69,16 +69,17 @@ internal static partial class UpgradeVerification
         var next = new Version(current.Major, current.Minor, current.Build + 1);
         var update = new IslandUpdate(next, new Uri("https://example.invalid/fixture"), 100, new byte[32]);
         async Task Idle() => await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
-        void CaptureUpdate(string name)
+        void CaptureUpdate(string name, FrameworkElement? popup = null)
         {
-            var width = (int)Math.Ceiling(Math.Max(shell.ActualWidth, card.ActualWidth));
-            var height = (int)Math.Ceiling(shell.ActualHeight + 8 + card.ActualHeight);
+            popup ??= card;
+            var width = (int)Math.Ceiling(Math.Max(shell.ActualWidth, popup.ActualWidth));
+            var height = (int)Math.Ceiling(shell.ActualHeight + 8 + popup.ActualHeight);
             var bitmap = new RenderTargetBitmap(width * 2, height * 2, 192, 192, PixelFormats.Pbgra32);
             var visual = new DrawingVisual();
             using (var dc = visual.RenderOpen())
             {
                 dc.DrawRectangle(new VisualBrush(shell), null, new Rect((width - shell.ActualWidth) / 2, 0, shell.ActualWidth, shell.ActualHeight));
-                dc.DrawRectangle(new VisualBrush(card), null, new Rect((width - card.ActualWidth) / 2, shell.ActualHeight + 8, card.ActualWidth, card.ActualHeight));
+                dc.DrawRectangle(new VisualBrush(popup), null, new Rect((width - popup.ActualWidth) / 2, shell.ActualHeight + 8, popup.ActualWidth, popup.ActualHeight));
             }
             bitmap.Render(visual);
             var png = new PngBitmapEncoder();
@@ -132,6 +133,36 @@ internal static partial class UpgradeVerification
                     "Closing mid-transition clears the cached page offset and opacity");
             }
         }
+        editor.Hide();
+        vm.IsExpanded = false;
+        window.SetSettingsWindowOpen(false);
+        await WaitForSutraAsync(() => shell.UseLayoutRounding && window.CompactContent.IsVisible);
+        window.ReportUpdateAvailability(next, shouldNotify: true);
+        var notice = window.UpdateAvailableButton;
+        await WaitForSutraAsync(() => notice.IsVisible && notice.ActualHeight == 40 && notice.Opacity > .99);
+        check(window.UpdateAvailableVersion.Text == $"v{next.ToString(3)}" && window.CompactContent.IsVisible &&
+            !window.UpdateProgressPopup.IsOpen && notice.PointToScreen(new System.Windows.Point()).Y >
+            shell.PointToScreen(new System.Windows.Point(0, shell.ActualHeight)).Y,
+            "Update availability shows a single clickable reminder below the normal pill");
+        CaptureUpdate("update-available-reminder", notice);
+        var opened = 0;
+        void OpenUpdates(object? sender, EventArgs e)
+        {
+            opened++;
+            editor.Present(view => view.OpenAppUpdates());
+        }
+        window.OpenAppUpdatesRequested += OpenUpdates;
+        try { notice.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); }
+        finally { window.OpenAppUpdatesRequested -= OpenUpdates; }
+        check(opened == 1 && editor.AdvancedPage.IsVisible && !window.UpdateAvailablePopup.IsOpen &&
+            !window.UpdateProgressPopup.IsOpen, "The reminder opens App Updates without starting a download");
+        window.ReportUpdateAvailability(next, shouldNotify: false);
+        check(!window.UpdateAvailablePopup.IsOpen, "A background check does not repeat a consumed reminder");
+        window.ReportUpdateAvailability(next, shouldNotify: true);
+        window.SetCaptureHidden(true);
+        check(!window.UpdateAvailablePopup.IsOpen, "Capture hides the reminder with the Island");
+        window.SetCaptureHidden(false);
+        await WaitForSutraAsync(() => notice.IsVisible && window.UpdateAvailablePopup.IsOpen);
         window.SetSettingsWindowOpen(true);
         vm.KeepExpanded = true;
         window.ApplySettings();
@@ -147,7 +178,7 @@ internal static partial class UpgradeVerification
         await WaitForSutraAsync(() => shell.UseLayoutRounding && meter.IsVisible && meter.Value == 37);
         await Idle();
         check(vm.IsCompact && shell.ActualWidth == 173 && shell.ActualHeight == 38 && window.CompactContent.IsVisible
-            && !window.StatsCompactContent.IsVisible && window.UpdateProgressPopup.IsOpen,
+            && !window.StatsCompactContent.IsVisible && window.UpdateProgressPopup.IsOpen && !window.UpdateAvailablePopup.IsOpen,
             "The dropdown leaves the compact Island content and dimensions in place");
         var shellBottom = shell.PointToScreen(new System.Windows.Point(0, shell.ActualHeight));
         var cardTop = card.PointToScreen(new System.Windows.Point());

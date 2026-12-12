@@ -1322,6 +1322,49 @@
             </Grid>
         </views:NotchBorder>
 
+        <Popup x:Name="UpdateAvailablePopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
+               AllowsTransparency="True" StaysOpen="True" Focusable="False"
+               Opened="UpdateAvailablePopup_Opened">
+            <Button x:Name="UpdateAvailableButton" Width="246" Height="40" Cursor="Hand"
+                    Click="UpdateAvailableButton_Click" AutomationProperties.Name="Update available"
+                    AutomationProperties.HelpText="Open App Updates in Settings" AutomationProperties.LiveSetting="Polite">
+                <Button.RenderTransform><TranslateTransform x:Name="UpdateAvailableSlide"/></Button.RenderTransform>
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chip" Background="#FF222227" BorderBrush="#FF5B5965" BorderThickness="1"
+                                CornerRadius="20" Padding="13,0" SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="#FF2D2A37"/>
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="#FFBEA7F5"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="#FFBEA7F5"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="#FF383244"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="25"/><ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="26"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons" FontSize="15" Foreground="#FFC6AEFB" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="Update available" Foreground="#FFF6F4FA" FontFamily="Segoe UI Variable Text"
+                               FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="UpdateAvailableVersion" Grid.Column="2" Foreground="#FFC8C4D0" FontFamily="Segoe UI Variable Text"
+                               FontSize="12" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="3" Text="&#xE72A;" FontFamily="Segoe Fluent Icons" FontSize="13" Foreground="#FFDED8EC"
+                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+            </Button>
+        </Popup>
+
         <Popup x:Name="UpdateProgressPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
                AllowsTransparency="True" StaysOpen="True" Focusable="False" IsHitTestVisible="False"
                Opened="UpdateProgressPopup_Opened">

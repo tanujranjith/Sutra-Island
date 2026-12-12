@@ -73,6 +73,7 @@ public partial class IslandWindow : Window
     {
         _hiddenForCapture = hidden;
         if (hidden) _updateConfirmationCancellation?.Cancel();
+        SyncUpdateAvailablePopup();
     }
     private void ScreenshotButton_Click(object sender,RoutedEventArgs e)=>RequestScreenshot();
     public event EventHandler? OpenQSettingsRequested;
@@ -198,6 +199,7 @@ public partial class IslandWindow : Window
             _idleTimer.Stop();
             _timerPanelLeaveTimer.Stop();
             StopPillFrames();
+            ClearUpdateAvailability();
             _updateConfirmationCancellation?.Cancel();
             _notificationAnimationGeneration++;
             NotifBanner.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
@@ -301,6 +303,7 @@ public partial class IslandWindow : Window
     {
         _settingsWindowOpen = open;
         Topmost = open || _viewModel.Settings.AlwaysOnTop;
+        SyncUpdateAvailablePopup();
 
         if (!open) return;
         _updateConfirmationCancellation?.Cancel();

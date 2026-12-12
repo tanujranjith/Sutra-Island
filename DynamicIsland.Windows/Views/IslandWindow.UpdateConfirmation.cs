@@ -28,6 +28,7 @@ public partial class IslandWindow
         _updateConfirmationPlayed = true;
         using var lifetime = new CancellationTokenSource();
         _updateConfirmationCancellation = lifetime;
+        SyncUpdateAvailablePopup();
         PreviewMouseDown += DismissUpdateConfirmationOnInput;
         var shown = false;
         try
@@ -78,6 +79,7 @@ public partial class IslandWindow
             BeginAnimation(UpdateConfirmationProgressProperty, null);
             UpdateConfirmation.EndReveal();
             _updateConfirmationCancellation = null;
+            SyncUpdateAvailablePopup();
         }
     }
 
