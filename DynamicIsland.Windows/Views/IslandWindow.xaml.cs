@@ -176,7 +176,13 @@ public partial class IslandWindow : Window
         SystemEvents.DisplaySettingsChanged += SystemEventsOnDisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged += SystemEventsOnUserPreferenceChanged;
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => ApplyLayout(animate: false), DispatcherPriority.Loaded);
-        IsVisibleChanged += (_, _) => { if (!IsVisible) _updateConfirmationCancellation?.Cancel(); };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible) _updateConfirmationCancellation?.Cancel();
+            SyncUpdateProgressCard();
+        };
+        LocationChanged += (_, _) => RepositionUpdateProgressCard();
+        UrgentAlertStrip.IsVisibleChanged += (_, _) => SyncUpdateProgressCard();
         SystemEvents.PowerModeChanged += SystemEventsOnPowerModeChanged;
         Closed += (_, _) =>
         {
@@ -222,6 +228,7 @@ public partial class IslandWindow : Window
             UrgentAlertAnchor.Y = GlassShell.VisibleSize.Height + 12d;
         if (NotifBanner.Visibility == Visibility.Visible)
             PositionNotifBannerUnderShell();
+        RepositionUpdateProgressCard();
     }
 
     private void ApplyRoundedTimerPanelClip()
@@ -286,6 +293,7 @@ public partial class IslandWindow : Window
             ? Interop.NativeMethods.WdaNone
             : Interop.NativeMethods.WdaExcludeFromCapture;
         Interop.NativeMethods.SetWindowDisplayAffinity(hwnd, affinity);
+        ApplyUpdateCardWindowStyle();
     }
 
     // Settings is owned by the Island, so Windows keeps the editor above the pinned overlay.
@@ -806,8 +814,6 @@ public partial class IslandWindow : Window
         // both states, so adjusting the mini island could distort the expanded layout.
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
-        // Give the label and percentage room even in hole-punch mode. Never write this to Settings.
-        if (_installingUpdate) compactWidth = Math.Max(compactWidth, 168d);
         // Compact voice orb: the island widens (and grows taller for an answer) without expanding.
         if (_viewModel.CompactVoiceWide)
             (compactWidth, compactHeight) = Infrastructure.CompactVoicePolicy.Size(compactWidth, compactHeight, _viewModel.CompactVoiceTall);
@@ -935,6 +941,7 @@ public partial class IslandWindow : Window
         // inherit the timer orb's geometry.
         AnimatePill(animate && !_timerPanelOpen, targetPillWidth, targetPillHeight, m.cW, m.cH);
         if (_timerPanelOpen || _timerPanelHostShown) ApplyTimerPanelHostLayout(animate);
+        SyncUpdateProgressCard();
     }
 
     private void UpdateTimerOrbLayout(double compactWidth, double compactHeight)
@@ -1016,7 +1023,6 @@ public partial class IslandWindow : Window
         var active = ActiveCompactContent;
         SetModeContent(CompactContent, !expanded && active == CompactContent);
         SetModeContent(StatsCompactContent, !expanded && active == StatsCompactContent);
-        SetModeContent(CompactUpdateContent, !expanded && active == CompactUpdateContent);
         // Keep the expanded panel laid out while compact so current widget sizes are ready
         // before the opening animation. Hidden content stays out of rendering and hit testing.
         ExpandedViewport.Visibility = expanded ? Visibility.Visible : Visibility.Hidden;
@@ -1037,7 +1043,7 @@ public partial class IslandWindow : Window
         content.IsHitTestVisible = visible;
     }
 
-    private Grid ActiveCompactContent => _installingUpdate ? CompactUpdateContent :
+    private Grid ActiveCompactContent =>
         _viewModel.IsAppleStyle || _viewModel.IsEdgePill ||
         _viewModel.IsHolePunchMode || _viewModel.QShowCompactComparison ? CompactContent : StatsCompactContent;
 
@@ -1137,7 +1143,6 @@ public partial class IslandWindow : Window
             compactContent.VerticalAlignment = VerticalAlignment.Top;
             if (compactContent != CompactContent) SetModeContent(CompactContent, false);
             if (compactContent != StatsCompactContent) SetModeContent(StatsCompactContent, false);
-            if (compactContent != CompactUpdateContent) SetModeContent(CompactUpdateContent, false);
             ExpandedContent.Visibility = compactContent.Visibility = Visibility.Visible;
             ExpandedContent.IsHitTestVisible = expanded;
             compactContent.IsHitTestVisible = !expanded;
@@ -1202,7 +1207,7 @@ public partial class IslandWindow : Window
         }
         if (wasAnimating)
         {
-            foreach (var compact in new[] { CompactContent, StatsCompactContent, CompactUpdateContent })
+            foreach (var compact in new[] { CompactContent, StatsCompactContent })
             {
                 compact.Width = double.NaN;
                 compact.Height = double.NaN;
@@ -1215,6 +1220,7 @@ public partial class IslandWindow : Window
         _settledExpanded = _viewModel.IsExpanded;
         _expandAnimating = false;
         _pillTarget = null;
+        SyncUpdateProgressCard();
         if (!keepVoiceMorph) RestorePillShadow();
         if (wasAnimating)
         {

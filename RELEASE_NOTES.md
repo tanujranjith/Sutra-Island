@@ -1,3 +1,11 @@
+# Sutra Island v1.4.18
+
+- During a download, update progress drops down in a separate card beneath the compact Island. Your usual controls and stats stay visible, and the card shows the percentage once.
+- The card stays visible after you close Settings and changes to Verifying and Restarting as the update proceeds. In the expanded media dashboard, the progress appears in the header.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.17
 
 - Fixed a timing issue that could prevent an update from finishing when Island closed quickly.

@@ -627,29 +627,6 @@
                     </Border>
                 </Grid>
 
-                <!-- Update progress temporarily occupies the compact slot in either visual mode. -->
-                <Grid x:Name="CompactUpdateContent" Margin="14,0" Visibility="Collapsed" Panel.ZIndex="20"
-                      AutomationProperties.Name="Sutra Island update">
-                    <Grid VerticalAlignment="Center" MaxWidth="264">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Grid Width="25" Height="25" Margin="0,0,9,0">
-                            <Ellipse Fill="{DynamicResource QAccent}" Opacity="0.16"/>
-                            <TextBlock x:Name="UpdateStageGlyph" FontFamily="Segoe Fluent Icons" FontSize="14"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource QAccent}"/>
-                        </Grid>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <DockPanel LastChildFill="True" Margin="0,0,0,4">
-                                <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" Foreground="{DynamicResource QAccent}"
-                                           FontFamily="Segoe UI Variable Text" FontSize="12" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
-                                <TextBlock x:Name="UpdateStageLabel" Foreground="{Binding PrimaryTextBrush}" FontFamily="Segoe UI Variable Text"
-                                           FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
-                            </DockPanel>
-                            <ProgressBar x:Name="UpdateMeter" Style="{StaticResource AppleProgress}" Height="4" Maximum="100"
-                                         Foreground="{DynamicResource QAccent}" AutomationProperties.Name="Update download progress"/>
-                        </StackPanel>
-                    </Grid>
-                </Grid>
-
                 <!-- Stats-heavy compact mode: keep the glanceable lane, but expose the key status values. -->
                 <Grid x:Name="StatsCompactContent" ToolTip="{Binding DateToolTip}" Margin="14,0" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
@@ -1344,6 +1321,32 @@
                 </Border>
             </Grid>
         </views:NotchBorder>
+
+        <Popup x:Name="UpdateProgressPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
+               AllowsTransparency="True" StaysOpen="True" Focusable="False" IsHitTestVisible="False"
+               Opened="UpdateProgressPopup_Opened">
+            <Border x:Name="UpdateProgressCard" Width="290" Height="66" CornerRadius="14"
+                    Padding="14,10" BorderThickness="1" BorderBrush="#FF5B5965" Background="#FF222227"
+                    AutomationProperties.Name="Sutra Island update">
+                <Border.RenderTransform><TranslateTransform x:Name="UpdateCardSlide"/></Border.RenderTransform>
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="6"/></Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,9">
+                        <TextBlock x:Name="UpdateStageGlyph" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons"
+                                   FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource QAccent}"/>
+                        <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
+                                   Foreground="{DynamicResource QAccent}" FontFamily="Segoe UI Variable Text"
+                                   FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+                        <TextBlock x:Name="UpdateStageLabel" Foreground="#FFF6F4FA" FontFamily="Segoe UI Variable Text"
+                                   FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                    <ProgressBar x:Name="UpdateMeter" Grid.Row="1" Style="{StaticResource AppleProgress}" Maximum="100"
+                                 Foreground="{DynamicResource QAccent}" AutomationProperties.Name="Update download progress"/>
+                </Grid>
+            </Border>
+        </Popup>
+
 
         <views:NotchBorder x:Name="UpdateConfirmation" Panel.ZIndex="12" Visibility="Collapsed"
                            HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"

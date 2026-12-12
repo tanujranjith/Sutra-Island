@@ -249,7 +249,7 @@ public partial class IslandWindow
                 _ => ""
             });
         WorkspaceGlanceLabel.Text = text;
-        WorkspaceGlanceOverlay.Visibility = !_installingUpdate && text.Length > 0 && _viewModel.IsCompact && !_viewModel.IsAirPodsBannerActive &&
+        WorkspaceGlanceOverlay.Visibility = text.Length > 0 && _viewModel.IsCompact && !_viewModel.IsAirPodsBannerActive &&
             !_viewModel.CompactVoiceActive && !_viewModel.QShowCompactComparison ? Visibility.Visible : Visibility.Collapsed;
     }
 }

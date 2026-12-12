@@ -64,16 +64,22 @@ internal static partial class UpgradeVerification
         var original = (settings.IslandWidth, settings.AnimationIntensity, settings.TopNotchMode);
         var shell = window.GlassShell;
         var meter = window.UpdateMeter;
+        var card = window.UpdateProgressCard;
         var current = IslandUpdateService.CurrentVersion;
         var next = new Version(current.Major, current.Minor, current.Build + 1);
         var update = new IslandUpdate(next, new Uri("https://example.invalid/fixture"), 100, new byte[32]);
         async Task Idle() => await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
-        void CapturePill(string name)
+        void CaptureUpdate(string name)
         {
-            var bitmap = new RenderTargetBitmap((int)shell.ActualWidth * 2, (int)shell.ActualHeight * 2, 192, 192, PixelFormats.Pbgra32);
+            var width = (int)Math.Ceiling(Math.Max(shell.ActualWidth, card.ActualWidth));
+            var height = (int)Math.Ceiling(shell.ActualHeight + 8 + card.ActualHeight);
+            var bitmap = new RenderTargetBitmap(width * 2, height * 2, 192, 192, PixelFormats.Pbgra32);
             var visual = new DrawingVisual();
             using (var dc = visual.RenderOpen())
-                dc.DrawRectangle(new VisualBrush(shell) { Stretch = Stretch.Fill }, null, new Rect(shell.RenderSize));
+            {
+                dc.DrawRectangle(new VisualBrush(shell), null, new Rect((width - shell.ActualWidth) / 2, 0, shell.ActualWidth, shell.ActualHeight));
+                dc.DrawRectangle(new VisualBrush(card), null, new Rect((width - card.ActualWidth) / 2, shell.ActualHeight + 8, card.ActualWidth, card.ActualHeight));
+            }
             bitmap.Render(visual);
             var png = new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(bitmap));
@@ -140,22 +146,27 @@ internal static partial class UpgradeVerification
         sender!.Report(37);
         await WaitForSutraAsync(() => shell.UseLayoutRounding && meter.IsVisible && meter.Value == 37);
         await Idle();
-        check(vm.IsCompact && shell.ActualWidth == 173 && shell.ActualHeight == 38 && !window.CompactContent.IsVisible
-            && !window.StatsCompactContent.IsVisible, "Update takes the compact slot while Settings is open");
+        check(vm.IsCompact && shell.ActualWidth == 173 && shell.ActualHeight == 38 && window.CompactContent.IsVisible
+            && !window.StatsCompactContent.IsVisible && window.UpdateProgressPopup.IsOpen,
+            "The dropdown leaves the compact Island content and dimensions in place");
+        var shellBottom = shell.PointToScreen(new System.Windows.Point(0, shell.ActualHeight));
+        var cardTop = card.PointToScreen(new System.Windows.Point());
+        check(cardTop.Y > shellBottom.Y && cardTop.Y - shellBottom.Y <= 18 &&
+            !window.UpdateProgressPopup.IsHitTestVisible, "The popup sits below the pill with a gap and passes input through");
         check(window.UpdatePercent.Text == "37%" && editor.SettingsUpdateMeter.Value == 37 &&
             editor.IslandUpdateStatus.Text.Contains("37%") && editor.SettingsUpdateMeter.IsVisible,
             "Settings and the compact island show the same download percentage");
         var fill = (FrameworkElement)meter.Template.FindName("PART_Indicator", meter);
         check(meter.ActualWidth > 90 && Math.Abs(fill.ActualWidth - .37 * meter.ActualWidth) <= 1,
             "The painted track advances in proportion to downloaded bytes");
-        CapturePill("update-pill-37");
+        CaptureUpdate("update-dropdown-37");
         await CaptureSutraAsync(editor, output, "update-settings-37");
         vm.IsExpanded = true;
         await WaitForSutraAsync(() => shell.UseLayoutRounding && window.GraphiteDeck.HeaderUpdate.IsVisible);
         sender.Report(64);
         await Idle();
-        check(window.GraphiteDeck.HeaderUpdateMeter.Value == 64 && !window.GraphiteDeck.MediaSubtitle.IsVisible,
-            "Opening the media deck keeps update progress in the header");
+        check(window.GraphiteDeck.HeaderUpdateMeter.Value == 64 && !window.GraphiteDeck.MediaSubtitle.IsVisible &&
+            !window.UpdateProgressPopup.IsOpen, "The expanded media deck shows progress once in its header");
         await CaptureSutraAsync(window, output, "update-expanded");
         editor.Hide();
         window.SetSettingsWindowOpen(false);
@@ -166,10 +177,12 @@ internal static partial class UpgradeVerification
         vm.IsExpanded = false;
         vm.ApplySettings(); window.ApplySettings();
         sender.Report(99);
+        await WaitForSutraAsync(() => meter.Value == 99 && shell.ActualWidth == 72 && window.UpdateProgressPopup.IsOpen);
         await Idle();
         check(meter.Value == 99 && !meter.HasAnimatedProperties && window.UpdatePercent.Text == "99%" &&
-            shell.ActualWidth >= 168 && settings.IslandWidth == 72, "Update stays readable after hiding Settings without changing a tiny preset");
-        CapturePill("update-notch-99");
+            shell.ActualWidth == 72 && window.CompactContent.IsVisible && window.UpdateProgressPopup.IsOpen,
+            $"The dropdown stays readable on a 72 DIP notch after hiding Settings (value={meter.Value}, animated={meter.HasAnimatedProperties}, width={shell.ActualWidth}, content={window.CompactContent.IsVisible}, popup={window.UpdateProgressPopup.IsOpen})");
+        CaptureUpdate("update-dropdown-notch-99");
         sender.Report(100);
         await Idle();
         check(window.UpdateStageLabel.Text == "Verifying" && meter.Value == 100 && window.UpdatePercent.Text.Length == 0,
@@ -192,7 +205,7 @@ internal static partial class UpgradeVerification
         await Idle();
         check(meter.IsVisible && meter.Value == 100 && window.UpdateStageLabel.Text == "Restarting"
             && editor.IslandUpdateStatus.Text.Contains("Restarting"), "Restart handoff wins over delayed progress");
-        CapturePill("update-restart");
+        CaptureUpdate("update-dropdown-restart");
         window.EndUpdateProgress();
         check(vm.IsExpanded, "Ending an update restores a previously open dashboard");
         window.SetSettingsWindowOpen(false);
