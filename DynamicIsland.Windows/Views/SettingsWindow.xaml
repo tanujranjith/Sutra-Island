@@ -210,10 +210,10 @@
         </Style>
 
         <Style x:Key="SideNavButton" TargetType="ToggleButton">
-            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="MinHeight" Value="36" />
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0,1" />
+            <Setter Property="Padding" Value="12,7" />
             <Setter Property="Foreground" Value="#C7C7CC" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -242,9 +242,8 @@
             </Setter>
         </Style>
         <Style x:Key="SideNavSubButton" TargetType="ToggleButton" BasedOn="{StaticResource SideNavButton}">
-            <Setter Property="MinHeight" Value="36" />
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="12,5" />
             <Setter Property="Foreground" Value="#C7C7CC" />
         </Style>
 
@@ -346,7 +345,8 @@
         </Grid.ColumnDefinitions>
 
         <!-- Primary settings navigation -->
-        <Border Grid.Column="0" Background="#FF151515" BorderBrush="#38383A" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="#FF151515" BorderBrush="#38383A" BorderThickness="0,0,1,0"
+                PreviewMouseWheel="SettingsNavigation_MouseWheel">
             <Grid x:Name="NavigationLayout" Margin="12,24,12,17">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <StackPanel>
@@ -383,13 +383,13 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock x:Name="IslandNavLabel" Text="GENERAL" Style="{StaticResource GroupLabel}" Margin="12,18,0,5" /><ToggleButton x:Name="OverviewTab" Content="Overview" Tag="&#xE80F;" Style="{StaticResource SideNavButton}" CommandParameter="overview" Click="Section_Click" />
+                        <TextBlock x:Name="IslandNavLabel" Text="GENERAL" Style="{StaticResource GroupLabel}" Margin="12,6,0,5" /><ToggleButton x:Name="OverviewTab" Content="Overview" Tag="&#xE80F;" Style="{StaticResource SideNavButton}" CommandParameter="overview" Click="Section_Click" />
 
                         <ToggleButton x:Name="ContentTab" Content="Content" Tag="&#xE713;" Style="{StaticResource SideNavSubButton}" CommandParameter="content" Click="Section_Click" />
                         <ToggleButton x:Name="AppearanceTab" Content="Appearance" Tag="&#xE790;" Style="{StaticResource SideNavSubButton}" CommandParameter="appearance" Click="Section_Click" />
                         <ToggleButton x:Name="PositionTab" Content="Position" Tag="&#xE809;" Style="{StaticResource SideNavSubButton}" CommandParameter="position" Click="Section_Click" />
-                        <ToggleButton x:Name="ActivitiesTab" Content="Widgets &amp; connections" Tag="&#xE753;" Style="{StaticResource SideNavButton}" CommandParameter="activities" Click="Section_Click" Margin="0,14,0,2" />
-                        <TextBlock x:Name="BehaviorNavLabel" Text="BEHAVIOR" Style="{StaticResource GroupLabel}" Margin="12,22,0,8"/><ToggleButton x:Name="PollingTab" Content="Polling rate" Tag="&#xE895;" Style="{StaticResource SideNavButton}" CommandParameter="polling" Click="Section_Click" />
+                        <ToggleButton x:Name="ActivitiesTab" Content="Widgets &amp; connections" Tag="&#xE753;" Style="{StaticResource SideNavButton}" CommandParameter="activities" Click="Section_Click" Margin="0,7,0,1" />
+                        <TextBlock x:Name="BehaviorNavLabel" Text="BEHAVIOR" Style="{StaticResource GroupLabel}" Margin="12,12,0,5"/><ToggleButton x:Name="PollingTab" Content="Polling rate" Tag="&#xE895;" Style="{StaticResource SideNavButton}" CommandParameter="polling" Click="Section_Click" />
                         <ToggleButton x:Name="QTab" Content="Sutra Assistant" Tag="&#xE720;" Style="{StaticResource SideNavButton}" CommandParameter="q" Click="Section_Click" />
                         <ToggleButton x:Name="FlowTab" Content="Sutra Flow" Tag="&#xE1D6;" Style="{StaticResource SideNavButton}" CommandParameter="flow" Click="Section_Click" />
                         <ToggleButton x:Name="ShortcutsTab" Content="Shortcuts &amp; behavior" Tag="&#xE765;" Style="{StaticResource SideNavButton}" CommandParameter="shortcuts" Click="Section_Click" />

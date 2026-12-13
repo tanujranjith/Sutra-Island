@@ -137,10 +137,10 @@ public partial class IslandWindow : Window
 
             UpdateQPromptComposer();
             // Re-fit the pill whenever the expanded content's size changes (live CPU/RAM/weather/title text).
-            ExpandedContent.SizeChanged += (_, _) => UpdateAutoGrow();
-            QContent.SizeChanged += (_, _) => UpdateAutoGrow();
-            StatsExpandedContent.SizeChanged += (_, _) => UpdateAutoGrow();
-            StatsOverlay.SizeChanged += (_, _) => UpdateAutoGrow();
+            ExpandedContent.SizeChanged += (_, _) => ScheduleAutoGrow();
+            QContent.SizeChanged += (_, _) => ScheduleAutoGrow();
+            StatsExpandedContent.SizeChanged += (_, _) => ScheduleAutoGrow();
+            StatsOverlay.SizeChanged += (_, _) => ScheduleAutoGrow();
             GlassShell.VisibleSizeChanged += (_, _) => PositionShellAlerts();
             SizeChanged += (_, _) => UrgentAlertStrip.MaxWidth = Math.Max(1, Math.Min(650, ActualWidth - 24));
             TimerPanelHost.SizeChanged += (_, _) => ApplyRoundedTimerPanelClip();
@@ -265,7 +265,7 @@ public partial class IslandWindow : Window
 
     // A gentle, monotonic ease lets the island settle without a width overshoot or flash.
     private TimeSpan IslandMorphDuration(bool expanded) => TimeSpan.FromMilliseconds(expanded
-        ? (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 235d : 190d)
+        ? (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 210d : 175d)
         : (_viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 180d : 150d));
     internal TimeSpan MainIslandMorphDuration(bool expanded)
     {
@@ -860,7 +860,9 @@ public partial class IslandWindow : Window
             // user sees in either visual style.  The old detached Stats grid is intentionally no
             // longer part of sizing or visibility decisions.
             var content = ExpandedContent;
-            content.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            if (!content.IsMeasureValid || content.DesiredSize.Height <= 0 ||
+                content.DesiredSize.Height >= ExpandedViewport.Height - .5)
+                content.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
             var d = content.DesiredSize;
             // Auto-grow off keeps the configured width, but it must never suppress mandatory
             // vertical growth. Dynamic rows (AirPods, timer, quotes) can otherwise be arranged
@@ -880,6 +882,19 @@ public partial class IslandWindow : Window
     private int _pillAnimationGeneration;
     private bool _loggedAnimationStart;
     private bool _loggedAnimationCompletion;
+    private bool _autoGrowPending;
+
+    private void ScheduleAutoGrow()
+    {
+        if (_autoGrowPending || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
+        _autoGrowPending = true;
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            _autoGrowPending = false;
+            if (IsLoaded) UpdateAutoGrow();
+        }, DispatcherPriority.Background);
+    }
+
     private void UpdateAutoGrow()
     {
         if (_inAutoGrow || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
@@ -1235,7 +1250,7 @@ public partial class IslandWindow : Window
             if (refreshLayout)
                 ApplyLayout(animate: false);
             else if (_settledExpanded && !_timerPanelOpen)
-                UpdateAutoGrow();
+                ScheduleAutoGrow();
             LogAirPodsLayoutSnapshot();
         }
     }

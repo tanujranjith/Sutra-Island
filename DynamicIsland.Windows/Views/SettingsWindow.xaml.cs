@@ -13,6 +13,18 @@ namespace DynamicIsland.Windows.Views;
 public partial class SettingsWindow : Window
 {
     private void GraphiteHeader_Drag(object sender, MouseButtonEventArgs e) { if (e.LeftButton == MouseButtonState.Pressed) DragMove(); }
+
+    private void SettingsNavigation_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        // The wheel is for reading the current page. Short windows still let
+        // people reach every tab via the scrollbar or keyboard focus.
+        var page = SettingsContentScroller;
+        var lines = SystemParameters.WheelScrollLines;
+        var step = lines < 0 ? page.ViewportHeight : lines * 16d;
+        if (page.ScrollableHeight > 0 && step > 0)
+            page.ScrollToVerticalOffset(Math.Clamp(page.VerticalOffset - e.Delta / 120d * step, 0, page.ScrollableHeight));
+        e.Handled = true;
+    }
     private readonly IslandViewModel _islandViewModel;
     private readonly IslandWindow _islandWindow;
     private bool _previewExpanded;

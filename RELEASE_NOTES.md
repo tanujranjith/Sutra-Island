@@ -1,3 +1,12 @@
+# Sutra Island v1.4.23
+
+- The mouse wheel scrolls the active Settings page even when the pointer is over the sidebar. The sidebar takes up less vertical space, and its scrollbar and keyboard navigation keep every section reachable in short windows.
+- Island opens faster and does less layout work during expansion.
+- The updater avoids an extra full executable copy on supported Windows file systems while keeping the rollback backup.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.22
 
 - Fixed a startup check that could make Island exit after an update even when no other copy was running.

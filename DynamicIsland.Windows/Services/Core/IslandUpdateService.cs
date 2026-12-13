@@ -207,8 +207,7 @@ internal static class IslandUpdateService
             var pending = Path.Combine(stage, "replacement.exe");
             File.Copy(download, pending);
             backup = Path.Combine(stage, "previous.exe");
-            File.Copy(target, backup);
-            ReplaceExecutable(pending, target);
+            ReplaceExecutable(pending, target, backup);
             replaced = true;
             using var startup = new EventWaitHandle(false, EventResetMode.ManualReset, StartupEventName(token));
             StartAndConfirmUpdate(target, token, startup);
@@ -226,7 +225,7 @@ internal static class IslandUpdateService
             {
                 try
                 {
-                    if (replaced)
+                    if (replaced || (!File.Exists(target) && File.Exists(backup)))
                         ReplaceExecutable(backup!, target);
                     using var restored = Start(target, "--settings", CleanupArgument, token.ToString("N"));
                     if (restored.WaitForExit(1200))
@@ -281,14 +280,26 @@ internal static class IslandUpdateService
         return false;
     }
 
-    private static void ReplaceExecutable(string source, string target)
+    private static void ReplaceExecutable(string source, string target, string? backup = null)
     {
         for (var attempt = 0; ; attempt++)
         {
             try
             {
-                File.Move(source, target, overwrite: true);
+                if (backup is null)
+                    File.Move(source, target, overwrite: true);
+                else
+                    File.Replace(source, target, backup, ignoreMetadataErrors: true);
                 return;
+            }
+            catch (Exception ex) when (backup is not null &&
+                ex.HResult is unchecked((int)0x80070001) or unchecked((int)0x80070032) &&
+                File.Exists(source) && File.Exists(target) && !File.Exists(backup))
+            {
+                // Some file systems don't implement ReplaceFile. Keep the original
+                // copy-and-move path for those portable installs.
+                File.Copy(target, backup);
+                backup = null;
             }
             catch (Exception ex) when (attempt < 20 && ex.HResult is
                 unchecked((int)0x80070005) or // Access denied while the old image is being released.

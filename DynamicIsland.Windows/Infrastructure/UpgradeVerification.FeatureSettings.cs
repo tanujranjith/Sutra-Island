@@ -237,18 +237,34 @@ internal static partial class UpgradeVerification
                 "Screenshot session history has a searchable toggle and adjustable capture limit");
             await CaptureSutraAsync(editor, output, "feature-settings-screenshots");
 
+            var heightBeforeScrollCheck = editor.Height;
+            editor.Height = 740;
+            editor.OpenAppUpdates();
+            editor.SettingsContentScroller.ScrollToTop();
+            await Layout();
+            var initialPageOffset = editor.SettingsContentScroller.VerticalOffset;
+            var initialNavigationOffset = editor.SettingsNavigationScroller.VerticalOffset;
+            editor.NavigationLayout.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(
+                System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, -120)
+                { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+            await Layout();
+            check(Math.Abs(editor.SettingsNavigationScroller.VerticalOffset - initialNavigationOffset) <= .5 &&
+                editor.SettingsContentScroller.VerticalOffset > initialPageOffset,
+                $"The navigation stays fixed and the wheel scrolls the settings page (navigation {initialNavigationOffset:F0} → {editor.SettingsNavigationScroller.VerticalOffset:F0}, page {initialPageOffset:F0} → {editor.SettingsContentScroller.VerticalOffset:F0}, page range {editor.SettingsContentScroller.ScrollableHeight:F0})");
+            editor.Height = heightBeforeScrollCheck;
+
             editor.OpenSearch(nameof(SettingsViewModel.IslandOpeningSpeedPercent)); await Layout();
             editorVm.AnimationIntensity = AnimationIntensity.Normal;
             var speed = Bound<Slider>(RangeBase.ValueProperty, nameof(SettingsViewModel.IslandOpeningSpeedPercent));
             var opening = island.MainIslandMorphDuration(expanded: true);
             var closing = island.MainIslandMorphDuration(expanded: false);
             check(editorVm.SelectedSectionKey == "appearance" && speed.Minimum == 50 && speed.Maximum == 150
-                && speed.Value == 100 && speed.IsEnabled && opening.TotalMilliseconds == 190,
+                && speed.Value == 100 && speed.IsEnabled && opening.TotalMilliseconds == 175,
                 "Appearance exposes a searchable opening-speed slider with the current timing at 100 percent");
             speed.SetCurrentValue(RangeBase.ValueProperty, 150d);
             speed.GetBindingExpression(RangeBase.ValueProperty)?.UpdateSource();
             check(vm.Settings.IslandOpeningSpeedPercent == 150 &&
-                Math.Abs(island.MainIslandMorphDuration(expanded: true).TotalMilliseconds - 190d / 1.5) < .01 &&
+                Math.Abs(island.MainIslandMorphDuration(expanded: true).TotalMilliseconds - 175d / 1.5) < .01 &&
                 island.MainIslandMorphDuration(expanded: false) == closing,
                 "Changing the slider speeds up the next opening and preserves closing duration");
             editorVm.AnimationIntensity = AnimationIntensity.Reduced; await Layout();
