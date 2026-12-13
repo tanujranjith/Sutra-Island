@@ -211,14 +211,7 @@ internal static class IslandUpdateService
             ReplaceExecutable(pending, target);
             replaced = true;
             using var startup = new EventWaitHandle(false, EventResetMode.ManualReset, StartupEventName(token));
-            using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"), ConfirmStartupArgument);
-            if (!WaitForStartup(restarted, startup))
-            {
-                if (!restarted.HasExited) restarted.Kill();
-                if (!restarted.WaitForExit(10_000))
-                    throw new IOException("The updated Island did not stop after startup timed out.");
-                throw new IOException("The updated Island did not open.");
-            }
+            StartAndConfirmUpdate(target, token, startup);
             // The new app removes the staging folder after this helper has exited.
             // Until startup succeeds, only the helper is allowed to remove the rollback copy.
             CleanStage(stage, removeBackup: true);
@@ -236,6 +229,8 @@ internal static class IslandUpdateService
                     if (replaced)
                         ReplaceExecutable(backup!, target);
                     using var restored = Start(target, "--settings", CleanupArgument, token.ToString("N"));
+                    if (restored.WaitForExit(1200))
+                        throw new IOException($"Island exited while reopening the previous executable (exit code {restored.ExitCode}). Open it directly at {target}.");
                     if (replaced) message += "\n\nIsland restored the previous version and launched it again.";
                 }
                 catch (Exception restoreError)
@@ -251,12 +246,36 @@ internal static class IslandUpdateService
         }
     }
 
+    private static void StartAndConfirmUpdate(string target, Guid token, EventWaitHandle startup)
+    {
+        // An immediate exit can happen while Windows is handing off between processes.
+        // Retry once while the backup is still available. A hung startup goes straight to recovery.
+        string failure = "";
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            startup.Reset();
+            using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"), ConfirmStartupArgument);
+            if (WaitForStartup(restarted, startup)) return;
+            if (!restarted.HasExited)
+            {
+                try { restarted.Kill(); }
+                catch (InvalidOperationException) when (restarted.HasExited) { }
+                if (!restarted.WaitForExit(10_000))
+                    throw new IOException("The updated Island did not stop after startup timed out.");
+                throw new IOException("The updated Island did not open within 90 seconds.");
+            }
+            failure = $"The updated Island exited before opening (exit code {restarted.ExitCode}).";
+            if (attempt == 0) Thread.Sleep(500);
+        }
+        throw new IOException(failure);
+    }
+
     private static bool WaitForStartup(Process restarted, EventWaitHandle startup)
     {
         var elapsed = Stopwatch.StartNew();
         while (elapsed.Elapsed < TimeSpan.FromSeconds(90))
         {
-            if (startup.WaitOne(200)) return !restarted.HasExited;
+            if (startup.WaitOne(200)) return !restarted.WaitForExit(750);
             if (restarted.HasExited) return false;
         }
         return false;
@@ -326,6 +345,43 @@ internal static class IslandUpdateService
                 await Task.Delay(1000).ConfigureAwait(false);
             }
         });
+    }
+
+    internal static void ScheduleStaleStageCleanup(LoggingService log)
+    {
+        if (Infrastructure.AppDataPaths.IsPreview || Environment.ProcessPath is not { } executable) return;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                foreach (var stage in Directory.EnumerateDirectories(Path.GetDirectoryName(executable)!, ".sutra-update-*"))
+                    CleanAbandonedStage(stage);
+            }
+            catch (IOException ex) { log.Debug($"Could not inspect abandoned update folders: {ex.Message}"); }
+            catch (UnauthorizedAccessException ex) { log.Debug($"Could not inspect abandoned update folders: {ex.Message}"); }
+        });
+    }
+
+    private static void CleanAbandonedStage(string stage)
+    {
+        const string prefix = ".sutra-update-";
+        if (!Guid.TryParseExact(Path.GetFileName(stage).AsSpan(prefix.Length), "N", out _) ||
+            (File.GetAttributes(stage) & FileAttributes.ReparsePoint) != 0)
+            return;
+
+        var cutoff = DateTime.UtcNow.AddDays(-1);
+        if (Directory.GetLastWriteTimeUtc(stage) > cutoff ||
+            File.Exists(Path.Combine(stage, "previous.exe")))
+            return; // A staged rollback copy may still be needed.
+
+        foreach (var entry in Directory.EnumerateFileSystemEntries(stage))
+        {
+            if (Path.GetFileName(entry) is not (ExecutableAsset or "replacement.exe") ||
+                File.GetLastWriteTimeUtc(entry) > cutoff ||
+                (File.GetAttributes(entry) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                return;
+        }
+        CleanStage(stage);
     }
 
     private static bool InstalledOverOlderVersion(string stage)

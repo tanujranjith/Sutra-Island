@@ -1,3 +1,12 @@
+# Sutra Island v1.4.22
+
+- Fixed a startup check that could make Island exit after an update even when no other copy was running.
+- If the updated app exits before it opens, the updater retries once before restoring the previous version.
+- After a successful startup, Island removes old update downloads and preserves folders containing rollback backups.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.21
 
 - The command palette has a black surface, a subtle charcoal outline, and the Sutra logo next to the search field.

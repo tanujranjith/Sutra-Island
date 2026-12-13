@@ -118,14 +118,16 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             return;
         }
         _log = new LoggingService();
-        _log.Info($"Application startup entered: pid={Environment.ProcessId}, version={typeof(App).Assembly.GetName().Version}");
+        _log.Info($"Application startup entered: pid={Environment.ProcessId}, version={typeof(App).Assembly.GetName().Version}, exe={Environment.ProcessPath}");
         var openSettingsFromCommandLine = e.Args
             .Any(arg => string.Equals(arg, "--settings", StringComparison.OrdinalIgnoreCase));
         var openWelcomeFromCommandLine = e.Args.Any(arg => string.Equals(arg, "--welcome", StringComparison.OrdinalIgnoreCase));
         var openVoiceSettingsFromCommandLine = e.Args.Any(arg => string.Equals(arg, "--voice-settings", StringComparison.OrdinalIgnoreCase));
         var showIslandFromCommandLine = e.Args
             .Any(arg => string.Equals(arg, "--show-island", StringComparison.OrdinalIgnoreCase));
-        _singleInstance = new Mutex(true, "Local\\DynamicIsland.Windows.SingleInstance" + Infrastructure.AppDataPaths.InstanceSuffix, out var firstInstance);
+        var updateCompleted = IslandUpdateService.IsCompletedUpdate(e.Args);
+        _singleInstance = new Mutex(false, "Local\\DynamicIsland.Windows.SingleInstance" + Infrastructure.AppDataPaths.InstanceSuffix);
+        var firstInstance = TryAcquireInstance(_singleInstance, updateCompleted ? TimeSpan.FromSeconds(3) : TimeSpan.Zero);
         if (!firstInstance)
         {
             _log.Info("Another instance owns the single-instance lock; asking it to open Settings.");
@@ -136,10 +138,11 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
                 signal.Set();
             }
             catch (WaitHandleCannotBeOpenedException) { }
+            _singleInstance.Dispose();
+            _singleInstance = null;
             Shutdown();
             return;
         }
-        var updateCompleted = IslandUpdateService.IsCompletedUpdate(e.Args);
         _showSettingsSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSettingsSignalName);
         _showSettingsRegistration = ThreadPool.RegisterWaitForSingleObject(_showSettingsSignal, (_, _) =>
         {
@@ -256,7 +259,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             if (firstRender) return;
             firstRender = true;
             _log.Debug($"Island first render: startupMs={_startupWatch.Elapsed.TotalMilliseconds:0}.");
-            if (startupInitialized) IslandUpdateService.ConfirmRestart(e.Args);
+            if (startupInitialized) CompleteStartup(e.Args, updateCompleted);
         };
         _islandWindow.Show();
         if (!Infrastructure.AppDataPaths.IsPreview) _keyboardLocks.Start();
@@ -354,11 +357,10 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         // Media discovery continues while the modeless walkthrough is open.
         var mediaStart = _media.StartAsync();
         startupInitialized = true;
-        if (firstRender) IslandUpdateService.ConfirmRestart(e.Args);
+        if (firstRender) CompleteStartup(e.Args, updateCompleted);
         if (!_settings.HasOnboarded || openWelcomeFromCommandLine) await ShowWelcomeAsync();
         if (openVoiceSettingsFromCommandLine) PresentSettings(window => window.OpenQSettings());
         else if (openSettingsFromCommandLine) ShowSettings();
-        if (updateCompleted) _ = ShowUpdateConfirmationAsync();
         // WinRT media discovery is independent of the requested Settings window.
         if (!_isShuttingDown) await mediaStart;
     }
@@ -370,6 +372,19 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         var shown = await _islandWindow.ShowUpdateConfirmationAsync(version);
         if (!shown && !_isShuttingDown)
             _tray?.ShowNotification("Island updated", $"You're now on v{version}.");
+    }
+
+    private void CompleteStartup(string[] args, bool updateCompleted)
+    {
+        IslandUpdateService.ConfirmRestart(args);
+        if (updateCompleted) _ = ShowUpdateConfirmationAsync();
+        IslandUpdateService.ScheduleStaleStageCleanup(_log!);
+    }
+
+    private static bool TryAcquireInstance(Mutex instance, TimeSpan timeout)
+    {
+        try { return instance.WaitOne(timeout); }
+        catch (AbandonedMutexException) { return true; } // Windows grants ownership when the old process died.
     }
 
     public async Task ShowWelcomeAsync(Window? owner = null)
