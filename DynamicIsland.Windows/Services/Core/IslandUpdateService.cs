@@ -14,6 +14,7 @@ internal static class IslandUpdateService
     private const string CleanupArgument = "--clean-island-update";
     private const string CompletedArgument = "--island-update-completed";
     private const string ConfirmStartupArgument = "--confirm-island-update-startup";
+    internal const string OpenAppUpdatesArgument = "--open-app-updates";
     private const string ExecutableAsset = "DynamicIsland.exe";
     private const string Repository = "tanujranjith/Sutra-Island";
     private const long MaximumDownloadBytes = 1024L * 1024 * 1024;
@@ -85,7 +86,7 @@ internal static class IslandUpdateService
             await DownloadAsync(update, download, progress).ConfigureAwait(false);
             using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, ReadyEventName(token));
             using var approval = new EventWaitHandle(false, EventResetMode.ManualReset, ApprovalEventName(token));
-            using var helper = Start(download, ApplyArgument, Environment.ProcessId.ToString(), token.ToString("N"), ApprovalArgument);
+            using var helper = Start(download, useShell: false, ApplyArgument, Environment.ProcessId.ToString(), token.ToString("N"), ApprovalArgument);
             var accepted = await Task.Run(() =>
             {
                 var timeout = Stopwatch.StartNew();
@@ -180,6 +181,7 @@ internal static class IslandUpdateService
         var handoffAccepted = false;
         var parentExited = false;
         var replaced = false;
+        var log = new LoggingService();
         try
         {
             using var parent = Process.GetProcessById(pid);
@@ -197,6 +199,7 @@ internal static class IslandUpdateService
             readyEvent.Set();
             if (approvalEvent is not null && !approvalEvent.WaitOne(TimeSpan.FromSeconds(30))) return 3;
             handoffAccepted = true;
+            log.Info($"Island update handoff accepted: previousPid={pid}, target={target}");
             parentExited = parent.WaitForExit(90_000);
             if (!parentExited)
                 throw new IOException("Island did not close in time.");
@@ -209,11 +212,13 @@ internal static class IslandUpdateService
             backup = Path.Combine(stage, "previous.exe");
             ReplaceExecutable(pending, target, backup);
             replaced = true;
+            log.Info($"Island update replaced executable: {target}");
             using var startup = new EventWaitHandle(false, EventResetMode.ManualReset, StartupEventName(token));
-            StartAndConfirmUpdate(target, token, startup);
+            StartAndConfirmUpdate(target, token, startup, log);
             // The new app removes the staging folder after this helper has exited.
             // Until startup succeeds, only the helper is allowed to remove the rollback copy.
             CleanStage(stage, removeBackup: true);
+            log.FlushAsync().GetAwaiter().GetResult();
             return 0;
         }
         catch (Exception ex)
@@ -227,7 +232,7 @@ internal static class IslandUpdateService
                 {
                     if (replaced || (!File.Exists(target) && File.Exists(backup)))
                         ReplaceExecutable(backup!, target);
-                    using var restored = Start(target, "--settings", CleanupArgument, token.ToString("N"));
+                    using var restored = Start(target, useShell: true, "--settings", CleanupArgument, token.ToString("N"));
                     if (restored.WaitForExit(1200))
                         throw new IOException($"Island exited while reopening the previous executable (exit code {restored.ExitCode}). Open it directly at {target}.");
                     if (replaced) message += "\n\nIsland restored the previous version and launched it again.";
@@ -245,16 +250,24 @@ internal static class IslandUpdateService
         }
     }
 
-    private static void StartAndConfirmUpdate(string target, Guid token, EventWaitHandle startup)
+    private static void StartAndConfirmUpdate(string target, Guid token, EventWaitHandle startup, LoggingService log)
     {
         // An immediate exit can happen while Windows is handing off between processes.
         // Retry once while the backup is still available. A hung startup goes straight to recovery.
-        string failure = "";
+        Exception? failure = null;
         for (var attempt = 0; attempt < 2; attempt++)
         {
             startup.Reset();
-            using var restarted = Start(target, CompletedArgument, CleanupArgument, token.ToString("N"), ConfirmStartupArgument);
-            if (WaitForStartup(restarted, startup)) return;
+            string[] args = attempt == 0
+                ? [CompletedArgument, CleanupArgument, token.ToString("N"), ConfirmStartupArgument]
+                : [CompletedArgument, CleanupArgument, token.ToString("N"), ConfirmStartupArgument, OpenAppUpdatesArgument];
+            using var restarted = TryStartUpdatedApp(target, args, attempt, log, ref failure);
+            if (restarted is null) continue;
+            if (WaitForStartup(restarted, startup))
+            {
+                log.Info($"Island update restart confirmed: pid={restarted.Id}, attempt={attempt + 1}, target={target}");
+                return;
+            }
             if (!restarted.HasExited)
             {
                 try { restarted.Kill(); }
@@ -263,10 +276,30 @@ internal static class IslandUpdateService
                     throw new IOException("The updated Island did not stop after startup timed out.");
                 throw new IOException("The updated Island did not open within 90 seconds.");
             }
-            failure = $"The updated Island exited before opening (exit code {restarted.ExitCode}).";
+            failure = new IOException($"The updated Island exited before opening (exit code {restarted.ExitCode}).");
+            log.Info($"Island update restart exited: pid={restarted.Id}, attempt={attempt + 1}, code={restarted.ExitCode}");
             if (attempt == 0) Thread.Sleep(500);
         }
-        throw new IOException(failure);
+        throw failure ?? new IOException("The updated Island did not open.");
+    }
+
+    private static Process? TryStartUpdatedApp(string target, string[] args, int attempt, LoggingService log, ref Exception? failure)
+    {
+        // Use the Windows shell for the same launch path as opening the executable
+        // manually. A second attempt uses direct launch if the shell path failed.
+        var useShell = attempt == 0;
+        try
+        {
+            var process = Start(target, useShell, args);
+            log.Info($"Island update restart launched: pid={process.Id}, attempt={attempt + 1}, shell={useShell}");
+            return process;
+        }
+        catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            log.Error($"Island update restart could not launch: attempt={attempt + 1}, shell={useShell}", ex);
+            failure = ex;
+            return null;
+        }
     }
 
     private static bool WaitForStartup(Process restarted, EventWaitHandle startup)
@@ -416,11 +449,12 @@ internal static class IslandUpdateService
     private static string ApprovalEventName(Guid token) => $@"Local\SutraIsland.UpdateApproval.{token:N}";
     private static string StartupEventName(Guid token) => $@"Local\SutraIsland.UpdateStartup.{token:N}";
 
-    private static Process Start(string executable, params string[] arguments)
+    private static Process Start(string executable, bool useShell, params string[] arguments)
     {
         var start = new ProcessStartInfo(executable)
         {
-            UseShellExecute = false,
+            UseShellExecute = useShell,
+            WindowStyle = ProcessWindowStyle.Normal,
             WorkingDirectory = Path.GetDirectoryName(executable)!
         };
         foreach (var argument in arguments)

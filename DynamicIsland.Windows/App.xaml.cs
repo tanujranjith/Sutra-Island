@@ -123,6 +123,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             .Any(arg => string.Equals(arg, "--settings", StringComparison.OrdinalIgnoreCase));
         var openWelcomeFromCommandLine = e.Args.Any(arg => string.Equals(arg, "--welcome", StringComparison.OrdinalIgnoreCase));
         var openVoiceSettingsFromCommandLine = e.Args.Any(arg => string.Equals(arg, "--voice-settings", StringComparison.OrdinalIgnoreCase));
+        var openAppUpdatesFromCommandLine = e.Args.Contains(IslandUpdateService.OpenAppUpdatesArgument);
         var showIslandFromCommandLine = e.Args
             .Any(arg => string.Equals(arg, "--show-island", StringComparison.OrdinalIgnoreCase));
         var updateCompleted = IslandUpdateService.IsCompletedUpdate(e.Args);
@@ -262,6 +263,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             if (startupInitialized) CompleteStartup(e.Args, updateCompleted);
         };
         _islandWindow.Show();
+        if (updateCompleted) _islandWindow.KeepUpdateRestartVisible();
         if (!Infrastructure.AppDataPaths.IsPreview) _keyboardLocks.Start();
         _flow = new Services.Flow.FlowController(_settings, _settingsService, Dispatcher, _log, providers, _qSecrets);
         _islandWindow.AttachFlow(_flow);
@@ -359,7 +361,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         startupInitialized = true;
         if (firstRender) CompleteStartup(e.Args, updateCompleted);
         if (!_settings.HasOnboarded || openWelcomeFromCommandLine) await ShowWelcomeAsync();
-        if (openVoiceSettingsFromCommandLine) PresentSettings(window => window.OpenQSettings());
+        if (openAppUpdatesFromCommandLine) PresentSettings(window => window.OpenAppUpdates());
+        else if (openVoiceSettingsFromCommandLine) PresentSettings(window => window.OpenQSettings());
         else if (openSettingsFromCommandLine) ShowSettings();
         // WinRT media discovery is independent of the requested Settings window.
         if (!_isShuttingDown) await mediaStart;
@@ -742,7 +745,18 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         Resources[key] = brush;
     }
 
-    internal void RestartForUpdate() => ShutdownApplication();
+    internal void RestartForUpdate()
+    {
+        _log?.Info($"Island closing for update: pid={Environment.ProcessId}, exe={Environment.ProcessPath}");
+        try { ShutdownApplication(); }
+        catch (Exception ex)
+        {
+            // The helper already accepted this update. A failing service disposer
+            // must not leave a closed Settings window and a live parent process.
+            _log?.Error("Island update shutdown cleanup failed", ex);
+            if (!Dispatcher.HasShutdownStarted) Shutdown();
+        }
+    }
     internal void LogUpdateFailure(Exception ex) => _log?.Error("Island update failed", ex);
 
     private void ShutdownApplication()

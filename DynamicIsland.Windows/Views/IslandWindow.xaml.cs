@@ -1701,9 +1701,20 @@ public partial class IslandWindow : Window
 
     // Auto-hide while a fullscreen app/game owns the foreground monitor.
     private int _fullscreenStreak;
+    private long _updateRestartVisibleSince;
+
+    internal void KeepUpdateRestartVisible()
+    {
+        _updateRestartVisibleSince = Stopwatch.GetTimestamp();
+        ForceShow();
+    }
+
     private void CheckFullscreen()
     {
         if (_hiddenForCapture || _settingsWindowOpen) return;
+        if (_updateRestartVisibleSince != 0 &&
+            Stopwatch.GetElapsedTime(_updateRestartVisibleSince) < TimeSpan.FromSeconds(6)) return;
+        _updateRestartVisibleSince = 0;
         if (!_viewModel.Settings.AutoHideFullscreen)
         {
             _fullscreenStreak = 0;

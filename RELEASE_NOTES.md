@@ -1,3 +1,12 @@
+# Sutra Island v1.4.24
+
+- After an update, Island reopens through the Windows shell, just as it does when you open it manually.
+- If the first launch fails before Island appears, the updater retries and opens App Updates in Settings.
+- Island stays visible briefly after reopening so you can see the update confirmation.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.23
 
 - The mouse wheel scrolls the active Settings page even when the pointer is over the sidebar. The sidebar takes up less vertical space, and its scrollbar and keyboard navigation keep every section reachable in short windows.
