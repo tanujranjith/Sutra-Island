@@ -16,6 +16,7 @@ internal static class NativeMethods
     public const uint HotkeyModifierAlt = 0x0001;
     public const uint HotkeyModifierControl = 0x0002;
     public const uint HotkeyModifierShift = 0x0004;
+    public const uint HotkeyModifierNoRepeat = 0x4000;
     public static readonly nint HwndTopmost = new(-1); // HWND_TOPMOST
     public const int DwmwaWindowCornerPreference = 33;
     public const int DwmwaSystemBackdropType = 38;

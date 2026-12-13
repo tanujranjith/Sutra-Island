@@ -15,7 +15,6 @@ public partial class CommandPaletteWindow : Window
     private Task? _primeTask;
     private System.Windows.Media.Imaging.RenderTargetBitmap? _warmBitmap;
     public bool IsPriming { get; private set; }
-    public bool IsPresentationReady => _primeTask?.IsCompletedSuccessfully == true;
 
     public CommandPaletteWindow(CommandPaletteViewModel viewModel, Func<bool>? showInScreenshots = null, IslandViewModel? assistant = null)
     {
@@ -227,6 +226,7 @@ public partial class CommandPaletteWindow : Window
     public Task PrimePresentationAsync() => _primeTask ??= PrimeCoreAsync();
     private async Task PrimeCoreAsync()
     {
+        if (IsVisible) return;
         // Exercise WPF's first HWND presentation with a fully transparent,
         // non-activating surface. No visible window or input target is exposed.
         IsPriming = true;

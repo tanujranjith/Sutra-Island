@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using DynamicIsland.Windows.Interop;
@@ -27,7 +28,8 @@ public sealed class GlobalHotkeyService(LoggingService log) : IDisposable
         var id = _nextId++;
         if (!NativeMethods.RegisterHotKey(_source.Handle, id, modifiers, key))
         {
-            log.Debug($"Global shortcut '{name}' could not be registered.");
+            var error = Marshal.GetLastWin32Error();
+            log.Info($"Global shortcut '{name}' could not be registered (Windows error {error}).");
             return 0;
         }
         _actions[id] = action;

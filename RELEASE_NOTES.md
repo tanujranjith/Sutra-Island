@@ -1,3 +1,11 @@
+# Sutra Island v1.4.25
+
+- The command palette shortcut registers as soon as Island starts, even while the palette is still warming up.
+- Holding the shortcut opens or closes the palette once per press. Windows key repeat no longer toggles it back.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.24
 
 - After an update, Island reopens through the Windows shell, just as it does when you open it manually.

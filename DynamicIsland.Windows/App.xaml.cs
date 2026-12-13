@@ -73,6 +73,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     private string _registeredScreenshotHotkey="";
     private ScreenshotTool? _screenshots;
     private string _registeredPaletteHotkey = "";
+    private bool _paletteShortcutOpening;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -314,6 +315,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _hotkeys.Register("Open settings", GlobalHotkeyService.SettingsModifiers, GlobalHotkeyService.SettingsKey,
             ShowSettings);
         RegisterQHotkey();
+        RegisterCommandPaletteHotkeyIfChanged();
         // Compact voice orb: interim words, and Esc cancels while (and only while) the orb is up.
         _qSpeech!.PartialTranscript += _islandViewModel.OnVoicePartialTranscript;
         _islandViewModel.PropertyChanged += (_, e) =>
@@ -326,7 +328,6 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         };
         _ = Dispatcher.BeginInvoke(async () =>
         {
-            RegisterCommandPaletteHotkey();
             RegisterScreenshotHotkey();
             // Measuring and priming another HWND can occupy several opening frames.
             // Shortcuts above still work immediately via the on-demand path.
@@ -336,8 +337,15 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             }
             if (_isShuttingDown) return;
-            PrepareCommandPalette();
-            await _paletteWindow!.PrimePresentationAsync();
+            try
+            {
+                PrepareCommandPalette();
+                await _paletteWindow!.PrimePresentationAsync();
+            }
+            catch (Exception ex)
+            {
+                _log?.Error("Command palette warm-up failed", ex);
+            }
         }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         _clock.Start();
         _battery.Start();
@@ -494,7 +502,6 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
 
     private void RegisterCommandPaletteHotkey()
     {
-        if (_paletteWindow?.IsPresentationReady != true) return;
         if (_hotkeys is null || _settings is null || _settingsViewModel is null) return;
         if (_paletteHotkeyId != 0)
         {
@@ -519,7 +526,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         {
             _settings.CommandPaletteHotkey = canonical;
         }
-        _paletteHotkeyId = _hotkeys.Register("Command palette", modifiers, key, ToggleCommandPalette);
+        _paletteHotkeyId = _hotkeys.Register("Command palette",
+            modifiers | Interop.NativeMethods.HotkeyModifierNoRepeat, key, ToggleCommandPalette);
         _registeredPaletteHotkey = canonical;
         if (_paletteHotkeyId == 0)
         {
@@ -531,17 +539,22 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         else
         {
             _settingsViewModel.SetCommandPaletteStatus(parseError ?? "");
+            _log?.Info($"Command palette shortcut registered: {canonical}");
         }
     }
 
-    private void ToggleCommandPalette()
+    private async void ToggleCommandPalette()
     {
+        if (_paletteShortcutOpening || _isShuttingDown) return;
         if (_paletteWindow is { IsVisible: true, IsPriming: false, IsDismissing: false })
         {
             _paletteWindow.Dismiss();
             return;
         }
-        _ = OpenCommandPaletteAsync();
+        _paletteShortcutOpening = true;
+        try { await OpenCommandPaletteAsync(); }
+        catch (Exception ex) { _log?.Error("Command palette shortcut could not open the palette", ex); }
+        finally { _paletteShortcutOpening = false; }
     }
 
     private void PrepareCommandPalette()
@@ -569,7 +582,12 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         var watch = System.Diagnostics.Stopwatch.StartNew();
         PrepareCommandPalette();
         var window = _paletteWindow!;
-        await window.PrimePresentationAsync();
+        if (window.IsPriming)
+        {
+            try { await window.PrimePresentationAsync(); }
+            catch (Exception ex) { _log?.Error("Command palette warm-up failed while opening", ex); }
+        }
+        if (_isShuttingDown) return;
         window.PrepareForShow();
         window.PresentFromIsland(_islandWindow.PaletteAnchorBounds, _islandWindow.PaletteWorkArea, _islandViewModel.IsReducedMotion);
         window.Activate();
