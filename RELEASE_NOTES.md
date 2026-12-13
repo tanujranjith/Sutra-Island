@@ -1,3 +1,10 @@
+# Sutra Island v1.4.26
+
+- The command palette opens faster and does less drawing and layout work while it animates. Its text stays at the same size and pixel alignment throughout the reveal.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.25
 
 - The command palette shortcut registers as soon as Island starts, even while the palette is still warming up.

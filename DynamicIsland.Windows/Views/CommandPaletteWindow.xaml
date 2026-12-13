@@ -201,6 +201,7 @@
     </Window.Resources>
 
     <views:NotificationMorphHost x:Name="PaletteMorph" Margin="14" RevealProgress="1" ReleaseClipWhenSettled="True"
+                                 PreserveLayoutRounding="True" UseLayoutRounding="True" SnapsToDevicePixels="True"
                                  BlendSurfaceWithContent="True" RevealFill="{StaticResource PaletteBackground}">
     <views:NotificationMorphHost.RevealStroke>
         <Pen Brush="{StaticResource PaletteBorder}" Thickness="1"/>

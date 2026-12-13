@@ -20,13 +20,15 @@ internal static partial class UpgradeVerification
         var anchor=new Rect(800,20,320,40); var area=new Rect(0,0,1920,1080);
         var watch=Stopwatch.StartNew(); window.PresentFromIsland(anchor,area,false);
         var first=watch.Elapsed.TotalMilliseconds;
-        check(window.Left==640 && window.Top==58 && window.PresentationProgress<1,"Palette begins its reveal centered below the island with the connecting neck inset");
+        check(window.Left==640 && window.Top==58 && window.PresentationProgress<1,
+            $"Palette begins its reveal centered below the island with the connecting neck inset (left={window.Left}, top={window.Top}, progress={window.PresentationProgress:0.00})");
         var morph=(NotificationMorphHost)window.FindName("PaletteMorph");
         var query=(System.Windows.Controls.TextBox)window.FindName("QueryBox"); var finalQueryWidth=query.ActualWidth;
         var clock=(AnimationClock)new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(380)).CreateClock(true);
         morph.ApplyAnimationClock(NotificationMorphHost.RevealProgressProperty,clock);
         clock.Controller!.Pause(); clock.Controller.SeekAlignedToLastTick(TimeSpan.FromMilliseconds(190),System.Windows.Media.Animation.TimeSeekOrigin.BeginTime);
-        check(morph.CurrentSurfaceBounds.Width<morph.ActualWidth && morph.HasConnection && query.ActualWidth==finalQueryWidth,"Mid-morph palette grows its material and connection without scaling or relaying out command text");
+        check(morph.CurrentSurfaceBounds.Width<morph.ActualWidth && morph.HasConnection && query.ActualWidth==finalQueryWidth
+            && morph.UseLayoutRounding && morph.SnapsToDevicePixels,"Mid-morph palette keeps its measured text and pixel rounding while the connected surface grows");
         await CaptureSutraAsync(window,output,"palette-morph-midpoint");
         window.PresentFromIsland(anchor,area,false); await WaitForSutraAsync(()=>window.PresentationProgress>=1);
         check(morph.IsHitTestVisible && Math.Abs(query.ActualWidth-finalQueryWidth)<=1,$"Finished palette reveal enables controls at their final layout (hitTest={morph.IsHitTestVisible}, width={query.ActualWidth:0.00}, initialWidth={finalQueryWidth:0.00})");
@@ -57,7 +59,7 @@ internal static partial class UpgradeVerification
         window.Dismiss(); check(!window.IsVisible,"Reduced motion dismisses immediately");
         window.PrepareForShow(); window.PresentFromIsland(new Rect(-1400,80,240,45),new Rect(-1920,0,1920,1080),true);
         check(window.Left>=-1920 && window.Left+window.ActualWidth<=0,"Palette uses the island monitor work area including negative monitor coordinates"); window.Dismiss();
-        check(first<300 && afterIdle<150,$"Palette synchronous presentation meets targets: initial={first:0.0}ms, after-cache-pressure={afterIdle:0.0}ms, hidden-warm={window.LastHiddenWarmMilliseconds:0.0}ms (excludes 380ms morph)");
+        check(first<300 && afterIdle<150,$"Palette synchronous presentation meets targets: initial={first:0.0}ms, after-cache-pressure={afterIdle:0.0}ms, hidden-warm={window.LastHiddenWarmMilliseconds:0.0}ms (excludes the reveal animation)");
         using var release=new ManualResetEventSlim(); var reads=0; var changed=0;
         using(var sensor=new PrivacySensorService(log,()=> { Interlocked.Increment(ref reads); release.Wait(TimeSpan.FromSeconds(3)); return new(["Fixture"],[]); }))
         {

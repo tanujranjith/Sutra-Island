@@ -64,13 +64,13 @@ public partial class CommandPaletteWindow
         Top = Math.Max(workArea.Top, anchor.Bottom - 2);
         Show(); UpdateLayout(); KeepOnScreen();
         if (reducedMotion) return;
-        var duration = Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(380), 1 - start, 1);
+        var duration = Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(300), 1 - start, 1);
         var animation = new DoubleAnimation(start, 1, duration);
         animation.Completed += (_, _) =>
         {
             if (generation != _presentationGeneration || IsDismissing || !IsVisible) return;
-            PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
             PaletteMorph.RevealProgress = 1;
+            PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
         };
         PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, animation);
     }

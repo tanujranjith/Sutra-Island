@@ -13,6 +13,7 @@ namespace DynamicIsland.Windows.Views;
 public sealed class NotificationMorphHost : Grid
 {
     public bool ReleaseClipWhenSettled { get; set; }
+    public bool PreserveLayoutRounding { get; set; }
     public bool BlendSurfaceWithContent { get; set; }
     public double ContentSurfaceOpacity { get; set; } = 1;
     public static readonly DependencyProperty RevealProgressProperty = DependencyProperty.Register(
@@ -99,7 +100,8 @@ public sealed class NotificationMorphHost : Grid
         child.Opacity = frame.ContentOpacity;
         var settled = RevealProgress >= 1;
         IsHitTestVisible = settled;
-        UseLayoutRounding = SnapsToDevicePixels = settled;
+        if (!PreserveLayoutRounding)
+            UseLayoutRounding = SnapsToDevicePixels = settled;
     }
 
     protected override void OnRender(DrawingContext drawingContext)
@@ -107,38 +109,56 @@ public sealed class NotificationMorphHost : Grid
         base.OnRender(drawingContext);
         if (ActualWidth <= 0 || ActualHeight <= 0) return;
         var frame = Frame();
-        var radius = Math.Min(18, Math.Min(frame.Bounds.Width, frame.Bounds.Height) / 2);
-        Geometry shape = new RectangleGeometry(frame.Bounds, radius, radius);
-        if (frame.Neck > 0.001)
-        {
-            // The banner's settled top is 12 DIP below the shell. Start the neck
-            // four DIP inside the shell; its higher Z order hides the joining seam.
-            var center = ActualWidth / 2;
-            var shoulder = Math.Min(34, frame.Bounds.Width / 2) * frame.Neck;
-            var waist = Math.Min(15, shoulder) * frame.Neck;
-            var bottom = frame.Bounds.Y + Math.Min(10, frame.Bounds.Height / 2);
-            var bridge = new StreamGeometry();
-            using (var path = bridge.Open())
-            {
-                path.BeginFigure(new Point(center - shoulder, -16), true, true);
-                path.BezierTo(new Point(center - waist, -16), new Point(center - waist, bottom),
-                    new Point(center - shoulder, bottom), true, false);
-                path.LineTo(new Point(center + shoulder, bottom), true, false);
-                path.BezierTo(new Point(center + waist, bottom), new Point(center + waist, -16),
-                    new Point(center + shoulder, -16), true, false);
-            }
-            shape = Geometry.Combine(shape, bridge, GeometryCombineMode.Union, null);
-        }
         if (BlendSurfaceWithContent)
         {
-            // Keep a single material layer as the palette content emerges; at rest its
-            // own translucent background supplies the surface, avoiding an opaque stack.
-            var targetAlpha=Math.Clamp(ContentSurfaceOpacity,0,1);
-            var childAlpha=targetAlpha*frame.ContentOpacity;
-            var remainingAlpha=childAlpha>=1 ? 0 : (targetAlpha-childAlpha)/(1-childAlpha);
-            drawingContext.PushOpacity(Math.Clamp(remainingAlpha,0,1));
+            var targetAlpha = Math.Clamp(ContentSurfaceOpacity, 0, 1);
+            var childAlpha = targetAlpha * frame.ContentOpacity;
+            if (childAlpha >= targetAlpha) return;
+            var remainingAlpha = (targetAlpha - childAlpha) / (1 - childAlpha);
+            if (remainingAlpha < 1) drawingContext.PushOpacity(remainingAlpha);
+            DrawSurface(drawingContext, frame.Bounds, frame.Neck);
+            if (remainingAlpha < 1) drawingContext.Pop();
+            return;
         }
-        drawingContext.DrawGeometry(RevealFill, RevealStroke, shape);
-        if (BlendSurfaceWithContent) drawingContext.Pop();
+        DrawSurface(drawingContext, frame.Bounds, frame.Neck);
+    }
+
+    private void DrawSurface(DrawingContext drawingContext, Rect bounds, double neck)
+    {
+        const double neckTop = -16;
+        var radius = Math.Min(18, Math.Min(bounds.Width, bounds.Height) / 2);
+        var shoulder = Math.Min(34, bounds.Width / 2 - radius) * neck;
+        if (shoulder <= 0.001 || bounds.Top <= neckTop)
+        {
+            drawingContext.DrawRoundedRectangle(RevealFill, RevealStroke, bounds, radius, radius);
+            return;
+        }
+
+        // Trace the connected outline once. Combining two filled geometries
+        // triangulates their overlap on the UI thread every animation frame.
+        var center = bounds.Left + bounds.Width / 2;
+        var waist = Math.Min(15, shoulder) * neck;
+        var corner = new System.Windows.Size(radius, radius);
+        var outline = new StreamGeometry();
+        using (var path = outline.Open())
+        {
+            path.BeginFigure(new Point(bounds.Left + radius, bounds.Top), true, true);
+            path.LineTo(new Point(center - shoulder, bounds.Top), true, true);
+            path.BezierTo(new Point(center - waist, bounds.Top), new Point(center - waist, neckTop),
+                new Point(center - shoulder, neckTop), true, true);
+            path.LineTo(new Point(center + shoulder, neckTop), true, true);
+            path.BezierTo(new Point(center + waist, neckTop), new Point(center + waist, bounds.Top),
+                new Point(center + shoulder, bounds.Top), true, true);
+            path.LineTo(new Point(bounds.Right - radius, bounds.Top), true, true);
+            path.ArcTo(new Point(bounds.Right, bounds.Top + radius), corner, 0, false, SweepDirection.Clockwise, true, true);
+            path.LineTo(new Point(bounds.Right, bounds.Bottom - radius), true, true);
+            path.ArcTo(new Point(bounds.Right - radius, bounds.Bottom), corner, 0, false, SweepDirection.Clockwise, true, true);
+            path.LineTo(new Point(bounds.Left + radius, bounds.Bottom), true, true);
+            path.ArcTo(new Point(bounds.Left, bounds.Bottom - radius), corner, 0, false, SweepDirection.Clockwise, true, true);
+            path.LineTo(new Point(bounds.Left, bounds.Top + radius), true, true);
+            path.ArcTo(new Point(bounds.Left + radius, bounds.Top), corner, 0, false, SweepDirection.Clockwise, true, true);
+        }
+        outline.Freeze();
+        drawingContext.DrawGeometry(RevealFill, RevealStroke, outline);
     }
 }
