@@ -127,7 +127,6 @@ public sealed class OpenRouterQProvider(HttpClient? httpClient = null) : HttpQPr
             }
         }
         _profilesLoaded = true;
-        if (models.Count == 0) models.Add(new QModelInfo(Info.DefaultModel, Info.DefaultModel, Info.Capabilities, true));
         return models;
     }
 

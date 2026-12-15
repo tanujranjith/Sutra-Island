@@ -245,7 +245,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _islandWindow.Closed += (_, _) => { if (!_isShuttingDown) ShutdownApplication(); };
 
         _settingsViewModel = new SettingsViewModel(_settings, _settingsService, _startupService,
-            ApplySettings, Recenter, () => _settingsWindow?.Hide(), _qSecrets, providers, _codexAccount, _islandWindow.ApplyLayoutSettings);
+            ApplySettings, Recenter, () => _settingsWindow?.Hide(), _qSecrets, providers, _codexAccount,
+            _islandWindow.ApplyLayoutSettings, _islandViewModel.ModelCatalog);
         _settingsViewModel.AttachWakeTraining(_islandViewModel);
         _islandViewModel.QProviderSelectionChanged += (_, _) => _settingsViewModel.RefreshQProviderControls();
         _media.AvailableAppsChanged += (_, apps) => Dispatcher.BeginInvoke(() =>

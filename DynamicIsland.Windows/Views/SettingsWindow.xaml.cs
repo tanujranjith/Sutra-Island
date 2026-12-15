@@ -75,7 +75,11 @@ public partial class SettingsWindow : Window
         Closed += (_, _) => settingsViewModel.PropertyChanged -= SettingsOnPropertyChanged;
         IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible) return;
+            if (IsVisible)
+            {
+                if (_currentSection == "q") settingsViewModel.RefreshAvailableModels();
+                return;
+            }
             // The same window is reused. Never reopen on a partially faded page.
             SettlePresentation();
             _clearSearchHighlight?.Invoke();
@@ -699,6 +703,8 @@ public partial class SettingsWindow : Window
         if (_currentSection != key && IsVisible)
             SurfaceMotion.Enter(SectionSurface, _islandViewModel.Settings.AnimationIntensity);
         _currentSection = key;
+        if (key == "q" && IsVisible && DataContext is SettingsViewModel editor)
+            editor.RefreshAvailableModels();
         OverviewPage.Visibility = key == "overview" ? Visibility.Visible : Visibility.Collapsed;
         ContentPage.Visibility = key == "content" ? Visibility.Visible : Visibility.Collapsed;
         AppearancePage.Visibility = key == "appearance" ? Visibility.Visible : Visibility.Collapsed;

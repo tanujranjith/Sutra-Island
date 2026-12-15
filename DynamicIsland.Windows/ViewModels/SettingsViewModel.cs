@@ -22,12 +22,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IQProviderRegistry _qProviders;
     private readonly CodexAccountCoordinator _codexAccount;
     private IReadOnlyList<CodexModel> _codexModels = [];
-    private readonly Dictionary<string, IReadOnlyList<QModelInfo>> _providerModels = new(StringComparer.OrdinalIgnoreCase);
+    private readonly QModelCatalog _modelCatalog;
     private string _qConnectionStatus = "Not tested";
     public SettingsViewModel(AppSettings settings, SettingsService settingsService,
         StartupService startupService, Action apply, Action recenter, Action close,
         IQSecretStore qSecrets, IQProviderRegistry qProviders,
-        CodexAccountCoordinator codexAccount, Action? applyLayout = null)
+        CodexAccountCoordinator codexAccount, Action? applyLayout = null, QModelCatalog? modelCatalog = null)
     {
         _settings = settings;
         _settingsService = settingsService;
@@ -38,6 +38,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _close = close;
         _qSecrets = qSecrets;
         _qProviders = qProviders;
+        _modelCatalog = modelCatalog ?? new QModelCatalog(qProviders, qSecrets.Get);
+        _modelCatalog.Changed += OnModelsChanged;
         _codexAccount = codexAccount;
         InitializeWakeTrainingCommands();
         _codexModels = codexAccount.Snapshot.Models ?? [];
@@ -517,6 +519,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             _settings.QReasoningEffort = selected.ReasoningEffort;
             NormalizeProviderEffort();
             RefreshQProviderControls();
+            RefreshAvailableModels(force: true);
             _apply();
             _ = _settingsService.SaveAsync(_settings);
         }
@@ -541,6 +544,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         set
         {
             _qSecrets.Set(_settings.QSelectedProvider, value.Trim());
+            _modelCatalog.Invalidate(QSelectedProvider);
+            RefreshAvailableModels();
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(QApiKeyStatus));
             RaisePropertyChanged(nameof(QHasProviderKey));
@@ -578,7 +583,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             nameof(QReasoningEffortOptions), nameof(QReasoningEffort), nameof(QApiKey), nameof(QApiKeyStatus),
             nameof(QSavedKeyProviders), nameof(QApiKeyHelp), nameof(QHasProviderKey), nameof(QIsCodexSelected), nameof(QShowApiKey), nameof(QWebSearchDescription) })
             RaisePropertyChanged(property);
-        QConnectionStatus = "Not tested";
+        QConnectionStatus = _modelCatalog.Status(QSelectedProvider);
     }
     public bool QIsCodexSelected => string.Equals(_settings.QSelectedProvider, "codex", StringComparison.OrdinalIgnoreCase);
     public bool QShowApiKey => !QIsCodexSelected;
@@ -587,14 +592,23 @@ public sealed partial class SettingsViewModel : ObservableObject
     private CodexModel? SelectedCodexModel => _codexModels.FirstOrDefault(model => string.Equals(model.Id, _settings.QSelectedModel, StringComparison.OrdinalIgnoreCase));
     public IReadOnlyList<string> QModelOptions => QIsCodexSelected && _codexModels.Count > 0
         ? _codexModels.Select(model => model.Id).ToArray()
-        : _providerModels.TryGetValue(_settings.QSelectedProvider, out var discovered) && discovered.Count > 0
-            ? new[] { _settings.QSelectedModel }.Concat(discovered.Select(model => model.Id))
-                .Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()!
-            : QProviderPolicy.ModelSuggestions(_settings.QSelectedProvider, _settings.QSelectedModel);
+        : _modelCatalog.Options(QSelectedProvider, QSelectedModel);
     public Array QCaptureModeOptions => Enum.GetValues<Models.QCaptureMode>();
     public Models.QCaptureMode QCaptureMode { get => _settings.QCaptureMode; set => Set(v => _settings.QCaptureMode = v, value); }
     public bool QIncludeScreenImage { get => _settings.QIncludeScreenImage; set => Set(v => _settings.QIncludeScreenImage = v, value); }
-    public string QOllamaBaseUrl { get => _settings.QOllamaBaseUrl; set => Set(v => _settings.QOllamaBaseUrl = v ?? "http://localhost:11434", value); }
+    public string QOllamaBaseUrl
+    {
+        get => _settings.QOllamaBaseUrl;
+        set
+        {
+            var address = value?.Trim() ?? "http://localhost:11434";
+            if (address == _settings.QOllamaBaseUrl) return;
+            Set(v => _settings.QOllamaBaseUrl = v, address);
+            _modelCatalog.Invalidate("ollama");
+            if (QSelectedProvider == "ollama" || (_settings.QCompareEnabled && _settings.QCompareProvider == "ollama"))
+                _ = _modelCatalog.RefreshAsync("ollama", address);
+        }
+    }
     public int QTimeoutSeconds { get => _settings.QTimeoutSeconds; set => SetSize(v => _settings.QTimeoutSeconds = v, value, 10, 300); }
     public int QMaxResponseTokens { get => _settings.QMaxResponseTokens; set => SetSize(v => _settings.QMaxResponseTokens = v, value, 2048, 32768); }
     public string QReasoningEffort
@@ -739,31 +753,25 @@ public sealed partial class SettingsViewModel : ObservableObject
                 : snapshot.Error ?? "Sign in with ChatGPT/Codex first";
             return;
         }
-        if (!string.Equals(_settings.QSelectedProvider, "ollama", StringComparison.OrdinalIgnoreCase)
-            && string.IsNullOrWhiteSpace(_qSecrets.Get(_settings.QSelectedProvider)))
+        await _modelCatalog.RefreshAsync(providerId, _settings.QOllamaBaseUrl, force: true);
+    }
+
+    internal void RefreshAvailableModels(bool force = false)
+    {
+        if (QIsCodexSelected)
         {
-            QConnectionStatus = "Add an API key first";
+            if (force || _codexModels.Count == 0) _ = _codexAccount.RefreshAsync();
             return;
         }
-        try
-        {
-            var baseUrl = string.Equals(_settings.QSelectedProvider, "ollama", StringComparison.OrdinalIgnoreCase)
-                ? _settings.QOllamaBaseUrl : null;
-            var models = await provider.GetModelsAsync(_qSecrets.Get(providerId), CancellationToken.None, baseUrl);
-            _providerModels[providerId] = models;
-            if (_settings.QSelectedProvider != providerId) return;
-            RaisePropertyChanged(nameof(QModelOptions));
-            var effortBeforeDiscovery = _settings.QReasoningEffort;
-            NormalizeProviderEffort();
-            RaisePropertyChanged(nameof(QReasoningEffortOptions));
-            if (!string.Equals(effortBeforeDiscovery, _settings.QReasoningEffort, StringComparison.OrdinalIgnoreCase))
-            {
-                _apply();
-                _ = _settingsService.SaveAsync(_settings);
-            }
-            QConnectionStatus = $"Connected · {models.Count} model{(models.Count == 1 ? "" : "s")} available";
-        }
-        catch (Exception ex) { if (_settings.QSelectedProvider == providerId) QConnectionStatus = ex.Message.Length > 120 ? ex.Message[..120] : ex.Message; }
+        _ = _modelCatalog.RefreshAsync(QSelectedProvider, _settings.QOllamaBaseUrl, force);
+    }
+
+    private void OnModelsChanged(string providerId)
+    {
+        if (providerId != QSelectedProvider) return;
+        QConnectionStatus = _modelCatalog.Status(providerId);
+        RaisePropertyChanged(nameof(QModelOptions));
+        RaisePropertyChanged(nameof(QReasoningEffortOptions));
     }
 
     private async Task SignInCodexAsync()

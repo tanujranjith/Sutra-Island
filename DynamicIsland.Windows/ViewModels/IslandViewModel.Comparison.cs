@@ -20,6 +20,7 @@ public sealed partial class IslandViewModel
             _qComparison.Clear(); _qSession.Clear();
             Settings.QCompareEnabled = value;
             EnsureCompareProvider();
+            if (value) RefreshComparisonModels();
             if (active) _ = _qSession.BeginAsync(mode, Settings.QSelectedProvider, Settings.QSelectedModel, context);
             RaiseQProperties(); _ = PersistSettingsAsync();
         }
@@ -64,6 +65,7 @@ public sealed partial class IslandViewModel
             if (!QCanChangeProvider || value == QSelectedProvider || value == Settings.QCompareProvider || _qProviders.Find(value) is not { } provider) return;
             Settings.QCompareProvider = provider.Info.Id;
             Settings.QCompareModel = Settings.QProviderPreferences.TryGetValue(value, out var saved) ? saved.Model : provider.Info.DefaultModel;
+            RefreshComparisonModels(force: true);
             Settings.QCompareReasoningEffort = "auto";
             ResetComparisonAnswers(); RaiseQProperties(); _ = PersistSettingsAsync();
         }
@@ -79,7 +81,12 @@ public sealed partial class IslandViewModel
         }
     }
     public IReadOnlyList<string> QCompareModelOptions => QCompareProvider == "codex" && _codexModels.Count > 0
-        ? _codexModels.Select(m => m.Id).ToArray() : QProviderPolicy.ModelSuggestions(QCompareProvider, QCompareModel);
+        ? _codexModels.Select(m => m.Id).ToArray() : ModelCatalog.Options(QCompareProvider, QCompareModel);
+    private void RefreshComparisonModels(bool force = false)
+    {
+        if (QCompareProvider == "codex") _ = RefreshCodexModelsAsync(force);
+        else _ = ModelCatalog.RefreshAsync(QCompareProvider, Settings.QOllamaBaseUrl, force);
+    }
     public IReadOnlyList<string> QCompareEffortOptions => QCompareProvider == "codex"
         ? CodexModelSelectionPolicy.EffortOptions(_codexModels.FirstOrDefault(m => m.Id == QCompareModel))
         : QProviderPolicy.EffortOptions(QCompareProvider, QCompareModel);

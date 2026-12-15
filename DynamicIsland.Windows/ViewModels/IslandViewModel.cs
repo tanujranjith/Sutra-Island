@@ -96,8 +96,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private readonly IQProviderRegistry _qProviders;
     private readonly CodexAccountCoordinator? _codexAccount;
     private IReadOnlyList<CodexModel> _codexModels = [];
-    private readonly Dictionary<string, IReadOnlyList<QModelInfo>> _qProviderModels = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _qModelRefreshes = new(StringComparer.OrdinalIgnoreCase);
+    internal QModelCatalog ModelCatalog { get; }
     private string _qModelRefreshStatus = "Refresh available models";
     private QSessionSnapshot _qSnapshot = new(QRunState.Idle, QMode.Ask, string.Empty, string.Empty, "Ready", null, null, "", "");
     private nint _qTargetWindow;
@@ -134,6 +133,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _qSpeech = qSpeech;
         _qSecrets = qSecrets;
         _qProviders = qProviders ?? new QProviderRegistry([]);
+        ModelCatalog = new QModelCatalog(_qProviders, qSecrets.Get);
+        ModelCatalog.Changed += OnModelsChanged;
         _qComparison = new QComparisonController(_qProviders);
         _qComparison.Changed += OnQComparisonChanged;
         EnsureCompareProvider();
@@ -344,8 +345,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             Settings.QSelectedModel = selected.Model;
             Settings.QReasoningEffort = selected.ReasoningEffort;
             NormalizeProviderReasoningEffort();
-            _ = RefreshQModelsAsync();
+            _ = RefreshQModelsAsync(force: true);
             EnsureCompareProvider();
+            if (QCompareEnabled) RefreshComparisonModels();
             ResetComparisonAnswers();
             RaiseQProperties();
             QProviderSelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -368,12 +370,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     }
     public IReadOnlyList<string> QModelOptions => IsCodexSelected && _codexModels.Count > 0
         ? _codexModels.Select(model => model.Id).ToArray()
-        : (_qProviderModels.TryGetValue(Settings.QSelectedProvider, out var discovered) ? discovered.Select(model => model.Id) : Enumerable.Empty<string>())
-            .Concat(QProviderPolicy.ModelSuggestions(Settings.QSelectedProvider, Settings.QSelectedModel))
-            .Append(Settings.QSelectedModel)
-            .Where(model => !string.IsNullOrWhiteSpace(model))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-    public string QModelRefreshStatus => _qModelRefreshStatus;
+        : ModelCatalog.Options(QSelectedProvider, QSelectedModel);
+    public string QModelRefreshStatus => IsCodexSelected ? _qModelRefreshStatus : ModelCatalog.Status(QSelectedProvider);
     public string QReasoningEffort
     {
         get => Settings.QReasoningEffort;
@@ -1352,6 +1350,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             "Reading active window…", null, null, Settings.QSelectedProvider, Settings.QSelectedModel);
         RaiseQProperties();
         if (!IsCodexSelected) _ = RefreshQModelsAsync();
+        if (QCompareEnabled) RefreshComparisonModels();
         try
         {
             await RefreshCodexModelsAsync();
@@ -1508,63 +1507,15 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             });
             return;
         }
-        var provider = _qProviders.Find(providerId);
-        if (provider is null || !provider.Info.Capabilities.HasFlag(QProviderCapabilities.ModelDiscovery)) return;
-        if (!force && _qProviderModels.ContainsKey(providerId)) return;
-        lock (_qModelRefreshes)
-        {
-            if (!_qModelRefreshes.Add(providerId)) return;
-        }
+        await ModelCatalog.RefreshAsync(providerId, Settings.QOllamaBaseUrl, force);
+    }
 
-        try
-        {
-            await OnUiAsync(() =>
-            {
-                if (!string.Equals(Settings.QSelectedProvider, providerId, StringComparison.OrdinalIgnoreCase)) return;
-                _qModelRefreshStatus = "Loading models…";
-                RaisePropertyChanged(nameof(QModelRefreshStatus));
-            }).ConfigureAwait(false);
-
-            var isOllama = string.Equals(providerId, "ollama", StringComparison.OrdinalIgnoreCase);
-            var credential = isOllama ? null : _qSecrets.Get(providerId);
-            if (!isOllama && string.IsNullOrWhiteSpace(credential))
-            {
-                await OnUiAsync(() =>
-                {
-                    if (!string.Equals(Settings.QSelectedProvider, providerId, StringComparison.OrdinalIgnoreCase)) return;
-                    _qModelRefreshStatus = "Add an API key in Settings to load models.";
-                    RaisePropertyChanged(nameof(QModelRefreshStatus));
-                }).ConfigureAwait(false);
-                return;
-            }
-
-            var models = await provider.GetModelsAsync(credential, CancellationToken.None,
-                isOllama ? Settings.QOllamaBaseUrl : null).ConfigureAwait(false);
-            await OnUiAsync(() =>
-            {
-                _qProviderModels[providerId] = models;
-                if (!string.Equals(Settings.QSelectedProvider, providerId, StringComparison.OrdinalIgnoreCase)) return;
-                _qModelRefreshStatus = models.Count == 0
-                    ? "No models returned."
-                    : $"{models.Count} model{(models.Count == 1 ? "" : "s")} available";
-                NormalizeProviderReasoningEffort();
-                RaiseMany(nameof(QModelOptions), nameof(QReasoningEffort), nameof(QReasoningEffortOptions), nameof(QModelRefreshStatus));
-                _ = PersistSettingsAsync();
-            }).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            await OnUiAsync(() =>
-            {
-                if (!string.Equals(Settings.QSelectedProvider, providerId, StringComparison.OrdinalIgnoreCase)) return;
-                _qModelRefreshStatus = ex.Message.Length > 120 ? ex.Message[..120] : ex.Message;
-                RaisePropertyChanged(nameof(QModelRefreshStatus));
-            }).ConfigureAwait(false);
-        }
-        finally
-        {
-            lock (_qModelRefreshes) _qModelRefreshes.Remove(providerId);
-        }
+    private void OnModelsChanged(string providerId)
+    {
+        if (providerId == QCompareProvider) RaisePropertyChanged(nameof(QCompareModelOptions));
+        if (providerId != QSelectedProvider) return;
+        if (NormalizeProviderReasoningEffort()) _ = PersistSettingsAsync();
+        RaiseMany(nameof(QModelOptions), nameof(QReasoningEffort), nameof(QReasoningEffortOptions), nameof(QModelRefreshStatus));
     }
 
     private async Task CodexPrimaryActionAsync()
@@ -2255,6 +2206,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _lockFeedbackTimer.Stop();
         if (_voice is not null) _voice.Changed -= OnVoiceChanged;
         CancelQActivation();
+        ModelCatalog.Changed -= OnModelsChanged;
         _qComparison.Changed -= OnQComparisonChanged;
         _qComparison.Dispose();
         if (_codexAccount is not null) _codexAccount.Changed -= OnCodexAccountChanged;

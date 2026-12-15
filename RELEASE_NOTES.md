@@ -1,3 +1,11 @@
+# Sutra Island v1.4.28
+
+- Settings and Sutra Assistant now automatically load models from your provider and share the results. Switching providers or changing an API key refreshes the list.
+- Your selected model stays available, including custom IDs. If a lookup fails, Sutra keeps the last successful list for that key or shows built-in suggestions.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.27
 
 - The main Island expands more evenly at your chosen opening speed. Text stays aligned as the pill grows.

@@ -204,6 +204,7 @@ public sealed partial class IslandViewModel
         { await dispatcher.InvokeAsync(() => StartChatCoreAsync(prompt, useScreen, newConversation, expand, inSearch, cancellationToken)).Task.Unwrap(); return; }
         cancellationToken.ThrowIfCancellationRequested();
         if (!Settings.QEnabled) return;
+        if (!inSearch) _ = RefreshQModelsAsync();
         _qInSearch = inSearch;
         CancelQActivation(); _qAutoCloseTimer.Stop();
         if (!string.IsNullOrWhiteSpace(prompt) && QCanStop) StopAssistant();

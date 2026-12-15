@@ -32,7 +32,6 @@ public sealed class AnthropicQProvider(HttpClient? httpClient = null) : HttpQPro
                     string.Equals(id, Info.DefaultModel, StringComparison.OrdinalIgnoreCase)));
             }
         }
-        if (models.Count == 0) models.Add(new QModelInfo(Info.DefaultModel, Info.DefaultModel, Info.Capabilities, true));
         return models;
     }
 
