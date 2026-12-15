@@ -198,6 +198,7 @@ public partial class IslandWindow : Window
             _fullscreenTimer.Stop();
             _idleTimer.Stop();
             _timerPanelLeaveTimer.Stop();
+            _timerPanelAnimationGeneration++;
             StopPillFrames();
             ClearUpdateAvailability();
             _updateConfirmationCancellation?.Cancel();
@@ -1095,6 +1096,8 @@ public partial class IslandWindow : Window
     private bool _settledExpanded;
     private bool _refreshPillAfterMotion;
     private EventHandler? _pillRender;
+    private readonly DispatcherTimer _pillWatchdog = new(DispatcherPriority.Render)
+        { Interval = TimeSpan.FromMilliseconds(12) };
 
     private void AnimatePill(bool animate, double targetW, double targetH, double compactW, double compactH)
     {
@@ -1174,16 +1177,26 @@ public partial class IslandWindow : Window
 
         StopPillFrames();
         GlassShell.BeginReveal(current, to);
-        var ease = IslandMorphEase(expanded);
+        // Layered windows can stop receiving render callbacks even while the
+        // dispatcher is responsive. Fall back only when the render clock stalls.
         var started = Stopwatch.GetTimestamp();
+        var lastSample = TimeSpan.Zero;
         TimeSpan? lastFrame = null;
-        _pillRender = (_, args) =>
+        _pillRender = (sender, args) =>
         {
-            var frame = ((RenderingEventArgs)args).RenderingTime;
-            if (frame == lastFrame) return;
-            lastFrame = frame;
-            var progress = IslandMotion.Progress(Stopwatch.GetElapsedTime(started), duration);
-            GlassShell.SetRevealProgress(ease.Ease(progress));
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            var gap = elapsed - lastSample;
+            if (args is RenderingEventArgs render)
+            {
+                if (render.RenderingTime == lastFrame) return;
+                lastFrame = render.RenderingTime;
+            }
+            else if (gap < _pillWatchdog.Interval && elapsed < duration) return;
+
+            if (generation != _pillAnimationGeneration) return;
+            lastSample = elapsed;
+            var progress = IslandMotion.Progress(elapsed, duration);
+            GlassShell.SetRevealProgress(expanded ? IslandMotion.Expand(progress) : IslandMotion.Smooth(progress));
             if (crossFade)
             {
                 // Keep text on a fixed baseline while the shell moves around it.
@@ -1193,6 +1206,8 @@ public partial class IslandWindow : Window
             if (progress >= 1) FinishPillMorph(generation, to, keepVoiceMorph: false);
         };
         CompositionTarget.Rendering += _pillRender;
+        _pillWatchdog.Tick += _pillRender;
+        _pillWatchdog.Start();
         if (!_loggedAnimationStart)
         {
             _loggedAnimationStart = true;
@@ -1203,6 +1218,8 @@ public partial class IslandWindow : Window
     private void StopPillFrames()
     {
         if (_pillRender is null) return;
+        _pillWatchdog.Stop();
+        _pillWatchdog.Tick -= _pillRender;
         CompositionTarget.Rendering -= _pillRender;
         _pillRender = null;
     }
@@ -2120,7 +2137,8 @@ public partial class IslandWindow : Window
 
     private bool IsPointerOverTimerPanelHost()
     {
-        if (TimerPanelHost.Visibility != Visibility.Visible || TimerPanelHost.ActualWidth <= 0 || TimerPanelHost.ActualHeight <= 0)
+        if (!TimerPanelHost.IsVisible || TimerPanelHost.ActualWidth <= 0 || TimerPanelHost.ActualHeight <= 0 ||
+            PresentationSource.FromVisual(TimerPanelHost) is null)
             return false;
         if (!Interop.NativeMethods.GetCursorPos(out var cursor)) return true;
 
@@ -2132,7 +2150,8 @@ public partial class IslandWindow : Window
 
     private bool IsPointerOverGlassShell()
     {
-        if (GlassShell.ActualWidth <= 0 || GlassShell.ActualHeight <= 0) return true;
+        if (GlassShell.ActualWidth <= 0 || GlassShell.ActualHeight <= 0 ||
+            PresentationSource.FromVisual(GlassShell) is null) return true;
         if (!Interop.NativeMethods.GetCursorPos(out var cursor)) return true;
 
         var point = GlassShell.PointFromScreen(new System.Windows.Point(cursor.X, cursor.Y));

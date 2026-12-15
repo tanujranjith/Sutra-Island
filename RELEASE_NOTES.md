@@ -1,3 +1,12 @@
+# Sutra Island v1.4.27
+
+- The main Island expands more evenly at your chosen opening speed. Text stays aligned as the pill grows.
+- Opening and closing animations keep moving when Windows delays a frame, including when you reverse direction halfway through.
+- Fixed a timer panel issue that could cause a crash if the Island closed during the animation.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.26
 
 - The command palette opens faster and does less drawing and layout work while it animates. Its text stays at the same size and pixel alignment throughout the reveal.

@@ -55,6 +55,39 @@ internal static partial class UpgradeVerification
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
         void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_MAIN_MOTION") == "1")
+        {
+            settings.AnimationIntensity = AnimationIntensity.Expressive;
+            settings.IslandOpeningSpeedPercent = 150;
+            settings.IslandWidth = 173;
+            settings.IslandHeight = 38;
+            settings.ExpandOnHover = false;
+            settings.AlwaysOnTop = true;
+            window.Opacity = 1;
+            window.ApplySettings();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            for (var cycle = 0; cycle < 6; cycle++)
+            {
+                var openingSamples = new List<(double Time, double Width)> { (0, shell.VisibleSize.Width) };
+                var watch = Stopwatch.StartNew();
+                void Record(object? sender, EventArgs args) => openingSamples.Add((watch.Elapsed.TotalMilliseconds, shell.VisibleSize.Width));
+                shell.VisibleSizeChanged += Record;
+                vm.IsExpanded = true;
+                await WaitForSutraAsync(() => shell.UseLayoutRounding);
+                shell.VisibleSizeChanged -= Record;
+                var travel = openingSamples[^1].Width - openingSamples[0].Width;
+                var steps = openingSamples.Zip(openingSamples.Skip(1), (a, b) => (b.Width - a.Width) / travel).ToArray();
+                Check(travel > 0 && steps.Length > 1 && steps.All(step => step >= 0),
+                    $"Opening {cycle}: samples={steps.Length}, largest step={steps.DefaultIfEmpty().Max():P1}, elapsed={openingSamples[^1].Time:0.0}ms");
+                File.WriteAllLines(Path.Combine(output, "main-motion.txt"), report);
+                vm.IsExpanded = false;
+                await WaitForSutraAsync(() => shell.UseLayoutRounding);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            }
+            window.Close();
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_WORKSPACE") == "1")
         {
             await VerifyWorkspaceAsync(window, settingsService, Check, output);

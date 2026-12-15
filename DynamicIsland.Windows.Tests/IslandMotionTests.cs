@@ -8,7 +8,7 @@ public class IslandMotionTests
     [Fact]
     public void CurvesLandWithoutOvershootOrBackwardMovement()
     {
-        foreach (var curve in new Func<double, double>[] { IslandMotion.Reveal, IslandMotion.Smooth })
+        foreach (var curve in new Func<double, double>[] { IslandMotion.Reveal, IslandMotion.Expand, IslandMotion.Smooth })
         {
             Assert.Equal(0, curve(-1));
             Assert.Equal(1, curve(2));

@@ -2,6 +2,14 @@ namespace DynamicIsland.Windows.Infrastructure;
 
 internal static class IslandMotion
 {
+    // Start moving immediately, then distribute the travel across the middle
+    // frames before landing at zero velocity, even at the fastest opening speed.
+    public static double Expand(double progress)
+    {
+        var t = Math.Clamp(progress, 0, 1);
+        return t + t * t * (1 - t);
+    }
+
     // A responsive start and a long, flat landing. No overshoot of the window bounds.
     public static double Reveal(double progress)
     {
