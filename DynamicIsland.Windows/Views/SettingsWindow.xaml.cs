@@ -31,8 +31,6 @@ public partial class SettingsWindow : Window
     private int _previewGeneration;
     private string? _currentSection;
     private bool _previewPaneCollapsed;
-    private bool _inlinePreview;
-    private bool _showInlinePreview;
     private readonly Dictionary<string, (string Section, FrameworkElement Control)> _settingTargets = new(StringComparer.OrdinalIgnoreCase);
     private Action? _clearSearchHighlight;
     private IslandUpdate? _availableUpdate;
@@ -53,7 +51,6 @@ public partial class SettingsWindow : Window
         IslandUpdateVersion.Text = $"Installed version {IslandUpdateService.CurrentVersion.ToString(3)}";
 
         // The desktop may offer fewer logical pixels at high display scaling.
-        // Keep normal three-column sizing on larger monitors.
         var work = SystemParameters.WorkArea;
         MinWidth = Math.Min(MinWidth, Math.Max(1, work.Width - 16));
         MinHeight = Math.Min(MinHeight, Math.Max(1, work.Height - 16));
@@ -221,7 +218,7 @@ public partial class SettingsWindow : Window
 
         // The template has already committed the new alignment. Offset from the
         // last visible position, including a prior transition reversed mid-click.
-        var from = shift.X + (toggle.IsChecked == true ? -14 : 14);
+        var from = shift.X + (toggle.IsChecked == true ? -19 : 19);
         var duration = _islandViewModel.Settings.AnimationIntensity == Models.AnimationIntensity.Expressive ? 185 : 130;
         shift.BeginAnimation(TranslateTransform.XProperty,
             new DoubleAnimation(from, 0, TimeSpan.FromMilliseconds(duration))
@@ -233,47 +230,35 @@ public partial class SettingsWindow : Window
 
     private void UpdateWorkspaceLayout(double width, double height)
     {
-        _inlinePreview = width < 1060;
-        if (!_inlinePreview) _showInlinePreview = false;
-        var compact = width < 800;
+        var compact = width < 850;
         var shortWindow = height < 650;
-        NavigationColumn.Width = new GridLength(compact ? 196 : 216);
-        NavigationLayout.Margin = shortWindow ? new Thickness(10, 10, 10, 9) : new Thickness(12, 24, 12, 17);
-        SearchField.Margin = shortWindow ? new Thickness(0, 10, 0, 6) : new Thickness(0, 20, 0, 13);
-        var inset = compact ? 14 : 41;
-        PreferencesBar.Padding = new Thickness(inset, 0, Math.Max(inset, 48), 0);
-        SettingsContentScroller.Padding = new Thickness(inset, 6, inset, 30);
+        NavigationColumn.Width = new GridLength(compact ? 185 : 232);
+        NavigationLayout.Margin = shortWindow ? new Thickness(10) : new Thickness(13, 23, 13, 16);
+        SearchField.Margin = shortWindow ? new Thickness(0, 10, 0, 6) : new Thickness(0, 22, 0, 16);
+        var inset = compact ? 14 : 38;
+        SettingsContentScroller.Padding = new Thickness(inset, shortWindow ? 12 : 22, inset, 30);
         WakeTrainingMascot.Width = WakeTrainingMascot.Height = shortWindow ? 90 : 180;
-        PreviewFooter.Visibility = shortWindow ? Visibility.Collapsed : Visibility.Visible;
-        PreviewIslandData.Height = PreviewBackdrop.Height = Math.Clamp(height - 236, 86, 285);
+        PreviewIslandData.Height = PreviewBackdrop.Height = Math.Clamp(height * .235, 104, 235);
         UpdatePreviewPane();
     }
 
     private void UpdatePreviewPane()
     {
-        var visible = _inlinePreview ? _showInlinePreview : !_previewPaneCollapsed;
-        // The inline preview occupies the same grid cell, leaving navigation accessible
-        // and preserving the scroll position and focus targets of the settings page.
-        Grid.SetColumn(PreviewPane, _inlinePreview ? 1 : 2);
-        Grid.SetColumn(SettingsClose, !_inlinePreview && visible ? 2 : 1);
-        PreferencesPane.Visibility = _showInlinePreview ? Visibility.Hidden : Visibility.Visible;
-        PreviewPane.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        PreviewColumn.Width = new GridLength(!_inlinePreview && visible ? 307 : 0);
-        ShowPreviewButton.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
-        CollapsePreviewButton.Content = _inlinePreview ? "Back to settings" : "Collapse preview";
+        var available = _currentSection is "overview" or "content" or "appearance" or "position";
+        PreviewPane.Visibility = available && !_previewPaneCollapsed ? Visibility.Visible : Visibility.Collapsed;
+        ShowPreviewButton.Visibility = available && _previewPaneCollapsed ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void TogglePreviewPane_Click(object sender, RoutedEventArgs e)
     {
-        if (_inlinePreview) _showInlinePreview = !_showInlinePreview;
-        else _previewPaneCollapsed = !_previewPaneCollapsed;
+        _previewPaneCollapsed = !_previewPaneCollapsed;
         UpdatePreviewPane();
-        if (PreviewPane.Visibility == Visibility.Visible)
+        if (_previewPaneCollapsed) ShowPreviewButton.Focus();
+        else
         {
             SurfaceMotion.Enter(PreviewPane, _islandViewModel.Settings.AnimationIntensity, 9, 0);
-            if (_inlinePreview) (_previewExpanded ? ExpandedPreviewButton : CompactPreviewButton).Focus();
+            CollapsePreviewButton.Focus();
         }
-        else ShowPreviewButton.Focus();
     }
 
     private void CompactPreview_Click(object sender, RoutedEventArgs e)
@@ -293,8 +278,8 @@ public partial class SettingsWindow : Window
         var generation = ++_previewGeneration;
         animate &= !_islandViewModel.IsReducedMotion && IsVisible;
 
-        CompactPreviewButton.Background = expanded ? System.Windows.Media.Brushes.Transparent : BrushFrom("#3A3A3C");
-        ExpandedPreviewButton.Background = expanded ? BrushFrom("#3A3A3C") : System.Windows.Media.Brushes.Transparent;
+        CompactPreviewButton.Background = expanded ? System.Windows.Media.Brushes.Transparent : BrushFrom("#503C62");
+        ExpandedPreviewButton.Background = expanded ? BrushFrom("#503C62") : System.Windows.Media.Brushes.Transparent;
         CompactPreviewButton.Foreground = expanded ? BrushFrom("#98989D") : System.Windows.Media.Brushes.White;
         ExpandedPreviewButton.Foreground = expanded ? System.Windows.Media.Brushes.White : BrushFrom("#98989D");
 
@@ -411,14 +396,7 @@ public partial class SettingsWindow : Window
     {
         if (!_capturingPaletteHotkey)
         {
-            if (e.Key == Key.Escape && _showInlinePreview)
-            {
-                _showInlinePreview = false;
-                UpdatePreviewPane();
-                ShowPreviewButton.Focus();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+            if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
             {
                 SettingsSearchBox.Focus();
                 SettingsSearchBox.SelectAll();
@@ -551,6 +529,9 @@ public partial class SettingsWindow : Window
         SettingsSearchBox.Clear();
         if (DataContext is SettingsViewModel settings) settings.SelectedSectionKey = target.Section;
         ShowSection(target.Section);
+        // Select the enclosing tab before WPF measures and scrolls to a search hit.
+        foreach (var panel in LogicalAncestors(target.Control).OfType<StackPanel>())
+            if (panel.Tag is System.Windows.Controls.RadioButton tab) tab.IsChecked = true;
         Dispatcher.BeginInvoke(() =>
         {
             var control = target.Control;
@@ -603,13 +584,16 @@ public partial class SettingsWindow : Window
     public void OpenQSettings()
     {
         if (DataContext is SettingsViewModel settings) settings.SelectedSectionKey = "q";
+        AssistantGeneral.IsChecked = true;
         ShowSection("q");
+        SettingsContentScroller.ScrollToTop();
     }
 
     internal void OpenAppUpdates()
     {
         SettingsSearchBox.Clear();
         if (DataContext is SettingsViewModel settings) settings.SelectedSectionKey = "advanced";
+        AdvancedUpdates.IsChecked = true;
         ShowSection("advanced");
         SettingsContentScroller.ScrollToTop();
     }
@@ -623,9 +607,9 @@ public partial class SettingsWindow : Window
         Hide();
     }
 
-    private void Section_Click(object sender, RoutedEventArgs e)
+    private void Section_Checked(object sender, RoutedEventArgs e)
     {
-        if (sender is not System.Windows.Controls.Primitives.ToggleButton { CommandParameter: string key }) return;
+        if (sender is not System.Windows.Controls.Primitives.ToggleButton { CommandParameter: string key } || _currentSection == key) return;
         if (DataContext is SettingsViewModel settings) settings.SelectedSectionKey = key;
         ShowSection(key);
         SettingsContentScroller.ScrollToTop();
@@ -695,14 +679,10 @@ public partial class SettingsWindow : Window
 
     private void ShowSection(string key)
     {
-        if (_showInlinePreview)
-        {
-            _showInlinePreview = false;
-            UpdatePreviewPane();
-        }
         if (_currentSection != key && IsVisible)
             SurfaceMotion.Enter(SectionSurface, _islandViewModel.Settings.AnimationIntensity);
         _currentSection = key;
+        UpdatePreviewPane();
         if (key == "q" && IsVisible && DataContext is SettingsViewModel editor)
             editor.RefreshAvailableModels();
         OverviewPage.Visibility = key == "overview" ? Visibility.Visible : Visibility.Collapsed;

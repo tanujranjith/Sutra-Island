@@ -1,3 +1,13 @@
+# Sutra Island v1.5.0
+
+- Settings has a new two-column layout with lavender controls, larger headings and more room for preferences.
+- Preview the compact or expanded Island against a mountain landscape in Overview, Content, Appearance and Position. Collapse the preview to make room for controls.
+- Choose a shape and accent swatch in Appearance. Choosing a swatch enables custom colors and turns off adaptive accent.
+- Explore Sutra Flow, Assistant, Widgets and Advanced in smaller tabs. Search jumps straight to the relevant tab.
+
+To install, open **Settings → Advanced → App Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.4.28
 
 - Settings and Sutra Assistant now automatically load models from your provider and share the results. Switching providers or changing an API key refreshes the list.

@@ -54,7 +54,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         ApplyPresetCommand = new RelayCommand(() => _ = ApplyPresetAsync());
         DeletePresetCommand = new RelayCommand(DeletePreset);
         ApplyIslandPresetCommand = new RelayCommand<string>(ApplyIslandPreset);
-        PickAccentCommand = new RelayCommand<string>(hex => { if (hex is not null) AccentColorHex = hex; });
+        PickAccentCommand = new RelayCommand<string>(hex => { if (hex is not null)
+            {
+                _settings.UseCustomColors = true;
+                _settings.AdaptiveAccent = false;
+                RaisePropertyChanged(nameof(UseCustomColors));
+                RaisePropertyChanged(nameof(AdaptiveAccent));
+                AccentColorHex = hex;
+            } });
         MoveModuleUpCommand = new RelayCommand<ModuleItem>(m => MoveModule(m, -1));
         MoveModuleDownCommand = new RelayCommand<ModuleItem>(m => MoveModule(m, +1));
         SelectSectionCommand = new RelayCommand<string>(k => { if (k is not null) SelectedSectionKey = k; });
@@ -922,6 +929,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             new SettingsSection("activities", "Widgets & connections", Glyph(0xE753)),
             new SettingsSection("polling", "Polling rate", Glyph(0xE895)),
             new SettingsSection("q", "Sutra Assistant", Glyph(0xE720)),
+            new SettingsSection("flow", "Sutra Flow", Glyph(0xE1D6)),
             new SettingsSection("shortcuts", "Shortcuts & behavior", Glyph(0xE765)),
             new SettingsSection("advanced", "Advanced", Glyph(0xE9F5)),
         };

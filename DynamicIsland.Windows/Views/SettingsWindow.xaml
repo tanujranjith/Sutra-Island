@@ -2,36 +2,59 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:DynamicIsland.Windows.Views"
         xmlns:models="clr-namespace:DynamicIsland.Windows.Models"
-        Title="Sutra Island Settings" Icon="{StaticResource SutraIslandLogo}" Width="1260" Height="740" MinWidth="620" MinHeight="410"
+        Title="Sutra Island Settings" Icon="{StaticResource SutraIslandLogo}" Width="1160" Height="820" MinWidth="620" MinHeight="410"
         WindowStartupLocation="CenterScreen" WindowStyle="None" AllowsTransparency="True" Background="Transparent" Foreground="#F5F5F7"
-        FontFamily="Segoe UI Variable Text" UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text" FontSize="14" UseLayoutRounding="True"
         PreviewKeyDown="SettingsWindow_PreviewKeyDown">
     <Window.Resources>
-        <SolidColorBrush x:Key="Surface" Color="#FF1C1C1E" />
-        <SolidColorBrush x:Key="SurfaceRaised" Color="#2C2C2E" />
-        <SolidColorBrush x:Key="Hairline" Color="#38383A" />
-        <SolidColorBrush x:Key="Muted" Color="#98989D" />
-        <SolidColorBrush x:Key="Blue" Color="#F2F2F2" />
+        <Style x:Key="PageTab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#D2CFDC"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Tab" Background="Transparent" BorderThickness="0,0,0,3" Margin="0,0,20,0" Padding="5,9">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tab" Property="BorderBrush" Value="#D2A5FF"/>
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#D2A5FF"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tab" Property="Background" Value="#40364F"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <SolidColorBrush x:Key="SettingsTextBrush" Color="#F5F5F7"/>
+        <SolidColorBrush x:Key="Surface" Color="#FF22222D" />
+        <SolidColorBrush x:Key="SurfaceRaised" Color="#2C2C38" />
+        <SolidColorBrush x:Key="Hairline" Color="#414150" />
+        <SolidColorBrush x:Key="Muted" Color="#B5B3C3" />
+        <SolidColorBrush x:Key="Blue" Color="#CFA4FF" />
 
-        <Style x:Key="MonochromeSettingsButton" TargetType="Button" BasedOn="{StaticResource SettingsButton}"><Setter Property="Background" Value="#3A3A3C"/><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="10,5"/></Style>
+        <Style x:Key="MonochromeSettingsButton" TargetType="Button" BasedOn="{StaticResource SettingsButton}"><Setter Property="Background" Value="#493957"/><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="10,5"/></Style>
 
         <Style x:Key="PageTitle" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe UI Variable Display" />
-            <Setter Property="FontSize" Value="25" />
+            <Setter Property="FontSize" Value="30" /><Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,0,0,5" />
         </Style>
         <Style x:Key="PageDescription" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
-            <Setter Property="Margin" Value="0,0,0,24" />
+            <Setter Property="Margin" Value="0,0,0,15" />
         </Style>
         <Style x:Key="GroupLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="17" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
-            <Setter Property="Margin" Value="0,22,0,9" />
+            <Setter Property="Margin" Value="0,12,0,10" />
         </Style>
         <Style x:Key="InsetGroup" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Surface}" />
@@ -41,19 +64,19 @@
             <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
         <Style x:Key="PreferenceRow" TargetType="Border">
-            <Setter Property="Padding" Value="15,11" /><Setter Property="MinHeight" Value="59" />
-            <Setter Property="BorderBrush" Value="#38383838" />
+            <Setter Property="Padding" Value="19,12" /><Setter Property="MinHeight" Value="59" />
+            <Setter Property="BorderBrush" Value="#383744" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
         <Style x:Key="LastPreferenceRow" TargetType="Border" BasedOn="{StaticResource PreferenceRow}">
             <Setter Property="BorderThickness" Value="0" />
         </Style>
         <Style x:Key="RowTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="TextWrapping" Value="Wrap"/>
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="RowDescription" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,2,24,0" />
@@ -61,16 +84,16 @@
 
         <Style x:Key="ToggleSwitch" TargetType="CheckBox">
             <EventSetter Event="Click" Handler="SettingsSwitch_Click"/>
-            <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="20" />
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="23" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <Grid>
-                            <Border x:Name="Track" Width="34" Height="20" CornerRadius="10" Background="#48484A">
-                                <Ellipse x:Name="Thumb" Width="14" Height="14" Fill="#F5F5F7" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                            <Border x:Name="Track" Width="42" Height="23" CornerRadius="12" Background="#535261">
+                                <Ellipse x:Name="Thumb" Width="17" Height="17" Fill="#F5F5F7" HorizontalAlignment="Left" Margin="3,0,0,0"/>
                             </Border>
                             <Border x:Name="FocusRing" Margin="-3" CornerRadius="13" BorderThickness="1" IsHitTestVisible="False"/>
                         </Grid>
@@ -78,7 +101,7 @@
                             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="BorderBrush" Value="#C6B6FF"/></Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Track" Property="Background" Value="{StaticResource Blue}" />
-                                <Setter TargetName="Thumb" Property="Fill" Value="#1C1C1E"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Thumb" Property="Fill" Value="White"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
                                 <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
@@ -89,11 +112,11 @@
         </Style>
 
         <Style x:Key="Field" TargetType="Control">
-            <Setter Property="Height" Value="34" />
+            <Setter Property="Height" Value="36" />
             <Setter Property="MinWidth" Value="154" />
             <Setter Property="Foreground" Value="#F5F5F7" />
-            <Setter Property="Background" Value="#2C2C2E" />
-            <Setter Property="BorderBrush" Value="#48484A" />
+            <Setter Property="Background" Value="#2C2C38" />
+            <Setter Property="BorderBrush" Value="#535261" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -108,7 +131,7 @@
                                 <ControlTemplate TargetType="ComboBoxItem">
                                     <Border x:Name="ItemChrome" Background="Transparent" CornerRadius="6" Margin="3,2" Padding="10,7"><ContentPresenter ContentSource="Content" /></Border>
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="#3A3A3C" /></Trigger>
+                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="#493957" /></Trigger>
                                         <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="#FF3A3A3C" /></Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -125,10 +148,10 @@
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="ComboChrome" Background="#2C2C2E" BorderBrush="#48484A" BorderThickness="1" CornerRadius="8" />
+                                        <Border x:Name="ComboChrome" Background="#2C2C38" BorderBrush="#535261" BorderThickness="1" CornerRadius="8" />
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ComboChrome" Property="BorderBrush" Value="#8E8E93" /></Trigger>
-                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="ComboChrome" Property="BorderBrush" Value="#F2F2F2" /></Trigger>
+                                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="ComboChrome" Property="BorderBrush" Value="#CFA4FF" /></Trigger>
                                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ComboChrome" Property="Opacity" Value="0.45" /></Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -139,11 +162,11 @@
                                        FontSize="12.5" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
                             <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="9"
                                        HorizontalAlignment="Right" Margin="0,0,11,0" VerticalAlignment="Center"
-                                       Foreground="#98989D" IsHitTestVisible="False" />
+                                       Foreground="#B5B3C3" IsHitTestVisible="False" />
                             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    Placement="Bottom" PlacementTarget="{Binding ElementName=DropDownToggle}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                                <Border Background="#FF1C1C1E" BorderBrush="#FF48484A" BorderThickness="1"
+                                <Border Background="#FF22222D" BorderBrush="#FF48484A" BorderThickness="1"
                                         CornerRadius="9" Margin="0,5,0,0" Padding="2"
                                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                                     <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.45" Color="#000000" /></Border.Effect>
@@ -169,9 +192,9 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Height="24" VerticalAlignment="Center">
-                            <Border Height="4" CornerRadius="2" Background="#48484A" VerticalAlignment="Center" />
+                            <Border Height="4" CornerRadius="2" Background="#535261" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
-                                <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" CornerRadius="2" Background="#F2F2F2" VerticalAlignment="Center" /></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+                                <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" CornerRadius="2" Background="#CFA4FF" VerticalAlignment="Center" /></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
                                 <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
                                 <Track.Thumb><Thumb Width="16" Height="16"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#F5F5F7" Stroke="#D8DEE6" StrokeThickness="1"><Ellipse.Effect><DropShadowEffect BlurRadius="5" ShadowDepth="1" Opacity="0.35" /></Ellipse.Effect></Ellipse></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
                             </Track>
@@ -210,8 +233,8 @@
         </Style>
 
         <Style x:Key="SideNavButton" TargetType="ToggleButton">
-            <Setter Property="MinHeight" Value="36" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="FontSize" Value="13.5" />
             <Setter Property="Margin" Value="0,1" />
             <Setter Property="Padding" Value="12,7" />
             <Setter Property="Foreground" Value="#C7C7CC" />
@@ -234,7 +257,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#303032" /><Setter Property="Foreground" Value="#F5F5F7" /></Trigger>
-                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#3A3A3C" /><Setter Property="Foreground" Value="#F5F5F7" /><Setter TargetName="SelectionMark" Property="Visibility" Value="Visible" /></Trigger>
+                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#493957" /><Setter Property="Foreground" Value="#F5F5F7" /><Setter TargetName="SelectionMark" Property="Visibility" Value="Visible" /></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -242,15 +265,15 @@
             </Setter>
         </Style>
         <Style x:Key="SideNavSubButton" TargetType="ToggleButton" BasedOn="{StaticResource SideNavButton}">
-            <Setter Property="MinHeight" Value="34" />
-            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="MinHeight" Value="39" />
+            <Setter Property="Padding" Value="12,7" />
             <Setter Property="Foreground" Value="#C7C7CC" />
         </Style>
 
         <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="Background" Value="#2C2C2E" />
+            <Setter Property="Background" Value="#2C2C38" />
             <Setter Property="Foreground" Value="#F5F5F7" />
-            <Setter Property="BorderBrush" Value="#48484A" />
+            <Setter Property="BorderBrush" Value="#535261" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="13,7" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -262,7 +285,7 @@
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#3A3A3C" /></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#493957" /></Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="#C6B6FF"/></Trigger>
                             <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.72" /></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.5"/></Trigger>
@@ -280,10 +303,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Option" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="2,8">
+                        <Border x:Name="Option" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="2,12">
                             <StackPanel>
-                                <Grid Height="16"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
-                                <TextBlock Text="{Binding CommandParameter, RelativeSource={RelativeSource TemplatedParent}}" HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="12"/>
+                                <Grid Height="34"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                <TextBlock Text="{Binding CommandParameter, RelativeSource={RelativeSource TemplatedParent}}" HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="14"/>
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -337,33 +360,33 @@
         </Setter>
     </Style></Window.Resources>
 
-    <Border x:Name="GraphiteSettingsShell" CornerRadius="25" Background="#FF101010" BorderBrush="#FF38383A" BorderThickness="1"><Grid>
+    <Border x:Name="GraphiteSettingsShell" CornerRadius="25" Background="#FF17171F" BorderBrush="#FF38383A" BorderThickness="1"><Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="NavigationColumn" Width="216" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition x:Name="PreviewColumn" Width="307" />
+            <ColumnDefinition x:Name="PreviewColumn" Width="0" />
         </Grid.ColumnDefinitions>
 
         <!-- Primary settings navigation -->
-        <Border Grid.Column="0" Background="#FF151515" BorderBrush="#38383A" BorderThickness="0,0,1,0"
+        <Border Grid.Column="0" Background="#FF1A1A23" BorderBrush="#414150" BorderThickness="0,0,1,0"
                 PreviewMouseWheel="SettingsNavigation_MouseWheel">
             <Grid x:Name="NavigationLayout" Margin="12,24,12,17">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" MouseLeftButtonDown="GraphiteHeader_Drag">
                         <Border x:Name="SettingsBrandLogo" Width="34" Height="34" CornerRadius="9" Background="Transparent" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Sutra Island"><views:SutraLogoView Margin="2" ReplayOnShow="False" ReducedMotion="{Binding DataContext.IsReducedMotion, ElementName=PreviewIslandData}" /></Border>
-                        <TextBlock Text="Sutra Island" FontFamily="Segoe UI Variable Display" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="Sutra Island" FontFamily="Segoe UI Variable Display" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Text="Desktop companion" FontSize="11.5" Foreground="#98989D" Margin="0,8,0,0" />
+
                 </StackPanel>
 
-                <Border x:Name="SearchField" Grid.Row="1" Height="40" Margin="0,20,0,13" CornerRadius="9" Background="#262626" BorderBrush="#38383A" BorderThickness="1">
+                <Border x:Name="SearchField" Grid.Row="1" Height="40" Margin="0,20,0,13" CornerRadius="9" Background="#292935" BorderBrush="#414150" BorderThickness="1">
                     <Grid>
-                        <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="#98989D" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="#B5B3C3" VerticalAlignment="Center" Margin="12,0,0,0" />
                         <TextBox x:Name="SettingsSearchBox" Margin="32,0,6,0" Padding="4,0" Background="Transparent" BorderThickness="0"
                                  Foreground="#F5F5F7" CaretBrush="White" FontSize="12.5" VerticalContentAlignment="Center"
                                  ToolTip="Search settings (Ctrl+F)" AutomationProperties.Name="Search settings" AutomationProperties.AcceleratorKey="Ctrl+F" TextChanged="SettingsSearch_TextChanged" />
-                        <TextBlock Text="Search settings" Margin="36,0,0,0" VerticalAlignment="Center" Foreground="#98989D" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SettingsSearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                        <TextBlock Text="Search settings" Margin="36,0,0,0" VerticalAlignment="Center" Foreground="#B5B3C3" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SettingsSearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
                     </Grid>
                 </Border>
 
@@ -383,54 +406,92 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock x:Name="IslandNavLabel" Text="GENERAL" Style="{StaticResource GroupLabel}" Margin="12,6,0,5" /><ToggleButton x:Name="OverviewTab" Content="Overview" Tag="&#xE80F;" Style="{StaticResource SideNavButton}" CommandParameter="overview" Click="Section_Click" />
+                        <TextBlock x:Name="IslandNavLabel" Text="GENERAL" FontWeight="SemiBold" Foreground="#BDB9CA" FontSize="11.5" Margin="12,6,0,5" /><RadioButton GroupName="SettingsSections" x:Name="OverviewTab" Content="Overview" Tag="&#xE80F;" Style="{StaticResource SideNavButton}" CommandParameter="overview" Checked="Section_Checked" />
 
-                        <ToggleButton x:Name="ContentTab" Content="Content" Tag="&#xE713;" Style="{StaticResource SideNavSubButton}" CommandParameter="content" Click="Section_Click" />
-                        <ToggleButton x:Name="AppearanceTab" Content="Appearance" Tag="&#xE790;" Style="{StaticResource SideNavSubButton}" CommandParameter="appearance" Click="Section_Click" />
-                        <ToggleButton x:Name="PositionTab" Content="Position" Tag="&#xE809;" Style="{StaticResource SideNavSubButton}" CommandParameter="position" Click="Section_Click" />
-                        <ToggleButton x:Name="ActivitiesTab" Content="Widgets &amp; connections" Tag="&#xE753;" Style="{StaticResource SideNavButton}" CommandParameter="activities" Click="Section_Click" Margin="0,7,0,1" />
-                        <TextBlock x:Name="BehaviorNavLabel" Text="BEHAVIOR" Style="{StaticResource GroupLabel}" Margin="12,12,0,5"/><ToggleButton x:Name="PollingTab" Content="Polling rate" Tag="&#xE895;" Style="{StaticResource SideNavButton}" CommandParameter="polling" Click="Section_Click" />
-                        <ToggleButton x:Name="QTab" Content="Sutra Assistant" Tag="&#xE720;" Style="{StaticResource SideNavButton}" CommandParameter="q" Click="Section_Click" />
-                        <ToggleButton x:Name="FlowTab" Content="Sutra Flow" Tag="&#xE1D6;" Style="{StaticResource SideNavButton}" CommandParameter="flow" Click="Section_Click" />
-                        <ToggleButton x:Name="ShortcutsTab" Content="Shortcuts &amp; behavior" Tag="&#xE765;" Style="{StaticResource SideNavButton}" CommandParameter="shortcuts" Click="Section_Click" />
-                        <ToggleButton x:Name="AdvancedTab" Content="Advanced" Tag="&#xE9F5;" Style="{StaticResource SideNavButton}" CommandParameter="advanced" Click="Section_Click" />
+                        <RadioButton GroupName="SettingsSections" x:Name="ContentTab" Content="Content" Tag="&#xE713;" Style="{StaticResource SideNavSubButton}" CommandParameter="content" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="AppearanceTab" Content="Appearance" Tag="&#xE790;" Style="{StaticResource SideNavSubButton}" CommandParameter="appearance" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="PositionTab" Content="Position" Tag="&#xE809;" Style="{StaticResource SideNavSubButton}" CommandParameter="position" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="ActivitiesTab" Content="Widgets &amp; connections" Tag="&#xE753;" Style="{StaticResource SideNavButton}" CommandParameter="activities" Checked="Section_Checked" Margin="0,7,0,1" />
+                        <TextBlock x:Name="BehaviorNavLabel" Text="BEHAVIOR" FontWeight="SemiBold" Foreground="#BDB9CA" FontSize="11.5" Margin="12,12,0,5"/><RadioButton GroupName="SettingsSections" x:Name="PollingTab" Content="Polling rate" Tag="&#xE895;" Style="{StaticResource SideNavButton}" CommandParameter="polling" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="QTab" Content="Sutra Assistant" Tag="&#xE720;" Style="{StaticResource SideNavButton}" CommandParameter="q" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="FlowTab" Content="Sutra Flow" Tag="&#xE1D6;" Style="{StaticResource SideNavButton}" CommandParameter="flow" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="ShortcutsTab" Content="Shortcuts &amp; behavior" Tag="&#xE765;" Style="{StaticResource SideNavButton}" CommandParameter="shortcuts" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="AdvancedTab" Content="Advanced" Tag="&#xE9F5;" Style="{StaticResource SideNavButton}" CommandParameter="advanced" Checked="Section_Checked" />
                         <TextBlock x:Name="SettingsSearchEmpty" Text="No settings found." Foreground="{StaticResource Muted}" FontSize="12" Margin="12,18,0,0" Visibility="Collapsed" />
                     </StackPanel>
                 </ScrollViewer>
 
-                <StackPanel Grid.Row="3" Margin="0,14,0,0"><Border Height="1" Background="#38383A" Margin="0,0,0,12"/><DockPanel LastChildFill="False"><Button DockPanel.Dock="Right" Content="Done" Click="Done_Click" Style="{StaticResource ActionButton}" Background="Transparent" Foreground="#C7C7CC" Padding="12,6"/><Button Content="&#xE81D;" FontFamily="Segoe Fluent Icons" Command="{Binding RecenterCommand}" Style="{StaticResource ActionButton}" Padding="8,6" Margin="0,0,6,0" ToolTip="Recenter island" AutomationProperties.Name="Recenter island"/><Button Content="&#xE916;" FontFamily="Segoe Fluent Icons" Click="OpenTimer_Click" Style="{StaticResource ActionButton}" Padding="8,6" ToolTip="Open timer" AutomationProperties.Name="Open timer"/></DockPanel></StackPanel>
+                <StackPanel Grid.Row="3" Margin="0,14,0,0"><Border Height="1" Background="#414150" Margin="0,0,0,12"/><DockPanel LastChildFill="False"><Button DockPanel.Dock="Right" Content="Done" Click="Done_Click" Style="{StaticResource ActionButton}" Background="Transparent" Foreground="#C7C7CC" Padding="12,6"/><Button Content="&#xE81D;" FontFamily="Segoe Fluent Icons" Command="{Binding RecenterCommand}" Style="{StaticResource ActionButton}" Padding="8,6" Margin="0,0,6,0" ToolTip="Recenter island" AutomationProperties.Name="Recenter island"/><Button Content="&#xE916;" FontFamily="Segoe Fluent Icons" Click="OpenTimer_Click" Style="{StaticResource ActionButton}" Padding="8,6" ToolTip="Open timer" AutomationProperties.Name="Open timer"/></DockPanel></StackPanel>
             </Grid>
         </Border>
 
-        <!-- Live preview workspace -->
-        <Border x:Name="PreviewPane" Grid.Column="2" BorderBrush="#38383A" BorderThickness="1,0,0,0" ClipToBounds="True">
-            <Grid>
-                <Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FF151515"/><GradientStop Color="#FF191919" Offset="1"/></LinearGradientBrush></Border.Background></Border>
-                <Grid Margin="22,34,22,22">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Live preview" FontFamily="Segoe UI Variable Display" FontSize="13" FontWeight="SemiBold" />
-                        <TextBlock Text="Changes appear here instantly." FontSize="12" Foreground="#98989D" Margin="0,6,0,0" TextWrapping="Wrap" />
+        <Grid x:Name="PreferencesPane" Grid.Column="1">
+            <ScrollViewer x:Name="SettingsContentScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="SectionSurface">
+                <Grid MouseLeftButtonDown="GraphiteHeader_Drag">
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=OverviewPage}">
+                        <TextBlock Text="Overview" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Personalize Sutra Island and keep your favorite tools close." Style="{StaticResource PageDescription}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=ContentPage}">
+                        <TextBlock Text="Content" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Choose what appears in the island." Style="{StaticResource PageDescription}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=AppearancePage}">
+                        <TextBlock Text="Appearance" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Tune the island's scale, shape, typography, and color." Style="{StaticResource PageDescription}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=PositionPage}">
+                        <TextBlock Text="Position" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Choose where the island appears and how it fits your display." Style="{StaticResource PageDescription}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=ActivitiesPage}">
+                        <TextBlock Text="Widgets &amp; connections" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Configure the real services that can surface information in the island." Style="{StaticResource PageDescription}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=PollingPage}">
+                        <TextBlock Text="Polling rate" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Choose how often the island refreshes live data. Longer intervals reduce background work; shorter intervals show changes sooner." Style="{StaticResource PageDescription}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=QPage}">
+                        <TextBlock Text="Sutra Assistant" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Chat, ask with your voice, or explicitly use your screen for help. Say mode still suggests wording." Style="{StaticResource PageDescription}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=FlowPage}">
+                        <TextBlock Text="Sutra Flow" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Whisper transcribes speech on this PC. Release the key to insert text at the cursor, or press Esc to cancel." Style="{StaticResource PageDescription}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=ShortcutsPage}">
+                        <TextBlock Text="Shortcuts &amp; behavior" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Set how Sutra Island starts and responds, and manage keyboard shortcuts." Style="{StaticResource PageDescription}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=AdvancedPage}">
+                        <TextBlock Text="Advanced" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Manage updates, search, screenshot history, media, profiles, backup, and diagnostics." Style="{StaticResource PageDescription}" />
                     </StackPanel>
 
-                    <Border Grid.Row="1" Width="258" Height="40" Margin="0,18,0,0" CornerRadius="11" Background="#FF101010" BorderBrush="#38383A" BorderThickness="1" HorizontalAlignment="Center">
+                </Grid>
+                <StackPanel x:Name="PreviewPane" Margin="0,0,0,14">
+                  <DockPanel Margin="0,0,0,10">
+                    <Border DockPanel.Dock="Right" Width="190" Height="36" Background="#13131B" BorderBrush="#484856" BorderThickness="1" CornerRadius="10">
                         <Grid Margin="3">
                             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                            <Button x:Name="CompactPreviewButton" Content="Compact" Click="CompactPreview_Click" Background="#3A3A3C" Foreground="White" BorderThickness="0" Cursor="Hand">
+                            <Button x:Name="CompactPreviewButton" Content="Compact" Click="CompactPreview_Click" Background="#493957" Foreground="White" BorderThickness="0" Cursor="Hand">
                                 <Button.Template><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="8"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" /></Border></ControlTemplate></Button.Template>
                             </Button>
-                            <Button x:Name="ExpandedPreviewButton" Grid.Column="1" Content="Expanded" Click="ExpandedPreview_Click" Background="Transparent" Foreground="#98989D" BorderThickness="0" Cursor="Hand">
+                            <Button x:Name="ExpandedPreviewButton" Grid.Column="1" Content="Expanded" Click="ExpandedPreview_Click" Background="Transparent" Foreground="#B5B3C3" BorderThickness="0" Cursor="Hand">
                                 <Button.Template><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="8"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" /></Border></ControlTemplate></Button.Template>
                             </Button>
                         </Grid>
                     </Border>
-
-                    <Border x:Name="PreviewBackdrop" Grid.Row="2" Height="285" VerticalAlignment="Top" Margin="0,18,0,0" CornerRadius="13" BorderBrush="#38383A" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#222222"/><GradientStop Color="#2A2A2A" Offset="1"/></LinearGradientBrush></Border.Background></Border><Grid x:Name="PreviewIslandData" Grid.Row="2" Height="285" VerticalAlignment="Top" Margin="12,18,12,0">
+                    <Button x:Name="CollapsePreviewButton" DockPanel.Dock="Left" Click="TogglePreviewPane_Click" Content="&#xE70E;" FontFamily="Segoe Fluent Icons" Style="{StaticResource ActionButton}" Padding="6" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="Collapse preview"/>
+                    <TextBlock Text="Live preview" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Grid>
+                    <Border x:Name="PreviewBackdrop" CornerRadius="15">
+                        <Border.Background><ImageBrush ImageSource="/Assets/settings-preview-backdrop.png" Stretch="UniformToFill"/></Border.Background>
+                    </Border>
+                    <Grid x:Name="PreviewIslandData" Margin="12,0">
                         <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center"><Viewbox.Style><Style TargetType="Viewbox"><Setter Property="VerticalAlignment" Value="Center" /><Style.Triggers><DataTrigger Binding="{Binding IsTopNotch}" Value="True"><Setter Property="VerticalAlignment" Value="Top" /></DataTrigger></Style.Triggers></Style></Viewbox.Style>
                         <views:NotchBorder IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" x:Name="PreviewPill" Width="230" Height="44" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandSurfaceBrush}" BorderBrush="{Binding PanelBorderBrush}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border.Resources>
@@ -496,62 +557,37 @@
                         </views:NotchBorder>
                         </Viewbox>
                     </Grid>
-
-                    <StackPanel x:Name="PreviewFooter" Grid.Row="2" VerticalAlignment="Top" Margin="0,330,0,0"><Border Height="1" Background="#38383A" Margin="0,0,0,18"/><TextBlock Text="Made for your desktop" FontSize="11" Foreground="#C7C7CC"/><TextBlock Text="Your live island, using the layout and controls you enable." FontSize="10" Foreground="#98989D" TextWrapping="Wrap" LineHeight="17" Margin="0,7,0,0"/></StackPanel><Button x:Name="CollapsePreviewButton" Grid.Row="3" Content="Collapse preview" Click="TogglePreviewPane_Click"
-                            Style="{StaticResource ActionButton}" HorizontalAlignment="Center" Padding="14,8" Margin="0,12,0,0">
-                        <Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons" Margin="0,0,8,0" /><TextBlock Text="{Binding}" /></StackPanel></DataTemplate></Button.ContentTemplate>
-                    </Button>
-                </Grid>
-            </Grid>
-        </Border>
-
-        <!-- Preferences -->
-        <Grid x:Name="PreferencesPane" Grid.Column="1">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-            <Border x:Name="PreferencesBar" Background="Transparent" Padding="41,0">
-                <Grid Height="40">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons" Foreground="#30D158" VerticalAlignment="Center" />
-                        <TextBlock Text="  Changes apply instantly." FontSize="11.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Button x:Name="ShowPreviewButton" Grid.Column="1" Content="Show preview" Click="TogglePreviewPane_Click" Visibility="Collapsed"
-                            Style="{StaticResource ActionButton}" Foreground="#F2F2F2" Padding="11,6" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button.ContentTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons" Margin="0,0,7,0" /><TextBlock Text="Show preview" /></StackPanel></DataTemplate></Button.ContentTemplate>
-                    </Button>
-                </Grid>
-            </Border>
-
-            <ScrollViewer x:Name="SettingsContentScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="41,6,41,30">
-                <Grid x:Name="SectionSurface">
+                  </Grid>
+                </StackPanel>
+                <Button x:Name="ShowPreviewButton" HorizontalAlignment="Left" Style="{StaticResource ActionButton}" Content="Show preview" Click="TogglePreviewPane_Click" Margin="0,0,0,12"/>
+                <Grid>
                     <StackPanel x:Name="OverviewPage" Visibility="Collapsed">
-                        <TextBlock Text="Overview" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Personalize Sutra Island and keep your favorite tools close." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="MAKE IT YOURS" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                        <TextBlock Text="Make it yours" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}">
                                 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#F2F2F2" VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#CFA4FF" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1"><TextBlock Text="Island content" Style="{StaticResource RowTitle}" /><TextBlock Text="Choose what appears in the island." Style="{StaticResource RowDescription}" /></StackPanel>
                                     <Button Grid.Column="2" Content="Open" Tag="content" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" />
                                 </Grid>
                             </Border>
                             <Border Style="{StaticResource PreferenceRow}">
                                 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="&#xE790;" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#F2F2F2" VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE790;" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#CFA4FF" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1"><TextBlock Text="Appearance" Style="{StaticResource RowTitle}" /><TextBlock Text="Set the island's theme, size, colors, and motion." Style="{StaticResource RowDescription}" /></StackPanel>
                                     <Button Grid.Column="2" Content="Open" Tag="appearance" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" />
                                 </Grid>
                             </Border>
                             <Border Style="{StaticResource LastPreferenceRow}">
                                 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <TextBlock Text="&#xE753;" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#F2F2F2" VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE753;" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#CFA4FF" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1"><TextBlock Text="Widgets &amp; connections" Style="{StaticResource RowTitle}" /><TextBlock Text="Manage live activities and Windows integrations." Style="{StaticResource RowDescription}" /></StackPanel>
                                     <Button Grid.Column="2" Content="Open" Tag="activities" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" />
                                 </Grid>
                             </Border>
                         </StackPanel></Border>
-                        <TextBlock Text="QUICK ACCESS" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Quick access" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Shortcuts &amp; behavior" Style="{StaticResource RowTitle}" /><Button Grid.Column="1" Content="Open" Tag="shortcuts" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Sutra Assistant" Style="{StaticResource RowTitle}" /><Button Grid.Column="1" Content="Open" Tag="q" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" /></Grid></Border>
@@ -560,9 +596,8 @@
 
                     <!-- Island Content -->
                     <StackPanel x:Name="ContentPage">
-                        <TextBlock Text="Island content" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Choose what appears in the island." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="Always visible" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                        <TextBlock Text="Media and status" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE8D6;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Media" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowMedia}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xEB9F;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><StackPanel Grid.Column="1"><TextBlock Text="Album art in compact" Style="{StaticResource RowTitle}" /><TextBlock Text="Show the track cover instead of the activity icon." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowAlbumArtInCompact}" /></Grid></Border>
@@ -570,7 +605,7 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE850;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Battery" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowBattery}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE121;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Clock" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowClock}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE787;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Date" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowDate}" /></Grid></Border>
-<Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Show date in compact island" Style="{StaticResource RowTitle}"/><TextBlock Text="Short date beneath the clock, replacing the compact battery line; expanded date has its own switch." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowCompactDate}"/></Grid></Border>
+                    <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Show date in compact island" Style="{StaticResource RowTitle}"/><TextBlock Text="Short date beneath the clock, replacing the compact battery line; expanded date has its own switch." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowCompactDate}"/></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE916;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Timer &amp; alarm" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowTimerAlarm}" /></Grid></Border>
                         </StackPanel></Border>
 
@@ -581,8 +616,8 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE767;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><StackPanel Grid.Column="1"><TextBlock Text="Equalizer in compact view" Style="{StaticResource RowTitle}" /><TextBlock Text="Show animated audio bars while the island is collapsed and audio is playing." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowEqualizerInCompact}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE753;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Weather" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowWeather}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xEA8F;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Notifications" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowNotifications}" /></Grid></Border>
-<Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Caps Lock feedback" Style="{StaticResource RowTitle}"/><TextBlock Text="Small On/Off banner using the island notification animation." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CapsLockNotifications}"/></Grid></Border>
-<Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Num Lock feedback" Style="{StaticResource RowTitle}"/><TextBlock Text="Independent of Windows notification mirroring." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NumLockNotifications}"/></Grid></Border>
+                    <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Caps Lock feedback" Style="{StaticResource RowTitle}"/><TextBlock Text="Small On/Off banner using the island notification animation." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CapsLockNotifications}"/></Grid></Border>
+                    <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Num Lock feedback" Style="{StaticResource RowTitle}"/><TextBlock Text="Independent of Windows notification mirroring." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NumLockNotifications}"/></Grid></Border>
 <DockPanel Margin="16,0,16,10" DataContext="{Binding DataContext, ElementName=PreviewIslandData}"><Button DockPanel.Dock="Right" Content="Windows Settings" Command="{Binding NotificationSettingsCommand}" Style="{StaticResource MonochromeSettingsButton}" Margin="6,0,0,0" /><Button DockPanel.Dock="Right" Content="Set up / Retry" Command="{Binding RetryNotificationsCommand}" Style="{StaticResource MonochromeSettingsButton}" Margin="6,0,0,0" /><TextBlock Text="{Binding NotificationStatusText}" Foreground="#A1A1A6" TextWrapping="Wrap" VerticalAlignment="Center" /></DockPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="&#xE72E;" FontFamily="Segoe Fluent Icons" FontSize="16" VerticalAlignment="Center" Foreground="#D1D1D6" /><TextBlock Grid.Column="1" Text="Next meeting" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowNextMeeting}" /></Grid></Border>
 <DockPanel Margin="16,0,16,10" DataContext="{Binding DataContext, ElementName=PreviewIslandData}"><Button DockPanel.Dock="Right" Content="Windows Settings" Command="{Binding CalendarSettingsCommand}" Style="{StaticResource MonochromeSettingsButton}" Margin="6,0,0,0" /><Button DockPanel.Dock="Right" Content="Set up / Retry" Command="{Binding RetryCalendarCommand}" Style="{StaticResource MonochromeSettingsButton}" Margin="6,0,0,0" /><TextBlock Text="{Binding CalendarStatusText}" Foreground="#A1A1A6" TextWrapping="Wrap" VerticalAlignment="Center" /></DockPanel>
@@ -592,9 +627,64 @@
 
                     <!-- Appearance -->
                     <StackPanel x:Name="AppearancePage" Visibility="Collapsed">
-                        <TextBlock Text="Appearance" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Tune the island's scale, shape, typography, and colour." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="GENERAL" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                    <TextBlock Style="{StaticResource GroupLabel}" Text="Shape presets"/>                                    <UniformGrid Columns="4" Margin="-3,0,-3,14">
+                                        <RadioButton x:Name="ShapePill" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Pill" ToolTip="Default pill · 230 × 44"
+                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Pill" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Pill}">
+                                            <Border Width="92" Height="18" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                        </RadioButton>
+                                        <RadioButton x:Name="ShapeMinimal" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Minimal" ToolTip="Minimal · 210 × 54"
+                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Minimal" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Minimal}">
+                                            <Border Width="82" Height="21" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                        </RadioButton>
+                                        <RadioButton x:Name="ShapeBalanced" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Balanced" ToolTip="Balanced · 230 × 62"
+                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Balanced" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Balanced}">
+                                            <Border Width="92" Height="24" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                        </RadioButton>
+                                        <RadioButton x:Name="ShapeRoomy" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Roomy" ToolTip="Roomy · 260 × 70"
+                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Roomy" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Roomy}">
+                                            <Border Width="104" Height="28" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                        </RadioButton>
+                                    </UniformGrid>
+                    <Border Style="{StaticResource InsetGroup}"><StackPanel>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Width" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="72" Maximum="360" Value="{Binding IslandWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding IslandWidth, StringFormat={}{0}px}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Height" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="38" Maximum="90" Value="{Binding IslandHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding IslandHeight, StringFormat={}{0}px}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border><Border Style="{StaticResource PreferenceRow}"><DockPanel>
+                    <TextBlock Text="Accent color" Style="{StaticResource RowTitle}" Margin="0,0,16,0"/>
+<WrapPanel HorizontalAlignment="Right">
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#D0A3FF" ToolTip="#D0A3FF" AutomationProperties.Name="Accent #D0A3FF">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#D0A3FF" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#D0A3FF"><Setter TargetName="Ring" Property="Stroke" Value="#D0A3FF"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#DF91EC" ToolTip="#DF91EC" AutomationProperties.Name="Accent #DF91EC">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#DF91EC" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#DF91EC"><Setter TargetName="Ring" Property="Stroke" Value="#DF91EC"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#95A2FF" ToolTip="#95A2FF" AutomationProperties.Name="Accent #95A2FF">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#95A2FF" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#95A2FF"><Setter TargetName="Ring" Property="Stroke" Value="#95A2FF"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#90E6E7" ToolTip="#90E6E7" AutomationProperties.Name="Accent #90E6E7">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#90E6E7" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#90E6E7"><Setter TargetName="Ring" Property="Stroke" Value="#90E6E7"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#ABDE94" ToolTip="#ABDE94" AutomationProperties.Name="Accent #ABDE94">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#ABDE94" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#ABDE94"><Setter TargetName="Ring" Property="Stroke" Value="#ABDE94"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#FFE789" ToolTip="#FFE789" AutomationProperties.Name="Accent #FFE789">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#FFE789" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#FFE789"><Setter TargetName="Ring" Property="Stroke" Value="#FFE789"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#FF9B88" ToolTip="#FF9B88" AutomationProperties.Name="Accent #FF9B88">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#FF9B88" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#FF9B88"><Setter TargetName="Ring" Property="Stroke" Value="#FF9B88"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    <Button Width="30" Height="30" Margin="3" Cursor="Hand" Command="{Binding PickAccentCommand}" CommandParameter="#FF94BF" ToolTip="#FF94BF" AutomationProperties.Name="Accent #FF94BF">
+                    <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse Fill="#FF94BF" Margin="3"/><Ellipse x:Name="Ring" StrokeThickness="1.5"/></Grid>
+<ControlTemplate.Triggers><DataTrigger Binding="{Binding AccentColorHex}" Value="#FF94BF"><Setter TargetName="Ring" Property="Stroke" Value="#FF94BF"/></DataTrigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="White"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Button.Template></Button>
+                    </WrapPanel></DockPanel></Border></StackPanel></Border>
+                        <TextBlock Text="General" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Theme" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding Theme}" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}" Visibility="{Binding IsCustomTheme, Converter={StaticResource BoolToVisibility}}">
@@ -607,34 +697,6 @@
                             </Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Island style" Style="{StaticResource RowTitle}" /><TextBlock Text="Apple is clean and minimal; Stats keeps more live information visible." Style="{StaticResource RowDescription}" /></StackPanel><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding IslandVisualMode}" ItemsSource="{Binding VisualModeOptions}" SelectedItem="{Binding IslandVisualMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Island size" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding IslandSize}" ItemsSource="{Binding SizeOptions}" SelectedItem="{Binding IslandSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Width" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="72" Maximum="360" Value="{Binding IslandWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding IslandWidth, StringFormat={}{0}px}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Height" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="38" Maximum="90" Value="{Binding IslandHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding IslandHeight, StringFormat={}{0}px}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}">
-                                <StackPanel>
-                                    <Grid>
-                                        <TextBlock Text="Shape presets" Style="{StaticResource RowTitle}"/>
-                                        <TextBlock Text="{Binding ActiveIslandPreset}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#BDBDC5"/>
-                                    </Grid>
-                                    <UniformGrid Columns="4" Margin="-3,9,-3,0">
-                                        <RadioButton x:Name="ShapePill" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Pill" ToolTip="Default pill · 230 × 44"
-                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Pill" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Pill}">
-                                            <Border Width="46" Height="9" CornerRadius="5" BorderThickness="1.5" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                        </RadioButton>
-                                        <RadioButton x:Name="ShapeMinimal" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Minimal" ToolTip="Minimal · 210 × 54"
-                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Minimal" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Minimal}">
-                                            <Border Width="42" Height="11" CornerRadius="4" BorderThickness="1.5" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                        </RadioButton>
-                                        <RadioButton x:Name="ShapeBalanced" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Balanced" ToolTip="Balanced · 230 × 62"
-                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Balanced" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Balanced}">
-                                            <Border Width="46" Height="12" CornerRadius="4" BorderThickness="1.5" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                        </RadioButton>
-                                        <RadioButton x:Name="ShapeRoomy" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Roomy" ToolTip="Roomy · 260 × 70"
-                                                     Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Roomy" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Roomy}">
-                                            <Border Width="52" Height="14" CornerRadius="5" BorderThickness="1.5" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-                                        </RadioButton>
-                                    </UniformGrid>
-                                </StackPanel>
-                            </Border>
                             <Border IsEnabled="{Binding CanAdjustFloatingPosition}" ToolTip="Mac notch mode uses its own curved shoulders and bottom corners" Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Corner radius" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="0" Maximum="48" Value="{Binding IslandCornerRadius, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding IslandCornerRadius, StringFormat={}{0}px}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Animation" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding AnimationIntensity}" ItemsSource="{Binding AnimationOptions}" SelectedItem="{Binding AnimationIntensity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}">
@@ -679,14 +741,14 @@
                                 </StackPanel>
                             </Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="COLOUR" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Colors" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Adaptive accent" Style="{StaticResource RowTitle}" /><TextBlock Text="Pull the accent colour from current album art." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AdaptiveAccent}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Use custom colours" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding UseCustomColors}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Accent colour" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding AccentColorHex, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
-                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Text colour" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding TextColorHex, UpdateSourceTrigger=LostFocus}" ToolTip="Leave blank to follow the theme" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Adaptive accent" Style="{StaticResource RowTitle}" /><TextBlock Text="Pull the accent color from current album art." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AdaptiveAccent}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Use custom colors" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding UseCustomColors}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Accent hex code" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding AccentColorHex, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
+                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Text color" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding TextColorHex, UpdateSourceTrigger=LostFocus}" ToolTip="Leave blank to follow the theme" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="ALBUM ART" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Album art" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Compact size" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="70" Maximum="130" Value="{Binding AlbumArtSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding AlbumArtSize, StringFormat={}{0}%}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Expanded size" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="40" Maximum="160" Value="{Binding ExpandedAlbumArtSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding ExpandedAlbumArtSize, StringFormat={}{0}%}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
@@ -696,9 +758,8 @@
 
                     <!-- Position -->
                     <StackPanel x:Name="PositionPage" Visibility="Collapsed">
-                        <TextBlock Text="Position" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Choose where the island appears and how it fits your display." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="PLACEMENT" Style="{StaticResource GroupLabel}" />
+
+                        <TextBlock Text="Placement" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel MaxWidth="390" HorizontalAlignment="Left"><TextBlock Text="Mac notch mode" Style="{StaticResource RowTitle}" /><TextBlock Text="Attach to the top center with curved shoulders and rounded bottom corners." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding TopNotchMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Mac notch mode" /></Grid></Border>
                             <Border IsEnabled="{Binding CanAdjustFloatingPosition}" Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Position preset" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" ItemsSource="{Binding PositionOptions}" SelectedValuePath="Value" SelectedValue="{Binding DefaultPosition, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
@@ -714,9 +775,13 @@
 
                     <!-- Live Activities -->
                     <StackPanel x:Name="ActivitiesPage" Visibility="Collapsed">
-                        <TextBlock Text="Widgets &amp; connections" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Configure the real services that can surface information in the island." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="WEATHER &amp; SYSTEM" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                    <Border BorderBrush="#494654" BorderThickness="0,0,0,1" Margin="0,0,0,16"><WrapPanel><RadioButton x:Name="WidgetsSystem" Style="{StaticResource PageTab}" GroupName="Widgets" Content="System" IsChecked="True"/>
+                    <RadioButton x:Name="WidgetsPersonal" Style="{StaticResource PageTab}" GroupName="Widgets" Content="Personal" IsChecked="False"/>
+                    <RadioButton x:Name="WidgetsWindows" Style="{StaticResource PageTab}" GroupName="Widgets" Content="Windows" IsChecked="False"/>
+                    </WrapPanel></Border>
+                    <StackPanel Tag="{Binding ElementName=WidgetsSystem}" Visibility="{Binding IsChecked, ElementName=WidgetsSystem, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Weather &amp; system" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Weather" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowWeather}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Location" Style="{StaticResource RowTitle}" /><TextBlock Text="City name or location used by the weather service." Style="{StaticResource RowDescription}" /></StackPanel><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding WeatherLocation, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
@@ -726,7 +791,9 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Real audio spectrum" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding RealAudioSpectrum}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Wi-Fi" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowConnectivity}" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="PERSONAL WIDGETS" Style="{StaticResource GroupLabel}" />
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=WidgetsPersonal}" Visibility="{Binding IsChecked, ElementName=WidgetsPersonal, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Personal widgets" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Stocks and crypto" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowStocks}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Symbols" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding StockSymbols, UpdateSourceTrigger=LostFocus}" ToolTip="AAPL,MSFT,BTC-USD" /></Grid></Border>
@@ -736,7 +803,9 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown label" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding CountdownLabel, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown date" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding CountdownDate, UpdateSourceTrigger=LostFocus}" ToolTip="yyyy-MM-dd" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="WINDOWS INTEGRATIONS" Style="{StaticResource GroupLabel}" />
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=WidgetsWindows}" Visibility="{Binding IsChecked, ElementName=WidgetsWindows, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Windows integrations" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Notification history" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NotificationHistoryEnabled}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Notification filter" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding NotificationFilterMode}" ItemsSource="{Binding NotificationFilterOptions}" SelectedItem="{Binding NotificationFilterMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
@@ -749,11 +818,11 @@
                         </StackPanel></Border>
                     </StackPanel>
 
+                    </StackPanel>
                     <!-- Polling rates -->
                     <StackPanel x:Name="PollingPage" Visibility="Collapsed">
-                        <TextBlock Text="Polling rate" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Choose how often the island refreshes live data. Longer intervals reduce background work; shorter intervals show changes sooner." Style="{StaticResource PageDescription}" TextWrapping="Wrap" />
-                        <TextBlock Text="LOCAL STATUS" Style="{StaticResource GroupLabel}" />
+
+                        <TextBlock Text="Local status" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Window and screen checks" Style="{StaticResource RowTitle}" /><TextBlock Text="Check fullscreen apps, display changes, and window health." Style="{StaticResource RowDescription}" /></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="1" Maximum="10" Value="{Binding WindowPollSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding WindowPollSeconds, StringFormat={}{0} sec}" Width="58" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Wi-Fi status" Style="{StaticResource RowTitle}" /><TextBlock Text="Check whether a wireless network is connected." Style="{StaticResource RowDescription}" /></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="1" Maximum="60" Value="{Binding ConnectivityPollSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding ConnectivityPollSeconds, StringFormat={}{0} sec}" Width="58" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
@@ -767,7 +836,7 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="System theme changes" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="1" Maximum="60" Value="{Binding ThemePollSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding ThemePollSeconds, StringFormat={}{0} sec}" Width="58" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="AirPods connection check" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="1" Maximum="120" Value="{Binding AirPodsPollSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding AirPodsPollSeconds, StringFormat={}{0} sec}" Width="58" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="CONNECTED SERVICES" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Connected services" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Windows notifications" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="0.1" Maximum="30" TickFrequency="0.1" SmallChange="0.1" LargeChange="1" IsSnapToTickEnabled="True" Value="{Binding NotificationPollSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding NotificationPollSeconds, StringFormat={}{0:0.#} sec}" Width="58" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Calendar" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="1" Maximum="60" Value="{Binding CalendarPollMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding CalendarPollMinutes, StringFormat={}{0} min}" Width="58" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
@@ -778,14 +847,40 @@
 
                     <!-- Sutra Assistant -->
                     <StackPanel x:Name="QPage" Visibility="Collapsed">
-                        <TextBlock Text="Sutra Assistant" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Chat, ask with your voice, or explicitly use your screen for help. Say mode still suggests wording." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="ASSISTANT VOICE" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                    <Border BorderBrush="#494654" BorderThickness="0,0,0,1" Margin="0,0,0,16"><WrapPanel><RadioButton x:Name="AssistantGeneral" Style="{StaticResource PageTab}" GroupName="Assistant" Content="General" IsChecked="True"/>
+                    <RadioButton x:Name="AssistantVoice" Style="{StaticResource PageTab}" GroupName="Assistant" Content="Voice" IsChecked="False"/>
+                    <RadioButton x:Name="AssistantModels" Style="{StaticResource PageTab}" GroupName="Assistant" Content="Models" IsChecked="False"/>
+                    <RadioButton x:Name="AssistantPrompts" Style="{StaticResource PageTab}" GroupName="Assistant" Content="Prompts" IsChecked="False"/>
+                    </WrapPanel></Border>
+                    <StackPanel Tag="{Binding ElementName=AssistantGeneral}" Visibility="{Binding IsChecked, ElementName=AssistantGeneral, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource GroupLabel}" Text="Activation"/><Border Style="{StaticResource InsetGroup}"><StackPanel>                           <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Enable Sutra Assistant" Style="{StaticResource RowTitle}" /><TextBlock Text="Show the Sutra Assistant action in the Island and enable its global shortcut." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QEnabled}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Text="Sutra Assistant activation shortcuts" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="Enable any combination. Each shortcut runs the same Sutra Assistant action." Style="{StaticResource RowDescription}" />
+                                    <WrapPanel Margin="0,12,0,4">
+                                        <CheckBox Content="Ctrl + Alt + Q" IsChecked="{Binding QCtrlAltQ, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
+                                        <CheckBox Content="Shift + A" IsChecked="{Binding QShiftA, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
+                                        <CheckBox Content="Type var (lowercase, within 2 seconds)" IsChecked="{Binding QVarSequence, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
+                                        <CheckBox Content="Shift + comma (&lt;)" IsChecked="{Binding QShiftComma, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
+                                        <CheckBox Content="Shift + period (&gt;)" IsChecked="{Binding QShiftPeriod, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
+                                    </WrapPanel>
+                                    <TextBlock Text="Typing var leaves it in your text. Shift shortcuts can interrupt normal typing." Style="{StaticResource RowDescription}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding QActivationStatus}" Foreground="#FFFF9F0A" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Auto-expand island for Sutra Assistant" Style="{StaticResource RowTitle}" /><TextBlock Text="Expand the island automatically when the Sutra Assistant shortcut or Sutra Assistant action is used." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QAutoExpandIsland}" /></Grid></Border>
+                            <Border Style='{StaticResource PreferenceRow}'><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width='Auto' /></Grid.ColumnDefinitions><StackPanel><TextBlock Text='Auto-close Assistant after response' Style='{StaticResource RowTitle}' /><TextBlock Text='Close the Assistant session automatically after a response finishes.' Style='{StaticResource RowDescription}' TextWrapping='Wrap' /></StackPanel><CheckBox Grid.Column='1' Style='{StaticResource ToggleSwitch}' IsChecked='{Binding QAutoCloseAfterResponse}' /></Grid></Border>
+                            <Border Style='{StaticResource PreferenceRow}'><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width='Auto' /></Grid.ColumnDefinitions><StackPanel><TextBlock Text='Assistant auto-close delay' Style='{StaticResource RowTitle}' /><TextBlock Text='How long to keep the completed response visible before closing Assistant.' Style='{StaticResource RowDescription}' TextWrapping='Wrap' /></StackPanel><StackPanel Grid.Column='1' Orientation='Horizontal'><TextBlock Width='48' Margin='0,0,10,0' Text='{Binding QAutoCloseDelaySeconds, StringFormat={}{0}s}' Foreground='#FF9DA8B8' VerticalAlignment='Center' TextAlignment='Right' /><Slider Style='{StaticResource FieldSlider}' Minimum='1' Maximum='300' TickFrequency='1' IsSnapToTickEnabled='True' Value='{Binding QAutoCloseDelaySeconds}' /></StackPanel></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Hotkey quick action" Style="{StaticResource RowTitle}" /><TextBlock Text="Optionally run a Sutra Assistant quick shortcut immediately after the selected Sutra Assistant shortcut opens and captures the screen." Style="{StaticResource RowDescription}" /></StackPanel><ComboBox Grid.Column="1" Width="190" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QHotkeyShortcutOptions}" SelectedItem="{Binding QHotkeyShortcut, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border></StackPanel></Border>
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=AssistantVoice}" Visibility="{Binding IsChecked, ElementName=AssistantVoice, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Assistant voice" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><StackPanel><TextBlock Text="Choose a voice for spoken replies" Style="{StaticResource RowTitle}"/><TextBlock Text="Select a local voice. Voice questions speak replies when Read voice replies aloud is on." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/><ComboBox Style="{StaticResource FieldCombo}" ItemsSource="{Binding InstalledVoices}" SelectedItem="{Binding VoiceName, Mode=TwoWay}" AutomationProperties.Name="Assistant reply voice" Margin="0,10,0,0"/></StackPanel></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Sutra Island walkthrough" Style="{StaticResource RowTitle}"/><TextBlock Text="See the introduction and setup again." Style="{StaticResource RowDescription}"/></StackPanel><Button Grid.Column="1" Content="Open walkthrough" Click="OpenWalkthrough_Click" Style="{StaticResource ActionButton}"/></Grid></Border>
-                        </StackPanel></Border>
-                        <TextBlock Text="WAKE PHRASE TRAINING" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+                        </StackPanel></Border><TextBlock Style="{StaticResource GroupLabel}" Text="Wake listening"/>                        <Border Style="{StaticResource InsetGroup}"><StackPanel><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Listen for “Hey Sutra”" Style="{StaticResource RowTitle}"/><TextBlock Text="Opt in to local wake detection. Say “Hey Sutra” and your question, in one breath or after the dots appear. After voice training, say the wake phrase on its own and wait for the dots before asking. Uses Sutra Flow's local Whisper model, with Windows speech as a fallback." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding WakeListeningEnabled}"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Wake sensitivity" Style="{StaticResource RowTitle}"/><TextBlock Text="High hears quieter voices. Low needs clearer speech above background noise. Every setting requires the complete wake phrase." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><ComboBox Grid.Column="1" Width="120" VerticalAlignment="Center" ItemsSource="{Binding WakeSensitivityOptions}" SelectedItem="{Binding WakeSensitivity, Mode=TwoWay}" AutomationProperties.Name="Wake sensitivity"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Read voice replies aloud" Style="{StaticResource RowTitle}"/><TextBlock Text="Voice questions speak their replies; typed replies stay silent." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VoiceReadAloud}"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Compact voice mode" Style="{StaticResource RowTitle}"/><TextBlock Text="Voice turns stay in the compact island: Sutra listens, answers in two lines, and shows system changes live. Turn off to use the chat panel for voice." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CompactVoiceMode}" AutomationProperties.Name="Compact voice mode"/></Grid></Border></StackPanel></Border>                        <TextBlock Text="Wake phrase training" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Background="#101028" BorderBrush="#393052" BorderThickness="0,0,0,1" Padding="24,20,24,24">
                                 <StackPanel HorizontalAlignment="Center" MaxWidth="490">
@@ -815,29 +910,9 @@
                             </StackPanel></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,16,0"><TextBlock Text="Require voice training before wake listening" Style="{StaticResource RowTitle}" /><TextBlock Text="Wake listening waits until training is complete. Your saved examples always help filter detections when available." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding WakeRequireTraining}" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="GENERAL" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
-                        <Border Style="{StaticResource InsetGroup}"><StackPanel><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Listen for “Hey Sutra”" Style="{StaticResource RowTitle}"/><TextBlock Text="Opt in to local wake detection. Say “Hey Sutra” and your question, in one breath or after the dots appear. After voice training, say the wake phrase on its own and wait for the dots before asking. Uses Sutra Flow's local Whisper model, with Windows speech as a fallback." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding WakeListeningEnabled}"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Wake sensitivity" Style="{StaticResource RowTitle}"/><TextBlock Text="High hears quieter voices. Low needs clearer speech above background noise. Every setting requires the complete wake phrase." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><ComboBox Grid.Column="1" Width="120" VerticalAlignment="Center" ItemsSource="{Binding WakeSensitivityOptions}" SelectedItem="{Binding WakeSensitivity, Mode=TwoWay}" AutomationProperties.Name="Wake sensitivity"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Read voice replies aloud" Style="{StaticResource RowTitle}"/><TextBlock Text="Voice questions speak their replies; typed replies stay silent." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VoiceReadAloud}"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Compact voice mode" Style="{StaticResource RowTitle}"/><TextBlock Text="Voice turns stay in the compact island: Sutra listens, answers in two lines, and shows system changes live. Turn off to use the chat panel for voice." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CompactVoiceMode}" AutomationProperties.Name="Compact voice mode"/></Grid></Border>
-                           <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Enable Sutra Assistant" Style="{StaticResource RowTitle}" /><TextBlock Text="Show the Sutra Assistant action in the Island and enable its global shortcut." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QEnabled}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}">
-                                <StackPanel>
-                                    <TextBlock Text="Sutra Assistant activation shortcuts" Style="{StaticResource RowTitle}" />
-                                    <TextBlock Text="Enable any combination. Each shortcut runs the same Sutra Assistant action." Style="{StaticResource RowDescription}" />
-                                    <WrapPanel Margin="0,12,0,4">
-                                        <CheckBox Content="Ctrl + Alt + Sutra Assistant" IsChecked="{Binding QCtrlAltQ, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                        <CheckBox Content="Shift + A" IsChecked="{Binding QShiftA, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                        <CheckBox Content="Type var (lowercase, within 2 seconds)" IsChecked="{Binding QVarSequence, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                        <CheckBox Content="Shift + comma (&lt;)" IsChecked="{Binding QShiftComma, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                        <CheckBox Content="Shift + period (&gt;)" IsChecked="{Binding QShiftPeriod, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                    </WrapPanel>
-                                    <TextBlock Text="Typing var leaves it in your text. Shift shortcuts can interrupt normal typing." Style="{StaticResource RowDescription}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding QActivationStatus}" Foreground="#FFFF9F0A" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
-                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Auto-expand island for Sutra Assistant" Style="{StaticResource RowTitle}" /><TextBlock Text="Expand the island automatically when the Sutra Assistant shortcut or Sutra Assistant action is used." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QAutoExpandIsland}" /></Grid></Border>
-                            <Border Style='{StaticResource PreferenceRow}'><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width='Auto' /></Grid.ColumnDefinitions><StackPanel><TextBlock Text='Auto-close Q after response' Style='{StaticResource RowTitle}' /><TextBlock Text='Close the Q session automatically after a response finishes.' Style='{StaticResource RowDescription}' TextWrapping='Wrap' /></StackPanel><CheckBox Grid.Column='1' Style='{StaticResource ToggleSwitch}' IsChecked='{Binding QAutoCloseAfterResponse}' /></Grid></Border>
-                            <Border Style='{StaticResource PreferenceRow}'><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width='Auto' /></Grid.ColumnDefinitions><StackPanel><TextBlock Text='Q auto-close delay' Style='{StaticResource RowTitle}' /><TextBlock Text='How long to keep the completed response visible before closing Q.' Style='{StaticResource RowDescription}' TextWrapping='Wrap' /></StackPanel><StackPanel Grid.Column='1' Orientation='Horizontal'><TextBlock Width='48' Margin='0,0,10,0' Text='{Binding QAutoCloseDelaySeconds, StringFormat={}{0}s}' Foreground='#FF9DA8B8' VerticalAlignment='Center' TextAlignment='Right' /><Slider Style='{StaticResource FieldSlider}' Minimum='1' Maximum='300' TickFrequency='1' IsSnapToTickEnabled='True' Value='{Binding QAutoCloseDelaySeconds}' /></StackPanel></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Hotkey quick action" Style="{StaticResource RowTitle}" /><TextBlock Text="Optionally run a Sutra Assistant quick shortcut immediately after the selected Sutra Assistant shortcut opens and captures the screen." Style="{StaticResource RowDescription}" /></StackPanel><ComboBox Grid.Column="1" Width="190" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QHotkeyShortcutOptions}" SelectedItem="{Binding QHotkeyShortcut, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Inference provider" Style="{StaticResource RowTitle}" /><TextBlock Text="OpenAI uses Platform API billing. Codex shows whether your signed-in account uses a ChatGPT subscription or an API key." Style="{StaticResource RowDescription}" /></StackPanel><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QProviderOptions}" SelectedValuePath="Id" SelectedValue="{Binding QSelectedProvider, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=AssistantModels}" Visibility="{Binding IsChecked, ElementName=AssistantModels, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource GroupLabel}" Text="Provider and model"/><Border Style="{StaticResource InsetGroup}"><StackPanel>                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Inference provider" Style="{StaticResource RowTitle}" /><TextBlock Text="OpenAI uses Platform API billing. Codex shows whether your signed-in account uses a ChatGPT subscription or an API key." Style="{StaticResource RowDescription}" /></StackPanel><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QProviderOptions}" SelectedValuePath="Id" SelectedValue="{Binding QSelectedProvider, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Model" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Width="220" IsEditable="True" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QModelOptions}" Text="{Binding QSelectedModel, UpdateSourceTrigger=LostFocus}" SelectedItem="{Binding QSelectedModel, Mode=TwoWay}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}" Visibility="{Binding QIsCodexSelected, Converter={StaticResource BoolToVisibility}}">
                                 <Grid>
@@ -874,7 +949,7 @@
                                     <StackPanel Visibility="{Binding QShowApiKey, Converter={StaticResource BoolToVisibility}}">
                                         <TextBlock Text="{Binding QApiKeyStatus}" Style="{StaticResource RowDescription}" Margin="0,8,0,8" />
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                            <PasswordBox x:Name="QApiKeyBox" PasswordChanged="QApiKeyBox_PasswordChanged" MinWidth="92" Height="34" Padding="10,0" Background="#2C2C2E" Foreground="White" CaretBrush="White" BorderBrush="#48484A" BorderThickness="1" VerticalContentAlignment="Center" ToolTip="Paste a key for the selected provider, then click Save key" AutomationProperties.Name="Provider API key" />
+                                            <PasswordBox x:Name="QApiKeyBox" PasswordChanged="QApiKeyBox_PasswordChanged" MinWidth="92" Height="34" Padding="10,0" Background="#2C2C38" Foreground="White" CaretBrush="White" BorderBrush="#535261" BorderThickness="1" VerticalContentAlignment="Center" ToolTip="Paste a key for the selected provider, then click Save key" AutomationProperties.Name="Provider API key" />
                                             <Button x:Name="SaveProviderKey" Grid.Column="1" Content="Save key" IsEnabled="False" Click="SaveQApiKey_Click" Style="{StaticResource ActionButton}" Margin="8,0,0,0" />
                                             <Button Grid.Column="2" Content="Remove key" IsEnabled="{Binding QHasProviderKey}" Click="RemoveQApiKey_Click" Style="{StaticResource ActionButton}" Margin="8,0,0,0" />
                                         </Grid>
@@ -885,14 +960,20 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Send screen image" Style="{StaticResource RowTitle}" /><TextBlock Text="Vision-capable models receive the captured PNG along with OCR text." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QIncludeScreenImage}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Ollama base URL" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding QOllamaBaseUrl, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
                         </StackPanel></Border>
-                        <Border Style="{StaticResource PreferenceRow}" Margin="0,12,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding QConnectionStatus}" Style="{StaticResource RowDescription}" VerticalAlignment="Center" /><Button Grid.Column="1" Content="Test connection" Command="{Binding TestQCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>
-                        <TextBlock Text="SYSTEM PROMPTS" Style="{StaticResource GroupLabel}" />
+                        <Border Style="{StaticResource PreferenceRow}" Margin="0,12,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding QConnectionStatus}" Style="{StaticResource RowDescription}" VerticalAlignment="Center" /><Button Grid.Column="1" Content="Test connection" Command="{Binding TestQCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>                        <TextBlock Text="Request limits" Style="{StaticResource GroupLabel}" />
+                        <Border Style="{StaticResource InsetGroup}"><StackPanel>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Timeout seconds" Style="{StaticResource RowTitle}" /><Slider Grid.Column="1" Style="{StaticResource FieldSlider}" Minimum="10" Maximum="300" Value="{Binding QTimeoutSeconds}" /></Grid></Border>
+                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Maximum response tokens" Style="{StaticResource RowTitle}" /><TextBlock Text="Includes hidden reasoning tokens. Default: 8,192." Style="{StaticResource RowDescription}" /></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal"><TextBlock Width="56" Margin="0,0,10,0" Text="{Binding QMaxResponseTokens, StringFormat={}{0:N0}}" Foreground="#FF9DA8B8" VerticalAlignment="Center" TextAlignment="Right" /><Slider Style="{StaticResource FieldSlider}" Minimum="2048" Maximum="32768" TickFrequency="512" IsSnapToTickEnabled="True" Value="{Binding QMaxResponseTokens}" /></StackPanel></Grid></Border>
+                        </StackPanel></Border>
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=AssistantPrompts}" Visibility="{Binding IsChecked, ElementName=AssistantPrompts, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="System prompts" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions><TextBlock Text="Ask instructions" Style="{StaticResource RowTitle}" /><TextBlock Grid.Row="1" Text="Optional instructions added after Sutra Assistant’s built-in Ask behavior." Style="{StaticResource RowDescription}" /><TextBox Grid.RowSpan="2" Grid.Column="1" Width="300" Height="86" Margin="16,0,0,0" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Style="{StaticResource FieldText}" Text="{Binding QAskSystemPrompt, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions><TextBlock Text="Say instructions" Style="{StaticResource RowTitle}" /><TextBlock Grid.Row="1" Text="Optional instructions added after Sutra Assistant’s built-in Say behavior." Style="{StaticResource RowDescription}" /><TextBox Grid.RowSpan="2" Grid.Column="1" Width="300" Height="86" Margin="16,0,0,0" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Style="{StaticResource FieldText}" Text="{Binding QSaySystemPrompt, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Restore built-in prompts" Style="{StaticResource RowTitle}" /><Button Grid.Column="1" Content="Reset" Command="{Binding ResetQPromptsCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="QUICK SHORTCUTS" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Quick shortcuts" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <TextBlock Text="Create one-click prompt buttons for Sutra Assistant chat." Margin="16,14,16,10" Style="{StaticResource RowDescription}" />
                             <ItemsControl ItemsSource="{Binding QShortcutList}">
@@ -921,18 +1002,28 @@
                             </ItemsControl>
                             <Button Content="+ Add shortcut" Command="{Binding AddQShortcutCommand}" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Margin="16,0,16,14" />
                         </StackPanel></Border>
-                        <TextBlock Text="REQUEST LIMITS" Style="{StaticResource GroupLabel}" />
-                        <Border Style="{StaticResource InsetGroup}"><StackPanel>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Timeout seconds" Style="{StaticResource RowTitle}" /><Slider Grid.Column="1" Style="{StaticResource FieldSlider}" Minimum="10" Maximum="300" Value="{Binding QTimeoutSeconds}" /></Grid></Border>
-                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Maximum response tokens" Style="{StaticResource RowTitle}" /><TextBlock Text="Includes hidden reasoning tokens. Default: 8,192." Style="{StaticResource RowDescription}" /></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal"><TextBlock Width="56" Margin="0,0,10,0" Text="{Binding QMaxResponseTokens, StringFormat={}{0:N0}}" Foreground="#FF9DA8B8" VerticalAlignment="Center" TextAlignment="Right" /><Slider Style="{StaticResource FieldSlider}" Minimum="2048" Maximum="32768" TickFrequency="512" IsSnapToTickEnabled="True" Value="{Binding QMaxResponseTokens}" /></StackPanel></Grid></Border>
-                        </StackPanel></Border>
+                    </StackPanel>
+
                     </StackPanel>
 
                     <!-- Shortcuts and window behavior -->
                     <StackPanel x:Name="FlowPage" Visibility="Collapsed">
-                        <TextBlock Text="Sutra Flow" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Whisper transcribes speech on this PC. Release the key to insert text at the cursor, or press Esc to cancel." Style="{StaticResource PageDescription}" TextWrapping="Wrap" />
-                        <TextBlock Text="DICTATION" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                    <Border BorderBrush="#494654" BorderThickness="0,0,0,1" Margin="0,0,0,16"><WrapPanel><RadioButton x:Name="DictationDictation" Style="{StaticResource PageTab}" GroupName="Dictation" Content="Dictation" IsChecked="True"/>
+                    <RadioButton x:Name="DictationCleanup" Style="{StaticResource PageTab}" GroupName="Dictation" Content="Cleanup" IsChecked="False"/>
+                    <RadioButton x:Name="DictationVocabulary" Style="{StaticResource PageTab}" GroupName="Dictation" Content="Vocabulary" IsChecked="False"/>
+                    <RadioButton x:Name="DictationSound" Style="{StaticResource PageTab}" GroupName="Dictation" Content="Sound" IsChecked="False"/>
+                    <RadioButton x:Name="DictationMore" Style="{StaticResource PageTab}" GroupName="Dictation" Content="More" IsChecked="False"/>
+                    </WrapPanel></Border>
+                    <StackPanel Tag="{Binding ElementName=DictationDictation}" Visibility="{Binding IsChecked, ElementName=DictationDictation, Converter={StaticResource BoolToVisibility}}">
+                    <Border Style="{StaticResource InsetGroup}" Padding="25,16">
+                    <StackPanel><Viewbox Height="82" Stretch="Uniform"><Canvas Width="700" Height="82">
+                    <Canvas.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Color="#BE64FF" Opacity="0.9"/></Canvas.Effect>
+                    <Path StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M6,40v2 M13.8,40v2 M21.6,40v2 M29.4,39v4 M37.2,39v4 M45,39v4 M52.8,40v2 M60.6,39v4 M68.4,40v2 M76.2,39v4 M84,40v2 M91.8,38v6 M99.6,38v6 M107.39999999999999,35v12 M115.2,36v10 M123,35v12 M130.8,38v6 M138.6,37v8 M146.4,39v4 M154.2,37v8 M162,38v6 M169.79999999999998,35v12 M177.6,32v18 M185.4,28v26 M193.2,25v32 M201,29v24 M208.79999999999998,30v22 M216.6,36v10 M224.4,32v18 M232.2,38v6 M240,30v22 M247.79999999999998,35v12 M255.6,20v42 M263.4,21v40 M271.2,7v68 M279,20v42 M286.8,19v44 M294.59999999999997,34v14 M302.4,27v28 M310.2,35v12 M318,28v26 M325.8,30v22 M333.59999999999997,18v46 M341.4,11v60 M349.2,5v72 M357,9v64 M364.8,21v40 M372.59999999999997,25v32 M380.4,34v14 M388.2,28v26 M396,36v10 M403.8,25v32 M411.59999999999997,28v26 M419.4,11v60 M427.2,17v48 M435,11v60 M442.8,29v24 M450.59999999999997,27v28 M458.4,37v8 M466.2,31v20 M474,37v8 M481.8,32v18 M489.59999999999997,33v16 M497.4,26v30 M505.2,27v28 M513,27v28 M520.8,32v18 M528.6,36v10 M536.4,37v8 M544.1999999999999,38v6 M552,37v8 M559.8,39v4 M567.6,36v10 M575.4,37v8 M583.1999999999999,35v12 M591,37v8 M598.8,37v8 M606.6,39v4 M614.4,39v4 M622.1999999999999,40v2 M630,39v4 M637.8,40v2 M645.6,39v4 M653.4,39v4 M661.1999999999999,39v4 M669,39v4 M676.8,39v4 M684.6,40v2 M692.4,40v2">
+                    <Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#206C507E"/><GradientStop Color="#DBACFF" Offset=".34"/><GradientStop Color="#FAE6FF" Offset=".5"/><GradientStop Color="#DBACFF" Offset=".66"/><GradientStop Color="#206C507E" Offset="1"/></LinearGradientBrush></Path.Stroke>
+                    </Path></Canvas></Viewbox>
+                    <TextBlock HorizontalAlignment="Center" FontSize="16" Margin="0,9,0,0" Text="“Let’s meet at the studio at four.”" ToolTip="Example dictation"/>
+                    </StackPanel></Border>                        <TextBlock Text="Input" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}">
                                 <Grid>
@@ -972,8 +1063,11 @@
                                     </StackPanel>
                                 </Grid>
                             </Border>
-                        </StackPanel></Border>
-                        <TextBlock Text="CLEANUP" Style="{StaticResource GroupLabel}" />
+                        </StackPanel></Border><TextBlock Style="{StaticResource GroupLabel}" Text="Formatting"/><Border Style="{StaticResource InsetGroup}"><StackPanel>                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Smart formatting" Style="{StaticResource RowTitle}" /><TextBlock Text="Adds punctuation, capitals and numbered lists automatically. Off keeps only the punctuation you say out loud." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding SmartFormatting}" VerticalAlignment="Top" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Expressive mode" Style="{StaticResource RowTitle}" /><TextBlock Text="Keeps the uhhhs, ohhhs, hmms and drawn-out sounds instead of cleaning them away. Works with Basic and AI cleanup." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Expressive}" VerticalAlignment="Top" /></Grid></Border></StackPanel></Border>
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=DictationCleanup}" Visibility="{Binding IsChecked, ElementName=DictationCleanup, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Cleanup" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}">
                                 <Grid>
@@ -985,10 +1079,7 @@
                                         <TextBlock Text="{Binding CleanupNote}" Style="{StaticResource RowDescription}" Margin="0"/>
                                     </StackPanel>
                                 </Grid>
-                            </Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Smart formatting" Style="{StaticResource RowTitle}" /><TextBlock Text="Adds punctuation, capitals and numbered lists automatically. Off keeps only the punctuation you say out loud." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding SmartFormatting}" VerticalAlignment="Top" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Expressive mode" Style="{StaticResource RowTitle}" /><TextBlock Text="Keeps the uhhhs, ohhhs, hmms and drawn-out sounds instead of cleaning them away. Works with Basic and AI cleanup." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Expressive}" VerticalAlignment="Top" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}">
+                            </Border>                            <Border Style="{StaticResource PreferenceRow}">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -1021,35 +1112,42 @@
                                         <TextBlock Text="Lower effort is faster. Auto uses the model default." Style="{StaticResource RowDescription}" Margin="0"/>
                                     </StackPanel>
                                 </Grid>
-                            </Border>
-                            <Border Style="{StaticResource PreferenceRow}"><StackPanel><Grid><TextBlock Text="Vocabulary" Style="{StaticResource RowTitle}" VerticalAlignment="Center" /><Button Content="Import file…" Command="{Binding ImportVocabularyCommand}" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" /></Grid><TextBlock Text="Names and terms to spell exactly, separated by commas (for example: Sutra, Tanuj, DCCC)." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /><TextBox Style="{StaticResource FieldText}" Width="Auto" HorizontalAlignment="Stretch" Margin="0,8,0,0" Text="{Binding Vocabulary, UpdateSourceTrigger=LostFocus}" /></StackPanel></Border>
+                            </Border></StackPanel></Border>
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=DictationVocabulary}" Visibility="{Binding IsChecked, ElementName=DictationVocabulary, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource GroupLabel}" Text="Vocabulary"/><Border Style="{StaticResource InsetGroup}"><StackPanel>                            <Border Style="{StaticResource PreferenceRow}"><StackPanel><Grid><TextBlock Text="Vocabulary" Style="{StaticResource RowTitle}" VerticalAlignment="Center" /><Button Content="Import file…" Command="{Binding ImportVocabularyCommand}" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" /></Grid><TextBlock Text="Names and terms to spell exactly, separated by commas (for example: Sutra, Tanuj, DCCC)." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /><TextBox Style="{StaticResource FieldText}" Width="Auto" HorizontalAlignment="Stretch" Margin="0,8,0,0" Text="{Binding Vocabulary, UpdateSourceTrigger=LostFocus}" /></StackPanel></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Auto-add corrected words" Style="{StaticResource RowTitle}" /><TextBlock Text="Optional: reads the original field using Windows accessibility after dictation to learn corrected words. Learned words are saved locally and may be sent to your chosen provider if AI cleanup is enabled." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /><TextBlock Text="{Binding LearnedNote}" Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoDictionary}" VerticalAlignment="Top" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="SOUND" Style="{StaticResource GroupLabel}" />
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=DictationSound}" Visibility="{Binding IsChecked, ElementName=DictationSound, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Sound" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Dictation sounds" Style="{StaticResource RowTitle}" /><TextBlock Text="A soft cue when Flow starts and stops listening." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Sounds}" VerticalAlignment="Top" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Lower other audio while listening" Style="{StaticResource RowTitle}" /><TextBlock Text="Turns music and other apps down while you dictate and during Sutra Assistant voice chats, then puts them back. A volume you change meanwhile is kept." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DuckAudio}" VerticalAlignment="Top" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Volume while listening" Style="{StaticResource RowTitle}" /><TextBlock Text="Feels like the Windows volume slider: 2% is barely there, 0 mutes. Test lowers whatever is playing for a moment." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="300" HorizontalAlignment="Left" /><TextBlock Text="{Binding DuckTestResult}" Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="300" HorizontalAlignment="Left" /></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" IsEnabled="{Binding DuckAudio}"><Slider Style="{StaticResource FieldSlider}" Width="150" Minimum="0" Maximum="100" SmallChange="1" LargeChange="5" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding DuckPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" /><TextBlock Text="{Binding DuckLevel}" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="0,0,10,0" /><Button Content="Test" Command="{Binding TestDuckingCommand}" Style="{StaticResource ActionButton}" /></StackPanel></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="CODING" Style="{StaticResource GroupLabel}" />
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=DictationMore}" Visibility="{Binding IsChecked, ElementName=DictationMore, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Coding" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Variable recognition (VS Code, Cursor, Windsurf)" Style="{StaticResource RowTitle}" /><TextBlock Text="Say “camel case get user by id” for getUserById (also snake, pascal, kebab and constant case). AI cleanup also keeps identifiers spelled the way code spells them." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CodeVariables}" VerticalAlignment="Top" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="File tagging in chat (Cursor, Windsurf)" Style="{StaticResource RowTitle}" /><TextBlock Text="Say “at index dot tsx” and Flow types @index.tsx so the editor's chat attaches the file." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FileTagging}" VerticalAlignment="Top" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="EXTRAS" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Extras" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Creator mode" Style="{StaticResource RowTitle}" /><TextBlock Text="Shows “Dictating with Sutra Flow” on the island while you dictate, for streams and recordings." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CreatorMode}" VerticalAlignment="Top" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="DATA" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Data" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Usage" Style="{StaticResource RowTitle}" /><TextBlock Text="{Binding WordsDictated}" Style="{StaticResource RowDescription}" /></StackPanel><Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshUsageCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Reset Sutra Flow" Style="{StaticResource RowTitle}" /><TextBlock Text="Puts every Flow setting back to its default. Your word count and the downloaded speech model are kept." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><Button Grid.Column="1" Content="Reset" Command="{Binding ResetCommand}" Style="{StaticResource ActionButton}" VerticalAlignment="Top" /></Grid></Border>
                         </StackPanel></Border>
                     </StackPanel>
+
+                    </StackPanel>
                     <StackPanel x:Name="ShortcutsPage" Visibility="Collapsed">
-                        <TextBlock Text="Shortcuts &amp; behavior" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Set how Sutra Island starts and responds, and manage keyboard shortcuts." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="WINDOW BEHAVIOR" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                        <TextBlock Text="Window behavior" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Launch on startup" Style="{StaticResource RowTitle}" /><TextBlock Text="Start Sutra Island when Windows starts." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DataContext.LaunchOnStartup, RelativeSource={RelativeSource AncestorType=Window}}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Always on top" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AlwaysOnTop}" /></Grid></Border>
@@ -1059,20 +1157,25 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Auto-grow to fit content" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoGrowPill}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Hide in fullscreen" Style="{StaticResource RowTitle}" /><TextBlock Text="Temporarily hide over fullscreen apps and games." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoHideFullscreen}" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="KEYBOARD SHORTCUTS" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Keyboard shortcuts" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><StackPanel><TextBlock Text="Screenshot shortcut" Style="{StaticResource RowTitle}"/><TextBlock Text="Open the capture overlay immediately. Default: Ctrl+Alt+S. Enter a modifier combination such as Ctrl+Shift+S." Style="{StaticResource RowDescription}"/><TextBox Text="{Binding ScreenshotShortcut, UpdateSourceTrigger=LostFocus}" Margin="0,8,0,0"/><TextBlock Text="{Binding ScreenshotStatus}" Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel></Border>
-<Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Command palette" Style="{StaticResource RowTitle}" /><TextBlock Text="Global shortcut that opens the command palette." Style="{StaticResource RowDescription}" /><TextBlock Text="{Binding CommandPaletteShortcut}" Style="{StaticResource RowDescription}" Margin="0,2,0,0" /><TextBlock Text="{Binding CommandPaletteStatus}" Foreground="#FFFF9F0A" TextWrapping="Wrap" /></StackPanel><Button x:Name="PaletteHotkeyButton" Grid.Column="1" Content="Change" Click="ChangePaletteHotkey_Click" Style="{StaticResource ActionButton}" VerticalAlignment="Top" Margin="16,0,0,0" /></Grid></Border>
+                    <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Command palette" Style="{StaticResource RowTitle}" /><TextBlock Text="Global shortcut that opens the command palette." Style="{StaticResource RowDescription}" /><TextBlock Text="{Binding CommandPaletteShortcut}" Style="{StaticResource RowDescription}" Margin="0,2,0,0" /><TextBlock Text="{Binding CommandPaletteStatus}" Foreground="#FFFF9F0A" TextWrapping="Wrap" /></StackPanel><Button x:Name="PaletteHotkeyButton" Grid.Column="1" Content="Change" Click="ChangePaletteHotkey_Click" Style="{StaticResource ActionButton}" VerticalAlignment="Top" Margin="16,0,0,0" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="Sutra Assistant ASSISTANT SHORTCUTS" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Assistant shortcuts" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><Grid Margin="16,13"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Manage Sutra Assistant activation keys and quick actions." Style="{StaticResource RowDescription}" VerticalAlignment="Center" /><Button Grid.Column="1" Content="Open Sutra Assistant" Tag="q" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" /></Grid></Border>
                     </StackPanel>
 
                     <!-- Advanced -->
                     <StackPanel x:Name="AdvancedPage" Visibility="Collapsed">
-                        <TextBlock Text="Advanced" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="Manage updates, search, screenshot history, media, profiles, backup, and diagnostics." Style="{StaticResource PageDescription}" />
-                        <TextBlock Text="APP UPDATES" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+
+                    <Border BorderBrush="#494654" BorderThickness="0,0,0,1" Margin="0,0,0,16"><WrapPanel><RadioButton x:Name="AdvancedUpdates" Style="{StaticResource PageTab}" GroupName="Advanced" Content="Updates" IsChecked="True"/>
+                    <RadioButton x:Name="AdvancedPreferences" Style="{StaticResource PageTab}" GroupName="Advanced" Content="Preferences" IsChecked="False"/>
+                    <RadioButton x:Name="AdvancedProfiles" Style="{StaticResource PageTab}" GroupName="Advanced" Content="Profiles" IsChecked="False"/>
+                    <RadioButton x:Name="AdvancedSystem" Style="{StaticResource PageTab}" GroupName="Advanced" Content="System" IsChecked="False"/>
+                    </WrapPanel></Border>
+                    <StackPanel Tag="{Binding ElementName=AdvancedUpdates}" Visibility="{Binding IsChecked, ElementName=AdvancedUpdates, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="App updates" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}">
                             <Border Style="{StaticResource LastPreferenceRow}">
                                 <Grid>
@@ -1097,19 +1200,21 @@
                                 </Grid>
                             </Border>
                         </Border>
-                        <TextBlock Text="GOOGLE SEARCH" Style="{StaticResource GroupLabel}" />
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=AdvancedPreferences}" Visibility="{Binding IsChecked, ElementName=AdvancedPreferences, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Google search" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,16,0"><TextBlock Text="Google search in command palette" Style="{StaticResource RowTitle}" /><TextBlock Text="Type google followed by your query. Island opens Google in your Windows default browser." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GoogleSearchEnabled}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,16,0"><TextBlock Text="Open Google when no query is entered" Style="{StaticResource RowTitle}" /><TextBlock Text="Turn off to require search text after the command." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GoogleSearchOpenHomepageWhenEmpty}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,16,0"><TextBlock Text="Use Google SafeSearch" Style="{StaticResource RowTitle}" /><TextBlock Text="Ask Google to filter explicit results for searches opened from Island." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding GoogleSearchSafeSearch}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><StackPanel><TextBlock Text="Google results language" Style="{StaticResource RowTitle}" /><ComboBox Style="{StaticResource FieldCombo}" HorizontalAlignment="Left" ItemsSource="{Binding GoogleSearchLanguageOptions}" DisplayMemberPath="Name" SelectedValuePath="Code" SelectedValue="{Binding GoogleSearchLanguage, Mode=TwoWay}" Margin="0,8,0,0" /></StackPanel></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="SCREENSHOT HISTORY" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Screenshot history" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel Margin="0,0,16,0"><TextBlock Text="Remember Island screenshots" Style="{StaticResource RowTitle}" /><TextBlock Text="Show copied captures in Island clipboard history during this app session. Images stay in memory and disappear when Island exits. Turning this off clears the session captures." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding RememberIslandScreenshots}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><StackPanel><TextBlock Text="Screenshot history limit" Style="{StaticResource RowTitle}" /><TextBlock Text="Keep up to 1–30 captures, within the session memory limit. Default: 10." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /><DockPanel Margin="0,8,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding IslandScreenshotHistoryLimit}" Width="48" TextAlignment="Right" Foreground="{StaticResource Muted}" /><Slider Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding IslandScreenshotHistoryLimit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></DockPanel></StackPanel></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="MEDIA" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+                        <TextBlock Text="Media" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Preferred media app" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding SelectedMediaApp}" ItemsSource="{Binding AvailableMediaApps}" SelectedItem="{Binding SelectedMediaApp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Media progress ring" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowMediaProgressRing}" /></Grid></Border>
@@ -1117,7 +1222,7 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Scroll long titles" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ScrollLongTitles}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Click artwork to open app" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ClickArtOpensApp}" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="WARNINGS" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="Warnings" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Battery time remaining" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowBatteryTime}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Low-battery warning" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding LowBatteryWarning}" /></Grid></Border>
@@ -1125,28 +1230,35 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Volume warning" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VolumeWarningEnabled}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Volume threshold" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="10" Maximum="100" Value="{Binding VolumeWarningThreshold}" /><TextBlock Text="{Binding VolumeWarningThreshold, StringFormat={}{0}%}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="PROFILES &amp; BACKUP" Style="{StaticResource GroupLabel}" />
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=AdvancedProfiles}" Visibility="{Binding IsChecked, ElementName=AdvancedProfiles, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Profiles &amp; backup" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><ComboBox Style="{StaticResource FieldCombo}" Tag="{Binding SelectedPreset}" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Button Content="Apply" Command="{Binding ApplyPresetCommand}" Style="{StaticResource ActionButton}" Margin="0,0,7,0" /><Button Content="Delete" Command="{Binding DeletePresetCommand}" Style="{StaticResource ActionButton}" Foreground="#FF9F9F" /></StackPanel></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBox Style="{StaticResource FieldText}" Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" /><Button Grid.Column="1" Content="Save current as preset" Command="{Binding SavePresetCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Import or export settings" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal"><Button Content="Import" Command="{Binding ImportCommand}" Style="{StaticResource ActionButton}" Margin="0,0,7,0" /><Button Content="Export" Command="{Binding ExportCommand}" Style="{StaticResource ActionButton}" /></StackPanel></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="DEVELOPER" Style="{StaticResource GroupLabel}" />
+                    </StackPanel>
+                    <StackPanel Tag="{Binding ElementName=AdvancedSystem}" Visibility="{Binding IsChecked, ElementName=AdvancedSystem, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Developer" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Debug overlay" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DebugOverlay}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Show Island in screenshots" Style="{StaticResource RowTitle}" /><TextBlock Text="Turn on only when you want the Island included in screenshots; off excludes it where Windows supports capture affinity." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowIslandInScreenshots}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Debug logging" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding DebugLogging}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Show island in Alt-Tab" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowInAltTab}" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="ABOUT" Style="{StaticResource GroupLabel}" />
+                        <TextBlock Text="About" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Sutra Island for Windows" Style="{StaticResource RowTitle}" /><TextBlock Text="Desktop companion." Style="{StaticResource RowDescription}" /></StackPanel><Button Grid.Column="1" Content="Recenter" Command="{Binding RecenterCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Reset everything" Style="{StaticResource RowTitle}" /><TextBlock Text="Restore all preferences to their defaults." Style="{StaticResource RowDescription}" /></StackPanel><Button Grid.Column="1" Content="Reset to defaults" Command="{Binding ResetCommand}" Style="{StaticResource ActionButton}" Foreground="#FF9F9F" /></Grid></Border>
                         </StackPanel></Border>
                     </StackPanel>
+
+                    </StackPanel>
                 </Grid>
+              </StackPanel>
             </ScrollViewer>
 
         </Grid>
-    <Button x:Name="SettingsClose" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Style="{StaticResource ActionButton}" Click="Done_Click" Grid.Column="2" AutomationProperties.Name="Close settings" Panel.ZIndex="3" VerticalAlignment="Top" HorizontalAlignment="Right" Padding="6" Margin="0,12,14,0" ToolTip="Close settings"/></Grid></Border>
+    <Button x:Name="SettingsClose" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Style="{StaticResource ActionButton}" Click="Done_Click" Grid.Column="1" AutomationProperties.Name="Close settings" Panel.ZIndex="3" VerticalAlignment="Top" HorizontalAlignment="Right" Padding="6" Margin="0,15,23,0" ToolTip="Close settings"/></Grid></Border>
 </Window>
