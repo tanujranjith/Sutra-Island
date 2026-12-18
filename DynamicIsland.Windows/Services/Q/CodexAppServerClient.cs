@@ -185,11 +185,11 @@ public sealed class CodexAppServerClient : IAsyncDisposable
     public async IAsyncEnumerable<string> StreamTurnAsync(string model, string? reasoningEffort, string prompt, byte[]? image,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        await foreach (var item in StreamSearchTurnAsync(model, reasoningEffort, prompt, image, false, cancellationToken).ConfigureAwait(false))
+        await foreach (var item in StreamSearchTurnAsync(model, reasoningEffort, prompt, image is { Length: > 0 } ? [image] : [], false, cancellationToken).ConfigureAwait(false))
             if (item is DynamicIsland.Q.Core.QStreamEvent.Text text) yield return text.Value;
     }
 
-    public async IAsyncEnumerable<DynamicIsland.Q.Core.QStreamEvent> StreamSearchTurnAsync(string model, string? reasoningEffort, string prompt, byte[]? image, bool webSearch,
+    public async IAsyncEnumerable<DynamicIsland.Q.Core.QStreamEvent> StreamSearchTurnAsync(string model, string? reasoningEffort, string prompt, IEnumerable<byte[]> images, bool webSearch,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         await StartAsync(cancellationToken).ConfigureAwait(false);
@@ -202,10 +202,10 @@ public sealed class CodexAppServerClient : IAsyncDisposable
         await using var resources = new CodexTurnResources(() => TryDeleteThreadAsync(threadId));
         _threadLedger.Add(threadId);
         var input = new List<object> { new { type = "text", text = prompt } };
-        string? tempImage = null;
-        if (image is { Length: > 0 })
+        var index = 0;
+        foreach (var image in images)
         {
-            tempImage = resources.CreateImagePath();
+            var tempImage = resources.CreateImagePath(index++);
             await File.WriteAllBytesAsync(tempImage, image, cancellationToken).ConfigureAwait(false);
             input.Add(new { type = "localImage", path = tempImage });
         }

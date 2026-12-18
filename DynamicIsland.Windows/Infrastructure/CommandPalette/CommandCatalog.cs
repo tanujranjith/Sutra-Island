@@ -95,7 +95,7 @@ public static class CommandCatalog
         new(PaletteCommand.ReadReply, "read reply", [], "Read the last answer aloud", "read reply"),
         new(PaletteCommand.WakeOn, "wake on", [], "Listen locally for Hey Sutra", "wake on"),
         new(PaletteCommand.WakeOff, "wake off", [], "Disable wake listening and release the mic", "wake off"),
-        new(PaletteCommand.AskScreen, "ask screen", [], "Use the active window for this question", "ask screen explain this"),
+        new(PaletteCommand.AskScreen, "ask screen", [], "Use screen context from all displays by default", "ask screen explain this"),
         new(PaletteCommand.SearchSettings, "find setting", ["settings search"], "Search settings and highlight a control", "find setting compact date"),
         new(PaletteCommand.Help, "help", ["show commands", "commands"], "Show available commands", "help"),
         new(PaletteCommand.Convert, "convert", [], "Convert units; Enter copies the result", "12 in to ft"),

@@ -26,30 +26,59 @@ public sealed class ScreenContextService(LoggingService log) : IQScreenContextSe
 
     public async Task<QScreenContext?> CaptureAsync(nint targetWindow, QCaptureMode mode, CancellationToken cancellationToken)
     {
-        if (targetWindow == nint.Zero) { RememberForeground(nint.Zero); targetWindow = LastForegroundTarget; }
+        if (mode == QCaptureMode.AllDisplays || targetWindow == nint.Zero || !NativeMethods.IsWindow(targetWindow))
+        {
+            RememberForeground(nint.Zero);
+            if (LastForegroundTarget != nint.Zero && NativeMethods.IsWindow(LastForegroundTarget))
+                targetWindow = LastForegroundTarget;
+        }
         if (targetWindow == nint.Zero || !NativeMethods.IsWindow(targetWindow)) return null;
         if (!NativeMethods.GetWindowRect(targetWindow, out var rect) || rect.Width <= 0 || rect.Height <= 0) return null;
-        if (mode == QCaptureMode.ActiveMonitor)
-        {
-            var point = new System.Drawing.Point(rect.Left + rect.Width / 2, rect.Top + rect.Height / 2);
-            var monitor = System.Windows.Forms.Screen.FromPoint(point).Bounds;
-            rect = new NativeMethods.Rect { Left = monitor.Left, Top = monitor.Top, Right = monitor.Right, Bottom = monitor.Bottom };
-        }
         try
         {
-            var png = await Task.Run(() => CapturePixels(rect), cancellationToken).ConfigureAwait(false);
-            if (png is null) return null;
-            string ocr;
-            try { ocr = await RecognizeAsync(png, cancellationToken).ConfigureAwait(false); }
-            catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { log.Error("Q OCR was unavailable; continuing with the captured image", ex); ocr = string.Empty; }
+            var regions = new List<NativeMethods.Rect>();
+            if (mode == QCaptureMode.AllDisplays)
+            {
+                var active = System.Windows.Forms.Screen.FromHandle(targetWindow);
+                regions.Add(Bounds(active));
+                foreach (var screen in System.Windows.Forms.Screen.AllScreens)
+                    if (screen.DeviceName != active.DeviceName) regions.Add(Bounds(screen));
+            }
+            else if (mode == QCaptureMode.ActiveMonitor)
+            {
+                var point = new System.Drawing.Point(rect.Left + rect.Width / 2, rect.Top + rect.Height / 2);
+                regions.Add(Bounds(System.Windows.Forms.Screen.FromPoint(point)));
+            }
+            else regions.Add(rect);
+
             NativeMethods.GetWindowThreadProcessId(targetWindow, out var pid);
             var process = "Unknown window";
             try { process = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { }
             var titleBuffer = new System.Text.StringBuilder(256);
             NativeMethods.GetWindowText(targetWindow, titleBuffer, titleBuffer.Capacity);
             var title = titleBuffer.Length == 0 ? process : titleBuffer.ToString();
-            return new QScreenContext(title, process, rect.Width, rect.Height, ocr, png, DateTimeOffset.Now);
+            // Start each pixel copy in the same batch, before waiting on OCR.
+            // WhenAll preserves input order even if a smaller monitor finishes first.
+            var capturedAt = DateTimeOffset.Now;
+            var frames = await Task.WhenAll(regions.Select(region => Task.Run(async () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var png = CapturePixels(region) ?? throw new InvalidOperationException("Screen capture returned no pixels.");
+                string text;
+                try { text = await RecognizeAsync(png, cancellationToken).ConfigureAwait(false); }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex)
+                {
+                    log.Error("Q OCR was unavailable; continuing with the captured image", ex);
+                    text = string.Empty;
+                }
+                return new QExternalDisplay(region.Width, region.Height, text, png);
+            }, cancellationToken))).ConfigureAwait(false);
+            var first = frames[0];
+            return new QScreenContext(title, process, first.Width, first.Height, first.OcrText, first.PngBytes, capturedAt)
+            {
+                ExternalDisplays = frames[1..]
+            };
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
@@ -57,6 +86,12 @@ public sealed class ScreenContextService(LoggingService log) : IQScreenContextSe
             log.Error("Q screen capture failed", ex);
             return null;
         }
+    }
+
+    private static NativeMethods.Rect Bounds(System.Windows.Forms.Screen screen)
+    {
+        var bounds = screen.Bounds;
+        return new NativeMethods.Rect { Left = bounds.Left, Top = bounds.Top, Right = bounds.Right, Bottom = bounds.Bottom };
     }
 
     internal static byte[]? CapturePixels(NativeMethods.Rect rect)

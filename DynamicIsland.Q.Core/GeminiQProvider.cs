@@ -136,7 +136,7 @@ public sealed class GeminiQProvider(HttpClient? httpClient = null) : HttpQProvid
         foreach (var item in request.History.Where(item => item.Role is "user" or "assistant"))
             contents.Add(new { role = item.Role == "assistant" ? "model" : "user", parts = new[] { new { text = item.Content } } });
         var parts = new List<object> { new { text = TextPrompt(request) } };
-        if (request.IncludeImage && request.ScreenContext?.PngBytes is { Length: > 0 } image)
+        foreach (var image in request.ScreenImages())
             parts.Add(new { inlineData = new { mimeType = "image/png", data = Convert.ToBase64String(image) } });
         contents.Add(new { role = "user", parts });
         return contents.ToArray();

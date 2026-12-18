@@ -63,10 +63,11 @@ public partial class SettingsWindow : Window
             new RectangleGeometry(new Rect(0, 0, GraphiteSettingsShell.ActualWidth, GraphiteSettingsShell.ActualHeight), 25, 25);
         _islandViewModel = islandViewModel;
         _islandWindow = islandWindow;
-        ExpandedPreviewSurface.Fill = new VisualBrush(_islandWindow.ExpandedPreviewVisual)
-        { Stretch = Stretch.Fill };
-        _islandWindow.ExpandedPreviewVisual.SizeChanged += ExpandedPreviewVisual_SizeChanged;
-        Closed += (_, _) => _islandWindow.ExpandedPreviewVisual.SizeChanged -= ExpandedPreviewVisual_SizeChanged;
+        PreviewDashboard.SizeChanged += (_, args) =>
+        {
+            if (_previewExpanded && Math.Abs(args.NewSize.Height + 2 - (double)PreviewPill.GetAnimationBaseValue(HeightProperty)) > .5)
+                UpdatePreviewSize();
+        };
         DataContext = settingsViewModel;
         settingsViewModel.PropertyChanged += SettingsOnPropertyChanged;
         Closed += (_, _) => settingsViewModel.PropertyChanged -= SettingsOnPropertyChanged;
@@ -84,8 +85,6 @@ public partial class SettingsWindow : Window
             settingsViewModel.CancelWakeTraining();
         };
         PreviewIslandData.DataContext = islandViewModel;
-        PreviewIslandData.SizeChanged += PreviewIslandData_SizeChanged;
-        Closed += (_, _) => PreviewIslandData.SizeChanged -= PreviewIslandData_SizeChanged;
         _islandViewModel.PropertyChanged += IslandPreviewOnPropertyChanged;
         Closed += (_, _) => _islandViewModel.PropertyChanged -= IslandPreviewOnPropertyChanged;
         FlowPage.DataContext = (System.Windows.Application.Current as App)?.FlowSettings;
@@ -238,7 +237,7 @@ public partial class SettingsWindow : Window
         var inset = compact ? 14 : 38;
         SettingsContentScroller.Padding = new Thickness(inset, shortWindow ? 12 : 22, inset, 30);
         WakeTrainingMascot.Width = WakeTrainingMascot.Height = shortWindow ? 90 : 180;
-        PreviewIslandData.Height = PreviewBackdrop.Height = Math.Clamp(height * .235, 104, 235);
+        UpdatePreviewHeight(height);
         UpdatePreviewPane();
     }
 
@@ -275,6 +274,7 @@ public partial class SettingsWindow : Window
     {
         if (_previewExpanded == expanded && animate) return;
         _previewExpanded = expanded;
+        UpdatePreviewHeight(ActualHeight > 0 ? ActualHeight : Height);
         var generation = ++_previewGeneration;
         animate &= !_islandViewModel.IsReducedMotion && IsVisible;
 
@@ -300,7 +300,7 @@ public partial class SettingsWindow : Window
         }
 
         var (targetWidth, targetHeight) = PreviewSize(expanded);
-        var (oppositeWidth, _) = PreviewSize(!expanded);
+        var oppositeWidth = expanded ? _islandViewModel.PreviewIslandWidth : PreviewDashboard.Width + 2;
         var duration = Infrastructure.IslandMotion.Retarget(_islandWindow.MainIslandMorphDuration(expanded),
             Math.Abs(targetWidth - PreviewPill.Width), Math.Abs(targetWidth - oppositeWidth));
         var ease = IslandWindow.IslandMorphEase(expanded);
@@ -334,25 +334,25 @@ public partial class SettingsWindow : Window
         if (!expanded)
             return (_islandViewModel.PreviewIslandWidth, _islandViewModel.PreviewIslandHeight);
 
-        var source = _islandWindow.ExpandedPreviewVisual;
-        var width = source.ActualWidth > 0 ? source.ActualWidth : 900d;
-        var height = source.ActualHeight > 0 ? source.ActualHeight : 371d;
-        return (width, height);
+        // The dashboard has its own natural height, including any accessory rows.
+        // The outer Viewbox scales the complete panel to the preview area.
+        var width = Math.Max(620, _islandWindow.Metrics().eW);
+        PreviewDashboard.Width = width - 2;
+        PreviewDashboard.FitWidth(width - 2);
+        PreviewDashboard.Measure(new System.Windows.Size(width - 2, double.PositiveInfinity));
+        return (width, PreviewDashboard.DesiredSize.Height + 2);
     }
 
-    private void PreviewIslandData_SizeChanged(object sender, SizeChangedEventArgs e)
+    private void UpdatePreviewHeight(double height)
+    {
+        PreviewIslandData.Height = PreviewBackdrop.Height = _previewExpanded
+            ? Math.Clamp(height * .39, 160, 390)
+            : Math.Clamp(height * .235, 104, 235);
+    }
+
+    private void UpdatePreviewSize()
     {
         var (width, height) = PreviewSize(_previewExpanded);
-        PreviewPill.BeginAnimation(WidthProperty, null);
-        PreviewPill.BeginAnimation(HeightProperty, null);
-        PreviewPill.Width = width;
-        PreviewPill.Height = height;
-    }
-
-    private void ExpandedPreviewVisual_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (!_previewExpanded) return;
-        var (width, height) = PreviewSize(true);
         PreviewPill.BeginAnimation(WidthProperty, null);
         PreviewPill.BeginAnimation(HeightProperty, null);
         PreviewPill.Width = width;
@@ -373,11 +373,7 @@ public partial class SettingsWindow : Window
             SettlePresentation();
         if (e.PropertyName is not (nameof(IslandViewModel.PreviewIslandWidth)
             or nameof(IslandViewModel.PreviewIslandHeight))) return;
-        var (width, height) = PreviewSize(_previewExpanded);
-        PreviewPill.BeginAnimation(WidthProperty, null);
-        PreviewPill.BeginAnimation(HeightProperty, null);
-        PreviewPill.Width = width;
-        PreviewPill.Height = height;
+        UpdatePreviewSize();
     }
 
     private void OpenTimer_Click(object sender, RoutedEventArgs e) => OpenTimerRequested?.Invoke(this, EventArgs.Empty);

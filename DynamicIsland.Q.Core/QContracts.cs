@@ -27,7 +27,7 @@ public enum QProviderCapabilities
 
 public enum QContextPolicy { Existing, None, Capture }
 
-public enum QCaptureMode { ActiveWindow, ActiveMonitor }
+public enum QCaptureMode { ActiveWindow, ActiveMonitor, AllDisplays }
 
 public sealed record QModelInfo(
     string Id,
@@ -42,6 +42,8 @@ public sealed record QProviderInfo(
     string DefaultModel,
     string? DefaultBaseUrl = null);
 
+public sealed record QExternalDisplay(int Width, int Height, string OcrText, byte[] PngBytes);
+
 public sealed record QScreenContext(
     string WindowTitle,
     string ProcessName,
@@ -51,6 +53,7 @@ public sealed record QScreenContext(
     byte[]? PngBytes,
     DateTimeOffset CapturedAt)
 {
+    public IReadOnlyList<QExternalDisplay> ExternalDisplays { get; init; } = [];
     public bool HasImage => PngBytes is { Length: > 0 };
 }
 
@@ -68,7 +71,15 @@ public sealed record QRequest(
     string ReasoningEffort = "auto",
     string? ControlInstructions = null,
     bool WebSearch = false,
-    bool DictationCleanup = false);
+    bool DictationCleanup = false)
+{
+    public IEnumerable<byte[]> ScreenImages()
+    {
+        if (!IncludeImage || ScreenContext?.PngBytes is not { Length: > 0 } active) yield break;
+        yield return active;
+        foreach (var display in ScreenContext.ExternalDisplays) yield return display.PngBytes;
+    }
+}
 
 public abstract record QStreamEvent
 {

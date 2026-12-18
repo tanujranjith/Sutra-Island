@@ -210,6 +210,7 @@ public sealed class AppSettings
     public string QCompareProvider { get; set; } = "gemini";
     public string QCompareModel { get; set; } = "";
     public string QCompareReasoningEffort { get; set; } = "auto";
+    public bool QAskAllDisplays { get; set; } = true;
     public QCaptureMode QCaptureMode { get; set; } = QCaptureMode.ActiveWindow;
     public bool QIncludeScreenImage { get; set; } = true;
     public string QOllamaBaseUrl { get; set; } = "http://localhost:11434";

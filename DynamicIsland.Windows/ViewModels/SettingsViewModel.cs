@@ -600,6 +600,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<string> QModelOptions => QIsCodexSelected && _codexModels.Count > 0
         ? _codexModels.Select(model => model.Id).ToArray()
         : _modelCatalog.Options(QSelectedProvider, QSelectedModel);
+    public bool QAskAllDisplays { get => _settings.QAskAllDisplays; set => Set(v => _settings.QAskAllDisplays = v, value); }
     public Array QCaptureModeOptions => Enum.GetValues<Models.QCaptureMode>();
     public Models.QCaptureMode QCaptureMode { get => _settings.QCaptureMode; set => Set(v => _settings.QCaptureMode = v, value); }
     public bool QIncludeScreenImage { get => _settings.QIncludeScreenImage; set => Set(v => _settings.QIncludeScreenImage = v, value); }

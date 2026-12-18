@@ -160,8 +160,8 @@ public sealed class OllamaQProvider(HttpClient? httpClient = null) : HttpQProvid
         var messages = new List<object> { new { role = "system", content = instructions } };
         foreach (var item in request.History.Where(item => item.Role is "user" or "assistant"))
             messages.Add(new { role = item.Role, content = item.Content });
-        if (request.IncludeImage && request.ScreenContext?.PngBytes is { Length: > 0 } image)
-            messages.Add(new { role = "user", content = TextPrompt(request), images = new[] { Convert.ToBase64String(image) } });
+        if (request.IncludeImage && request.ScreenContext?.HasImage == true)
+            messages.Add(new { role = "user", content = TextPrompt(request), images = request.ScreenImages().Select(image => Convert.ToBase64String(image)).ToArray() });
         else messages.Add(new { role = "user", content = TextPrompt(request) });
         if (references is not null)
             messages.Add(new { role = "user", content = $"<web_results>\n{references}\n</web_results>" });

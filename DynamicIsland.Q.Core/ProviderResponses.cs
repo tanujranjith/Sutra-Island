@@ -11,8 +11,13 @@ public abstract partial class HttpQProvider
         string fallback, string searchType = "web_search", [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var input = request.History.Where(m => m.Role is "user" or "assistant").Select(m => (object)new { role = m.Role, content = m.Content }).ToList();
-        if (request.IncludeImage && request.ScreenContext?.PngBytes is { Length: > 0 } image)
-            input.Add(new { role = "user", content = new object[] { new { type = "input_text", text = TextPrompt(request) }, new { type = "input_image", image_url = $"data:image/png;base64,{Convert.ToBase64String(image)}", detail = "auto" } } });
+        if (request.IncludeImage && request.ScreenContext?.HasImage == true)
+        {
+            var content = new List<object> { new { type = "input_text", text = TextPrompt(request) } };
+            foreach (var image in request.ScreenImages())
+                content.Add(new { type = "input_image", image_url = $"data:image/png;base64,{Convert.ToBase64String(image)}", detail = "auto" });
+            input.Add(new { role = "user", content });
+        }
         else input.Add(new { role = "user", content = TextPrompt(request) });
         var body = new Dictionary<string, object?> { ["model"] = request.Model, ["instructions"] = QPromptComposer.SystemPrompt(request), ["input"] = input, ["max_output_tokens"] = request.MaxResponseTokens, ["stream"] = true, ["store"] = false };
         var effort = QProviderPolicy.NormalizeEffort(Info.Id, request.Model, request.ReasoningEffort);

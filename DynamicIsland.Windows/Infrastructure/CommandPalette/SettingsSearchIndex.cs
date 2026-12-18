@@ -134,6 +134,7 @@ public static class SettingsSearchIndex
         new("QAutoCloseDelaySeconds", "Sutra Assistant auto-close delay", "How long to keep the completed response visible before closing Sutra Assistant."),
         new("QHotkeyShortcut", "Hotkey quick action", "Optionally run a Sutra Assistant quick shortcut immediately after the selected Sutra Assistant shortcut opens and captures the screen."),
         new("QReasoningEffort", "Reasoning effort", "Auto uses the provider default; explicit values are sent when supported by the selected model."),
+        new("QAskAllDisplays", "Ask Screen on all displays", "Multi-monitor capture with the active display prioritized"),
         new("QCaptureMode", "Capture source", "Open this island preference"),
         new("QOllamaBaseUrl", "Ollama base URL", "Open this island preference"),
         new("QAskSystemPrompt", "Ask instructions", "Optional instructions added after Sutra Assistant\u2019s built-in Ask behavior."),

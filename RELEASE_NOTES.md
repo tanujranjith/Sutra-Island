@@ -1,3 +1,12 @@
+# Sutra Island v1.5.1
+
+- Ask Screen now includes every display by default on multi-monitor setups. The assistant prioritizes the foreground window’s display and uses external displays for context. Each display has separately labeled text and, when enabled and supported, its own image.
+- To limit capture, open **Settings → Sutra Assistant → Models**, turn off **All displays (active prioritized)**, and choose ActiveMonitor or ActiveWindow. Say and single-display setups keep their existing capture source.
+- Fixed the compressed Expanded preview in Settings when the desktop Island is compact.
+
+To install, open **Settings → Advanced → Updates**, choose **Check for updates**, then **Update and restart**.
+
+---
 # Sutra Island v1.5.0
 
 - Settings has a new two-column layout with lavender controls, larger headings and more room for preferences.

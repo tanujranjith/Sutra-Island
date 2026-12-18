@@ -28,7 +28,7 @@ public sealed class CodexQProvider(CodexAppServerClient client) : IQProvider
         var sawText = false;
         var searched = false;
         await foreach (var delta in client.StreamSearchTurnAsync(request.Model, request.ReasoningEffort, text,
-            request.IncludeImage ? request.ScreenContext?.PngBytes : null, request.WebSearch, cancellationToken).ConfigureAwait(false))
+            request.ScreenImages(), request.WebSearch, cancellationToken).ConfigureAwait(false))
         {
             if (delta is QStreamEvent.Search { Confirmed: true }) searched = true;
             if (delta is QStreamEvent.Text chunk) { sawText = true; if (request.WebSearch) answer.Append(chunk.Value); }

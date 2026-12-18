@@ -163,8 +163,7 @@ public sealed partial class IslandViewModel
         await RefreshCodexModelsAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Settings.QTimeoutSeconds));
         await _qComparison.SubmitAsync(prompt, QCurrentMode, ComparisonTarget(false), ComparisonTarget(true),
-            token => !(_qScreenSession || QUseScreenNext) ? Task.FromResult<QScreenContext?>(null) : _qScreen.CaptureAsync(_qTargetWindow, Settings.QCaptureMode == Models.QCaptureMode.ActiveMonitor
-                ? DynamicIsland.Q.Core.QCaptureMode.ActiveMonitor : DynamicIsland.Q.Core.QCaptureMode.ActiveWindow, token),
+            token => !(_qScreenSession || QUseScreenNext) ? Task.FromResult<QScreenContext?>(null) : _qScreen.CaptureAsync(_qTargetWindow, ScreenCaptureMode(QCurrentMode), token),
             Settings.QIncludeScreenImage, timeout.Token, Settings.QMaxResponseTokens,
             QIsSay ? Settings.QSaySystemPrompt : Settings.QAskSystemPrompt);
     }

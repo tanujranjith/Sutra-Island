@@ -578,6 +578,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     }
     private async Task OpenCommandPaletteAsync(string? initialQuery = null)
     {
+        // Remember the user's display before the palette takes foreground focus.
+        _qScreen?.RememberForeground(nint.Zero);
         if (_islandWindow is null || _islandViewModel is null || _timerViewModel is null ||
             _media is null || _audio is null || _timerAlarm is null) return;
         var watch = System.Diagnostics.Stopwatch.StartNew();

@@ -86,7 +86,7 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
             var context = contextPolicy == QContextPolicy.None ? null : Snapshot.Context;
             if (contextPolicy != QContextPolicy.None && recapture is not null)
             {
-                Emit(Snapshot with { State = QRunState.Capturing, Prompt = prompt, Mode = mode, Error = null, Response = string.Empty, ProviderId = providerId, Model = model, Status = "Reading active window…", Action = null });
+                Emit(Snapshot with { State = QRunState.Capturing, Prompt = prompt, Mode = mode, Error = null, Response = string.Empty, ProviderId = providerId, Model = model, Status = "Reading screen…", Action = null });
                 context = await recapture(token).ConfigureAwait(false);
             }
 

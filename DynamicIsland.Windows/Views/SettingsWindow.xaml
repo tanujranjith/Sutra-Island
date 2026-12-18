@@ -547,11 +547,13 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <!-- Render the real shell so this preview follows its media controls,
-                                     accessory cards, sizing, themes, and layout as they change. -->
+                                <!-- Lay out a separate dashboard so the desktop shell can stay compact. -->
                                 <Grid x:Name="ExpandedPreviewContent" Visibility="Collapsed" Opacity="0"
-                                      IsHitTestVisible="False">
-                                    <Rectangle x:Name="ExpandedPreviewSurface" />
+                                      IsHitTestVisible="False" KeyboardNavigation.TabNavigation="None"
+                                      KeyboardNavigation.DirectionalNavigation="None">
+                                    <Viewbox Stretch="Uniform">
+                                        <views:GraphiteIslandView x:Name="PreviewDashboard" Focusable="False"/>
+                                    </Viewbox>
                                 </Grid>
                             </Grid>
                         </views:NotchBorder>
@@ -956,8 +958,17 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Capture source" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QCaptureModeOptions}" SelectedItem="{Binding QCaptureMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Send screen image" Style="{StaticResource RowTitle}" /><TextBlock Text="Vision-capable models receive the captured PNG along with OCR text." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QIncludeScreenImage}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}">
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QAskAllDisplays}" AutomationProperties.Name="Ask Screen on all displays"/>
+                                    <StackPanel>
+                                        <TextBlock Text="All displays (active prioritized)" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="On multi-monitor setups, Ask Screen sends text from every display and, when enabled, separate images. The foreground window identifies the active display." Style="{StaticResource RowDescription}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Capture source" Style="{StaticResource RowTitle}"/><TextBlock Text="Used for Say, single displays and when All displays is off." Style="{StaticResource RowDescription}"/></StackPanel><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" ItemsSource="{Binding QCaptureModeOptions}" SelectedItem="{Binding QCaptureMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Send screen image" Style="{StaticResource RowTitle}" /><TextBlock Text="Vision-capable models receive a PNG for each captured screen along with OCR text." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding QIncludeScreenImage}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Ollama base URL" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding QOllamaBaseUrl, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
                         </StackPanel></Border>
                         <Border Style="{StaticResource PreferenceRow}" Margin="0,12,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding QConnectionStatus}" Style="{StaticResource RowDescription}" VerticalAlignment="Center" /><Button Grid.Column="1" Content="Test connection" Command="{Binding TestQCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>                        <TextBlock Text="Request limits" Style="{StaticResource GroupLabel}" />

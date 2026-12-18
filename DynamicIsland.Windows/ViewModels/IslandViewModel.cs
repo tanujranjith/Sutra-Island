@@ -295,7 +295,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         : CleanQResponseText(QResponse);
     public string QError => _qSnapshot.Error ?? string.Empty;
     public string QSourceText => _qSnapshot.Context is { } context
-        ? string.IsNullOrWhiteSpace(context.ProcessName) ? "Active window" : context.ProcessName
+        ? context.ExternalDisplays.Count > 0 ? $"{context.ExternalDisplays.Count + 1} displays · {context.ProcessName} active"
+            : string.IsNullOrWhiteSpace(context.ProcessName) ? "Active window" : context.ProcessName
         : QUseScreenNext ? "Screen for next question" : "Chat · no screen";
     public string QCompactText => QState switch
     {
@@ -1324,6 +1325,14 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         pending?.Cancel();
     }
 
+    private DynamicIsland.Q.Core.QCaptureMode ScreenCaptureMode(QMode mode)
+    {
+        if (mode == QMode.Ask && Settings.QAskAllDisplays && System.Windows.Forms.Screen.AllScreens.Length > 1)
+            return DynamicIsland.Q.Core.QCaptureMode.AllDisplays;
+        return Settings.QCaptureMode == Models.QCaptureMode.ActiveMonitor
+            ? DynamicIsland.Q.Core.QCaptureMode.ActiveMonitor : DynamicIsland.Q.Core.QCaptureMode.ActiveWindow;
+    }
+
     public async Task StartQAsync(nint targetWindow = default, string? hotkeyShortcutName = null, string? initialPrompt = null)
     {
         // Publish Ready and submit the shortcut on the same dispatcher. Worker continuations
@@ -1347,7 +1356,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _qComparison.Clear();
         if (Settings.QAutoExpandIsland) IsExpanded = true;
         _qSnapshot = new QSessionSnapshot(QRunState.Capturing, QMode.Ask, string.Empty, string.Empty,
-            "Reading active window…", null, null, Settings.QSelectedProvider, Settings.QSelectedModel);
+            "Reading screen…", null, null, Settings.QSelectedProvider, Settings.QSelectedModel);
         RaiseQProperties();
         if (!IsCodexSelected) _ = RefreshQModelsAsync();
         if (QCompareEnabled) RefreshComparisonModels();
@@ -1357,8 +1366,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             activation.Token.ThrowIfCancellationRequested();
             if (!IsCurrent()) return;
             var context = await _qScreen.CaptureAsync(_qTargetWindow,
-                Settings.QCaptureMode == Models.QCaptureMode.ActiveMonitor ? DynamicIsland.Q.Core.QCaptureMode.ActiveMonitor
-                    : DynamicIsland.Q.Core.QCaptureMode.ActiveWindow, activation.Token);
+                ScreenCaptureMode(QMode.Ask), activation.Token);
             activation.Token.ThrowIfCancellationRequested();
             if (!IsCurrent()) return;
             await _qSession.BeginAsync(QMode.Ask, Settings.QSelectedProvider, Settings.QSelectedModel, context, activation.Token);
@@ -1414,7 +1422,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         timeout.CancelAfter(TimeSpan.FromSeconds(Settings.QTimeoutSeconds));
         await _qSession.SubmitAsync(prompt, _qSnapshot.Mode, Settings.QSelectedProvider, Settings.QSelectedModel, credential, baseUrl,
             Settings.QIncludeScreenImage,
-            token => _qScreen.CaptureAsync(_qTargetWindow, Settings.QCaptureMode == Models.QCaptureMode.ActiveMonitor ? DynamicIsland.Q.Core.QCaptureMode.ActiveMonitor : DynamicIsland.Q.Core.QCaptureMode.ActiveWindow, token),
+            token => _qScreen.CaptureAsync(_qTargetWindow, ScreenCaptureMode(_qSnapshot.Mode), token),
             cancellationToken: timeout.Token,
             maxResponseTokens: Settings.QMaxResponseTokens,
             customSystemPrompt: customSystemPrompt,

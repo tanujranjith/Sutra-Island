@@ -116,7 +116,7 @@ public sealed class AnthropicQProvider(HttpClient? httpClient = null) : HttpQPro
         foreach (var item in request.History.Where(item => item.Role is "user" or "assistant"))
             messages.Add(new { role = item.Role, content = item.Content });
         var content = new List<object>();
-        if (request.IncludeImage && request.ScreenContext?.PngBytes is { Length: > 0 } image)
+        foreach (var image in request.ScreenImages())
             content.Add(new { type = "image", source = new { type = "base64", media_type = "image/png", data = Convert.ToBase64String(image) } });
         content.Add(new { type = "text", text = TextPrompt(request) });
         messages.Add(new { role = "user", content });

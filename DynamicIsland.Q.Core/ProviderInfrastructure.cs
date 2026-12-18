@@ -195,7 +195,7 @@ public abstract partial class HttpQProvider(HttpClient? httpClient = null) : IQP
     protected static string ContextPrompt(QRequest request)
     {
         var imageNote = request.IncludeImage && request.ScreenContext?.PngBytes is { Length: > 0 }
-            ? " The request also contains an image of the active window."
+            ? " Screen images are attached in capture order."
             : string.Empty;
         return QPromptComposer.ContextText(request.ScreenContext) + imageNote;
     }
@@ -207,17 +207,12 @@ public abstract partial class HttpQProvider(HttpClient? httpClient = null) : IQP
         var messages = new List<object> { new { role = "system", content = QPromptComposer.SystemPrompt(request) } };
         foreach (var item in request.History.Where(item => item.Role is "user" or "assistant"))
             messages.Add(new { role = item.Role, content = item.Content });
-        if (request.IncludeImage && request.ScreenContext?.PngBytes is { Length: > 0 } image)
+        if (request.IncludeImage && request.ScreenContext?.HasImage == true)
         {
-            messages.Add(new
-            {
-                role = "user",
-                content = new object[]
-                {
-                    new { type = "text", text = TextPrompt(request) },
-                    new { type = "image_url", image_url = new { url = $"data:image/png;base64,{Convert.ToBase64String(image)}", detail = "auto" } }
-                }
-            });
+            var content = new List<object> { new { type = "text", text = TextPrompt(request) } };
+            foreach (var image in request.ScreenImages())
+                content.Add(new { type = "image_url", image_url = new { url = $"data:image/png;base64,{Convert.ToBase64String(image)}", detail = "auto" } });
+            messages.Add(new { role = "user", content });
         }
         else messages.Add(new { role = "user", content = TextPrompt(request) });
         return messages.ToArray();
