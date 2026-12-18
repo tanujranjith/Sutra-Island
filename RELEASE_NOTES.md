@@ -1,3 +1,13 @@
+# Sutra Island v1.6.1
+
+- The Island now identifies sites such as Apple Music, YouTube and Spotify without installing an extension. It checks browser tab labels locally for an audio indicator or a matching track title, even when another tab is in front.
+- When a site plays audio without a Windows media session, the Island can show its name if Windows identifies a single audible browser and the tab label identifies the site.
+- If the browser hides the relevant labels or multiple sources match, you may see the browser name. The optional Chrome and Edge extension still supports manual tab selection.
+
+Install from **Settings → Advanced → Updates → Check for updates → Update and restart**.
+
+---
+
 # Sutra Island v1.6.0
 
 - Use **Ctrl+Alt+F8** for hands-free dictation, **F9** with the same modifiers to edit a selection, **F10** to draft, and **F11** for confirmed Island controls. Press again to finish, or Esc to cancel. Customize in **Sutra Flow → Controls**.

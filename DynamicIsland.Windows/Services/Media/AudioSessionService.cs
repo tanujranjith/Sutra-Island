@@ -6,6 +6,7 @@ namespace DynamicIsland.Windows.Services;
 
 public sealed class AudioSessionService(LoggingService log) : IDisposable, Infrastructure.CommandPalette.IPaletteAudioControl, Infrastructure.CommandPalette.IPaletteOutputControl, Infrastructure.CommandPalette.IPaletteVerifiedAudioControl
 {
+    internal volatile uint AudibleProcessId;
     private const float AudibleThreshold = 0.008f;
     private readonly CancellationTokenSource _shutdown = new();
     private Thread? _thread;
@@ -183,6 +184,7 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
             sessions.GetCount(out var count);
             var active = 0;
             var audible = 0;
+            uint audiblePid = 0;
             var anyMuted = false;
 
             for (var index = 0; index < count; index++)
@@ -193,15 +195,19 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
                     if (sessions.GetSession(index, out control) < 0) continue;
                     if (control.GetState(out var state) < 0 || state != AudioSessionState.Active) continue;
                     active++;
-                    if (control is ISimpleAudioVolume simple && simple.GetMute(out var sessionMuted) >= 0)
-                        anyMuted |= sessionMuted;
+                    var muted = control is ISimpleAudioVolume simple && simple.GetMute(out var sessionMuted) >= 0 && sessionMuted;
+                    anyMuted |= muted;
                     if (control is IAudioMeterInformation meter && meter.GetPeakValue(out var peak) >= 0 && peak >= AudibleThreshold)
+                    {
                         audible++;
+                        if (!muted && control is IAudioSessionControl2 source) source.GetProcessId(out audiblePid);
+                    }
                 }
                 catch { }
                 finally { CoreAudioFactory.Release(control); }
             }
 
+            AudibleProcessId = !systemMuted && audible == 1 ? audiblePid : 0;
             return new AudioState
             {
                 Availability = AudioAvailability.Available,
@@ -217,11 +223,13 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
         }
         catch (COMException ex)
         {
+            AudibleProcessId = 0;
             log.Debug($"CoreAudio unavailable: 0x{ex.HResult:X8}");
             return new AudioState { Availability = AudioAvailability.Unsupported };
         }
         catch (Exception ex)
         {
+            AudibleProcessId = 0;
             log.Error("CoreAudio polling failed", ex);
             return AudioState.Unknown;
         }

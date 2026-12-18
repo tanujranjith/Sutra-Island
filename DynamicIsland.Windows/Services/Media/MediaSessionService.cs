@@ -7,6 +7,36 @@ namespace DynamicIsland.Windows.Services;
 public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPalette.IPaletteSeekControl
 {
     private readonly LoggingService log;
+    internal AudioSessionService? AudioSessions { get; set; }
+    private readonly BrowserTabs _tabs = new();
+
+    private (string App,string Site)? AudibleBrowser()
+    {
+        if (BrowserBridge.Audible() is {} direct) return direct;
+        var pid = AudioSessions?.AudibleProcessId ?? 0;
+        if (pid == 0) return null;
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById((int)pid);
+            var name = process.ProcessName.ToLowerInvariant();
+            if (BrowserTabs.ProcessFor(FriendlyAppName(name)) != name) return null;
+            if (_tabs.Detect(name, null) is {} site) return (name + ".exe", site);
+        }
+        catch { /* browser exited */ }
+        return null;
+    }
+
+    private string ResolveSource(SessionCandidate session)
+    {
+        var name = FriendlyAppName(session.AppId);
+        var playing = session.State == MediaPlaybackState.Playing;
+        var properties = session.Properties;
+        var source = BrowserBridge.Resolve(session.AppId, name, playing,
+            properties.Subtitle, properties.Title, properties.AlbumTitle);
+        if (playing && source == name && BrowserTabs.ProcessFor(name) is {} browser)
+            return _tabs.Detect(browser, properties.Title) ?? name;
+        return source;
+    }
     private readonly Infrastructure.CoalescingSeekQueue _seekQueue;
     public MediaSessionService(LoggingService log)
     {
@@ -296,7 +326,7 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
 
         // Some audible pages never register a Windows media session.
         if (best?.State != MediaPlaybackState.Playing &&
-            _preferredApp.Equals("Automatic",StringComparison.OrdinalIgnoreCase) && BrowserBridge.Audible() is {} audible)
+            _preferredApp.Equals("Automatic",StringComparison.OrdinalIgnoreCase) && AudibleBrowser() is {} audible)
         {
             _selectedSession=null;
             _lastIdentity="";
@@ -348,8 +378,7 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
             Album = best.Properties.AlbumTitle ?? string.Empty,
             SourceAppId = best.AppId,
             SourceAppName = !identityChanged && best.State==MediaPlaybackState.Paused && Current.SourceAppId==best.AppId
-                ? Current.SourceAppName : BrowserBridge.Resolve(best.AppId,FriendlyAppName(best.AppId),
-                    best.State==MediaPlaybackState.Playing,best.Properties.Subtitle,best.Properties.Title,best.Properties.AlbumTitle),
+                ? Current.SourceAppName : ResolveSource(best),
             PlaybackState = best.State,
             CanPlayPause = controls.IsPlayPauseToggleEnabled || controls.IsPlayEnabled || controls.IsPauseEnabled,
             CanPrevious = controls.IsPreviousEnabled,
@@ -444,6 +473,8 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
     {
         var value = appId.ToLowerInvariant();
         if (value.Contains("applemusic")) return "Apple Music";
+        if (value.Contains("vivaldi")) return "Vivaldi";
+        if (value.Contains("opera")) return "Opera";
         if (value.Contains("firefox")) return "Firefox";
         if (value.Contains("brave")) return "Brave";
         if (value.Contains("spotify")) return "Spotify";

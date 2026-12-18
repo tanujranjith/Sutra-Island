@@ -196,6 +196,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         BrowserBridge.Start();
         _media = new MediaSessionService(_log);
         _audio = new AudioSessionService(_log);
+        _media.AudioSessions = _audio;
         _battery = new BatteryService();
         _clock = new ClockService();
         _timerAlarm = new TimerAlarmService(_log);
