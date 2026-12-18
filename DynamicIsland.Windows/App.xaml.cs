@@ -78,6 +78,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.FirstOrDefault()==BrowserBridge.Origin) { ShutdownMode=ShutdownMode.OnExplicitShutdown; await BrowserBridge.Host(); Shutdown(); return; }
         if (e.Args.FirstOrDefault() == IslandUpdateService.ApplyArgument)
         {
             Shutdown(IslandUpdateService.Apply(e.Args));
@@ -192,6 +193,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _startupService = new StartupService(_log);
         _startupService.SetEnabled(_settings.LaunchOnStartup);
 
+        BrowserBridge.Start();
         _media = new MediaSessionService(_log);
         _audio = new AudioSessionService(_log);
         _battery = new BatteryService();
@@ -291,6 +293,20 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             }
             else
                 _tray?.ShowNotification("Sutra Flow", status.Detail);
+        };
+        _flow.IslandAction = async (speech, token) =>
+        {
+            PrepareCommandPalette();
+            var prompt = speech.Trim().TrimEnd('.','!','?');
+            if (_paletteRunner is null) throw new Services.Flow.FlowException("Island controls unavailable.");
+            var controls = new AssistantIslandControls(_paletteRunner, SaveAndApplyAsync);
+            var request = controls.DescribeDirect(prompt);
+            if (request is null) throw new Services.Flow.FlowException("No matching Island control.");
+            var details = $"{request.Command}  {request.Argument}  {request.Value}\n\n{prompt}";
+            if (await Services.Flow.FlowPanel.Review(details, "Island action", token) != "Run") return;
+            token.ThrowIfCancellationRequested();
+            var result = await controls.TryExecuteDirectAsync(prompt,token);
+            if (result != null) _tray?.ShowNotification("Sutra Flow",result.Message);
         };
         _flowSettings = new ViewModels.FlowSettingsViewModel(_settings, _settingsService, _flow);
         _log.Info($"Sutra Flow initialized: enabled={_settings.FlowEnabled}, modelInstalled={_flow.Engine.IsModelInstalled}.");

@@ -16,8 +16,8 @@ public sealed class WhisperEngine : IDisposable
     private const string EnglishModel = "ggml-base.en.bin";
     private const string MultilingualModel = "ggml-base.bin";
     private const string ModelBaseUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/80da2d8bfee42b0e836fc3a9890373e5defc00a6/";
-    private const long MinModelBytes = 100L * 1024 * 1024;
-    private const long MaxModelBytes = 180L * 1024 * 1024;
+    private const long MinModelBytes = 70L * 1024 * 1024;
+    private const long MaxModelBytes = 490L * 1024 * 1024;
     private static readonly string[] NativeFiles = ["ggml-base-whisper.dll", "ggml-cpu-whisper.dll", "ggml-whisper.dll", "whisper.dll"];
 
     private readonly LoggingService _log;
@@ -46,8 +46,11 @@ public sealed class WhisperEngine : IDisposable
     /// <summary>The language code in use; English gets the faster English-only model.</summary>
     public string Language => string.IsNullOrWhiteSpace(_language()) ? "en" : _language().Trim().ToLowerInvariant();
     public bool Multilingual => Language != "en";
-    public string ModelFileName => Multilingual ? MultilingualModel : EnglishModel;
-    private string ModelName => Multilingual ? "Whisper base (multilingual)" : "Whisper base.en";
+    internal Func<string> Quality { get; set; } = () => "Balanced";
+    internal long LoadMs { get; private set; }
+    private string Variant => Quality() switch { "Fast" => "tiny", "Accurate" => "small", _ => "base" };
+    public string ModelFileName => $"ggml-{Variant}{(Multilingual ? "" : ".en")}.bin";
+    private string ModelName => "Whisper " + Variant + (Multilingual ? " (multilingual)" : ".en");
 
     public static string Folder => Path.Combine(Infrastructure.AppDataPaths.Root, "SutraFlow");
     public string ModelPath => Path.Combine(Folder, "models", ModelFileName);
@@ -70,7 +73,7 @@ public sealed class WhisperEngine : IDisposable
         : IsQueued ? $"{ModelName} will download next."
         : IsModelInstalled ? $"{ModelName} · installed"
         : LastDownloadError is { } error ? $"Download failed: {error}"
-        : $"{ModelName} not installed (148 MB)";
+        : $"{ModelName} not installed";
 
     /// <summary>Starts the model download if it is missing. Safe to call repeatedly.</summary>
     public Task EnsureModelAsync()
@@ -172,8 +175,8 @@ public sealed class WhisperEngine : IDisposable
             var builder = factory.CreateBuilder()
                 .WithLanguage(Language)
                 .WithThreads(Math.Clamp(Environment.ProcessorCount - 1, 1, maxThreads ?? 8))
-                .WithNoContext()
-                .WithSingleSegment();
+                .WithNoContext();
+            if (samples.Length <= FlowRecorder.SampleRate * 25) builder = builder.WithSingleSegment();
             var prompt = new List<string>();
             // Whisper copies the style of its prompt; a prompt full of hesitations makes it write them down.
             if (!string.IsNullOrWhiteSpace(hint)) prompt.Add(hint);
@@ -196,6 +199,7 @@ public sealed class WhisperEngine : IDisposable
     {
         var path = ModelPath;
         if (_factory is not null && _factoryPath == path) return _factory;
+        var load = System.Diagnostics.Stopwatch.StartNew();
         _factory?.Dispose(); // the language changed between English and multilingual
         _factory = null;
         // Existing models are checked before the native parser sees them, too.
@@ -210,6 +214,7 @@ public sealed class WhisperEngine : IDisposable
         {
             _factory = WhisperFactory.FromPath(path);
             _factoryPath = path;
+            LoadMs = load.ElapsedMilliseconds;
         }
         catch (Exception ex)
         {

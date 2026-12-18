@@ -232,6 +232,29 @@ public sealed class AppSettings
     public bool QDisclosureAccepted { get; set; }
 
     // ===== Sutra Flow (push-to-talk dictation) =====
+    public bool FlowWarm { get; set; } = true;
+    public bool FlowLock { get; set; } = true;
+    public bool FlowDoubleTap { get; set; } = false;
+    public bool FlowBar { get; set; } = false;
+    public bool FlowPartial { get; set; } = false;
+    public bool FlowHistory { get; set; } = false;
+    public int FlowSilence { get; set; } = 0;
+    public int FlowLimit { get; set; } = 180;
+    public int FlowRetention { get; set; } = 30;
+    public string FlowModel { get; set; } = "Balanced";
+    public string FlowProfile { get; set; } = "Automatic";
+    public string FlowProfiles { get; set; } = "";
+    public string FlowSnippets { get; set; } = "";
+    public string FlowReplacements { get; set; } = "";
+    public string FlowAppTerms { get; set; } = "";
+    public string FlowExcluded { get; set; } = "";
+    public string FlowToggleKey { get; set; } = "Ctrl+Alt+F8";
+    public string FlowEditKey { get; set; } = "Ctrl+Alt+F9";
+    public string FlowWriteKey { get; set; } = "Ctrl+Alt+F10";
+    public string FlowActionKey { get; set; } = "Ctrl+Alt+F11";
+    public string FlowHoldKey { get; set; } = "";
+    public bool FlowQuickClean { get; set; } = true;
+    public string FlowLearned { get; set; } = "";
     public bool FlowEnabled { get; set; } = true;
     public Services.Flow.FlowCleanupMode FlowCleanup { get; set; } = Services.Flow.FlowCleanupMode.Basic;
     /// <summary>Provider for AI cleanup; empty means use the Sutra Assistant's provider.</summary>

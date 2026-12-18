@@ -18,7 +18,7 @@
     <Product>Sutra Island</Product>
     <Company>Sutra Island</Company>
     <Description>A live desktop island for Windows</Description>
-    <Version>1.5.1</Version>
+    <Version>1.6.0</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -57,4 +57,5 @@
   <ItemGroup>
     <EmbeddedResource Include="$(PkgWhisper_net_Runtime)\build\win-x64\*.dll" LogicalName="SutraFlow.Native.win-x64.%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Browser\*" LogicalName="Browser.%(Filename)%(Extension)" /></ItemGroup>
 </Project>

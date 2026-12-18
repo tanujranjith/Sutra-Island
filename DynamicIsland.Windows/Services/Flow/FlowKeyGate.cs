@@ -44,6 +44,7 @@ public sealed class FlowKeyGate(Func<bool> isDictating)
     private bool _held;
     private uint _pressedAt;
 
+    public bool LockKeys { get; set; } = true;
     public bool Held => _held;
 
     /// <summary>Handles one physical (non-injected) key event; <paramref name="time"/> is the event's tick in ms.</summary>
@@ -80,6 +81,7 @@ public sealed class FlowKeyGate(Func<bool> isDictating)
             return new(Signal.Cancelled, false); // a shortcut: let it through
         }
 
+        if (!LockKeys && vk != VkEscape) return new(Signal.None, false);
         _swallowed.Add(vk);
         if (vk == VkEscape) { _held = false; return new(Signal.Cancelled, true); }
         return new(Signal.None, true);

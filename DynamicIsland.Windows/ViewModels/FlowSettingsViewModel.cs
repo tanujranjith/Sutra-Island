@@ -35,7 +35,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
         _flow.VocabularyLearned += (_, words) =>
         {
             LearnedNote = "Just added: " + string.Join(", ", words);
-            RaisePropertyChanged(nameof(Vocabulary));
+            RaisePropertyChanged(nameof(Vocabulary)); RaisePropertyChanged(nameof(FlowLearned)); RaisePropertyChanged(nameof(Matches));
         };
         _flow.HeldTextChanged += (_, _) =>
         {
@@ -48,6 +48,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
         _flow.HeldTimeChanged += (_, _) => RaisePropertyChanged(nameof(HeldDescription));
         _flow.StatusChanged += (_, status) =>
         {
+            RaisePropertyChanged(nameof(Diagnostics));
             if (status.State == FlowState.Pasted) RaisePropertyChanged(nameof(WordsDictated));
         };
         _flow.Engine.ModelStatusChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
@@ -349,7 +350,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
             var words = (value ?? "").Split([',', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Take(300).ToList();
             if (words.SequenceEqual(_settings.FlowVocabulary)) return;
-            _settings.FlowVocabulary = words;
+            _settings.FlowVocabulary = words; RaisePropertyChanged(nameof(Matches));
             RaisePropertyChanged();
             Save();
         }
@@ -371,8 +372,132 @@ public sealed class FlowSettingsViewModel : ObservableObject
     public ICommand RefreshUsageCommand { get; }
     public string WordsDictated => _settings.FlowWordsDictated == 1 ? "1 word dictated" : $"{_settings.FlowWordsDictated:N0} words dictated";
 
+    public bool FlowWarm
+    {
+        get => _settings.FlowWarm;
+        set { if (_settings.FlowWarm == value) return; _settings.FlowWarm = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public bool FlowLock
+    {
+        get => _settings.FlowLock;
+        set { if (_settings.FlowLock == value) return; _settings.FlowLock = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public bool FlowDoubleTap
+    {
+        get => _settings.FlowDoubleTap;
+        set { if (_settings.FlowDoubleTap == value) return; _settings.FlowDoubleTap = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public bool FlowBar
+    {
+        get => _settings.FlowBar;
+        set { if (_settings.FlowBar == value) return; _settings.FlowBar = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public bool FlowPartial
+    {
+        get => _settings.FlowPartial;
+        set { if (_settings.FlowPartial == value) return; _settings.FlowPartial = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public bool FlowHistory
+    {
+        get => _settings.FlowHistory;
+        set { if (_settings.FlowHistory == value) return; _settings.FlowHistory = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public int FlowSilence
+    {
+        get => _settings.FlowSilence;
+        set { if (_settings.FlowSilence == value) return; _settings.FlowSilence = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public int FlowLimit
+    {
+        get => _settings.FlowLimit;
+        set { if (_settings.FlowLimit == value) return; _settings.FlowLimit = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public int FlowRetention
+    {
+        get => _settings.FlowRetention;
+        set { if (_settings.FlowRetention == value) return; _settings.FlowRetention = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowModel
+    {
+        get => _settings.FlowModel;
+        set { if (_settings.FlowModel == value) return; _settings.FlowModel = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning)); Refresh(); }
+    }
+    public string FlowProfile
+    {
+        get => _settings.FlowProfile;
+        set { if (_settings.FlowProfile == value) return; _settings.FlowProfile = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowProfiles
+    {
+        get => _settings.FlowProfiles;
+        set { if (_settings.FlowProfiles == value) return; _settings.FlowProfiles = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowSnippets
+    {
+        get => _settings.FlowSnippets;
+        set { if (_settings.FlowSnippets == value) return; _settings.FlowSnippets = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowReplacements
+    {
+        get => _settings.FlowReplacements;
+        set { if (_settings.FlowReplacements == value) return; _settings.FlowReplacements = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowAppTerms
+    {
+        get => _settings.FlowAppTerms;
+        set { if (_settings.FlowAppTerms == value) return; _settings.FlowAppTerms = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowExcluded
+    {
+        get => _settings.FlowExcluded;
+        set { if (_settings.FlowExcluded == value) return; _settings.FlowExcluded = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowToggleKey
+    {
+        get => _settings.FlowToggleKey;
+        set { if (_settings.FlowToggleKey == value) return; _settings.FlowToggleKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowEditKey
+    {
+        get => _settings.FlowEditKey;
+        set { if (_settings.FlowEditKey == value) return; _settings.FlowEditKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowWriteKey
+    {
+        get => _settings.FlowWriteKey;
+        set { if (_settings.FlowWriteKey == value) return; _settings.FlowWriteKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowActionKey
+    {
+        get => _settings.FlowActionKey;
+        set { if (_settings.FlowActionKey == value) return; _settings.FlowActionKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowHoldKey
+    {
+        get => _settings.FlowHoldKey;
+        set { if (_settings.FlowHoldKey == value) return; _settings.FlowHoldKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public bool FlowQuickClean
+    {
+        get => _settings.FlowQuickClean;
+        set { if (_settings.FlowQuickClean == value) return; _settings.FlowQuickClean = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public string FlowLearned
+    {
+        get => _settings.FlowLearned;
+        set { if (_settings.FlowLearned == value) return; _settings.FlowLearned = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public FlowController Tools => _flow;
+    public string ShortcutWarning => _flow.ShortcutWarning;
+    public string Diagnostics => _flow.Diagnostics;
+    public string[] Profiles {get;}=["Automatic","General","Messages","Email","Documents","Prompts","Code","Terminal","Notes"];
+    public string[] Sizes {get;}=["Fast","Balanced","Accurate"];
+    private string _filter="";
+    public string Filter {get=>_filter;set{_filter=value; RaisePropertyChanged(nameof(Matches));}}
+    public string Matches=>string.Join(", ",_settings.FlowVocabulary.Where(x=>x.Contains(_filter,StringComparison.OrdinalIgnoreCase)));
     public void Refresh()
     {
+        RaisePropertyChanged(string.Empty);
         foreach (var name in new[] { nameof(Enabled), nameof(PushKey), nameof(PushKeyNote), nameof(MicrophoneOptions), nameof(Microphone), nameof(Language),
                      nameof(Sounds), nameof(SmartFormatting), nameof(CreatorMode), nameof(AutoDictionary), nameof(CodeVariables), nameof(FileTagging), nameof(DuckAudio), nameof(DuckPercent), nameof(DuckLevel), nameof(Expressive), nameof(Cleanup), nameof(CleanupNote), nameof(Vocabulary), nameof(ModelStatus), nameof(ModelReady), nameof(ModelAction), nameof(WordsDictated) })
             RaisePropertyChanged(name);

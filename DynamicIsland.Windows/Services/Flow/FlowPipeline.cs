@@ -57,6 +57,7 @@ public sealed class FlowPipeline : IDisposable
         _timing = timing ?? Timing.Default;
     }
 
+    public Action<long>? PasteMeasured { get; set; }
     public bool IsRecording { get { lock (_gate) return _phase == Phase.Recording; } }
     public bool IsBusy { get { lock (_gate) return _phase != Phase.Idle; } }
     public float Level => IsRecording ? _audio.Level : 0f;
@@ -230,7 +231,9 @@ public sealed class FlowPipeline : IDisposable
             CheckStillWanted(token);
             if (text.Length == 0) throw new FlowException("Didn't catch that");
 
+            var pasteClock = System.Diagnostics.Stopwatch.StartNew();
             var result = await _paster.PasteAsync(text, target, token).ConfigureAwait(false);
+            PasteMeasured?.Invoke(pasteClock.ElapsedMilliseconds);
             var outcome = result.Outcome;
             // Text that wasn't delivered is handed back (not put on the clipboard) so the user can
             // choose to copy it. After a partial typing, only the part that didn't make it is held,

@@ -97,8 +97,17 @@ public sealed class FlowRecorder : IFlowAudio, IDisposable
         }
     }
 
+    internal volatile bool Paused;
+    internal float[] RecentAudio()
+    {
+        var take = _current;
+        if (take is null) return [];
+        lock (take.Samples) return take.Samples.TakeLast(SampleRate * 10).ToArray();
+    }
+
     private void OnData(Take take, WaveInEventArgs e)
     {
+        if (Paused) { _level = 0; return; }
         var count = e.BytesRecorded / 2;
         if (count == 0) return;
         double sum = 0;

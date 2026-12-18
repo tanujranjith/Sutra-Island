@@ -1,3 +1,14 @@
+# Sutra Island v1.6.0
+
+- Use **Ctrl+Alt+F8** for hands-free dictation, **F9** with the same modifiers to edit a selection, **F10** to draft, and **F11** for confirmed Island controls. Press again to finish, or Esc to cancel. Customize in **Sutra Flow → Controls**.
+- Try floating controls, rolling local previews, writing profiles, snippets, vocabulary priorities, spoken corrections, and optional in-memory history. Choose a Whisper size and see local timings in Performance.
+- Edit and Write send text to your configured Flow provider. Review selected text before sharing and preview drafts before inserting. Basic dictation stays local.
+- See which site is playing audio. For tab detection in Chrome or Edge, enable **Advanced → Preferences → Browser media**, then load the opened folder as an unpacked extension in your browser. Private tabs are excluded. Windows supplies playback controls.
+
+Install from **Settings → Advanced → Updates → Check for updates → Update and restart**.
+
+---
+
 # Sutra Island v1.5.1
 
 - Ask Screen now includes every display by default on multi-monitor setups. The assistant prioritizes the foreground window’s display and uses external displays for context. Each display has separately labeled text and, when enabled and supported, its own image.

@@ -27,6 +27,10 @@ public sealed class FlowHotkeyHook : IDisposable
     private HookProc? _proc;
     private volatile bool _enabled = true;
     private readonly FlowKeyGate _gate;
+    internal Func<bool>? EscapeActive;
+    internal bool LockKeys { set { lock (_keyGateLock) _gate.LockKeys = value; } }
+    internal void Queue(Action action) => Raise(action);
+    private bool _escapeDown;
     private readonly object _keyGateLock = new();
 
     /// <summary>The key-down target snapshot is delivered on the serial worker, not the hook thread.</summary>
@@ -101,6 +105,13 @@ public sealed class FlowHotkeyHook : IDisposable
                     {
                         if (_enabled)
                         {
+                            if (data.vkCode == FlowKeyGate.VkEscape && (_escapeDown || down && EscapeActive?.Invoke() == true))
+                            {
+                                if (!_escapeDown) { _gate.Reset(); Raise(Cancelled); }
+                                _escapeDown = down;
+                                return 1;
+                            }
+                            if (!_gate.Held && EscapeActive?.Invoke()==true) return CallNextHookEx(_hook, code, wParam, lParam);
                             decision = _gate.OnKey((int)data.vkCode, down, data.time);
                             switch (decision.Signal)
                             {

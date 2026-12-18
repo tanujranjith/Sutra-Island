@@ -2,6 +2,33 @@
 
 Sutra Flow is push-to-talk dictation built into Sutra Island. Hold **Right Ctrl**, speak, and let go. The text is transcribed on your PC, tidied up, and pasted wherever your cursor is.
 
+## Voice writing in 1.6
+
+Hold Right Ctrl for ordinary dictation. In **Settings → Sutra Flow → Controls**, click any shortcut field and type a combination to change it. Backspace clears it. The custom hold shortcut takes priority over the single-key setting. A warning means the combination could not be registered. Press these shortcuts once to start and again to finish.
+
+- **Ctrl+Alt+F8** starts hands-free dictation. You can also enable double-tap on the hold key. Finish from the floating bar or use Esc to cancel.
+- **Ctrl+Alt+F9** edits selected text. Select up to 16,000 characters in a field that exposes a selection through Windows UI Automation. Speak your instruction, confirm what to share, and review the proposed edit. Applying requires the original field and selection. Copy and Cancel leave the field untouched. Retry regenerates from the original instruction.
+- **Ctrl+Alt+F10** writes from your spoken prompt. Review before applying. Edit and Write use the provider in Cleanup even with ordinary AI cleanup off. Cloud providers receive text, including the selection for Edit after confirmation. Use a configured local Ollama provider for local writing.
+- **Ctrl+Alt+F11** runs supported local Island controls. Try a timer or media command. Check the interpreted action and click Run. Unrecognized requests stop without running anything.
+
+The bar shows time and microphone level with Pause, Finish, and Cancel. Enabling live preview processes a rolling ten-second window every few seconds. The final transcript uses the complete recording. Recording limits include pauses. A silence setting of 0 disables automatic finish.
+
+### Writing and vocabulary
+
+Set a default profile, or add an override such as `slack=Messages`. Automatic uses the foreground process and, for supported browsers, local window title clues. Recognized standalone terminals use single-line literal text. Always review shell text before running it. Profiles affect local formatting and AI cleanup. Smart formatting handles spoken lists and restarts within this recording.
+
+Under Writing, enter one snippet per line. For example `my signature=Best,\nAlex` inserts two lines when the entire utterance matches. Import appends a text file. Export saves plain text. Replacements apply inside a phrase after cleanup. Avoid secrets in these settings. Vocabulary supports search, a list of recent learned terms and app priorities such as `code=Sutra, Whisper`.
+
+History is off by default. When enabled, it stores up to 100 successful insertions into verified fields in memory, with a configurable expiry of 1 to 1440 minutes. List excluded processes separated by commas. Insert in 3s gives you time to focus the intended field. Turning history off clears it. Failed paste recovery is separate.
+
+Performance switches between Fast (tiny), Balanced (base) and Accurate (small). Language chooses English or multilingual weights. The CPU runtime checks downloaded model hashes. Startup loading and simple-phrase AI bypass are configurable. Timings include review time when waiting for a decision. To measure local inference, run the project in scripts/FlowBenchmark with a 16 kHz mono WAV of “Please send the report on Tuesday” and one or more downloaded model paths.
+
+## Browser media
+
+Windows media information provides a fallback when it names the site. For audible-tab detection, go to **Settings → Advanced → Preferences → Browser media → Enable bridge**. In Chrome or Edge, open Manage extensions, enable Developer mode, click Load unpacked and select the folder Island opened. Use the extension popup to choose between audible tabs. Install in each browser you use. Disconnect removes the native host registration. Remove the extension in the browser as well.
+
+The extension needs tab access to read the host. It sends browser family, hostname and tab ID locally for the chosen audible, unmuted, non-private tab. No audio, page content, full URLs or titles are sent. The most recently detected source wins by default. With artwork opening enabled, clicking artwork can return to that tab. Track details, artwork and playback controls depend on Windows media sessions. When multiple tabs play, Windows may control a different track. Without a media session the Island can show the site alone.
+
 ## Using it
 
 1. Click into any text field: a document, a chat box, a browser address bar.
@@ -40,7 +67,7 @@ If a paste fails, click the notification or right-click the island and choose **
 
 ## Speech model
 
-Flow uses Whisper `base.en` (about 148 MB) through whisper.cpp. It is not bundled in the exe. It downloads once, automatically, the first time Island starts with Flow turned on, into:
+Balanced uses Whisper `base.en` (about 148 MB) through whisper.cpp. It is not bundled in the exe. It downloads once, automatically, the first time Island starts with Flow turned on, into:
 
 ```
 %LOCALAPPDATA%\DynamicIsland.Windows\SutraFlow\models\ggml-base.en.bin
@@ -52,7 +79,7 @@ The whisper.cpp native libraries are embedded in the exe and extracted on first 
 
 ## Privacy
 
-- Audio never leaves your PC. Recording starts only while Right Ctrl is held and stops when you let go. Recordings are kept in memory and discarded after transcription.
+- Audio never leaves your PC. Hold mode records while the key is down. Toggle modes record until stopped, cancelled or timed out. Recordings are kept in memory and discarded after transcription.
 - With AI cleanup, the transcript, cleanup instructions and up to 60 vocabulary entries are sent to the selected provider using its configured key. The code-editor name is also included when code-aware cleanup is active. Local basic cleanup does not send that request.
 - Auto-add corrected words is off for new settings. If enabled, it reads the original non-password field through Windows accessibility after dictation, skips fields over 20,000 characters, compares later edits, and saves learned words to local vocabulary. Vocabulary may be included in AI cleanup requests. Existing explicit settings are preserved.
 - Flow captures the window and caret at key-down, then checks them again at key-up and before pasting. It also requests a Windows UI Automation field ID asynchronously at each point. If focus changes or a field cannot be verified, it holds the text for you to copy. The asynchronous field-ID read cannot completely rule out a very fast same-window focus change with indistinguishable native focus and caret readings.
@@ -92,7 +119,7 @@ FlowPipeline runs one dictation at a time and publishes FlowStatus ─► Island
 | --- | --- |
 | `Services/Flow/FlowPipeline.cs` | The dictation lifecycle with no Windows dependencies: one session at a time (a new press is refused until the previous one finishes), a cancellation token per session that turning Flow off cancels, stage-by-stage checks, paste outcomes, settle timing. Unit-tested in `FlowPipelineTests`. |
 | `Services/Flow/FlowController.cs` | Wires the hook, recorder, Whisper, cleanup, and paster into the pipeline; marshals status to the UI. |
-| `Services/Flow/FlowHotkeyHook.cs` | Low-level keyboard hook on its own thread with its own message loop. The callback only queues events to a serial worker, so CPU-heavy transcription can't push it past Windows' `LowLevelHooksTimeout` (which silently removes slow hooks). Keys are never swallowed; injected keys are ignored. |
+| `Services/Flow/FlowHotkeyHook.cs` | Low-level keyboard hook on its own thread with its own message loop. The callback only queues events to a serial worker, so CPU-heavy transcription can't push it past Windows' `LowLevelHooksTimeout` (which silently removes slow hooks). The optional keyboard lock suppresses stray keys during a hold; injected keys are ignored. |
 | `Services/Flow/FlowRecorder.cs` | Microphone capture and the smoothed loudness level that drives the dots. Each recording owns its device and samples; on release it records a 150 ms tail, then keeps every buffer until Windows reports the device stopped, so the last word isn't clipped. |
 | `Services/Flow/WhisperEngine.cs` | Model download, native library extraction, transcription. |
 | `Services/Flow/FlowTextCleaner.cs` | Basic cleanup rules and the safety check for AI output. Unit-tested in `FlowTextCleanerTests`. |
@@ -157,4 +184,4 @@ When **Lower other audio while listening** is on (the default), Flow turns other
 
 The target app is the foreground process when the key goes down. `FlowCodeText` is pure and covered by `FlowCodeTextTests`.
 
-Not built yet: command mode (speak an edit to selected text), an always-on Flow bar, and a taskbar icon option. Launch at login already exists under Shortcuts & behavior.
+Launch at login is available under Shortcuts & behavior.

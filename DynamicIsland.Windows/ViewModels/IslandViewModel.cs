@@ -1107,7 +1107,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     };
     public string MediaTitle => Media.HasSession ? (Media.DisplayTitle ?? "Media") : "No media playing";
     public string MediaArtist => Media.HasSession
-        ? string.Join("  |  ", new[] { Media.Artist, Media.SourceAppName }.Where(x => !string.IsNullOrWhiteSpace(x)))
+        ? string.Join("  |  ", new[] { Media.SourceAppName, Media.Artist }.Where(x => !string.IsNullOrWhiteSpace(x)))
         : "Start playback in any supported app";
     public string PlayPauseGlyph => Media.IsPlaying ? "\uE769" : "\uE768";
     // Keep the progress binding read-only at runtime; WPF otherwise attempts to write back

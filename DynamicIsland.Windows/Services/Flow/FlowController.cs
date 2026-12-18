@@ -9,7 +9,7 @@ namespace DynamicIsland.Windows.Services.Flow;
 /// Owns the whole loop (key → microphone → Whisper → cleanup → paste) and publishes
 /// one <see cref="FlowStatus"/> the island's dot display draws from.
 /// </summary>
-public sealed class FlowController : IDisposable
+public sealed partial class FlowController : IDisposable
 {
     private static readonly TimeSpan AiTimeout = TimeSpan.FromSeconds(8);
 
@@ -49,7 +49,7 @@ public sealed class FlowController : IDisposable
         _settingsService = settingsService;
         _ui = ui;
         _log = log;
-        Engine = new WhisperEngine(log, () => _settings.FlowLanguage);
+        Engine = new WhisperEngine(log, () => _settings.FlowLanguage) { Quality = () => _settings.FlowModel };
         _hook = new FlowHotkeyHook(log, () => _pipeline?.IsRecording == true);
         _recorder = new FlowRecorder(log) { PreferredDevice = () => _settings.FlowMicrophone };
         _sounds = new FlowSounds(log);
@@ -61,9 +61,14 @@ public sealed class FlowController : IDisposable
         // The hook's worker calls these one at a time; each returns at once (Release hands the
         // slow work to a task after marking the session busy), so key events never queue up behind it.
         _hook.CaptureTargetAtPress = _injector.CaptureTarget;
-        _hook.Pressed += target => { CaptureTargetApp(target); DuckOnPress(); _pipeline.PressCaptured(target); };
-        _hook.Released += () => _ = _pipeline.Release();
-        _hook.Cancelled += () => _ = _pipeline.Cancel();
+        _pipeline.PasteMeasured = ms => _pasteMs = ms;
+        _hook.Pressed += HoldStart;
+        _hook.Released += HoldEnd;
+        _hook.Cancelled += CancelTake;
+        _hook.EscapeActive = () => _pipeline.IsBusy;
+        _keys = new FlowShortcuts(this);
+        _tick.Tick += (_,_) => UpdateBar();
+        _expiry.Tick += (_,_) => Purge();
     }
 
     public string? AiUnavailableReason => _ai.Unavailable();
@@ -80,16 +85,21 @@ public sealed class FlowController : IDisposable
     /// <summary>Call after Flow settings change. Turning Flow off abandons a dictation in progress.</summary>
     public void ApplySettings()
     {
-        _hook.Configure(_settings.FlowEnabled, FlowKeyGate.KeyFor(_settings.FlowPushKey));
-        if (_settings.FlowEnabled) _ = Engine.EnsureModelAsync();
+        _hook.Configure(_settings.FlowEnabled, string.IsNullOrWhiteSpace(_settings.FlowHoldKey) ? FlowKeyGate.KeyFor(_settings.FlowPushKey) : -1);
+        _hook.LockKeys = _settings.FlowLock;
+        _keys.Configure(_settings);
+        if (!_settings.FlowHistory) History.Clear(); else Purge();
+        if (_settings.FlowEnabled) _ = PrepareModelAsync();
         else { Engine.ClearPendingDownload(); _pipeline.Disable(); }
     }
 
     private IReadOnlyList<string> Vocabulary() =>
-        _settings.FlowVocabulary.Where(w => !string.IsNullOrWhiteSpace(w)).Select(w => w.Trim()).ToList();
+        FlowWriting.Terms(_settings, _targetApp);
 
     private async Task<string> TranscribeAsync(FlowRecording recording, CancellationToken token)
     {
+        _partial?.Cancel();
+        _speechStart = Environment.TickCount64;
         if (!Engine.IsModelInstalled)
         {
             _ = Engine.EnsureModelAsync();
@@ -116,7 +126,10 @@ public sealed class FlowController : IDisposable
     private async Task<string> CleanAsync(string raw, CancellationToken token)
     {
         _lastPasted = null;
-        var text = await DictationTextAsync(raw, token).ConfigureAwait(false);
+        _speechMs = Environment.TickCount64 - _speechStart;
+        var start = Environment.TickCount64;
+        var text = await ComposeAsync(raw, token).ConfigureAwait(false);
+        _cleanMs = Environment.TickCount64 - start;
         _lastPasted = text;
         return text;
     }
@@ -124,7 +137,7 @@ public sealed class FlowController : IDisposable
     private async Task<string> DictationTextAsync(string raw, CancellationToken token)
     {
         var app = _targetApp;
-        var inEditor = _settings.FlowCodeVariables && FlowCodeText.IsCodeEditor(app);
+        var inEditor = _settings.FlowCodeVariables && _profile == "Code";
         var text = await CleanTextAsync(raw, inEditor ? app : null, token).ConfigureAwait(false);
         if (inEditor) text = FlowCodeText.ApplySpokenCasing(text);
         if (_settings.FlowFileTagging && FlowCodeText.TakesFileTags(app)) text = FlowCodeText.TagFiles(text);
@@ -135,10 +148,10 @@ public sealed class FlowController : IDisposable
     {
         if (_settings.FlowCleanup == FlowCleanupMode.Off) return raw;
         var text = FlowTextCleaner.Basic(raw, _settings.FlowExpressive, _settings.FlowSmartFormatting);
-        if (_settings.FlowCleanup != FlowCleanupMode.Ai) return text;
+        if (_settings.FlowCleanup != FlowCleanupMode.Ai || _settings.FlowQuickClean && FlowWriting.Simple(raw)) return text;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(AiTimeout);
-        try { return await _ai.CleanAsync(text, Vocabulary(), limit.Token, codeApp).ConfigureAwait(false) ?? text; }
+        try { return await _ai.CleanAsync(text, Vocabulary(), limit.Token, codeApp, _profile).ConfigureAwait(false) ?? text; }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { return text; } // AI too slow: keep Basic
     }
 
@@ -203,9 +216,12 @@ public sealed class FlowController : IDisposable
 
     private void OnPasted(int words)
     {
+        _totalMs = Environment.TickCount64 - _released;
+        if (_lastPasted is { } final && _settings.FlowHistory && _safeField && !FlowWriting.Excluded(_settings, _targetApp))
+            { var app=_targetApp!; _ui.BeginInvoke(() => Remember(final,app)); }
         _settings.FlowWordsDictated += words;
         _ = SaveSettingsQuietly();
-        if (_settings.FlowAutoDictionary && _lastPasted is { } pasted && _injector.LastPastedElementId is { } id)
+        if (_mode is ("Hands-free" or "Hold") && _settings.FlowAutoDictionary && _lastPasted is { } pasted && _injector.LastPastedElementId is { } id)
             _ = WatchForCorrectionsAsync(pasted, id, _injector.LastPastedWindow);
     }
 
@@ -234,6 +250,7 @@ public sealed class FlowController : IDisposable
                 await _ui.InvokeAsync(() =>
                 {
                     foreach (var w in learned) if (_settings.FlowVocabulary.Count < 300 && !_settings.FlowVocabulary.Contains(w, StringComparer.OrdinalIgnoreCase)) _settings.FlowVocabulary.Add(w);
+                    _settings.FlowLearned = string.Join(", ", learned.Concat((_settings.FlowLearned ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).Distinct(StringComparer.OrdinalIgnoreCase).Take(100));
                     VocabularyLearned?.Invoke(this, learned);
                 });
                 _log.Info($"Sutra Flow: added {learned.Count} corrected word(s) to the dictionary.");
@@ -255,6 +272,7 @@ public sealed class FlowController : IDisposable
         if (!_ui.CheckAccess()) { _ui.BeginInvoke(() => Publish(status)); return; }
         // A tap or a quick shortcut publishes Idle while Status is already Idle; ducking still has
         // to be re-evaluated, or the audio lowered at key-down would stay lowered.
+        PresentTake(status);
         if (Status == status) { UpdateDucking(status.State); return; }
         var previous = Status.State;
         Status = status;
@@ -338,6 +356,10 @@ public sealed class FlowController : IDisposable
     {
         _heldTimer?.Stop();
         _heldText = null;
+        _partial?.Cancel();
+        _expiry.Stop(); _tick.Stop();
+        _bar?.Close();
+        _keys.Dispose();
         _ducker.Dispose();
         _pipeline.Dispose();
         _hook.Dispose();

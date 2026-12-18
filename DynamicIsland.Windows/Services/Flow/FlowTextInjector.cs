@@ -89,6 +89,7 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
             await Task.Delay(30, token);
             // Full focus check immediately before the keystrokes, so a late switch is caught.
             if (!await StillFocusedAsync(target)) { RestoreIfUnchanged(previous, ours); return FlowPasteOutcome.TargetChanged; }
+            token.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException) { RestoreIfUnchanged(previous, ours); throw; }
 
@@ -121,7 +122,31 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
         var current = await WithTimeout(FocusedElementIdAsync(now));
         // Re-read the window last so the gap between this check and the keystrokes stays tiny.
         if (!FlowTarget.Unchanged(target.AtPress, target.AtRelease, FocusNow(), press, release, current)) return Moved("field");
-        return true;
+        if (target.RequiredSelection is { } selection && await ReadSelectionAsync(target) != selection)
+            return Moved("selection");
+        return target.AtPress.SamePlaceAs(FocusNow());
+    }
+
+    internal static async Task<string?> ReadSelectionAsync(FlowTarget target, bool fieldOnly = false)
+    {
+        var expected = await WithTimeout(target.ElementAtPress);
+        if (expected is null) return null;
+        return await WithTimeout(Task.Run(() =>
+        {
+            try
+            {
+                var element = System.Windows.Automation.AutomationElement.FocusedElement;
+                if (element is null || element.Current.IsPassword || !target.AtPress.SamePlaceAs(FocusNow())
+                    || string.Join(".", element.GetRuntimeId()) != expected) return null;
+                if (fieldOnly) return "";
+                if (!element.TryGetCurrentPattern(System.Windows.Automation.TextPattern.Pattern, out var pattern)) return null;
+                var ranges = ((System.Windows.Automation.TextPattern)pattern).GetSelection();
+                if (ranges.Length != 1) return null;
+                var text = ranges[0].GetText(16001);
+                return text.Length <= 16000 && target.AtPress.SamePlaceAs(FocusNow()) ? text : null;
+            }
+            catch { return null; }
+        }));
     }
 
     private bool Moved(string what)
@@ -147,6 +172,7 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
         {
             if (!expected.SamePlaceAs(FocusNow())) return null;
             var element = System.Windows.Automation.AutomationElement.FocusedElement;
+            if (element?.Current.IsPassword == true) return null;
             var id = element?.GetRuntimeId();
             if (!expected.SamePlaceAs(FocusNow())) return null;
             return id is { Length: > 0 } ? string.Join(".", id) : null;

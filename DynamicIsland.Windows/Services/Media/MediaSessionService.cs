@@ -226,6 +226,7 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
         try
         {
             var id = Current.SourceAppId;
+            if (Current.PlaybackState==MediaPlaybackState.Playing && BrowserBridge.Focus(id,Current.SourceAppName)) return;
             if (string.IsNullOrWhiteSpace(id)) return;
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
@@ -293,6 +294,17 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
             .ThenBy(c => c.AppId, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();
 
+        // Some audible pages never register a Windows media session.
+        if (best?.State != MediaPlaybackState.Playing &&
+            _preferredApp.Equals("Automatic",StringComparison.OrdinalIgnoreCase) && BrowserBridge.Audible() is {} audible)
+        {
+            _selectedSession=null;
+            _lastIdentity="";
+            _artwork=null;
+            Publish(new MediaInfo { Title="Browser audio", SourceAppId=audible.App, SourceAppName=audible.Site,
+                PlaybackState=MediaPlaybackState.Playing, UpdatedAt=DateTimeOffset.Now });
+            return true;
+        }
         if (best is null)
         {
             _selectedSession = null;
@@ -335,7 +347,9 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
                 ? best.Properties.AlbumArtist ?? string.Empty : best.Properties.Artist,
             Album = best.Properties.AlbumTitle ?? string.Empty,
             SourceAppId = best.AppId,
-            SourceAppName = FriendlyAppName(best.AppId),
+            SourceAppName = !identityChanged && best.State==MediaPlaybackState.Paused && Current.SourceAppId==best.AppId
+                ? Current.SourceAppName : BrowserBridge.Resolve(best.AppId,FriendlyAppName(best.AppId),
+                    best.State==MediaPlaybackState.Playing,best.Properties.Subtitle,best.Properties.Title,best.Properties.AlbumTitle),
             PlaybackState = best.State,
             CanPlayPause = controls.IsPlayPauseToggleEnabled || controls.IsPlayEnabled || controls.IsPauseEnabled,
             CanPrevious = controls.IsPreviousEnabled,
@@ -429,6 +443,9 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
     private static string FriendlyAppName(string appId)
     {
         var value = appId.ToLowerInvariant();
+        if (value.Contains("applemusic")) return "Apple Music";
+        if (value.Contains("firefox")) return "Firefox";
+        if (value.Contains("brave")) return "Brave";
         if (value.Contains("spotify")) return "Spotify";
         if (value.Contains("zune") || value.Contains("music")) return "Media Player";
         if (value.Contains("vlc")) return "VLC";

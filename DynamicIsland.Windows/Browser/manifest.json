@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Sutra Island Media",
+  "version": "1.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtCJ3wtsljO/rZZWEGmJEIF8d45TldepFAEqYHWrtwpCMlC7YZpMuQaqL5Wz7+pmYvD3fXBQaWB3ybMQ7olubPrqK2fxeLEQOzrcifd1vitaXjcjkB4jgijLHVIhPRF3zj2VbEcO/9YJ3ZcQULLetLEH+zVZq9UfcRZOALOJ9w0GBqcg+UmHRQUrQooukE+nUBCW+tMZ2DAQ7KITLGoYdSDJg8SyfSF9OxeMidRBB4Obq2SGrPwdKtLAAsILTAX/9aM+U+OgpzDK1kR/WiM8ZozZ4QeRxHJ5TFSvbshEARBJ/DfbEjcxsaaAaTDjqcF1wQwFnHE7BD9egJ9mPkxsSGwIDAQAB",
+  "permissions": [
+    "tabs",
+    "nativeMessaging",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "choose.html"
+  }
+}

@@ -139,6 +139,7 @@ public sealed record FlowFocus(nint Window, nint Focus, nint CaretWindow, int Ca
 /// </summary>
 public sealed class FlowTarget
 {
+    public string? RequiredSelection { get; set; }
     public required FlowFocus AtPress { get; init; }
     public FlowFocus? AtRelease { get; set; }
     /// <summary>UI Automation id of the focused element at key-down (null if unknown).</summary>
