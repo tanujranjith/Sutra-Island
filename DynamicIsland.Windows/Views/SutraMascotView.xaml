@@ -4,7 +4,39 @@
     <!-- Preserve the supplied ribbon artwork. The continuous face surface and live eyes are UI layers;
          neither source PNG is modified. Coordinates refer to its original 1254px canvas. -->
     <Grid ClipToBounds="False">
-    <Viewbox Stretch="Uniform">
+        <Ellipse x:Name="Aura" IsHitTestVisible="False" Margin="-10" Opacity="0">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#D78366FF" Offset="0"/>
+                    <GradientStop Color="#807965FF" Offset=".5"/>
+                    <GradientStop Color="#007965FF" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse x:Name="Echo" Margin="-2" StrokeThickness="1.3" Stroke="#60DFFF" Opacity="0" RenderTransformOrigin=".5,.5" IsHitTestVisible="False">
+            <Ellipse.RenderTransform><ScaleTransform x:Name="EchoScale"/></Ellipse.RenderTransform>
+        </Ellipse>
+        <Viewbox x:Name="Orbit" Margin="-5" IsHitTestVisible="False" Opacity="0" RenderTransformOrigin=".5,.5">
+            <Viewbox.RenderTransform><RotateTransform x:Name="OrbitRotation"/></Viewbox.RenderTransform>
+            <Canvas Width="40" Height="40">
+                <Path Data="M 20,2 A 18,18 0 1 1 4.4,29" StrokeThickness="2.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                    <Path.Stroke>
+                        <LinearGradientBrush StartPoint=".5,0" EndPoint=".5,1">
+                            <GradientStop Color="#005EDFF9" Offset="0"/>
+                            <GradientStop Color="#FF5EDFF9" Offset=".45"/>
+                            <GradientStop Color="#FFD5A1FF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Path.Stroke>
+                </Path>
+            </Canvas>
+        </Viewbox>
+    <Viewbox Stretch="Uniform" RenderTransformOrigin=".5,.6">
+        <Viewbox.RenderTransform>
+            <TransformGroup>
+                <RotateTransform x:Name="AttentionTilt"/>
+                <TranslateTransform x:Name="AttentionLift"/>
+            </TransformGroup>
+        </Viewbox.RenderTransform>
         <Grid Width="902.88" Height="902.88" ClipToBounds="True">
             <Grid.Clip><RectangleGeometry Rect="0,0,902.88,902.88" RadiusX="230" RadiusY="230" /></Grid.Clip>
             <Canvas Width="1254" Height="1254" HorizontalAlignment="Left" VerticalAlignment="Top">

@@ -11,7 +11,7 @@ internal static partial class UpgradeVerification
 {
     private static async Task VerifyMascotCornerBulbAsync(Action<bool,string> check, string output)
     {
-        var mascot = new SutraMascotView { Width = 32, Height = 32, ShowThinkingBulb = true, State = QRunState.Idle };
+        var mascot = new SutraMascotView { Width = 32, Height = 32, AccentMotion = true, ShowThinkingBulb = true, State = QRunState.Idle };
         var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
         row.Children.Add(mascot);
         row.Children.Add(new TextBlock { Text = "Sutra Assistant", FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = System.Windows.Media.Brushes.White, Margin = new Thickness(14,0,0,0), VerticalAlignment = VerticalAlignment.Center });
@@ -26,9 +26,9 @@ internal static partial class UpgradeVerification
                 "The flat bulb floats just above and to the right of the response mascot");
             await CaptureSutraAsync(window, output, "mascot-response-flat-bulb");
             mascot.State = QRunState.Streaming; await Layout();
-            check(mascot.IsBulbVisible && mascot.HasBulbMotion, "The response bulb keeps floating while a reply streams");
+            check(mascot.AccentActive && mascot.IsBulbVisible && mascot.HasBulbMotion, "The response bulb keeps floating while a reply streams");
             mascot.ReducedMotion = true; await Layout();
-            check(mascot.IsBulbVisible && !mascot.HasBulbMotion && !((TranslateTransform)mascot.FindName("BulbFloat")).HasAnimatedProperties, "Reduced motion keeps the response bulb still without animation clocks");
+            check(!mascot.AccentActive && mascot.IsBulbVisible && !mascot.HasBulbMotion && !((TranslateTransform)mascot.FindName("BulbFloat")).HasAnimatedProperties, "Reduced motion keeps the response bulb still without animation clocks");
             await CaptureSutraAsync(window, output, "mascot-corner-bulb-reduced");
             mascot.ReducedMotion = false; await Layout(); window.Hide();
             check(!mascot.HasBulbMotion, "Hiding the assistant stops the floating bulb animation");

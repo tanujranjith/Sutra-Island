@@ -85,14 +85,22 @@ internal static partial class UpgradeVerification
             Present(Services.Flow.FlowState.Listening, "Hands-free");
             await Snapshot("hands-free");
             Check(((FrameworkElement)window.FindName("FlowPause")).IsVisible, "Pause is available");
+            var badge = (SutraMascotView)window.FindName("FlowSymbol");
+            Check(badge.AccentActive && badge.State == QRunState.Listening, "Listening animates the Assistant ripple");
             Present(Services.Flow.FlowState.Released, "Hands-free");
             Present(Services.Flow.FlowState.Listening, "Edit");
             await Snapshot("edit-listening");
             Present(Services.Flow.FlowState.Polishing, "Edit");
             await Snapshot("processing");
+            Check(badge.AccentActive && badge.State == QRunState.Thinking, "Processing animates the Assistant orbit");
+            badge.SetCurrentValue(SutraMascotView.ReducedMotionProperty, true);
+            Check(!badge.AccentActive, "Reduced motion stops the orbit");
+            badge.SetCurrentValue(SutraMascotView.ReducedMotionProperty, false);
             var decision = flow.ReviewAsync("Could you send me the slides by Friday? Thanks!", "Edit",
                 CancellationToken.None, "Send me the slides by Friday.");
             await Snapshot("edit");
+            Check(!badge.AccentActive && ((SutraMascotView)window.FindName("FlowReviewIcon")).Expression == SutraMascotExpression.Happy,
+                "Review stops listening motion and acknowledges the draft");
             var accept = (System.Windows.Controls.Button)window.FindName("FlowAccept");
             Check(!accept.Focusable && accept.IsVisible, "Review button is non-focusable");
             object[] activation = { nint.Zero, 0x21, nint.Zero, nint.Zero, false };

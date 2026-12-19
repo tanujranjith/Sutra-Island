@@ -1,4 +1,5 @@
 using System.Windows;
+using DynamicIsland.Q.Core;
 using System.Windows.Automation;
 using System.Windows.Interop;
 using System.Windows.Media.Animation;
@@ -88,7 +89,8 @@ public partial class IslandWindow
                 "Edit" => "Suggested edit", "Write" => "Draft",
                 "Edit selection" => "Review selection", _ => "Confirm Island action"
             };
-            FlowReviewIcon.Text = review.Mode.StartsWith("Edit") ? "\uE70F" : "\uE734";
+            FlowReviewIcon.State = review.Confirmation == "Apply" ? QRunState.Complete : QRunState.Ready;
+            FlowReviewIcon.Expression = review.Confirmation == "Apply" ? SutraMascotExpression.Happy : SutraMascotExpression.Open;
             FlowOriginal.Text = review.Original ?? "";
             FlowOriginal.Visibility = Visible(FlowOriginal.Text.Length > 0);
             FlowDraft.Text = review.Text;
@@ -113,9 +115,11 @@ public partial class IslandWindow
             FlowDraft.Text = FlowOriginal.Text = "";
             FlowCancel.Visibility = Visible(controls || processing && showMode);
             FlowPause.Visibility = FlowFinish.Visibility = FlowClock.Visibility = Visible(controls);
-            FlowMode.Visibility = Visible(showMode);
+            FlowMode.Visibility = Visible(showMode || mode == "Hands-free" && listening);
+            FlowLabel.Visibility = Visible(showMode);
             FlowStrip.Margin = new Thickness(controls || showMode ? 18 : 0, 0, controls || showMode ? 18 : 0, 0);
-            FlowSymbol.Text = mode == "Edit" ? "\uE70F" : "\uE734";
+            FlowSymbol.State = processing ? QRunState.Thinking : flow.Paused ? QRunState.Ready : QRunState.Listening;
+            FlowSymbol.Expression = !processing && flow.Paused ? SutraMascotExpression.Flat : SutraMascotExpression.Open;
             FlowLabel.Text = mode switch
             {
                 "Edit" => processing ? "Editing…" : "Edit selection",

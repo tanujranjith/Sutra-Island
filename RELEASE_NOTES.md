@@ -1,4 +1,9 @@
-# Sutra Island v1.7.0
+# Sutra Island v1.7.1
+
+- The Sutra Assistant mascot now responds to listening, thinking, streaming and completion. Look for a cyan ripple, a rotating ring, a violet glow and a small nod. Reduced Motion disables these effects.
+- Hands-free and voice writing bring the mascot into the Island. A finished draft gets a smile. Hold-to-talk keeps its compact waveform.
+
+## Flow shortcuts and controls
 
 - **Hold Right Ctrl** to dictate. **Double-tap Right Ctrl** to start or finish hands-free recording.
 - **Hold Right Ctrl until the dots appear, tap Space and keep holding Right Ctrl while you speak.** Flow edits selected text or drafts new writing when nothing is selected. Release to finish. Review selected text before sending it to your configured provider.

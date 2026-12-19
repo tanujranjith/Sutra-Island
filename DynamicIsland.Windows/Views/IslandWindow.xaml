@@ -1140,7 +1140,7 @@
                                         </Grid>
                                         <Grid x:Name="QAssistantTurn" Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <views:SutraMascotView x:Name="QResponseMascot" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" ShowThinkingBulb="{Binding QShowThinkingBulb}" State="{Binding AssistantMascotState}" Speaking="{Binding AssistantSpeaking}" ReducedMotion="{Binding IsReducedMotion}" ClipToBounds="False"/>
+                                            <views:SutraMascotView x:Name="QResponseMascot" AccentMotion="True" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" ShowThinkingBulb="{Binding QShowThinkingBulb}" State="{Binding AssistantMascotState}" Speaking="{Binding AssistantSpeaking}" ReducedMotion="{Binding IsReducedMotion}" ClipToBounds="False"/>
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Sutra" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource QMuted}" Margin="0,0,0,9"/>
                                                 <views:AssistantActionView x:Name="QDeviceAction" Feedback="{Binding QActionFeedback}" ReducedMotion="{Binding IsReducedMotion}" Margin="0,0,0,10" Visibility="{Binding QHasActionFeedback, Converter={StaticResource BoolToVisibility}}"/>
@@ -1353,7 +1353,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Button x:Name="FlowCancel" Style="{StaticResource FlowIcon}" Visibility="Collapsed" Content="&#xE711;" Tag="Cancel" Click="FlowControl_Click" ToolTip="Cancel (Esc)" AutomationProperties.Name="Cancel recording"/>
                                 <StackPanel x:Name="FlowMode" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="10,0,0,0">
-                                    <TextBlock x:Name="FlowSymbol" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Foreground="#D6AEFF" VerticalAlignment="Center"/>
+                                    <views:SutraMascotView x:Name="FlowSymbol" Width="24" Height="24" AccentMotion="True" ReducedMotion="{Binding IsReducedMotion}" IsHitTestVisible="False" Margin="3,0,3,0"/>
                                     <TextBlock x:Name="FlowLabel" FontSize="14" FontWeight="SemiBold" Foreground="White" Margin="8,0,0,0"/>
                                 </StackPanel>
                                 <views:FlowDotMatrixView x:Name="FlowDots" Grid.Column="2" MaxHeight="52" RenderTransformOrigin="0.5,0.5">
@@ -1371,7 +1371,7 @@
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource FlowIcon}" Background="Transparent" Content="&#xE711;" ToolTip="Dismiss (Esc)" AutomationProperties.Name="Dismiss" Tag="Cancel" Click="FlowControl_Click"/>
-                                <TextBlock x:Name="FlowReviewIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="#D5ABFF" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <views:SutraMascotView x:Name="FlowReviewIcon" Width="26" Height="26" AccentMotion="True" ReducedMotion="{Binding IsReducedMotion}" IsHitTestVisible="False" Margin="0,0,10,0"/>
                                 <TextBlock x:Name="FlowReviewTitle" Foreground="#FBFAFF" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             </DockPanel>
                             <ScrollViewer x:Name="FlowScroll" Grid.Row="1" Margin="0,8,0,14" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">

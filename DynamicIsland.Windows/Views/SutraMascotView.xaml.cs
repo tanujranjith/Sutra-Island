@@ -42,6 +42,7 @@ public partial class SutraMascotView : System.Windows.Controls.UserControl
     { var view = (SutraMascotView)sender; if (view.Eyes is not null) view.Update(); }
     private void StopMotion()
     {
+        StopAccent();
         Blink.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         Gaze.BeginAnimation(TranslateTransform.XProperty, null); Gaze.BeginAnimation(TranslateTransform.YProperty, null);
         Gaze.X = Gaze.Y = 0;
@@ -103,6 +104,7 @@ public partial class SutraMascotView : System.Windows.Controls.UserControl
         CornerBulb.Visibility = ShowThinkingBulb ? Visibility.Visible : Visibility.Collapsed;
         if (ReducedMotion || !IsLoaded || !IsVisible) { StopMotion(); return; }
 
+        UpdateAccent();
         // Preserve the phase of independent loops when only the reply state changes.
         if (HasBulbMotion != IsBulbVisible)
         {
