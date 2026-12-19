@@ -206,7 +206,7 @@ internal sealed class CaptureOverlay : Forms.Form
         // so ProcessCmdKey is not reliably reached for keys delivered to the
         // overlay itself. Handle the raw key message here as well so Escape,
         // Enter, Tab, and R/W/F always work regardless of where focus sits.
-        if (m.Msg == 0x0100 && HandleCaptureKey((Forms.Keys)m.WParam.ToInt32()))
+        if (m.Msg is 0x0100 or 0x0104 && HandleCaptureKey((Forms.Keys)m.WParam.ToInt32() | Forms.Control.ModifierKeys))
             return;
         base.WndProc(ref m);
     }
@@ -214,6 +214,12 @@ internal sealed class CaptureOverlay : Forms.Form
     private bool HandleCaptureKey(Forms.Keys keyData)
     {
         if (_finished) return true;
+        keyData = Infrastructure.IslandKeys.CaptureAction(keyData) switch
+        {
+            "region"=>Forms.Keys.R, "window"=>Forms.Keys.W, "screen"=>Forms.Keys.F,
+            "toolbar"=>Forms.Keys.Tab, "confirm"=>Forms.Keys.Enter, "cancel"=>Forms.Keys.Escape,
+            _=>keyData
+        };
         if (keyData == Forms.Keys.Escape) { Cancel(); return true; }
         if (keyData == Forms.Keys.Enter) { Confirm(); return true; }
         if ((keyData & Forms.Keys.KeyCode) == Forms.Keys.Tab)

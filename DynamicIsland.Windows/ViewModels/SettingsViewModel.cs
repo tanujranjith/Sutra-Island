@@ -484,6 +484,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool ShowPrivacyIndicators { get => _settings.ShowPrivacyIndicators; set => Set(v => _settings.ShowPrivacyIndicators = v, value); }
     public bool QEnabled { get => _settings.QEnabled; set => Set(v => _settings.QEnabled = v, value); }
     private QActivationShortcuts ActivationKeys => QActivationPolicy.Resolve(_settings.QActivationKeys, _settings.QActivationHotkey);
+    public string AssistantKeyLabel => Infrastructure.IslandKeys.ById("assistant").Read(_settings);
+    internal void SaveKeyboardPreferences()
+    {
+        foreach (var name in new[] { nameof(AssistantKeyLabel), nameof(CommandPaletteShortcut), nameof(ScreenshotShortcut),
+            nameof(QCtrlAltQ), nameof(QShiftA), nameof(QShiftComma), nameof(QShiftPeriod), nameof(QVarSequence) })
+            RaisePropertyChanged(name);
+        _ = _settingsService.SaveAsync(_settings);
+    }
     public bool QCtrlAltQ { get => ActivationKeys.HasFlag(QActivationShortcuts.CtrlAltQ); set => SetActivation(QActivationShortcuts.CtrlAltQ, value); }
     public bool QShiftA { get => ActivationKeys.HasFlag(QActivationShortcuts.ShiftA); set => SetActivation(QActivationShortcuts.ShiftA, value); }
     public bool QVarSequence { get => ActivationKeys.HasFlag(QActivationShortcuts.VarSequence); set => SetActivation(QActivationShortcuts.VarSequence, value); }
@@ -931,7 +939,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             new SettingsSection("polling", "Polling rate", Glyph(0xE895)),
             new SettingsSection("q", "Sutra Assistant", Glyph(0xE720)),
             new SettingsSection("flow", "Sutra Flow", Glyph(0xE1D6)),
-            new SettingsSection("shortcuts", "Shortcuts & behavior", Glyph(0xE765)),
+            new SettingsSection("keyboard","Keyboard shortcuts", Glyph(0xE765)),
+            new SettingsSection("shortcuts", "Window behavior", Glyph(0xE765)),
             new SettingsSection("advanced", "Advanced", Glyph(0xE9F5)),
         };
         var q = _searchText?.Trim() ?? "";

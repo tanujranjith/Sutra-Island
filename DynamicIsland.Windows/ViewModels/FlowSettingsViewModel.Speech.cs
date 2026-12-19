@@ -60,6 +60,7 @@ public sealed partial class FlowSettingsViewModel
     public bool RetrySpeech { get=>_settings.FlowRetry; set { _settings.FlowRetry=value; Save(); } }
     public bool Denoise { get=>_settings.FlowDenoise; set { _settings.FlowDenoise=value; Save(); } }
     public bool Context { get=>_settings.FlowContext; set { _settings.FlowContext=value; Save(); } }
+    public bool AskBeforeEdit { get=>_settings.FlowAskBeforeEdit; set { _settings.FlowAskBeforeEdit=value; Save(); } }
     public bool Compare { get=>_settings.FlowCompare; set { _settings.FlowCompare=value; Save(); } }
 
     void UpdateSpeech()

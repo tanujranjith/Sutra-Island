@@ -27,6 +27,12 @@ public partial class SettingsWindow
             var chord=key==Key.Back?"":HotkeyParser.Format(key,Keyboard.Modifiers);
             if(chord==null) return;
             if(chord!="" && !HotkeyParser.TryParse(chord,out _,out _,out _,out _)) return;
+            var id=property switch { "FlowToggleKey"=>"toggle","FlowEditKey"=>"edit","FlowWriteKey"=>"write","FlowActionKey"=>"action",_=>"hold" };
+            if (IslandKeys.Conflict(Preferences,IslandKeys.ById(id),chord) is string issue)
+            {
+                MessageBox.Show(this,issue,"Keyboard shortcuts");
+                return;
+            }
             typeof(FlowSettingsViewModel).GetProperty(property)?.SetValue(vm,chord);
         }
         field.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));

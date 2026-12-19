@@ -96,6 +96,8 @@ internal static partial class UpgradeVerification
             badge.SetCurrentValue(SutraMascotView.ReducedMotionProperty, true);
             Check(!badge.AccentActive, "Reduced motion stops the orbit");
             badge.SetCurrentValue(SutraMascotView.ReducedMotionProperty, false);
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_EDIT")=="1")
+                await VerifyEditTargetAsync(flow,settings,log,Check);
             var decision = flow.ReviewAsync("Could you send me the slides by Friday? Thanks!", "Edit",
                 CancellationToken.None, "Send me the slides by Friday.");
             await Snapshot("edit");

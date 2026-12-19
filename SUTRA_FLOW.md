@@ -2,18 +2,18 @@
 
 Sutra Flow is push-to-talk dictation built into Sutra Island. Hold **Right Ctrl**, speak, and let go. The text is transcribed on your PC, tidied up, and pasted wherever your cursor is.
 
-## Voice writing in 1.7
+## Voice writing
 
 - **Hold Right Ctrl** for ordinary dictation. Release to insert.
 - **Double-tap Right Ctrl** to start hands-free. Double-tap again to finish, or use the Island’s checkmark. The Island also offers Pause, Resume and Cancel. Press **Esc** to discard the take.
 - **Hold Right Ctrl until the dots appear, then tap Space** to give a writing instruction. Keep holding Right Ctrl while speaking. Release it to finish. Quick Ctrl+Space still goes to your app.
-- **With a selection**, Flow edits up to 16,000 characters. Confirm what to send, then compare the original and proposed wording. Replace selection requires the original field and selection.
+- **With a selection**, Flow edits up to 16,000 characters. After you finish the instruction, compare the original and proposed wording. Replace selection requires the original field and selection.
 - **With an empty selection**, Flow drafts from your prompt. Review the draft before inserting. Retry regenerates from the same instruction. Copy and Cancel leave your field untouched. Use **Ctrl+Enter** to confirm the visible primary action or **Esc** to dismiss.
 - **Ctrl+Alt+F11** runs supported local Island controls after confirmation.
 
 Automatic mode requires a field that exposes its selection to Windows UI Automation. In **Settings → Sutra Flow → Controls**, you can assign separate hands-free, edit and writing shortcuts. Press a dedicated shortcut once to start and again to finish. Click a shortcut field to record a combination, or press Backspace to clear it. A custom hold combination replaces the single-key gestures. A warning means the combination could not be registered.
 
-Edit and Write use the provider in Cleanup even with ordinary AI cleanup turned off. Cloud providers receive the instruction and, for edits, your selection after confirmation. Use a configured local Ollama provider for local writing.
+Edit and Write use the provider in Cleanup even with ordinary AI cleanup turned off. Cloud providers receive the instruction and, for edits, your selection when you release the shortcut or stop recording. Enable **Settings → Sutra Flow → Controls → Ask before sending selected text** if you want an extra confirmation before sharing the selection. The final replacement preview is always required. Use a configured local Ollama provider for local writing.
 
 The Island shows a waveform, elapsed time and recording controls during hands-free listening. Live preview processes a rolling ten-second window locally every few seconds. It starts enabled for writing and disabled for regular dictation. Change each independently in Controls. The final transcript uses the full recording. Recording limits include pauses. A silence setting of 0 disables automatic finish.
 

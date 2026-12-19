@@ -249,6 +249,8 @@ public sealed class AppSettings
     public bool FlowDenoise { get; set; } = true;
     public bool FlowContext { get; set; }
     public Dictionary<string,int> FlowCorrectionCounts { get; set; } = new();
+    public bool FlowAskBeforeEdit { get; set; }
+    public Dictionary<string,string> KeyboardBindings { get; set; } = new();
     public bool FlowCompare { get; set; }
     public string FlowBackend { get; set; } = "CPU";
     public string FlowCalibrated { get; set; } = "";

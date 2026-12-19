@@ -31,7 +31,7 @@ public partial class TimerListPanel : System.Windows.Controls.UserControl
 
     private void TimerEntry_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key != System.Windows.Input.Key.Enter || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None
+        if (!Infrastructure.IslandKeys.Is("start",e) && (e.Key != System.Windows.Input.Key.Enter || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None)
             || e.OriginalSource is not System.Windows.Controls.TextBox) return;
         e.Handled = true;
         if (!e.IsRepeat && StartCustomTimer.Command?.CanExecute(null) == true)

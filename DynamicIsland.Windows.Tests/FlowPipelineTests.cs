@@ -5,6 +5,23 @@ namespace DynamicIsland.Windows.Tests;
 
 public sealed class FlowPipelineTests
 {
+    [Fact]
+    public void OnlyAnAnchoredEditMayTolerateLayoutMovement()
+    {
+        var focus=new FlowFocus(1,2,3,30,40);
+        var target=new FlowTarget { AtPress=focus };
+        var shifted=focus with { CaretLeft=60 };
+        Assert.False(target.MatchesField(shifted));
+        target.RequiredSelection="original";
+        Assert.False(target.MatchesField(shifted));
+        target.SameRange=()=>true;
+        Assert.True(target.MatchesField(shifted));
+        Assert.False(target.MatchesField(shifted with { Focus=4 }));
+        Assert.False(target.MatchesField(shifted with { Window=5 }));
+        target.RequiredSelection="";
+        Assert.False(target.MatchesField(shifted));
+    }
+
     private static readonly FlowPipeline.Timing Fast = new(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.FromMilliseconds(5), TimeSpan.FromMilliseconds(5));
 
     private static FlowRecording Speech(double seconds = 1.0)

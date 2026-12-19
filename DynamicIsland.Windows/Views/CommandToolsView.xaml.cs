@@ -42,9 +42,10 @@ public partial class CommandToolsView : UserControl
     private async void OutputList_Click(object sender,MouseButtonEventArgs e) { if(e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(OutputList,source) is ListBoxItem {DataContext:AudioOutputDevice device}) await Vm.SelectOutputAsync(device); }
     private void Tools_PreviewKeyDown(object sender,KeyEventArgs e)
     {
-        if(e.Key is not (Key.Up or Key.Down)) return;
+        var key=Infrastructure.IslandKeys.ActionKey("Command palette",e);
+        if(key is not (Key.Up or Key.Down)) return;
         ListBox? list = ClipboardSearchBox.IsKeyboardFocusWithin ? ClipboardList : OutputSearchBox.IsKeyboardFocusWithin ? OutputList : null;
         if(list is null || list.Items.Count==0) return;
-        list.SelectedIndex=Math.Clamp(list.SelectedIndex+(e.Key==Key.Down?1:-1),0,list.Items.Count-1); list.ScrollIntoView(list.SelectedItem); e.Handled=true;
+        list.SelectedIndex=Math.Clamp(list.SelectedIndex+(key==Key.Down?1:-1),0,list.Items.Count-1); list.ScrollIntoView(list.SelectedItem); e.Handled=true;
     }
 }

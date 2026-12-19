@@ -18,6 +18,9 @@ public partial class IslandWindow
 
     private void HookFlowSurface()
     {
+        // Prevent WPF focus navigation (including scroll bar interactions) from
+        // activating our HWND while the editor owns a pending selection.
+        FlowOverlay.PreviewGotKeyboardFocus += (_, e) => { if (_flowOverlayActive) e.Handled = true; };
         void AddHook() => (PresentationSource.FromVisual(this) as HwndSource)?.AddHook(FlowMouseActivation);
         if (_sourceReady) AddHook();
         else SourceInitialized += (_, _) => AddHook();
@@ -75,6 +78,14 @@ public partial class IslandWindow
                 }
             }
             FlowOverlay.IsHitTestVisible = active;
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != 0)
+            {
+                const long noActivate = 0x08000000; // WS_EX_NOACTIVATE
+                var style = Interop.NativeMethods.GetWindowLongPtr(hwnd, Interop.NativeMethods.GwlExStyle).ToInt64();
+                var next = active ? style | noActivate : style & ~noActivate;
+                if (next != style) Interop.NativeMethods.SetWindowLongPtr(hwnd, Interop.NativeMethods.GwlExStyle, (nint)next);
+            }
             _position.ApplyWindowStyles(this, settings, !active && _viewModel.IsCompact);
         }
 

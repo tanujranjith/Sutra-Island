@@ -19,14 +19,17 @@ public sealed class QShortcutService(GlobalHotkeyService hotkeys, LoggingService
     private int _generation;
     public string Status { get; private set; } = "";
 
-    public void Configure(QActivationShortcuts choices)
+    private string _primary = "";
+    public void Configure(QActivationShortcuts choices, string primary = "Ctrl+Alt+Q")
     {
-        if (_configured == choices) return;
+        if (_configured == choices && _primary == primary) return;
+        _primary = primary;
         Dispose();
         _configured = choices;
         if (AppDataPaths.IsPreview) return;
         var failures = new List<string>();
-        Register(QActivationShortcuts.CtrlAltQ, "Ctrl+Alt+Q", 0x0003, 'Q');
+        if (HotkeyParser.TryParse(primary,out var mods,out var vk,out _,out _))
+            Register(QActivationShortcuts.CtrlAltQ, primary, mods, vk);
         Register(QActivationShortcuts.ShiftA, "Shift+A", 0x0004, 'A');
         Register(QActivationShortcuts.ShiftComma, "Shift+comma", 0x0004, 0xBC);
         Register(QActivationShortcuts.ShiftPeriod, "Shift+period", 0x0004, 0xBE);

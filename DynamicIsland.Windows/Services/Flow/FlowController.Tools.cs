@@ -63,7 +63,11 @@ public sealed partial class FlowController
     }
 
     readonly FlowShortcuts _keys;
-    public void SuspendShortcuts(bool suspend){if(suspend) _keys.Clear(); else _keys.Configure(_settings);}
+    public void SuspendShortcuts(bool suspend)
+    {
+        if(suspend) { _keys.Clear(); _hook.Configure(false); }
+        else ApplySettings();
+    }
     public string ShortcutWarning=>_keys.Warning;
     readonly DispatcherTimer _tick=new(){Interval=TimeSpan.FromMilliseconds(100)};
     readonly DispatcherTimer _expiry=new(){Interval=TimeSpan.FromSeconds(5)};
@@ -133,7 +137,7 @@ public sealed partial class FlowController
         if (_mode != "Hold" || !_pipeline.IsRecording) return;
         _writingHold = true;
         _mode = "Writing";
-        _selection = _destination is { } target ? FlowTextInjector.ReadSelectionAsync(target)
+        _selection = _destination is { } target ? FlowTextInjector.ReadSelectionAsync(target, captureRange:true)
             : Task.FromResult<string?>(null);
         _ui.BeginInvoke(() =>
         {
@@ -174,7 +178,7 @@ public sealed partial class FlowController
             !FlowWriting.Excluded(_settings,_targetApp) && _profile!="Terminal"
             ? FlowTextInjector.ReadSelectionAsync(target, nearby:true) : null;
         _selection=target!=null && (mode=="Edit" || mode=="Write" || _settings.FlowHistory || _settings.FlowCompare) ?
-            FlowTextInjector.ReadSelectionAsync(target,mode!="Edit") : null;
+            FlowTextInjector.ReadSelectionAsync(target,mode!="Edit",captureRange:mode=="Edit") : null;
         DuckOnPress();
         _pipeline.PressCaptured(target);
         _micMs=Environment.TickCount64-_started;
@@ -258,6 +262,32 @@ public sealed partial class FlowController
     }
 
     internal Func<string,CancellationToken,Task>? IslandAction;
+    internal async Task<string> ReviewWritingAsync(string raw,FlowTarget target,string selection,Func<Task<bool>> verify,CancellationToken token)
+    {
+        if(_mode=="Edit"){
+            target.RequiredSelection=selection;
+        }
+        if(_mode=="Edit" && _settings.FlowAskBeforeEdit){
+            var consent=await _ui.InvokeAsync(()=>ReviewAsync(
+                $"Send your spoken instruction and {selection.Length} selected characters to {_ai.ProviderId}?\n\n{selection}", "Edit selection",token)).Task.Unwrap();
+            if(consent!="Send") throw new OperationCanceledException();
+        }
+        while(true){
+            token.ThrowIfCancellationRequested();
+            if (!await verify())
+                throw new FlowException("The original field or selection changed. Select the text again.");
+            token.ThrowIfCancellationRequested();
+            var draft=await _ai.DraftAsync(raw,target.RequiredSelection,_profile,token);
+            if(_profile=="Terminal") draft=FlowTyping.Typable(draft);
+            var choice=await _ui.InvokeAsync(()=>ReviewAsync(draft,_mode,token,target.RequiredSelection)).Task.Unwrap();
+            token.ThrowIfCancellationRequested();
+            if(choice=="Retry") continue;
+            if(choice=="Apply") return draft;
+            if(choice=="Copy" && !await _ui.InvokeAsync(()=>_injector.CopyForUser(draft))) throw new FlowException("Clipboard unavailable.");
+            throw new OperationCanceledException();
+        }
+    }
+
     async Task<string> ComposeAsync(string raw,CancellationToken token)
     {
         if(_mode=="Action"){
@@ -279,25 +309,7 @@ public sealed partial class FlowController
             var target=_destination;
             if(target==null || selection==null || _mode=="Edit" && string.IsNullOrWhiteSpace(selection))
                 throw new FlowException("Choose an accessible text field or selection first.");
-            if(_mode=="Edit"){
-                target.RequiredSelection=selection;
-                var consent=await _ui.InvokeAsync(()=>ReviewAsync(
-                    $"Send your spoken instruction and {selection.Length} selected characters to {_ai.ProviderId}?\n\n{selection}", "Edit selection",token)).Task.Unwrap();
-                if(consent!="Send") throw new OperationCanceledException();
-            }
-            while(true){
-                token.ThrowIfCancellationRequested();
-                if(await FlowTextInjector.ReadSelectionAsync(target, _mode=="Write" && target.RequiredSelection == null)!=selection)
-                    throw new FlowException("The selection changed.");
-                var draft=await _ai.DraftAsync(raw,target.RequiredSelection,_profile,token);
-                if(_profile=="Terminal") draft=FlowTyping.Typable(draft);
-                var choice=await _ui.InvokeAsync(()=>ReviewAsync(draft,_mode,token,target.RequiredSelection)).Task.Unwrap();
-                token.ThrowIfCancellationRequested();
-                if(choice=="Retry") continue;
-                if(choice=="Apply") return draft;
-                if(choice=="Copy" && !await _ui.InvokeAsync(()=>_injector.CopyForUser(draft))) throw new FlowException("Clipboard unavailable.");
-                throw new OperationCanceledException();
-            }
+            return await ReviewWritingAsync(raw,target,selection,()=>_injector.StillFocusedAsync(target),token);
         }
         if (_settings.FlowCleanup==FlowCleanupMode.Off) return _profile=="Terminal" ? FlowTyping.Typable(raw) : raw;
         var snippet=FlowWriting.Pairs(_settings.FlowSnippets).FirstOrDefault(p=>p.Key.Equals(raw.Trim().TrimEnd('.','!','?'),StringComparison.OrdinalIgnoreCase)).Value;

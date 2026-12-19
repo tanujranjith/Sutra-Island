@@ -68,6 +68,7 @@ public partial class SettingsWindow : Window
             if (_previewExpanded && Math.Abs(args.NewSize.Height + 2 - (double)PreviewPill.GetAnimationBaseValue(HeightProperty)) > .5)
                 UpdatePreviewSize();
         };
+        Deactivated += (_,_) => StopRecordingKey();
         DataContext = settingsViewModel;
         settingsViewModel.PropertyChanged += SettingsOnPropertyChanged;
         Closed += (_, _) => settingsViewModel.PropertyChanged -= SettingsOnPropertyChanged;
@@ -78,6 +79,7 @@ public partial class SettingsWindow : Window
                 if (_currentSection == "q") settingsViewModel.RefreshAvailableModels();
                 return;
             }
+            StopRecordingKey();
             // The same window is reused. Never reopen on a partially faded page.
             SettlePresentation();
             _clearSearchHighlight?.Invoke();
@@ -380,65 +382,28 @@ public partial class SettingsWindow : Window
 
     private void OpenTimer_Click(object sender, RoutedEventArgs e) => OpenTimerRequested?.Invoke(this, EventArgs.Empty);
 
-    // ---- Command palette shortcut capture ----
-    private bool _capturingPaletteHotkey;
-
-    private void ChangePaletteHotkey_Click(object sender, RoutedEventArgs e)
-    {
-        _capturingPaletteHotkey = true;
-        PaletteHotkeyButton.Content = "Press shortcut… Esc cancels";
-        PaletteHotkeyButton.Foreground = BrushFrom("#69B5FF");
-    }
-
     private void SettingsWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (!_capturingPaletteHotkey)
-        {
-            if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        if (_recording != null) { RecordShortcut(e); return; }
+        if (e.OriginalSource is System.Windows.Controls.TextBox { Tag: string tag } && tag.StartsWith("Flow")) return;
+        var actionKey=Infrastructure.IslandKeys.ActionKey("Settings and widgets",e);
+        if (Infrastructure.IslandKeys.Is("find",e))
             {
                 SettingsSearchBox.Focus();
                 SettingsSearchBox.SelectAll();
                 e.Handled = true;
             }
-            else if (SettingsSearchBox.IsKeyboardFocusWithin && e.Key == Key.Enter && SettingsMatches.Items.Count > 0)
+            else if (SettingsSearchBox.IsKeyboardFocusWithin && actionKey == Key.Enter && SettingsMatches.Items.Count > 0)
             {
                 e.Handled = true;
                 if (!e.IsRepeat) OpenSearch(((SettingSearchEntry)SettingsMatches.Items[0]).Property);
             }
-            else if (e.Key == Key.Escape && (SettingsSearchBox.IsKeyboardFocusWithin || SettingsMatches.IsKeyboardFocusWithin))
+            else if (actionKey == Key.Escape && (SettingsSearchBox.IsKeyboardFocusWithin || SettingsMatches.IsKeyboardFocusWithin))
             {
                 SettingsSearchBox.Clear();
                 SettingsSearchBox.Focus();
                 e.Handled = true;
             }
-            return;
-        }
-        e.Handled = true;
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
-            or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.None)
-            return; // wait for the actual key
-        if (key == Key.Escape)
-        {
-            EndPaletteHotkeyCapture();
-            return;
-        }
-        var combo = Infrastructure.HotkeyParser.Format(key, Keyboard.Modifiers);
-        if (combo is null)
-        {
-            if (DataContext is SettingsViewModel settings)
-                settings.SetCommandPaletteStatus("Use Ctrl, Alt, or Shift plus a letter, digit, F1–F12, or Space.");
-            return;
-        }
-        if (DataContext is SettingsViewModel vm) vm.CommandPaletteShortcut = combo;
-        EndPaletteHotkeyCapture();
-    }
-
-    private void EndPaletteHotkeyCapture()
-    {
-        _capturingPaletteHotkey = false;
-        PaletteHotkeyButton.Content = "Change";
-        PaletteHotkeyButton.Foreground = System.Windows.Media.Brushes.White;
     }
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -488,6 +453,8 @@ public partial class SettingsWindow : Window
         if (_settingTargets.Count > 0) return;
         // A password box intentionally has no binding to its contents.
         _settingTargets.Add(nameof(SettingsViewModel.QApiKey), ("q", QProviderKeysRow));
+        _settingTargets.Add("KeyboardShortcuts", ("keyboard", KeySearch));
+        _settingTargets.Add("CommandPaletteHotkey", ("keyboard", KeySearch));
         _settingTargets.Add(nameof(IslandUpdateButton), ("advanced", IslandUpdateButton));
         var pages = new (FrameworkElement Page, string Key)[] { (ContentPage, "content"), (AppearancePage, "appearance"), (PositionPage, "position"), (ActivitiesPage, "activities"), (PollingPage, "polling"), (QPage, "q"), (FlowPage, "flow"), (ShortcutsPage, "shortcuts"), (AdvancedPage, "advanced") };
         var properties = new[] { System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
@@ -665,13 +632,14 @@ public partial class SettingsWindow : Window
         PollingTab.Visibility = Matches(PollingTab, "polling", "rate", "refresh", "interval", "frequency", "cadence", "window", "screen", "wifi", "wireless", "connectivity", "clock", "date", "media", "playback", "audio", "timer", "battery", "system monitor", "privacy", "theme", "airpods", "notifications", "calendar", "stocks", "weather") ? Visibility.Visible : Visibility.Collapsed;
         QTab.Visibility = Matches(QTab, "q", "assistant", "provider", "model", "api", "prompt", "response", "tokens", "screen", "voice", "speech", "wake", "hey sutra", "training", "cooldown", "confidence") ? Visibility.Visible : Visibility.Collapsed;
         FlowTab.Visibility = Matches(FlowTab, "flow", "sutra flow", "dictation", "dictate", "whisper", "voice", "speech", "transcribe", "push-to-talk", "microphone", "vocabulary", "cleanup", "undelivered", "recover", "language", "copy", "speech model", "ducking", "snippets", "write for me", "hands-free", "history", "edit selection", "shortcuts", "performance", "writing") ? Visibility.Visible : Visibility.Collapsed;
+        KeyboardTab.Visibility = Matches(KeyboardTab,"keyboard","shortcuts","hotkey","command palette","key bindings","screenshot") ? Visibility.Visible : Visibility.Collapsed;
         ShortcutsTab.Visibility = Matches(ShortcutsTab, "shortcuts", "behavior", "command palette", "startup", "hotkey", "hover", "click-through", "always on top", "expand") ? Visibility.Visible : Visibility.Collapsed;
         AdvancedTab.Visibility = Matches(AdvancedTab, "advanced", "update", "check for updates", "version", "developer", "backup", "profiles", "warnings", "debug", "import", "export", "reset", "volume warning", "battery warning") ? Visibility.Visible : Visibility.Collapsed;
 
         BehaviorNavLabel.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var showIslandGroup = query.Length == 0;
         IslandNavLabel.Visibility = showIslandGroup ? Visibility.Visible : Visibility.Collapsed;
-        SettingsSearchEmpty.Visibility = SettingsMatches.Visibility == Visibility.Visible || new System.Windows.Controls.Primitives.ToggleButton[] { OverviewTab, ContentTab, AppearanceTab, PositionTab, ActivitiesTab, PollingTab, QTab, FlowTab, ShortcutsTab, AdvancedTab }
+        SettingsSearchEmpty.Visibility = SettingsMatches.Visibility == Visibility.Visible || new System.Windows.Controls.Primitives.ToggleButton[] { OverviewTab, ContentTab, AppearanceTab, PositionTab, ActivitiesTab, PollingTab, QTab, FlowTab, KeyboardTab, ShortcutsTab, AdvancedTab }
             .Any(item => item.Visibility == Visibility.Visible) ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -692,6 +660,10 @@ public partial class SettingsWindow : Window
         QPage.Visibility = key == "q" ? Visibility.Visible : Visibility.Collapsed;
         FlowPage.Visibility = key == "flow" ? Visibility.Visible : Visibility.Collapsed;
         if (key == "flow") (FlowPage.DataContext as FlowSettingsViewModel)?.Refresh();
+        KeyboardPage.Visibility = key == "keyboard" ? Visibility.Visible : Visibility.Collapsed;
+        KeyboardTab.IsChecked = key == "keyboard";
+        if (key == "keyboard") DrawKeyboard();
+        else StopRecordingKey();
         ShortcutsPage.Visibility = key == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         AdvancedPage.Visibility = key == "advanced" ? Visibility.Visible : Visibility.Collapsed;
 

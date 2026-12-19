@@ -111,23 +111,23 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
     }
 
     /// <summary>Focus readings and UI Automation elements from key-down, key-up, and now all agree.</summary>
-    private async Task<bool> StillFocusedAsync(FlowTarget target)
+    internal async Task<bool> StillFocusedAsync(FlowTarget target)
     {
         var now = FocusNow();
-        if (target.AtRelease is null || !target.AtPress.SamePlaceAs(now)
-            || !target.AtPress.SamePlaceAs(target.AtRelease) || !target.AtRelease.SamePlaceAs(now))
+        if (target.AtRelease is null || !target.MatchesField(now)
+            || !target.MatchesField(target.AtRelease) || !target.MatchesField(target.AtRelease,now))
             return Moved("window or caret");
         var press = await WithTimeout(target.ElementAtPress);
         var release = await WithTimeout(target.ElementAtRelease);
         var current = await WithTimeout(FocusedElementIdAsync(now));
         // Re-read the window last so the gap between this check and the keystrokes stays tiny.
-        if (!FlowTarget.Unchanged(target.AtPress, target.AtRelease, FocusNow(), press, release, current)) return Moved("field");
+        if (string.IsNullOrEmpty(press) || press != release || press != current || !target.MatchesField(FocusNow())) return Moved("field");
         if (target.RequiredSelection is { } selection && await ReadSelectionAsync(target) != selection)
             return Moved("selection");
-        return target.AtPress.SamePlaceAs(FocusNow());
+        return target.MatchesField(FocusNow());
     }
 
-    internal static async Task<string?> ReadSelectionAsync(FlowTarget target, bool fieldOnly = false, bool nearby = false)
+    internal static async Task<string?> ReadSelectionAsync(FlowTarget target, bool fieldOnly = false, bool nearby = false, bool captureRange = false)
     {
         var expected = await WithTimeout(target.ElementAtPress);
         if (expected is null) return null;
@@ -136,11 +136,12 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
             try
             {
                 var element = System.Windows.Automation.AutomationElement.FocusedElement;
-                if (element is null || element.Current.IsPassword || !target.AtPress.SamePlaceAs(FocusNow())
+                if (element is null || element.Current.IsPassword || !target.MatchesField(FocusNow())
                     || string.Join(".", element.GetRuntimeId()) != expected) return null;
                 if (fieldOnly) return "";
                 if (!element.TryGetCurrentPattern(System.Windows.Automation.TextPattern.Pattern, out var pattern)) return null;
-                var ranges = ((System.Windows.Automation.TextPattern)pattern).GetSelection();
+                var provider = (System.Windows.Automation.TextPattern)pattern;
+                var ranges = provider.GetSelection();
                 if (ranges.Length != 1) return null;
                 if (nearby)
                 {
@@ -151,13 +152,32 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
                         System.Windows.Automation.Text.TextUnit.Character, -240);
                     var words = FlowCorrections.Words(range.GetText(240)).Where(w => w.Length is >= 3 and <= 32 &&
                         w.All(char.IsLetter) && w.Any(char.IsUpper)).Distinct().TakeLast(8);
-                    return target.AtPress.SamePlaceAs(FocusNow()) ? string.Join(", ", words) : null;
+                    return target.MatchesField(FocusNow()) ? string.Join(", ", words) : null;
                 }
-                var text = ranges[0].GetText(16001);
-                return text.Length <= 16000 && target.AtPress.SamePlaceAs(FocusNow()) ? text : null;
+                var text = ReadRange(target,provider,ranges[0],captureRange);
+                return target.MatchesField(FocusNow()) ? text : null;
             }
             catch { return null; }
         }));
+    }
+
+    internal static string? ReadRange(FlowTarget target, System.Windows.Automation.TextPattern provider,
+        System.Windows.Automation.Text.TextPatternRange range, bool captureRange)
+    {
+        var text = range.GetText(16001);
+        if (captureRange && text.Length is > 0 and <= 16000)
+        {
+            // The same text can occur twice in one field. Compare the actual range
+            // as well as the immutable text, independently of where it is drawn.
+            var original = range.Clone();
+            target.SameRange = () =>
+            {
+                var current = provider.GetSelection();
+                return current.Length == 1 && original.Compare(current[0]);
+            };
+        }
+        else if (target.SameRange != null && !target.SameRange()) return null;
+        return text.Length <= 16000 ? text : null;
     }
 
     private bool Moved(string what)

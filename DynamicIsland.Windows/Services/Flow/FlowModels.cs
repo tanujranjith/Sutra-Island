@@ -140,6 +140,13 @@ public sealed record FlowFocus(nint Window, nint Focus, nint CaretWindow, int Ca
 public sealed class FlowTarget
 {
     public string? RequiredSelection { get; set; }
+    // The UIA range stays in the injector. This predicate is only retained for this take.
+    internal Func<bool>? SameRange { get; set; }
+    internal bool MatchesField(FlowFocus other) => MatchesField(AtPress, other);
+    internal bool MatchesField(FlowFocus first, FlowFocus other) =>
+        SameRange != null && !string.IsNullOrEmpty(RequiredSelection)
+            ? first.Window != 0 && first.Window == other.Window && first.Focus == other.Focus
+            : first.SamePlaceAs(other);
     public required FlowFocus AtPress { get; init; }
     public FlowFocus? AtRelease { get; set; }
     /// <summary>UI Automation id of the focused element at key-down (null if unknown).</summary>

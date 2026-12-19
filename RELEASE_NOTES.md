@@ -1,3 +1,25 @@
+# Sutra Island v1.9.0
+
+## What's New
+
+- Open **Settings → Keyboard shortcuts** to search by action or key, record a combination, check conflicts and reset bindings. Find startup and window options under **Window behavior**.
+
+## Improvements
+
+- **Voice editing sends your selected text and instruction to your configured Flow provider when you finish speaking.** The extra Send prompt is off by default. Turn it back on under **Settings → Sutra Flow → Controls → Ask before sending selected text**.
+- Review the proposed edit before replacing your selection. Cancel, retry and copy remain available.
+
+## Bug Fixes
+
+- Flow keeps the editor in focus during review and checks the original text range, so a change in caret position on screen alone need not block a replacement.
+
+## Known Limitations
+
+- Automatic editing requires a field that exposes its selection to Windows. Flow stops if it cannot verify the destination.
+- Built-in navigation and text-entry keys remain available when you add shortcuts. Plain labels show fixed controls. Other applications can reserve key combinations in Windows.
+
+---
+
 # Sutra Island v1.8.0
 
 - Open **Settings → Sutra Flow → Performance** to see the recommended model, runtime and download size. Compare installed models using a local, synthetic English benchmark. You approve each model download.

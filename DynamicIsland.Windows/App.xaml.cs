@@ -330,19 +330,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         // Provider discovery starts on demand when the assistant is opened.
         _hotkeys = new GlobalHotkeyService(_log);
         _hotkeys.Attach(_islandWindow);
-        _hotkeys.Register("Expand/collapse", Interop.NativeMethods.HotkeyModifierControl | Interop.NativeMethods.HotkeyModifierAlt, 0x20,
-            () => _islandViewModel.ToggleExpandedCommand.Execute(null));
-        _hotkeys.Register("Mute", Interop.NativeMethods.HotkeyModifierControl | Interop.NativeMethods.HotkeyModifierAlt, (uint)'M',
-            () => _islandViewModel.ToggleMuteCommand.Execute(null));
-        _hotkeys.Register("Timer", Interop.NativeMethods.HotkeyModifierControl | Interop.NativeMethods.HotkeyModifierAlt, (uint)'T',
-            ToggleDefaultTimer);
-        _hotkeys.Register("Focus mode", Interop.NativeMethods.HotkeyModifierControl | Interop.NativeMethods.HotkeyModifierAlt, (uint)'F',
-            ToggleFocus);
-        _hotkeys.Register("Quick capture", Interop.NativeMethods.HotkeyModifierControl | Interop.NativeMethods.HotkeyModifierAlt, (uint)'N',
-            () => _islandWindow.ShowWorkspace(WorkspaceTab.Capture));
+        RegisterCoreKeys();
         _islandWindow.WorkspacePinChanged += ApplySystemMonitorSettings;
-        _hotkeys.Register("Open settings", GlobalHotkeyService.SettingsModifiers, GlobalHotkeyService.SettingsKey,
-            ShowSettings);
         RegisterQHotkey();
         RegisterCommandPaletteHotkeyIfChanged();
         // Compact voice orb: interim words, and Esc cancels while (and only while) the orb is up.
@@ -494,6 +483,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         Infrastructure.TypingAccent.SetIntensity(_settings.AnimationIntensity);
         _log?.SetDebugEnabled(_settings.DebugLogging);
         _clipboard?.ConfigureScreenshotHistory(_settings.RememberIslandScreenshots, _settings.IslandScreenshotHistoryLimit);
+        RegisterCoreKeys();
         RegisterQHotkey();
         RegisterCommandPaletteHotkeyIfChanged();
         RegisterScreenshotHotkey();
@@ -509,6 +499,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     // so ordinary settings tweaks don't churn the global hotkey table.
     private void RegisterCommandPaletteHotkeyIfChanged()
     {
+        if (_recordingKey) return;
         if (_settings is null) return;
         if (_paletteHotkeyId != 0 &&
             string.Equals(_registeredPaletteHotkey, _settings.CommandPaletteHotkey, StringComparison.OrdinalIgnoreCase))
@@ -518,6 +509,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
 
     private void RegisterScreenshotHotkey()
     {
+        if (_recordingKey) return;
         if(_settings is null || _settingsViewModel is null || _hotkeys is null)return;
         var text=_settings.ScreenshotHotkey;
         if(_screenshotHotkeyId!=0 && _registeredScreenshotHotkey==text)return;
@@ -696,12 +688,13 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
 
     private void RegisterQHotkey()
     {
+        if (_recordingKey) return;
         if (_hotkeys is null || _settings is null || _islandViewModel is null || _qScreen is null) return;
         _qShortcuts ??= new QShortcutService(_hotkeys, _log!, Dispatcher,
             () => _ = _islandViewModel.StartQAsync(_qScreen.LastForegroundTarget, _settings.QHotkeyShortcut));
         _qShortcuts.Configure(_settings.QEnabled
             ? QActivationPolicy.Resolve(_settings.QActivationKeys, _settings.QActivationHotkey)
-            : QActivationShortcuts.None);
+            : QActivationShortcuts.None, Infrastructure.IslandKeys.ById("assistant").Read(_settings));
         _settingsViewModel?.SetQActivationStatus(_qShortcuts.Status);
     }
 

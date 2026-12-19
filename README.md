@@ -2,7 +2,7 @@
 
 Sutra Island is a Windows desktop companion: a compact, always-on-top island that expands into media controls, system information, timers, and other live activities. It also includes Sutra Assistant and a searchable command palette.
 
-Built with C#, WPF, and .NET 10. The current source version is **1.8.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
+Built with C#, WPF, and .NET 10. The current source version is **1.9.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
 
 ![Current graphite island with fixture media](media/graphite-island.png)
 
@@ -35,7 +35,13 @@ In the command palette (`Ctrl+Alt+K`) or Sutra Assistant, type or say `open Note
 
 Use `open settings` for Windows Settings, `open Bluetooth settings`, `open display settings`, or `windows settings sound` for a specific page. `island settings` opens Sutra Island's preferences. These commands work locally without an AI provider; launch receipts report the request sent to Windows. Only installed app names and supported Settings destinations are accepted.
 
+## Keyboard shortcuts
+
+Open **Settings → Keyboard shortcuts** to search actions and keys, change a binding or restore defaults. Choose a keycap and press a combination. Esc cancels recording. Windows may reserve a shortcut for another app. You can add shortcuts for chat, the screenshot toolbar, timers and widget navigation while keeping their standard controls. Plain labels describe fixed keys and gestures.
+
 ## Sutra Flow dictation
+
+Voice editing sends your selected text and instruction to your configured provider when you finish speaking. Enable **Ask before sending selected text** in **Settings → Sutra Flow → Controls** to review before sending. You always review the proposed edit before replacement.
 
 Hold **Right Ctrl**, speak, and let go: clean text is pasted wherever your cursor is. While you talk, the island keeps its size and its content dissolves into a dot-matrix voice display; it shimmers while polishing and draws a check when the text lands.
 

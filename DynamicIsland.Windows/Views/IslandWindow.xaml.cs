@@ -2032,8 +2032,9 @@ public partial class IslandWindow : Window
     private void LiveWidgetsPreviousButton_Click(object sender, RoutedEventArgs e) { LiveWidgetsScroller.ScrollToHorizontalOffset(Math.Max(0, LiveWidgetsScroller.HorizontalOffset - 160)); e.Handled = true; }
     private void LiveWidgetsScroller_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key is not (Key.Left or Key.Right or Key.Home or Key.End)) return;
-        var target = e.Key switch { Key.Home => 0, Key.End => LiveWidgetsScroller.ScrollableWidth, Key.Left => LiveWidgetsScroller.HorizontalOffset - 160, _ => LiveWidgetsScroller.HorizontalOffset + 160 };
+        var key=Infrastructure.IslandKeys.ActionKey("Settings and widgets",e);
+        if (key is not (Key.Left or Key.Right or Key.Home or Key.End)) return;
+        var target = key switch { Key.Home => 0, Key.End => LiveWidgetsScroller.ScrollableWidth, Key.Left => LiveWidgetsScroller.HorizontalOffset - 160, _ => LiveWidgetsScroller.HorizontalOffset + 160 };
         LiveWidgetsScroller.ScrollToHorizontalOffset(Math.Clamp(target, 0, LiveWidgetsScroller.ScrollableWidth)); e.Handled = true;
     }
     private void LiveWidgetsScroller_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) { if (e.NewFocus is FrameworkElement element) element.BringIntoView(); }
@@ -2495,7 +2496,13 @@ public partial class IslandWindow : Window
 
     private async void QPromptBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key == Key.Up && Keyboard.Modifiers == ModifierKeys.None && !e.IsRepeat && RecallQuestion())
+        if (Infrastructure.IslandKeys.Is("send",e) || Infrastructure.IslandKeys.Is("newline",e))
+        {
+            e.Handled=true;
+            await HandleAssistantEnterAsync(Infrastructure.IslandKeys.Is("newline",e) ? ModifierKeys.Shift : ModifierKeys.None,e.IsRepeat);
+            return;
+        }
+        if ((e.Key == Key.Up && Keyboard.Modifiers == ModifierKeys.None || Infrastructure.IslandKeys.Is("recall",e)) && !e.IsRepeat && RecallQuestion())
         {
             e.Handled = true;
             return;

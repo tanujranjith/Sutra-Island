@@ -190,7 +190,7 @@ public partial class WorkspaceWindow : Window
 
     private async void NoteInput_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.Control) return;
+        if (!Infrastructure.IslandKeys.Is("save",e)) return;
         e.Handled = true;
         await SaveNoteAsync();
     }

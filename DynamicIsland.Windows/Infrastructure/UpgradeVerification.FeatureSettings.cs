@@ -144,6 +144,33 @@ internal static partial class UpgradeVerification
             }
             await CaptureSutraAsync(editor, output, "feature-settings-wake");
 
+            var keyboardTab=(ToggleButton)editor.FindName("KeyboardTab");
+            keyboardTab.IsChecked=true;
+            await Layout();
+            var keyboardPage=(FrameworkElement)editor.FindName("KeyboardPage");
+            var searchKeys=(System.Windows.Controls.TextBox)editor.FindName("KeySearch");
+            check(keyboardPage.IsVisible && IslandKeys.All.All(k=>IslandKeys.Conflict(vm.Settings,k,k.Read(vm.Settings))==null),
+                "Default keyboard bindings are conflict-free");
+            check(IslandKeys.Conflict(vm.Settings,IslandKeys.ById("mute"),"Alt+Ctrl+K")!=null,
+                "Recording rejects a conflicting combination regardless of modifier order");
+            await Task.Delay(390);
+            await CaptureSutraAsync(editor,output,"keyboard-shortcuts");
+            searchKeys.Text="Ctrl + Alt + M";
+            await Layout();
+            var matches=FeatureLogicalDescendants(keyboardPage).OfType<TextBlock>().Select(t=>t.Text).ToArray();
+            check(matches.Contains("Mute or unmute") && !matches.Contains("Focus mode"),"Keyboard search filters by key combination");
+            searchKeys.Clear();
+            var screenAction=IslandKeys.ById("screen");
+            screenAction.Set(vm.Settings,"Ctrl+Alt+U");
+            check(IslandKeys.Conflict(vm.Settings,IslandKeys.ById("window"),"Alt+Ctrl+U")!=null &&
+                IslandKeys.Conflict(vm.Settings,IslandKeys.ById("send"),"Alt+Ctrl+U")==null,
+                "Context bindings reject duplicates within the same toolbar but allow separate windows");
+            screenAction.Set(vm.Settings,screenAction.Default);
+            var mute=IslandKeys.ById("mute");
+            mute.Set(vm.Settings,"Ctrl+Shift+M");
+            check(mute.Read(vm.Settings)=="Ctrl+Shift+M","Mute can be reassigned");
+            mute.Set(vm.Settings,mute.Default);
+            check(mute.Read(vm.Settings)=="Ctrl+Alt+M","Reset restores the original combination");
             var flowTab = (ToggleButton)editor.FindName("FlowTab");
             check(flowTab.Content?.ToString() == "Sutra Flow" && flowTab.CommandParameter?.ToString() == "flow"
                 && flowTab.Visibility == Visibility.Visible,

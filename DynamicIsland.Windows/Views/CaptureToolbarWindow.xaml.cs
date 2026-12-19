@@ -150,21 +150,22 @@ public partial class CaptureToolbarWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        var key=Infrastructure.IslandKeys.ActionKey("Screenshot toolbar",e);
+        if (key == Key.Escape)
         {
             CancelRequested?.Invoke();
             e.Handled = true;
             return;
         }
 
-        if (e.Key == Key.Enter)
+        if (key == Key.Enter)
         {
             ConfirmRequested?.Invoke();
             e.Handled = true;
             return;
         }
 
-        var requested = e.Key switch
+        var requested = key switch
         {
             Key.R or Key.D1 => CaptureOverlay.RegionMode,
             Key.W or Key.D2 => CaptureOverlay.WindowMode,

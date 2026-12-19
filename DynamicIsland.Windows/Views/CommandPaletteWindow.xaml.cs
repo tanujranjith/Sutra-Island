@@ -67,24 +67,25 @@ public partial class CommandPaletteWindow : Window
 
     private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        var key=Infrastructure.IslandKeys.ActionKey("Command palette",e);
         if (_searchMode is not null)
         {
-            if (e.Key == Key.Escape) { e.Handled = true; SafeClose(); }
-            else if (e.Key == Key.Enter && Keyboard.FocusedElement == SearchBox)
+            if (key == Key.Escape) { e.Handled = true; SafeClose(); }
+            else if (key == Key.Enter && Keyboard.FocusedElement == SearchBox)
             { e.Handled = true; if (!e.IsRepeat) _ = SubmitSearchAsync(); }
             return;
         }
         if (_viewModel.HasPanel)
         {
             if (ToolsView.HasOpenDropdown) return;
-            if (e.Key == Key.Escape) { e.Handled = true; _viewModel.ClosePanel(); }
-            else if (e.Key == Key.Enter && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.ButtonBase)
+            if (key == Key.Escape) { e.Handled = true; _viewModel.ClosePanel(); }
+            else if (key == Key.Enter && Keyboard.FocusedElement is not System.Windows.Controls.Primitives.ButtonBase)
             { e.Handled = true; _ = ExecuteAsync(); }
             return;
         }
-        if (e.Key == Key.D && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        if (Infrastructure.IslandKeys.Is("favorite",e))
         { e.Handled = true; _ = _viewModel.ToggleFavoriteAsync(); return; }
-        switch (e.Key)
+        switch (key)
         {
             case Key.Escape:
                 e.Handled = true;

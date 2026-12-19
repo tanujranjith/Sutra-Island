@@ -415,7 +415,8 @@
                         <TextBlock x:Name="BehaviorNavLabel" Text="BEHAVIOR" FontWeight="SemiBold" Foreground="#BDB9CA" FontSize="11.5" Margin="12,12,0,5"/><RadioButton GroupName="SettingsSections" x:Name="PollingTab" Content="Polling rate" Tag="&#xE895;" Style="{StaticResource SideNavButton}" CommandParameter="polling" Checked="Section_Checked" />
                         <RadioButton GroupName="SettingsSections" x:Name="QTab" Content="Sutra Assistant" Tag="&#xE720;" Style="{StaticResource SideNavButton}" CommandParameter="q" Checked="Section_Checked" />
                         <RadioButton GroupName="SettingsSections" x:Name="FlowTab" Content="Sutra Flow" Tag="&#xE1D6;" Style="{StaticResource SideNavButton}" CommandParameter="flow" Checked="Section_Checked" />
-                        <RadioButton GroupName="SettingsSections" x:Name="ShortcutsTab" Content="Shortcuts &amp; behavior" Tag="&#xE765;" Style="{StaticResource SideNavButton}" CommandParameter="shortcuts" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="KeyboardTab" Content="Keyboard shortcuts" Tag="&#xE765;" Style="{StaticResource SideNavButton}" CommandParameter="keyboard" Checked="Section_Checked" />
+                        <RadioButton GroupName="SettingsSections" x:Name="ShortcutsTab" Content="Window behavior" Tag="&#xE737;" Style="{StaticResource SideNavButton}" CommandParameter="shortcuts" Checked="Section_Checked" />
                         <RadioButton GroupName="SettingsSections" x:Name="AdvancedTab" Content="Advanced" Tag="&#xE9F5;" Style="{StaticResource SideNavButton}" CommandParameter="advanced" Checked="Section_Checked" />
                         <TextBlock x:Name="SettingsSearchEmpty" Text="No settings found." Foreground="{StaticResource Muted}" FontSize="12" Margin="12,18,0,0" Visibility="Collapsed" />
                     </StackPanel>
@@ -461,8 +462,12 @@
                         <TextBlock Text="Sutra Flow" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="Whisper transcribes speech on this PC. Release the key to insert text at the cursor, or press Esc to cancel." Style="{StaticResource PageDescription}" TextWrapping="Wrap" />
                     </StackPanel>
+                    <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=KeyboardPage}">
+                        <TextBlock Text="Keyboard shortcuts" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Text="Select a shortcut to change it. Press Esc to stop recording." Style="{StaticResource PageDescription}"/>
+                    </StackPanel>
                     <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=ShortcutsPage}">
-                        <TextBlock Text="Shortcuts &amp; behavior" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Window behavior" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="Set how Sutra Island starts and responds, and manage keyboard shortcuts." Style="{StaticResource PageDescription}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,36,0" Visibility="{Binding Visibility, ElementName=AdvancedPage}">
@@ -591,7 +596,7 @@
                         </StackPanel></Border>
                         <TextBlock Text="Quick access" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Shortcuts &amp; behavior" Style="{StaticResource RowTitle}" /><Button Grid.Column="1" Content="Open" Tag="shortcuts" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Window behavior" Style="{StaticResource RowTitle}" /><Button Grid.Column="1" Content="Open" Tag="shortcuts" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Sutra Assistant" Style="{StaticResource RowTitle}" /><Button Grid.Column="1" Content="Open" Tag="q" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" /></Grid></Border>
                         </StackPanel></Border>
                     </StackPanel>
@@ -862,7 +867,7 @@
                                     <TextBlock Text="Sutra Assistant activation shortcuts" Style="{StaticResource RowTitle}" />
                                     <TextBlock Text="Enable any combination. Each shortcut runs the same Sutra Assistant action." Style="{StaticResource RowDescription}" />
                                     <WrapPanel Margin="0,12,0,4">
-                                        <CheckBox Content="Ctrl + Alt + Q" IsChecked="{Binding QCtrlAltQ, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
+                                        <CheckBox Content="{Binding AssistantKeyLabel}" IsChecked="{Binding QCtrlAltQ, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
                                         <CheckBox Content="Shift + A" IsChecked="{Binding QShiftA, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
                                         <CheckBox Content="Type var (lowercase, within 2 seconds)" IsChecked="{Binding QVarSequence, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
                                         <CheckBox Content="Shift + comma (&lt;)" IsChecked="{Binding QShiftComma, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
@@ -1187,10 +1192,22 @@
                     </StackPanel>
 
                 <StackPanel Tag="{Binding ElementName=FlowControlsTab}" Visibility="{Binding IsChecked, ElementName=FlowControlsTab, Converter={StaticResource BoolToVisibility}}">
+<TextBlock Style="{StaticResource GroupLabel}" Text="Editing privacy"/>
+<Border Style="{StaticResource InsetGroup}">
+    <Border Style="{StaticResource LastPreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" AutomationProperties.Name="Ask before sending selected text" Margin="14,0,0,0" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AskBeforeEdit}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Ask before sending selected text"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Voice editing sends your selection and spoken instruction to your Flow provider. Turn this on to confirm each request. You always review the result before replacing text."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Border>
 <TextBlock Style="{StaticResource GroupLabel}" Text="Voice shortcuts"/><Border Style="{StaticResource InsetGroup}"><StackPanel>
 <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Hold your dictation key to talk. Once the dots appear, tap Space while holding to edit selected text or write a draft. Release to review. Ctrl+Enter confirms and Esc cancels. The shortcuts below are optional. Click a field to record a combination or press Backspace to clear it."/>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Hands-free"><TextBox Width="170" IsReadOnly="True" Style="{StaticResource FieldText}" GotKeyboardFocus="RecordFlowKey" LostKeyboardFocus="EndFlowKey" PreviewKeyDown="ReadFlowKey" Text="{Binding FlowToggleKey, Mode=OneWay}" Tag="FlowToggleKey"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Hands-free"/></StackPanel></DockPanel></StackPanel></Border>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Edit selection"><TextBox Width="170" IsReadOnly="True" Style="{StaticResource FieldText}" GotKeyboardFocus="RecordFlowKey" LostKeyboardFocus="EndFlowKey" PreviewKeyDown="ReadFlowKey" Text="{Binding FlowEditKey, Mode=OneWay}" Tag="FlowEditKey"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Edit selection"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Review the selection before sharing it with your Flow AI provider."/></StackPanel></DockPanel></StackPanel></Border>
+<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Edit selection"><TextBox Width="170" IsReadOnly="True" Style="{StaticResource FieldText}" GotKeyboardFocus="RecordFlowKey" LostKeyboardFocus="EndFlowKey" PreviewKeyDown="ReadFlowKey" Text="{Binding FlowEditKey, Mode=OneWay}" Tag="FlowEditKey"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Edit selection"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Edit highlighted text with your configured provider. Review the result before replacing."/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Write for me"><TextBox Width="170" IsReadOnly="True" Style="{StaticResource FieldText}" GotKeyboardFocus="RecordFlowKey" LostKeyboardFocus="EndFlowKey" PreviewKeyDown="ReadFlowKey" Text="{Binding FlowWriteKey, Mode=OneWay}" Tag="FlowWriteKey"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Write for me"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Sends your spoken prompt to the Flow AI provider. Review before inserting."/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Island action"><TextBox Width="170" IsReadOnly="True" Style="{StaticResource FieldText}" GotKeyboardFocus="RecordFlowKey" LostKeyboardFocus="EndFlowKey" PreviewKeyDown="ReadFlowKey" Text="{Binding FlowActionKey, Mode=OneWay}" Tag="FlowActionKey"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Island action"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Run a supported local control after confirmation. Try start a five minute timer."/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Custom hold shortcut"><TextBox Width="170" IsReadOnly="True" Style="{StaticResource FieldText}" GotKeyboardFocus="RecordFlowKey" LostKeyboardFocus="EndFlowKey" PreviewKeyDown="ReadFlowKey" Text="{Binding FlowHoldKey, Mode=OneWay}" Tag="FlowHoldKey"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Custom hold shortcut"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Leave blank to use the single key on Dictation."/></StackPanel></DockPanel></StackPanel></Border>
@@ -1391,6 +1408,43 @@
 </StackPanel></Border>
 </StackPanel>
     </StackPanel>
+                    <StackPanel x:Name="KeyboardPage" Visibility="Collapsed">
+                        <StackPanel.Resources>
+                            <Style x:Key="Keycap" TargetType="Button">
+                                <Setter Property="Foreground" Value="#F0E8FF"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="MinWidth" Value="108"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Cap" CornerRadius="8" BorderThickness="1,1,1,2" BorderBrush="#565164" Background="#33313F" Padding="12,7">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Cap" Property="Background" Value="#504263"/></Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Cap" Property="BorderBrush" Value="#D8AFFD"/></Trigger>
+                                                <Trigger Property="IsPressed" Value="True"><Setter TargetName="Cap" Property="Background" Value="#665484"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </StackPanel.Resources>
+                        <DockPanel Margin="0,8,0,0">
+                            <Button DockPanel.Dock="Right" Content="Reset all" Click="ResetKeys_Click" Style="{StaticResource ActionButton}" Margin="12,0,0,0"/>
+                            <Border Background="#292935" BorderBrush="#444451" CornerRadius="10" BorderThickness="1" Padding="12,9">
+                                <DockPanel>
+                                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" Foreground="#BCBACA" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Grid>
+                                        <TextBlock x:Name="KeyHint" Text="Search actions or keys" Foreground="#BCBACA" IsHitTestVisible="False"/>
+                                        <TextBox x:Name="KeySearch" AutomationProperties.Name="Search actions or keys" BorderThickness="0" Padding="0" Background="Transparent" Foreground="White" CaretBrush="White" TextChanged="KeySearch_Changed"/>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </DockPanel>
+                        <TextBlock x:Name="KeyNotice" TextWrapping="Wrap" Foreground="#E5BDFF" AutomationProperties.LiveSetting="Polite" Margin="2,10,2,0"/>
+                        <StackPanel x:Name="KeyGroups"/>
+                    </StackPanel>
                     <StackPanel x:Name="ShortcutsPage" Visibility="Collapsed">
 
                         <TextBlock Text="Window behavior" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
@@ -1403,11 +1457,7 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Auto-grow to fit content" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoGrowPill}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Hide in fullscreen" Style="{StaticResource RowTitle}" /><TextBlock Text="Temporarily hide over fullscreen apps and games." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoHideFullscreen}" /></Grid></Border>
                         </StackPanel></Border>
-                        <TextBlock Text="Keyboard shortcuts" Style="{StaticResource GroupLabel}" />
-                        <Border Style="{StaticResource InsetGroup}"><StackPanel>
-                            <Border Style="{StaticResource PreferenceRow}"><StackPanel><TextBlock Text="Screenshot shortcut" Style="{StaticResource RowTitle}"/><TextBlock Text="Open the capture overlay immediately. Default: Ctrl+Alt+S. Enter a modifier combination such as Ctrl+Shift+S." Style="{StaticResource RowDescription}"/><TextBox Text="{Binding ScreenshotShortcut, UpdateSourceTrigger=LostFocus}" Margin="0,8,0,0"/><TextBlock Text="{Binding ScreenshotStatus}" Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel></Border>
-                    <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Command palette" Style="{StaticResource RowTitle}" /><TextBlock Text="Global shortcut that opens the command palette." Style="{StaticResource RowDescription}" /><TextBlock Text="{Binding CommandPaletteShortcut}" Style="{StaticResource RowDescription}" Margin="0,2,0,0" /><TextBlock Text="{Binding CommandPaletteStatus}" Foreground="#FFFF9F0A" TextWrapping="Wrap" /></StackPanel><Button x:Name="PaletteHotkeyButton" Grid.Column="1" Content="Change" Click="ChangePaletteHotkey_Click" Style="{StaticResource ActionButton}" VerticalAlignment="Top" Margin="16,0,0,0" /></Grid></Border>
-                        </StackPanel></Border>
+                        <Button Content="Manage keyboard shortcuts" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Margin="0,14,0,0" Tag="keyboard" Click="NavigateFromOverview_Click"/>
                         <TextBlock Text="Assistant shortcuts" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><Grid Margin="16,13"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Manage Sutra Assistant activation keys and quick actions." Style="{StaticResource RowDescription}" VerticalAlignment="Center" /><Button Grid.Column="1" Content="Open Sutra Assistant" Tag="q" Click="NavigateFromOverview_Click" Style="{StaticResource ActionButton}" /></Grid></Border>
                     </StackPanel>
