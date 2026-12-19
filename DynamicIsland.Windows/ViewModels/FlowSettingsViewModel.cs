@@ -90,7 +90,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
             Save(reconfigure: true);
         }
     }
-    public string PushKeyNote => $"Hold {PushKey} to speak. Quick taps and shortcuts still work. During dictation, only Esc can interrupt you."
+    public string PushKeyNote => $"Hold {PushKey} to speak. Tap Space after the dots appear to write or edit. Esc cancels."
         + (_settings.FlowPushKey == "RightAlt" ? " Right Alt replaces AltGr while selected." : "");
 
     private const string DefaultMic = "Windows default";
@@ -385,12 +385,17 @@ public sealed class FlowSettingsViewModel : ObservableObject
     public bool FlowDoubleTap
     {
         get => _settings.FlowDoubleTap;
-        set { if (_settings.FlowDoubleTap == value) return; _settings.FlowDoubleTap = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+        set { if (_settings.FlowDoubleTap == value) return; _settings.FlowDoubleTap = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
     }
     public bool FlowBar
     {
         get => _settings.FlowBar;
         set { if (_settings.FlowBar == value) return; _settings.FlowBar = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+    }
+    public bool FlowWritingPreview
+    {
+        get => _settings.FlowWritingPreview;
+        set { if (_settings.FlowWritingPreview == value) return; _settings.FlowWritingPreview = value; Save(); RaisePropertyChanged(); }
     }
     public bool FlowPartial
     {
@@ -454,18 +459,18 @@ public sealed class FlowSettingsViewModel : ObservableObject
     }
     public string FlowToggleKey
     {
-        get => _settings.FlowToggleKey;
-        set { if (_settings.FlowToggleKey == value) return; _settings.FlowToggleKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+        get => _settings.FlowAlternateToggleKey;
+        set { if (_settings.FlowAlternateToggleKey == value) return; _settings.FlowAlternateToggleKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
     }
     public string FlowEditKey
     {
-        get => _settings.FlowEditKey;
-        set { if (_settings.FlowEditKey == value) return; _settings.FlowEditKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+        get => _settings.FlowAlternateEditKey;
+        set { if (_settings.FlowAlternateEditKey == value) return; _settings.FlowAlternateEditKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
     }
     public string FlowWriteKey
     {
-        get => _settings.FlowWriteKey;
-        set { if (_settings.FlowWriteKey == value) return; _settings.FlowWriteKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+        get => _settings.FlowAlternateWriteKey;
+        set { if (_settings.FlowAlternateWriteKey == value) return; _settings.FlowAlternateWriteKey = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
     }
     public string FlowActionKey
     {

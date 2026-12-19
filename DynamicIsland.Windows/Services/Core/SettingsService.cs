@@ -124,7 +124,15 @@ public sealed class SettingsService(LoggingService log)
         if (previousSchema < 17 && !settings.TopNotchMode && settings.IslandSize == IslandSize.Normal &&
             settings.IslandWidth == 230 && settings.IslandHeight == 62 && settings.IslandCornerRadius == 22)
             settings.IslandHeight = AppSettings.DefaultIslandHeight;
-        settings.SchemaVersion = Math.Max(17, settings.SchemaVersion);
+        if (previousSchema < 18)
+        {
+            var single = string.IsNullOrWhiteSpace(settings.FlowHoldKey);
+            settings.FlowAlternateToggleKey = single && settings.FlowToggleKey == "Ctrl+Alt+F8" ? "" : settings.FlowToggleKey;
+            settings.FlowAlternateEditKey = single && settings.FlowEditKey == "Ctrl+Alt+F9" ? "" : settings.FlowEditKey;
+            settings.FlowAlternateWriteKey = single && settings.FlowWriteKey == "Ctrl+Alt+F10" ? "" : settings.FlowWriteKey;
+            if (single && settings.FlowToggleKey == "Ctrl+Alt+F8") settings.FlowDoubleTap = true;
+        }
+        settings.SchemaVersion = Math.Max(18, settings.SchemaVersion);
         settings.NotificationPollSeconds = Math.Clamp(double.IsFinite(settings.NotificationPollSeconds) ? settings.NotificationPollSeconds : 1, 0.1, 30);
         settings.MediaPollMilliseconds = Math.Clamp(settings.MediaPollMilliseconds, 100, 3000);
         settings.AudioPollMilliseconds = Math.Clamp(settings.AudioPollMilliseconds, 100, 3000);

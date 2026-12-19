@@ -21,6 +21,8 @@ public sealed class FlowDotMatrixView : FrameworkElement
     private static readonly Color White = Color.FromRgb(0xF5, 0xF5, 0xFA);
     private static readonly Color Green = Color.FromRgb(0x78, 0xE1, 0xA0);
     private static readonly Color Red = Color.FromRgb(0xFF, 0x7A, 0x7A);
+    private static readonly Color Cyan = Color.FromRgb(92, 227, 242);
+    private static readonly Color Violet = Color.FromRgb(211, 128, 255);
     private static readonly Color Lavender = Color.FromRgb(0xB9, 0xA5, 0xFD);
 
     private FlowController? _controller;
@@ -178,7 +180,8 @@ public sealed class FlowDotMatrixView : FrameworkElement
                 if (appear <= 0) continue;
 
                 var on = 0.0;
-                var color = White;
+                var color = _controller != null && _state is (FlowState.Listening or FlowState.Released or FlowState.Polishing)
+                    ? Mix(Cyan, Violet, Math.Round(16.0 * c / (cols - 1)) / 16) : White;
                 var grow = 0.0;
                 var rowDist = Math.Abs(r - midRow);
                 switch (_state)
@@ -214,6 +217,7 @@ public sealed class FlowDotMatrixView : FrameworkElement
 
                 on = Math.Round(on * 20) / 20;
                 appear = Math.Round(appear * 10) / 10;
+                if (_controller != null && on == 0) continue;
                 var fill = Mix(Unlit, color, on);
                 // Fade from the island background on the way in.
                 fill = Color.FromArgb((byte)(255 * appear), fill.R, fill.G, fill.B);

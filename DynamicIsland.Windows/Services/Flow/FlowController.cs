@@ -63,6 +63,9 @@ public sealed partial class FlowController : IDisposable
         _hook.CaptureTargetAtPress = _injector.CaptureTarget;
         _pipeline.PasteMeasured = ms => _pasteMs = ms;
         _hook.Pressed += HoldStart;
+        _hook.Toggle = ToggleHandsFree;
+        _hook.Writing = SwitchToWriting;
+        _hook.HandsFree = () => _mode == "Hands-free" && _pipeline.IsRecording;
         _hook.Released += HoldEnd;
         _hook.Cancelled += CancelTake;
         _hook.EscapeActive = () => _pipeline.IsBusy;
@@ -87,6 +90,7 @@ public sealed partial class FlowController : IDisposable
     {
         _hook.Configure(_settings.FlowEnabled, string.IsNullOrWhiteSpace(_settings.FlowHoldKey) ? FlowKeyGate.KeyFor(_settings.FlowPushKey) : -1);
         _hook.LockKeys = _settings.FlowLock;
+        _hook.DoubleTap = _settings.FlowDoubleTap;
         _keys.Configure(_settings);
         if (!_settings.FlowHistory) History.Clear(); else Purge();
         if (_settings.FlowEnabled) _ = PrepareModelAsync();
@@ -358,7 +362,7 @@ public sealed partial class FlowController : IDisposable
         _heldText = null;
         _partial?.Cancel();
         _expiry.Stop(); _tick.Stop();
-        _bar?.Close();
+        ResolveReview("Cancel");
         _keys.Dispose();
         _ducker.Dispose();
         _pipeline.Dispose();

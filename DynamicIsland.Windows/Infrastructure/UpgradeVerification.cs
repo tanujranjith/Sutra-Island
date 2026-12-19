@@ -55,6 +55,67 @@ internal static partial class UpgradeVerification
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
         void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_FLOW") == "1")
+        {
+            var oldFlowSettings = new AppSettings { SchemaVersion = 17, FlowDoubleTap = false, FlowEditKey = "Ctrl+Shift+W" };
+            typeof(SettingsService).GetMethod("Normalize", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [oldFlowSettings]);
+            Check(oldFlowSettings.FlowDoubleTap && oldFlowSettings.FlowAlternateToggleKey == "" && oldFlowSettings.FlowAlternateWriteKey == "",
+                "Stock bindings migrate to gestures");
+            Check(oldFlowSettings.FlowAlternateEditKey == "Ctrl+Shift+W" && oldFlowSettings.FlowWriteKey == "Ctrl+Alt+F10",
+                "Custom shortcuts and rollback keys survive migration");
+            settings.FlowSounds = settings.FlowDuckAudio = false;
+            settings.AnimationIntensity = AnimationIntensity.Expressive;
+            settings.TopNotchMode = true;
+            vm.ApplySettings();
+            window.ApplySettings();
+            using var flow = new Services.Flow.FlowController(settings, settingsService, window.Dispatcher, log, registry, secrets);
+            window.AttachFlow(flow);
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            void Present(Services.Flow.FlowState state, string mode)
+            {
+                typeof(Services.Flow.FlowController).GetField("_mode", flags)!.SetValue(flow, mode);
+                typeof(Services.Flow.FlowController).GetMethod("Publish", flags)!.Invoke(flow, [new Services.Flow.FlowStatus(state)]);
+            }
+            async Task Snapshot(string name)
+            {
+                await Task.Delay(520);
+                await Capture(name);
+                Check(Math.Abs(shell.VisibleSize.Width - shell.ActualWidth) < 2, name + " finished its shell animation");
+            }
+            Present(Services.Flow.FlowState.Listening, "Hands-free");
+            await Snapshot("hands-free");
+            Check(((FrameworkElement)window.FindName("FlowPause")).IsVisible, "Pause is available");
+            Present(Services.Flow.FlowState.Released, "Hands-free");
+            Present(Services.Flow.FlowState.Listening, "Edit");
+            await Snapshot("edit-listening");
+            Present(Services.Flow.FlowState.Polishing, "Edit");
+            await Snapshot("processing");
+            var decision = flow.ReviewAsync("Could you send me the slides by Friday? Thanks!", "Edit",
+                CancellationToken.None, "Send me the slides by Friday.");
+            await Snapshot("edit");
+            var accept = (System.Windows.Controls.Button)window.FindName("FlowAccept");
+            Check(!accept.Focusable && accept.IsVisible, "Review button is non-focusable");
+            object[] activation = { nint.Zero, 0x21, nint.Zero, nint.Zero, false };
+            var activationResult = typeof(IslandWindow).GetMethod("FlowMouseActivation", flags)!.Invoke(window, activation);
+            Check(activationResult is nint value && value == 3 && (bool)activation[4], "Clicks preserve the foreground app");
+            Check(accept.ActualWidth > 95 && accept.ActualHeight >= 30, "Confirmation action fits");
+            accept.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Check(await decision.WaitAsync(TimeSpan.FromSeconds(2)) == "Apply", "Review resolves on click");
+            var draft = flow.ReviewAsync(string.Join("\n", Enumerable.Repeat("A line of a longer draft.", 55)), "Write", CancellationToken.None);
+            await Snapshot("write");
+            Check(((ScrollViewer)window.FindName("FlowScroll")).ScrollableHeight > 0, "Long writing scrolls");
+            flow.ResolveReview("Cancel");
+            Check(await draft == "Cancel", "Cancel returns without applying");
+            Present(Services.Flow.FlowState.Pasted, "Write");
+            await Snapshot("done");
+            Present(Services.Flow.FlowState.Idle, "Hold");
+            await Snapshot("idle");
+            Check(!((FrameworkElement)window.FindName("FlowOverlay")).IsVisible, "Flow leaves the original content visible");
+            File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
+            window.Close();
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_MAIN_MOTION") == "1")
         {
             settings.AnimationIntensity = AnimationIntensity.Expressive;

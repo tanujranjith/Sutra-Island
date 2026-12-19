@@ -5,7 +5,7 @@ using DynamicIsland.Windows.ViewModels;
 
 namespace DynamicIsland.Windows.Views;
 
-/// <summary>Sutra Flow presentation: the island keeps its size and its content morphs into dots.</summary>
+/// <summary>Sutra Flow presentation: the shell grows from listening dots into a draft review.</summary>
 public partial class IslandWindow
 {
     private FlowController? _flow;
@@ -14,6 +14,8 @@ public partial class IslandWindow
     {
         _flow = flow;
         FlowDots.Attach(flow);
+        HookFlowSurface();
+        flow.PresentationChanged += PresentFlowSurface;
         flow.StatusChanged += (_, status) => ShowFlow(status);
         flow.HeldTextChanged += (_, _) =>
         {
@@ -81,6 +83,7 @@ public partial class IslandWindow
         var entering = status.State != FlowState.Idle;
         if (entering) FlowDots.SetState(status.State);
         AnimateFlowOverlay(entering, reduced);
+        PresentFlowSurface();
     }
 
     private void RefreshFlowMotion()

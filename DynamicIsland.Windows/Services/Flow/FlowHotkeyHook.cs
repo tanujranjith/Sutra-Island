@@ -28,6 +28,12 @@ public sealed class FlowHotkeyHook : IDisposable
     private volatile bool _enabled = true;
     private readonly FlowKeyGate _gate;
     internal Func<bool>? EscapeActive;
+    internal Func<bool>? HandsFree;
+    internal Action? Toggle, Writing;
+    internal volatile Action? AcceptReview;
+    private bool _acceptDown;
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    internal bool DoubleTap { set { lock (_keyGateLock) _gate.DoubleTap = value; } }
     internal bool LockKeys { set { lock (_keyGateLock) _gate.LockKeys = value; } }
     internal void Queue(Action action) => Raise(action);
     private bool _escapeDown;
@@ -111,8 +117,18 @@ public sealed class FlowHotkeyHook : IDisposable
                                 _escapeDown = down;
                                 return 1;
                             }
-                            if (!_gate.Held && EscapeActive?.Invoke()==true) return CallNextHookEx(_hook, code, wParam, lParam);
-                            decision = _gate.OnKey((int)data.vkCode, down, data.time);
+                            // The destination keeps focus. Only handle an explicit confirmation chord.
+                            var accept = AcceptReview;
+                            if (data.vkCode == 0x0D && (_acceptDown || down && accept != null && GetAsyncKeyState(0x11) < 0))
+                            {
+                                if (!_acceptDown && accept != null) Raise(accept);
+                                _acceptDown = down;
+                                return 1;
+                            }
+                            var latched = HandsFree?.Invoke() == true;
+                            if (!_gate.Held && !latched && EscapeActive?.Invoke()==true && down)
+                                return CallNextHookEx(_hook, code, wParam, lParam);
+                            decision = _gate.OnKey((int)data.vkCode, down, data.time, latched);
                             switch (decision.Signal)
                             {
                                 case FlowKeyGate.Signal.Pressed:
@@ -125,6 +141,8 @@ public sealed class FlowHotkeyHook : IDisposable
                                         Raise(() => handler(captured));
                                     }
                                     break;
+                                case FlowKeyGate.Signal.Writing: Raise(Writing); break;
+                                case FlowKeyGate.Signal.Toggle: Raise(Toggle); break;
                                 case FlowKeyGate.Signal.Released: Raise(Released); break;
                                 case FlowKeyGate.Signal.Cancelled: Raise(Cancelled); break;
                             }

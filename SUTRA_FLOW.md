@@ -2,16 +2,20 @@
 
 Sutra Flow is push-to-talk dictation built into Sutra Island. Hold **Right Ctrl**, speak, and let go. The text is transcribed on your PC, tidied up, and pasted wherever your cursor is.
 
-## Voice writing in 1.6
+## Voice writing in 1.7
 
-Hold Right Ctrl for ordinary dictation. In **Settings → Sutra Flow → Controls**, click any shortcut field and type a combination to change it. Backspace clears it. The custom hold shortcut takes priority over the single-key setting. A warning means the combination could not be registered. Press these shortcuts once to start and again to finish.
+- **Hold Right Ctrl** for ordinary dictation. Release to insert.
+- **Double-tap Right Ctrl** to start hands-free. Double-tap again to finish, or use the Island’s checkmark. The Island also offers Pause, Resume and Cancel. Press **Esc** to discard the take.
+- **Hold Right Ctrl until the dots appear, then tap Space** to give a writing instruction. Keep holding Right Ctrl while speaking. Release it to finish. Quick Ctrl+Space still goes to your app.
+- **With a selection**, Flow edits up to 16,000 characters. Confirm what to send, then compare the original and proposed wording. Replace selection requires the original field and selection.
+- **With an empty selection**, Flow drafts from your prompt. Review the draft before inserting. Retry regenerates from the same instruction. Copy and Cancel leave your field untouched. Use **Ctrl+Enter** to confirm the visible primary action or **Esc** to dismiss.
+- **Ctrl+Alt+F11** runs supported local Island controls after confirmation.
 
-- **Ctrl+Alt+F8** starts hands-free dictation. You can also enable double-tap on the hold key. Finish from the floating bar or use Esc to cancel.
-- **Ctrl+Alt+F9** edits selected text. Select up to 16,000 characters in a field that exposes a selection through Windows UI Automation. Speak your instruction, confirm what to share, and review the proposed edit. Applying requires the original field and selection. Copy and Cancel leave the field untouched. Retry regenerates from the original instruction.
-- **Ctrl+Alt+F10** writes from your spoken prompt. Review before applying. Edit and Write use the provider in Cleanup even with ordinary AI cleanup off. Cloud providers receive text, including the selection for Edit after confirmation. Use a configured local Ollama provider for local writing.
-- **Ctrl+Alt+F11** runs supported local Island controls. Try a timer or media command. Check the interpreted action and click Run. Unrecognized requests stop without running anything.
+Automatic mode requires a field that exposes its selection to Windows UI Automation. In **Settings → Sutra Flow → Controls**, you can assign separate hands-free, edit and writing shortcuts. Press a dedicated shortcut once to start and again to finish. Click a shortcut field to record a combination, or press Backspace to clear it. A custom hold combination replaces the single-key gestures. A warning means the combination could not be registered.
 
-The bar shows time and microphone level with Pause, Finish, and Cancel. Enabling live preview processes a rolling ten-second window every few seconds. The final transcript uses the complete recording. Recording limits include pauses. A silence setting of 0 disables automatic finish.
+Edit and Write use the provider in Cleanup even with ordinary AI cleanup turned off. Cloud providers receive the instruction and, for edits, your selection after confirmation. Use a configured local Ollama provider for local writing.
+
+The Island shows a waveform, elapsed time and recording controls during hands-free listening. Live preview processes a rolling ten-second window locally every few seconds. It starts enabled for writing and disabled for regular dictation. Change each independently in Controls. The final transcript uses the full recording. Recording limits include pauses. A silence setting of 0 disables automatic finish.
 
 ### Writing and vocabulary
 
@@ -35,7 +39,7 @@ The extension needs tab access to read the host. It sends browser family, hostna
 2. Hold **Right Ctrl** and talk. After about a quarter of a second the island's content dissolves into a dot grid, and the columns move with your voice.
 3. Let go. Transcription starts as the dots flatten into a row. The dots shimmer during processing and draw a green check after a successful paste.
 
-A quick tap of Right Ctrl does nothing. Pressing another key within 0.3 seconds (Right Ctrl+C, Right Ctrl+V) works as a normal shortcut and cancels the dictation. After that the dictation locks: other keys are ignored and never reach the app, so an accidental arrow key can't move your cursor or stop you. Press **Esc** to cancel.
+A single quick tap of Right Ctrl does nothing. Pressing another key within 0.3 seconds (Right Ctrl+C, Right Ctrl+V) works as a normal shortcut and cancels the dictation. After that the optional keyboard lock blocks stray keys while Space starts voice writing. Press **Esc** to cancel.
 
 ### Recovering text
 

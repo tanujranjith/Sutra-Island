@@ -1,3 +1,14 @@
+# Sutra Island v1.7.0
+
+- **Hold Right Ctrl** to dictate. **Double-tap Right Ctrl** to start or finish hands-free recording.
+- **Hold Right Ctrl until the dots appear, tap Space and keep holding Right Ctrl while you speak.** Flow edits selected text or drafts new writing when nothing is selected. Release to finish. Review selected text before sending it to your configured provider.
+- Flow now opens directly inside the Island with a color waveform, animated transitions, pause and finish controls, and scrollable reviews. Use **Ctrl+Enter** to confirm the primary action or **Esc** to cancel.
+- Customize combinations under **Settings → Sutra Flow → Controls**. Custom hold combinations keep their separate writing shortcuts. Automatic selection detection requires a compatible text field.
+
+Install from **Settings → Advanced → Updates → Check for updates → Update and restart**.
+
+---
+
 # Sutra Island v1.6.1
 
 - The Island now identifies sites such as Apple Music, YouTube and Spotify without installing an extension. It checks browser tab labels locally for an audio indicator or a matching track title, even when another tab is in front.

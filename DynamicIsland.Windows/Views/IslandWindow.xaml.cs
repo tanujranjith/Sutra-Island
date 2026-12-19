@@ -217,7 +217,7 @@ public partial class IslandWindow : Window
     {
         _fullscreenTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(_viewModel.Settings.WindowPollSeconds, 1, 10));
         Topmost = _settingsWindowOpen || _viewModel.Settings.AlwaysOnTop;
-        _position.ApplyWindowStyles(this, _viewModel.Settings, _viewModel.IsCompact);
+        _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
         ApplyCaptureAffinity();
         ApplyLayout(animate: false);
 
@@ -388,7 +388,7 @@ public partial class IslandWindow : Window
         else if (e.PropertyName == nameof(IslandViewModel.IsExpanded))
         {
             if (_suppressExpandedAnimation) return;
-            _position.ApplyWindowStyles(this, _viewModel.Settings, _viewModel.IsCompact);
+            _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
             // Dynamic rows (AirPods, timers, quotes) can appear while the island is compact.
             // Recompute the host HWND before expanding; animating only the inner shell leaves the
             // transparent window at its old compact-state height and clips the bottom of the pill.
@@ -929,6 +929,11 @@ public partial class IslandWindow : Window
             SizeExpandedViewport(m.eW, m.eH);
 
         var (targetPillWidth, targetPillHeight) = expanded ? ExpandedPillSize(m, available) : (m.cW, m.cH);
+        if (_flowSize is { } flowSize)
+        {
+            targetPillWidth = Math.Min(flowSize.Width, Math.Max(100, available.Width - 24));
+            targetPillHeight = Math.Min(flowSize.Height, Math.Max(80, available.Height - 24));
+        }
         UpdateTimerOrbLayout(m.cW, m.cH);
         UpdatePrivacyIndicatorLayout(targetPillWidth, targetPillHeight);
         // The timer panel carries no drop shadow; keep just enough edge room for its 8px
@@ -936,6 +941,8 @@ public partial class IslandWindow : Window
         const double timerEdgePadding = 12d;
         var desiredWindowHeight = _timerPanelOpen ? Math.Max(m.winH, TimerPanelHeight + timerEdgePadding) : m.winH;
         var desiredWindowWidth = _timerPanelOpen ? Math.Max(m.winW, TimerPanelWidth + timerEdgePadding) : m.winW;
+        if (_flowSize != null)
+            desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + 20);
         if (NotifBanner.Visibility == Visibility.Visible && !_timerPanelOpen)
         {
             // The notification banner hangs below the shell: reserve room for it while visible
@@ -1106,7 +1113,7 @@ public partial class IslandWindow : Window
         var q = _viewModel.ShowQSurface;
         var target = (expanded, q, compactContent, targetW, targetH);
         var canAnimate = !_viewModel.IsReducedMotion && !_timerPanelOpen;
-        if (_expandAnimating && canAnimate && _pillTarget is { } running &&
+        if (!_flowRetarget && _expandAnimating && canAnimate && _pillTarget is { } running &&
             running.Expanded == expanded && running.Q == q && running.Compact == compactContent)
         {
             // Keep the arranged viewport stable while the outline is moving. A widget,
@@ -1118,7 +1125,7 @@ public partial class IslandWindow : Window
         _refreshPillAfterMotion = false;
 
         var current = GlassShell.VisibleSize;
-        if (expanded) SizeExpandedViewport(targetW, targetH);
+        if (expanded && _flowSize == null) SizeExpandedViewport(targetW, targetH);
 
         // A layout refresh can retarget an active morph or leave it running. It must not
         // start a new content fade for an idle, already-open panel.
@@ -1150,8 +1157,10 @@ public partial class IslandWindow : Window
         SetSurfaceInMotion(GlassShell, moving: true);
         SuspendPillShadow();
 
-        var duration = MainIslandMorphDuration(expanded);
-        if (reversing)
+        var duration = _flowRetarget
+            ? TimeSpan.FromMilliseconds(targetH > current.Height ? 300 : 235)
+            : MainIslandMorphDuration(expanded);
+        if (reversing && !_flowRetarget)
             duration = IslandMotion.Retarget(duration, Math.Abs(current.Width - targetW),
                 Math.Abs(ExpandedViewport.Width - compactW));
         if (crossFade)
@@ -1196,7 +1205,7 @@ public partial class IslandWindow : Window
             if (generation != _pillAnimationGeneration) return;
             lastSample = elapsed;
             var progress = IslandMotion.Progress(elapsed, duration);
-            GlassShell.SetRevealProgress(expanded ? IslandMotion.Expand(progress) : IslandMotion.Smooth(progress));
+            GlassShell.SetRevealProgress(expanded && _flowSize == null ? IslandMotion.Expand(progress) : IslandMotion.Smooth(progress));
             if (crossFade)
             {
                 // Keep text on a fixed baseline while the shell moves around it.
@@ -1632,6 +1641,7 @@ public partial class IslandWindow : Window
         _collapseTimer.Stop();
         _idleTimer.Stop();
         SetDimmed(false);
+        if (_flowOverlayActive) return;
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
         if (_viewModel.CompactVoiceVisible) { _viewModel.SetCompactVoiceHovered(true); return; }
         if (!_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
@@ -1640,6 +1650,7 @@ public partial class IslandWindow : Window
 
     private void Pill_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        if (_flowOverlayActive) return;
         _viewModel.SetCompactVoiceHovered(false);
         if (_viewModel.CompactVoiceVisible) return; // the orb manages its own hold; never dim it
         if (_viewModel.IsExpanded && _viewModel.ShowQSurface) return;
@@ -1728,7 +1739,7 @@ public partial class IslandWindow : Window
 
     private void CheckFullscreen()
     {
-        if (_hiddenForCapture || _settingsWindowOpen) return;
+        if (_hiddenForCapture || _settingsWindowOpen || _flowOverlayActive) return;
         if (_updateRestartVisibleSince != 0 &&
             Stopwatch.GetElapsedTime(_updateRestartVisibleSince) < TimeSpan.FromSeconds(6)) return;
         _updateRestartVisibleSince = 0;
@@ -1966,7 +1977,7 @@ public partial class IslandWindow : Window
 
     private void Pill_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (_viewModel.CompactVoiceVisible) { e.Handled = true; return; }
+        if (_flowOverlayActive || _viewModel.CompactVoiceVisible) { e.Handled = true; return; }
         if (!_timerPanelOpen && _viewModel.IsCompact)
         {
             RequestMainExpansion();
@@ -2566,7 +2577,7 @@ public partial class IslandWindow : Window
         if (e.Mode == PowerModes.Resume)
             Dispatcher.BeginInvoke(() =>
             {
-                _position.ApplyWindowStyles(this, _viewModel.Settings, _viewModel.IsCompact);
+                _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
                 _position.PositionInitial(this, _viewModel.Settings);
             });
     }

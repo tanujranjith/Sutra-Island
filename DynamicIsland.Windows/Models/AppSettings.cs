@@ -15,7 +15,7 @@ public sealed class AppSettings
     public IslandGlance PinnedGlance { get; set; }
     public List<TrayItem> DropTrayItems { get; set; } = [];
     public List<CapturedNote> CapturedNotes { get; set; } = [];
-    public int SchemaVersion { get; set; } = 17;
+    public int SchemaVersion { get; set; } = 18;
     public bool LaunchOnStartup { get; set; }
     public bool AlwaysOnTop { get; set; } = true;
     public bool LockPosition { get; set; }
@@ -234,7 +234,7 @@ public sealed class AppSettings
     // ===== Sutra Flow (push-to-talk dictation) =====
     public bool FlowWarm { get; set; } = true;
     public bool FlowLock { get; set; } = true;
-    public bool FlowDoubleTap { get; set; } = false;
+    public bool FlowDoubleTap { get; set; } = true;
     public bool FlowBar { get; set; } = false;
     public bool FlowPartial { get; set; } = false;
     public bool FlowHistory { get; set; } = false;
@@ -248,9 +248,14 @@ public sealed class AppSettings
     public string FlowReplacements { get; set; } = "";
     public string FlowAppTerms { get; set; } = "";
     public string FlowExcluded { get; set; } = "";
+    // Leave the 1.6 bindings intact for users returning to an earlier executable.
     public string FlowToggleKey { get; set; } = "Ctrl+Alt+F8";
     public string FlowEditKey { get; set; } = "Ctrl+Alt+F9";
     public string FlowWriteKey { get; set; } = "Ctrl+Alt+F10";
+    public string FlowAlternateToggleKey { get; set; } = "";
+    public string FlowAlternateEditKey { get; set; } = "";
+    public string FlowAlternateWriteKey { get; set; } = "";
+    public bool FlowWritingPreview { get; set; } = true;
     public string FlowActionKey { get; set; } = "Ctrl+Alt+F11";
     public string FlowHoldKey { get; set; } = "";
     public bool FlowQuickClean { get; set; } = true;

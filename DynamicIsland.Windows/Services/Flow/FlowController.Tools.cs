@@ -36,7 +36,7 @@ public sealed partial class FlowController
             Warning="";
             if(!s.FlowEnabled) return;
             int id=0;
-            foreach(var chord in new[]{s.FlowToggleKey,s.FlowEditKey,s.FlowWriteKey,s.FlowHoldKey,s.FlowActionKey})
+            foreach(var chord in new[]{s.FlowAlternateToggleKey,s.FlowAlternateEditKey,s.FlowAlternateWriteKey,s.FlowHoldKey,s.FlowActionKey})
             {
                 id++;
                 if(string.IsNullOrWhiteSpace(chord)) continue;
@@ -67,10 +67,11 @@ public sealed partial class FlowController
     public string ShortcutWarning=>_keys.Warning;
     readonly DispatcherTimer _tick=new(){Interval=TimeSpan.FromMilliseconds(100)};
     readonly DispatcherTimer _expiry=new(){Interval=TimeSpan.FromSeconds(5)};
-    FlowPanel? _bar;
+    private bool _writingHold;
     CancellationTokenSource? _partial;
-    long _started,_released,_lastSound,_lastTap,_speechStart,_speechMs,_cleanMs,_pasteMs,_totalMs,_micMs;
-    string _mode="Hold",_profile="General",_result="Ready";
+    long _started,_released,_lastSound,_speechStart,_speechMs,_cleanMs,_pasteMs,_totalMs,_micMs;
+    volatile string _mode="Hold";
+    string _profile="General",_result="Ready";
     bool _safeField;
     FlowTarget? _destination;
     Task<string?>? _selection;
@@ -118,22 +119,41 @@ public sealed partial class FlowController
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(nint hwnd,System.Text.StringBuilder text,int count);
     void HoldStart(FlowTarget? target)
     {
-        if(_pipeline.IsBusy || !_settings.FlowEnabled) return;
-        var latch=_settings.FlowDoubleTap && Environment.TickCount64-_lastTap<400;
-        _lastTap=0;
-        BeginTake(target,latch?"Hands-free":"Hold");
+        if (!_pipeline.IsBusy) BeginTake(target, "Hold");
     }
+
+    void ToggleHandsFree()
+    {
+        if (!_pipeline.IsRecording) return;
+        if (_mode == "Hands-free") EndTake();
+        else if (_mode == "Hold") _mode = "Hands-free";
+    }
+
+    void SwitchToWriting()
+    {
+        if (_mode != "Hold" || !_pipeline.IsRecording) return;
+        _writingHold = true;
+        _mode = "Writing";
+        _selection = _destination is { } target ? FlowTextInjector.ReadSelectionAsync(target)
+            : Task.FromResult<string?>(null);
+        _ui.BeginInvoke(() =>
+        {
+            if (!_pipeline.IsRecording) return;
+            StartPreview();
+            UpdateBar();
+        });
+    }
+
     void HoldEnd()
     {
-        if(_mode!="Hold" || !_pipeline.IsRecording) return;
-        if(Environment.TickCount64-_started<260) _lastTap=Environment.TickCount64;
-        EndTake();
+        if ((_mode == "Hold" || _writingHold) && _pipeline.IsRecording) EndTake();
     }
     void BeginTake(FlowTarget? target,string mode)
     {
         if(_pipeline.IsBusy || !_settings.FlowEnabled) return;
         _started=_lastSound=Environment.TickCount64;
         _mode=mode;
+        _writingHold=false;
         _destination=target;
         _safeField=false;
         _recorder.Paused=false;
@@ -161,24 +181,26 @@ public sealed partial class FlowController
         if(status.State==FlowState.Listening)
         {
             _tick.Start();
-            if(_settings.FlowBar || _settings.FlowPartial || _mode!="Hold"){
-                _bar?.Close();
-                _bar=new FlowPanel(()=>_recorder.Paused=!_recorder.Paused,()=>_hook.Queue(EndTake),()=>_hook.Queue(CancelTake));
-                _bar.Show();
-                UpdateBar();
-            }
-            if(_settings.FlowPartial){
-                _partial=new();
-                _=PreviewLoop(_partial.Token);
-            }
+            PartialText = "";
+            Elapsed = 0;
+            if (_mode == "Hands-free") HandsFreeCount++;
+            StartPreview();
         }else{
             if(!_pipeline.IsBusy && status.State is (FlowState.Idle or FlowState.Error or FlowState.Pasted)) { _selection=null; _destination=null; _lastPasted=null; }
             _tick.Stop();
             _partial?.Cancel();
-            if(status.State is FlowState.Released or FlowState.Polishing) _bar?.Processing();
-            else {_bar?.Close(); _bar=null;}
+            PartialText = "";
         }
     }
+    private void StartPreview()
+    {
+        if (_partial is { IsCancellationRequested: false }) return;
+        bool writing = _mode is "Edit" or "Write" or "Writing";
+        if (!(writing ? _settings.FlowWritingPreview : _settings.FlowPartial)) return;
+        _partial = new();
+        _ = PreviewLoop(_partial.Token);
+    }
+
     void UpdateBar()
     {
         if(!_pipeline.IsRecording) return;
@@ -190,18 +212,19 @@ public sealed partial class FlowController
             _tick.Stop();
             _hook.Queue(EndTake);
         }
-        _bar?.Update(_mode,elapsed,Level,_recorder.Paused);
+        Elapsed = elapsed;
+        PresentationChanged?.Invoke();
     }
     async Task PreviewLoop(CancellationToken token)
     {
         try{
             while(!token.IsCancellationRequested){
-                await Task.Delay(3000,token);
+                await Task.Delay(_mode is "Edit" or "Write" or "Writing" ? 1600 : 3000, token);
                 if(_recorder.Paused || !Engine.IsModelInstalled) continue;
                 var audio=_recorder.RecentAudio();
                 if(audio.Length<16000) continue;
                 var preview=await Task.Run(()=>Engine.TranscribeAsync(audio,Vocabulary(),token,maxThreads:2),token);
-                if(!token.IsCancellationRequested) _bar?.Partial(preview);
+                if(!token.IsCancellationRequested) PartialText = preview;
             }
         }catch(Exception){ /* Final transcription runs independently. */ }
     }
@@ -210,13 +233,19 @@ public sealed partial class FlowController
     async Task<string> ComposeAsync(string raw,CancellationToken token)
     {
         if(_mode=="Action"){
-            await _ui.InvokeAsync(()=>{ _bar?.Close(); _bar=null; });
             if(IslandAction==null) throw new FlowException("Island controls unavailable.");
             await _ui.InvokeAsync(()=>IslandAction(raw,token)).Task.Unwrap();
             throw new OperationCanceledException();
         }
         string? selection=_selection==null?null:await _selection.ConfigureAwait(false);
         _safeField=selection!=null;
+        if (_mode == "Writing")
+        {
+            // Only send a writing request after verifying the original field.
+            if (selection is null) throw new FlowException("Can't verify the selection. Use a dedicated writing shortcut in Controls.");
+            _mode = selection.Length == 0 ? "Write" : "Edit";
+            if (_destination != null) _destination.RequiredSelection = selection;
+        }
         if(_mode is "Edit" or "Write")
         {
             var target=_destination;
@@ -224,19 +253,17 @@ public sealed partial class FlowController
                 throw new FlowException("Choose an accessible text field or selection first.");
             if(_mode=="Edit"){
                 target.RequiredSelection=selection;
-                await _ui.InvokeAsync(()=>{_bar?.Close(); _bar=null;});
-                var consent=await _ui.InvokeAsync(()=>FlowPanel.Review(
+                var consent=await _ui.InvokeAsync(()=>ReviewAsync(
                     $"Send your spoken instruction and {selection.Length} selected characters to {_ai.ProviderId}?\n\n{selection}", "Edit selection",token)).Task.Unwrap();
                 if(consent!="Send") throw new OperationCanceledException();
             }
             while(true){
                 token.ThrowIfCancellationRequested();
-                if(await FlowTextInjector.ReadSelectionAsync(target,_mode=="Write")!=selection)
+                if(await FlowTextInjector.ReadSelectionAsync(target, _mode=="Write" && target.RequiredSelection == null)!=selection)
                     throw new FlowException("The selection changed.");
                 var draft=await _ai.DraftAsync(raw,target.RequiredSelection,_profile,token);
                 if(_profile=="Terminal") draft=FlowTyping.Typable(draft);
-                await _ui.InvokeAsync(()=>{ _bar?.Close(); _bar=null; });
-                var choice=await _ui.InvokeAsync(()=>FlowPanel.Review(draft,_mode,token)).Task.Unwrap();
+                var choice=await _ui.InvokeAsync(()=>ReviewAsync(draft,_mode,token,target.RequiredSelection)).Task.Unwrap();
                 token.ThrowIfCancellationRequested();
                 if(choice=="Retry") continue;
                 if(choice=="Apply") return draft;

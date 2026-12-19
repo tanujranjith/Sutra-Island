@@ -304,7 +304,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             var request = controls.DescribeDirect(prompt);
             if (request is null) throw new Services.Flow.FlowException("No matching Island control.");
             var details = $"{request.Command}  {request.Argument}  {request.Value}\n\n{prompt}";
-            if (await Services.Flow.FlowPanel.Review(details, "Island action", token) != "Run") return;
+            if (await _flow.ReviewAsync(details, "Island action", token) != "Run") return;
             token.ThrowIfCancellationRequested();
             var result = await controls.TryExecuteDirectAsync(prompt,token);
             if (result != null) _tray?.ShowNotification("Sutra Flow",result.Message);

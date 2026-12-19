@@ -1306,17 +1306,96 @@
                                         ActionFeedback="{Binding CompactVoiceAction}" ActionFromLevel="{Binding CompactVoiceActionFrom}" ErrorText="{Binding CompactVoiceError}"
                                         ReducedMotion="{Binding IsReducedMotion}" Palette="{Binding QThemePalette}" />
 
-                <!-- Sutra Flow: while dictating, the island's content dissolves into a dot-matrix voice display. -->
-                <!-- Same surface as the island itself so only the content changes, not the island's colour. -->
-                <Border x:Name="FlowOverlay" Panel.ZIndex="500" Margin="-1" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandSurfaceBrush}" BorderBrush="#8CB9A5FD" BorderThickness="1" AutomationProperties.Name="Sutra Flow dictation">
+                <!-- Flow shares the shell's reveal mask, position and animation clock. -->
+                <Border x:Name="FlowOverlay" Panel.ZIndex="500" Margin="-1" Visibility="Collapsed" Opacity="0"
+                        IsHitTestVisible="False" Background="#0D0E12" TextElement.Foreground="#F7F6FB"
+                        AutomationProperties.Name="Sutra Flow dictation">
+                    <Border.Resources>
+                        <Style x:Key="FlowButton" TargetType="Button">
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Foreground" Value="#F6F5FA"/>
+                            <Setter Property="Background" Value="#2B2C34"/>
+                            <Setter Property="Height" Value="34"/>
+                            <Setter Property="MinWidth" Value="34"/>
+                            <Setter Property="FontSize" Value="13"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="17" Padding="{TemplateBinding Padding}">
+                                            <Grid>
+                                                <Border x:Name="Light" Background="#24FFFFFF" CornerRadius="17" Opacity="0"/>
+                                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Light" Property="Opacity" Value="1"/></Trigger>
+                                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".72"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                        <Style x:Key="FlowIcon" TargetType="Button" BasedOn="{StaticResource FlowButton}">
+                            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+                            <Setter Property="FontSize" Value="15"/>
+                            <Setter Property="Width" Value="34"/>
+                            <Setter Property="Padding" Value="0"/>
+                        </Style>
+                    </Border.Resources>
                     <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <views:FlowDotMatrixView x:Name="FlowDots" RenderTransformOrigin="0.5,0.5">
-                            <views:FlowDotMatrixView.RenderTransform><ScaleTransform x:Name="FlowDotsScale" ScaleX="1" ScaleY="1" /></views:FlowDotMatrixView.RenderTransform>
-                        </views:FlowDotMatrixView>
-                        <TextBlock x:Name="FlowRecoveryHint" Grid.Column="1" Visibility="Collapsed" Text="Right-click to copy" FontSize="11" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" Margin="0,0,15,0" VerticalAlignment="Center"/>
-                        <!-- Creator mode: tells an audience (a stream, a recording) why text is appearing. -->
-                        <TextBlock x:Name="FlowCreatorLabel" Text="Dictating with Sutra Flow" Visibility="Collapsed" FontSize="9.5" FontWeight="SemiBold" Foreground="#CCF3EFE7" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" IsHitTestVisible="False" />
+                        <Grid x:Name="FlowListening">
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <Grid x:Name="FlowStrip">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="FlowCancel" Style="{StaticResource FlowIcon}" Visibility="Collapsed" Content="&#xE711;" Tag="Cancel" Click="FlowControl_Click" ToolTip="Cancel (Esc)" AutomationProperties.Name="Cancel recording"/>
+                                <StackPanel x:Name="FlowMode" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="10,0,0,0">
+                                    <TextBlock x:Name="FlowSymbol" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Foreground="#D6AEFF" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="FlowLabel" FontSize="14" FontWeight="SemiBold" Foreground="White" Margin="8,0,0,0"/>
+                                </StackPanel>
+                                <views:FlowDotMatrixView x:Name="FlowDots" Grid.Column="2" MaxHeight="52" RenderTransformOrigin="0.5,0.5">
+                                    <views:FlowDotMatrixView.RenderTransform><ScaleTransform x:Name="FlowDotsScale" ScaleX="1" ScaleY="1"/></views:FlowDotMatrixView.RenderTransform>
+                                </views:FlowDotMatrixView>
+                                <TextBlock x:Name="FlowClock" Visibility="Collapsed" Grid.Column="3" FontSize="14" Foreground="#EDECF5" MinWidth="36" VerticalAlignment="Center" Margin="0,0,9,0" Typography.NumeralAlignment="Tabular"/>
+                                <Button x:Name="FlowPause" Visibility="Collapsed" Grid.Column="4" Style="{StaticResource FlowIcon}" Content="&#xE769;" Tag="Pause" Click="FlowControl_Click" AutomationProperties.Name="Pause" Margin="0,0,8,0"/>
+                                <Button x:Name="FlowFinish" Visibility="Collapsed" Grid.Column="5" Style="{StaticResource FlowIcon}" Content="&#xE73E;" Tag="Finish" Click="FlowControl_Click" ToolTip="Finish" AutomationProperties.Name="Finish recording" Background="#D3B4FF" Foreground="#17131D"/>
+                                <TextBlock x:Name="FlowRecoveryHint" Grid.Column="5" Visibility="Collapsed" Text="Right-click to copy" FontSize="11" Foreground="White" Margin="0,0,15,0" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock x:Name="FlowCaption" Grid.Row="1" Visibility="Collapsed" Foreground="#C8C6D2" FontSize="13" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="8,0,8,12"/>
+                            <TextBlock x:Name="FlowCreatorLabel" Text="Dictating with Sutra Flow" Visibility="Collapsed" FontSize="9.5" FontWeight="SemiBold" Foreground="#CCF3EFE7" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" IsHitTestVisible="False"/>
+                        </Grid>
+                        <Grid x:Name="FlowReview" Visibility="Collapsed" Margin="24,12,24,17">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource FlowIcon}" Background="Transparent" Content="&#xE711;" ToolTip="Dismiss (Esc)" AutomationProperties.Name="Dismiss" Tag="Cancel" Click="FlowControl_Click"/>
+                                <TextBlock x:Name="FlowReviewIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="#D5ABFF" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock x:Name="FlowReviewTitle" Foreground="#FBFAFF" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ScrollViewer x:Name="FlowScroll" Grid.Row="1" Margin="0,8,0,14" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+                                <ScrollViewer.Resources>
+                                    <SolidColorBrush x:Key="QMuted" Color="#ABA9BC"/>
+                                    <Style TargetType="ScrollBar" BasedOn="{StaticResource QScrollBar}"/>
+                                </ScrollViewer.Resources>
+                                <StackPanel>
+                                    <TextBlock x:Name="FlowOriginal" FontSize="14" Foreground="#AEACB9" TextDecorations="Strikethrough" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="FlowDraft" TextWrapping="Wrap" FontSize="16" LineHeight="23" Foreground="#FAFAFE"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="#32FFFFFF" Padding="0,13,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" x:Name="FlowAccept" Style="{StaticResource FlowButton}" Background="#D3B4FF" Foreground="#17131D" FontWeight="SemiBold" Padding="18,0" Click="FlowControl_Click" ToolTip="Confirm (Ctrl+Enter)">
+                                        <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE73E;" Foreground="#17131D" VerticalAlignment="Center"/><TextBlock x:Name="FlowAcceptLabel" Margin="8,0,0,0" Foreground="#17131D"/></StackPanel>
+                                    </Button>
+                                    <StackPanel x:Name="FlowAlternatives" Orientation="Horizontal">
+                                        <Button Style="{StaticResource FlowButton}" Background="Transparent" Tag="Retry" Click="FlowControl_Click" Padding="8,0"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" VerticalAlignment="Center" Foreground="#CECBD9"/><TextBlock Text="Retry" Margin="7,0" Foreground="#CECBD9"/></StackPanel></Button>
+                                        <Button Style="{StaticResource FlowButton}" Background="Transparent" Tag="Copy" Click="FlowControl_Click" Padding="8,0"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C8;" VerticalAlignment="Center" Foreground="#CECBD9"/><TextBlock Text="Copy" Margin="7,0" Foreground="#CECBD9"/></StackPanel></Button>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </Border>
             </Grid>
