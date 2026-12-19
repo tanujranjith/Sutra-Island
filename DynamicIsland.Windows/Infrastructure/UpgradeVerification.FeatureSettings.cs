@@ -148,7 +148,7 @@ internal static partial class UpgradeVerification
             check(flowTab.Content?.ToString() == "Sutra Flow" && flowTab.CommandParameter?.ToString() == "flow"
                 && flowTab.Visibility == Visibility.Visible,
                 "Settings navigation retains the restored Sutra Flow entry");
-            flowTab.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); await Layout();
+            flowTab.IsChecked = true; await Layout();
             check(flowPage.IsVisible && flowTab.IsChecked == true && ReferenceEquals(flowPage.DataContext, flowVm),
                 "The Sutra Flow navigation entry opens its own bound settings page");
             var pushKey = Bound<ComboBox>(Selector.SelectedItemProperty, nameof(FlowSettingsViewModel.PushKey));
@@ -156,7 +156,7 @@ internal static partial class UpgradeVerification
             var cleanup = Bound<ComboBox>(Selector.SelectedItemProperty, nameof(FlowSettingsViewModel.Cleanup));
             check(pushKey.Items.Count == 3 && pushKey.SelectedItem?.ToString() == "Right Ctrl"
                 && flowLanguage.Items.Count >= 10 && flowLanguage.SelectedItem?.ToString() == "English (fastest)"
-                && cleanup.Items.Count == 3 && cleanup.SelectedItem?.ToString() == "Basic (on this PC)",
+                && cleanup.Items.Count == 3 && cleanup.SelectedItem?.ToString() == "Clean · on this PC",
                 "Flow controls retain push-to-talk key, recognition language, and cleanup choices");
             check(Bound<CheckBox>(ToggleButton.IsCheckedProperty, nameof(FlowSettingsViewModel.Enabled)).IsChecked == false
                 && Bound<CheckBox>(ToggleButton.IsCheckedProperty, nameof(FlowSettingsViewModel.DuckAudio)).IsChecked == true
@@ -168,6 +168,29 @@ internal static partial class UpgradeVerification
                 "Flow retains model download, undelivered dictation, vocabulary import, and reset actions");
             check(flow.Status.State == FlowState.Idle && !flow.Engine.IsDownloading,
                 "Restored Flow settings render without starting dictation, opening the microphone, or downloading a model");
+            var performance = (ToggleButton)editor.FindName("FlowPerformanceTab");
+            performance.IsChecked = true;
+            await Layout();
+            check(flowVm.Sizes.Length == 6 && flowVm.FlowModel=="Automatic" && !flowVm.Compare && !flowVm.Context &&
+                flowCommands.Contains(flowVm.BenchmarkCommand) && flowCommands.Contains(flowVm.RuntimeCommand),
+                "Adaptive speech settings expose local calibration with private context and comparison off");
+            await Task.Delay(420);
+            await CaptureSutraAsync(editor,output,"flow-performance");
+            vm.Settings.FlowModel="Accurate";
+            flowVm.Refresh(); await Layout();
+            check(flowVm.Custom && flowVm.CustomSize=="small" && !flowVm.Quantized && flow.Engine.Requested=="ggml-small.en.bin",
+                "An existing Accurate selection retains full-size Small English");
+            vm.Settings.FlowModel="Custom";
+            vm.Settings.FlowCustomSize="large-v3-turbo";
+            vm.Settings.FlowQuantized=true;
+            flowVm.Refresh(); await Layout();
+            check(flow.Engine.Requested=="ggml-large-v3-turbo-q5_0.bin" && !flow.Engine.IsDownloading,
+                "Custom Turbo Q5 changes the recommendation without starting a download");
+            vm.Settings.FlowModel="Automatic";
+            vm.Settings.FlowCustomSize="base";
+            flowVm.Refresh();
+            ((ToggleButton)editor.FindName("DictationDictation")).IsChecked = true;
+            await Layout();
             FeatureLogicalDescendants(flowPage).OfType<TextBlock>().First().BringIntoView(); await Layout();
             await CaptureSutraAsync(editor, output, "feature-settings-flow-restored");
 
@@ -177,7 +200,7 @@ internal static partial class UpgradeVerification
             check(editorVm.SelectedSectionKey == "q" && ((FrameworkElement)editor.FindName("QProviderKeysRow")).IsVisible &&
                 originalProvider == editorVm.QSelectedProvider, "Flow links directly to saved credentials without changing the assistant provider");
             await CaptureSutraAsync(editor, output, "flow-provider-link");
-            flowTab.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); await Layout();
+            flowTab.IsChecked = true; await Layout();
 
             // Change the model directly and refresh bindings. Flow preference setters
             // normally reconfigure/download the engine; this fixture stays offline.
@@ -199,7 +222,7 @@ internal static partial class UpgradeVerification
             customizedFlow = FlowSnapshot(vm.Settings);
             flowVm.Refresh(); await Layout();
             check(pushKey.SelectedItem?.ToString() == "Right Shift" && flowLanguage.SelectedItem?.ToString() == "Tamil"
-                && cleanup.SelectedItem?.ToString() == "Off"
+                && cleanup.SelectedItem?.ToString() == "Verbatim"
                 && Bound<CheckBox>(ToggleButton.IsCheckedProperty, nameof(FlowSettingsViewModel.Enabled)).IsChecked == false
                 && Bound<Slider>(RangeBase.ValueProperty, nameof(FlowSettingsViewModel.DuckPercent)).Value == 27,
                 "Restored Flow controls continue to display customized key, language, enable, cleanup, and ducking preferences");
@@ -239,7 +262,10 @@ internal static partial class UpgradeVerification
 
             var heightBeforeScrollCheck = editor.Height;
             editor.Height = 740;
-            editor.OpenAppUpdates();
+            // The Updates tab can fit without scrolling. Use a page with a real scroll range.
+            flowTab.IsChecked = true;
+            performance.IsChecked = true;
+            await Layout();
             editor.SettingsContentScroller.ScrollToTop();
             await Layout();
             var initialPageOffset = editor.SettingsContentScroller.VerticalOffset;

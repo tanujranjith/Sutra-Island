@@ -85,13 +85,24 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             return;
         }
         Infrastructure.TypingAccent.Initialize();
-        if (e.Args.Contains("--verify-web-search") || e.Args.Contains("--verify-math") || e.Args.Contains("--verify-typing-accent"))
+        if (e.Args.Contains("--verify-speech") || e.Args.Contains("--verify-web-search") || e.Args.Contains("--verify-math") || e.Args.Contains("--verify-typing-accent"))
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             if (!Infrastructure.AppDataPaths.IsPreview) { Shutdown(2); return; }
             try
             {
-                if (e.Args.Contains("--verify-typing-accent"))
+                if (e.Args.Contains("--verify-speech"))
+                {
+                    using var engine = new Services.Flow.WhisperEngine(new Services.LoggingService())
+                    {
+                        Backend = () => e.Args.Contains("--cuda") ? "CUDA" : e.Args.Contains("--vulkan") ? "Vulkan" : "CPU"
+                    };
+                    using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+                    var result = await Task.Run(() => Services.Flow.SpeechCalibration.RunAsync(engine, deadline.Token));
+                    File.WriteAllText(Path.Combine(Infrastructure.AppDataPaths.Root,"speech-test.txt"),
+                        Services.Flow.SpeechDevice.Backend + Environment.NewLine + result.Report);
+                }
+                else if (e.Args.Contains("--verify-typing-accent"))
                 {
                     await Infrastructure.TypingAccentVerification.RunAsync();
                     await Infrastructure.UpgradeVerification.RunSutraAsync(typingPanelsOnly: true);

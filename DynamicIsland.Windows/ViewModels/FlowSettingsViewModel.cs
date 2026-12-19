@@ -10,7 +10,7 @@ using DynamicIsland.Windows.Services.Flow;
 namespace DynamicIsland.Windows.ViewModels;
 
 /// <summary>Settings → Sutra Flow.</summary>
-public sealed class FlowSettingsViewModel : ObservableObject
+public sealed partial class FlowSettingsViewModel : ObservableObject
 {
     private readonly AppSettings _settings;
     private readonly SettingsService _settingsService;
@@ -21,7 +21,9 @@ public sealed class FlowSettingsViewModel : ObservableObject
         _settings = settings;
         _settingsService = settingsService;
         _flow = flow;
-        DownloadModelCommand = new RelayCommand(() => _ = _flow.Engine.EnsureModelAsync(), () => !_flow.Engine.IsModelInstalled && !_flow.Engine.IsDownloading);
+        DownloadModelCommand = new RelayCommand(DownloadRequested, () => !_flow.Engine.Ready && !_flow.Engine.IsDownloading);
+        BenchmarkCommand = new RelayCommand(Benchmark);
+        RuntimeCommand = new RelayCommand(InstallRuntime);
         CopyHeldTextCommand = new RelayCommand(() =>
         {
             _heldNote = _flow.CopyHeldText() ? "Copied to the clipboard." : "Clipboard busy. Try copying again.";
@@ -49,6 +51,10 @@ public sealed class FlowSettingsViewModel : ObservableObject
         _flow.StatusChanged += (_, status) =>
         {
             RaisePropertyChanged(nameof(Diagnostics));
+            RaisePropertyChanged(nameof(Hardware));
+            RaisePropertyChanged(nameof(ModelHeadline));
+            RaisePropertyChanged(nameof(ModelDetail));
+            if (_flow.Busy) _calibration?.Cancel();
             if (status.State == FlowState.Pasted) RaisePropertyChanged(nameof(WordsDictated));
         };
         _flow.Engine.ModelStatusChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
@@ -127,7 +133,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
             RaisePropertyChanged(nameof(ModelReady));
             RaisePropertyChanged(nameof(ModelAction));
             ((RelayCommand)DownloadModelCommand).RaiseCanExecuteChanged();
-            Save(reconfigure: true); // starts the multilingual model download when needed
+            UpdateSpeech();
         }
     }
 
@@ -250,7 +256,7 @@ public sealed class FlowSettingsViewModel : ObservableObject
         };
     }
 
-    public IReadOnlyList<string> CleanupOptions { get; } = ["Off", "Basic (on this PC)", "AI (your chosen provider)"];
+    public IReadOnlyList<string> CleanupOptions { get; } = ["Verbatim", "Clean · on this PC", "Polished · AI"];
 
     private const string SameAsAssistant = "";
 
@@ -336,10 +342,10 @@ public sealed class FlowSettingsViewModel : ObservableObject
     public string CleanupNote => _settings.FlowCleanup switch
     {
         FlowCleanupMode.Off => "Pastes exactly what Whisper heard.",
-        FlowCleanupMode.Basic => "Cleans up fillers and stutters on this PC. Say “comma” or “new line” for punctuation. Choose AI to handle self-corrections.",
+        FlowCleanupMode.Basic => "Cleans up fillers and stutters on this PC. Say “comma” or “new line” for punctuation. Choose Polished to handle self-corrections.",
         _ => _flow.AiUnavailableReason is { } reason
-            ? $"{reason}. Until then, Basic cleanup is used."
-            : "Also resolves self-corrections (\"Monday, no wait, Tuesday\") and lists. Sends only the text, never audio, to the provider chosen below. Falls back to Basic if it is slow or rewrites too much.",
+            ? $"{reason}. Until then, local cleanup is used."
+            : "Also resolves self-corrections (\"Monday, no wait, Tuesday\") and lists. Sends only the text, never audio, to the provider chosen below. Falls back to Clean if it is slow or rewrites too much.",
     };
 
     public string Vocabulary
@@ -356,8 +362,8 @@ public sealed class FlowSettingsViewModel : ObservableObject
         }
     }
 
-    public string ModelStatus => _flow.Engine.ModelStatusText;
-    public bool ModelReady => _flow.Engine.IsModelInstalled;
+    public string ModelStatus => _flow.Engine.ModelStatusText + (_flow.Engine.IsModelInstalled && _flow.Engine.LastDownloadError is string reason ? " · "+reason : "");
+    public bool ModelReady => _flow.Engine.Ready;
     public string ModelAction => ModelReady ? "Installed" : _flow.Engine.IsQueued ? "Queued"
         : _flow.Engine.IsDownloading ? "Downloading…"
         : _flow.Engine.LastDownloadError is not null ? "Retry" : "Download";
@@ -424,8 +430,8 @@ public sealed class FlowSettingsViewModel : ObservableObject
     }
     public string FlowModel
     {
-        get => _settings.FlowModel;
-        set { if (_settings.FlowModel == value) return; _settings.FlowModel = value; Save(true); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning)); Refresh(); }
+        get => _settings.FlowModel switch { "Fast" or "Accurate" => "Custom", _ => _settings.FlowModel };
+        set { if (value == null || FlowModel == value) return; _settings.FlowModel = value; UpdateSpeech(); }
     }
     public string FlowProfile
     {
@@ -496,13 +502,14 @@ public sealed class FlowSettingsViewModel : ObservableObject
     public string ShortcutWarning => _flow.ShortcutWarning;
     public string Diagnostics => _flow.Diagnostics;
     public string[] Profiles {get;}=["Automatic","General","Messages","Email","Documents","Prompts","Code","Terminal","Notes"];
-    public string[] Sizes {get;}=["Fast","Balanced","Accurate"];
+    public string[] Sizes {get;}=["Automatic","Efficiency","Balanced","Accuracy","Maximum Accuracy","Custom"];
     private string _filter="";
     public string Filter {get=>_filter;set{_filter=value; RaisePropertyChanged(nameof(Matches));}}
     public string Matches=>string.Join(", ",_settings.FlowVocabulary.Where(x=>x.Contains(_filter,StringComparison.OrdinalIgnoreCase)));
     public void Refresh()
     {
         RaisePropertyChanged(string.Empty);
+        ((RelayCommand)DownloadModelCommand).RaiseCanExecuteChanged();
         foreach (var name in new[] { nameof(Enabled), nameof(PushKey), nameof(PushKeyNote), nameof(MicrophoneOptions), nameof(Microphone), nameof(Language),
                      nameof(Sounds), nameof(SmartFormatting), nameof(CreatorMode), nameof(AutoDictionary), nameof(CodeVariables), nameof(FileTagging), nameof(DuckAudio), nameof(DuckPercent), nameof(DuckLevel), nameof(Expressive), nameof(Cleanup), nameof(CleanupNote), nameof(Vocabulary), nameof(ModelStatus), nameof(ModelReady), nameof(ModelAction), nameof(WordsDictated) })
             RaisePropertyChanged(name);

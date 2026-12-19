@@ -241,7 +241,18 @@ public sealed class AppSettings
     public int FlowSilence { get; set; } = 0;
     public int FlowLimit { get; set; } = 180;
     public int FlowRetention { get; set; } = 30;
-    public string FlowModel { get; set; } = "Balanced";
+    public string FlowModel { get; set; } = "Automatic";
+    public string FlowCustomSize { get; set; } = "base";
+    public bool FlowQuantized { get; set; } = true;
+    public bool FlowPowerAware { get; set; } = true;
+    public bool FlowRetry { get; set; } = true;
+    public bool FlowDenoise { get; set; } = true;
+    public bool FlowContext { get; set; }
+    public Dictionary<string,int> FlowCorrectionCounts { get; set; } = new();
+    public bool FlowCompare { get; set; }
+    public string FlowBackend { get; set; } = "CPU";
+    public string FlowCalibrated { get; set; } = "";
+    public string FlowCalibrationKey { get; set; } = "";
     public string FlowProfile { get; set; } = "Automatic";
     public string FlowProfiles { get; set; } = "";
     public string FlowSnippets { get; set; } = "";

@@ -15,7 +15,7 @@ public sealed class FlowRecorder : IFlowAudio, IDisposable
     public const int SampleRate = FlowRecording.SampleRate;
     private const int MaxSeconds = 180;
     /// <summary>Keep listening briefly after release so the last syllable isn't cut off.</summary>
-    private static readonly TimeSpan Tail = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan Tail = TimeSpan.FromMilliseconds(210);
     private static readonly TimeSpan DrainLimit = TimeSpan.FromMilliseconds(500);
 
     private readonly LoggingService _log;
@@ -98,6 +98,14 @@ public sealed class FlowRecorder : IFlowAudio, IDisposable
     }
 
     internal volatile bool Paused;
+    internal float[] PendingAudio(int start)
+    {
+        var take = _current;
+        if (take == null) return [];
+        lock (take.Samples) return take.Samples.Count-start >= 13*SampleRate
+            ? take.Samples.GetRange(start,Math.Min(24*SampleRate,take.Samples.Count-start)).ToArray() : [];
+    }
+
     internal float[] RecentAudio()
     {
         var take = _current;

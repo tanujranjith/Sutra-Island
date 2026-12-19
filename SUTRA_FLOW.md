@@ -25,7 +25,13 @@ Under Writing, enter one snippet per line. For example `my signature=Best,\nAlex
 
 History is off by default. When enabled, it stores up to 100 successful insertions into verified fields in memory, with a configurable expiry of 1 to 1440 minutes. List excluded processes separated by commas. Insert in 3s gives you time to focus the intended field. Turning history off clears it. Failed paste recovery is separate.
 
-Performance switches between Fast (tiny), Balanced (base) and Accurate (small). Language chooses English or multilingual weights. The CPU runtime checks downloaded model hashes. Startup loading and simple-phrase AI bypass are configurable. Timings include review time when waiting for a decision. To measure local inference, run the project in scripts/FlowBenchmark with a 16 kHz mono WAV of “Please send the report on Tuesday” and one or more downloaded model paths.
+Under **Performance**, Automatic recommends a model using processor count, memory, loaded runtime and power. It uses an installed fallback until you approve the suggested download. Efficiency chooses Base Q5, Balanced chooses Base, Accuracy chooses Small Q5, and Maximum Accuracy chooses Large v3. Custom exposes Tiny through Large v3 and Turbo with optional Q5 compression. Earlier Fast and Accurate choices remain Tiny and Small. Large and Turbo are multilingual.
+
+**Run benchmark** synthesizes a short English sentence with an installed Windows English voice. It tests installed models for the selected language family, including load time, warm decode, word error rate, app CPU and working set. The score penalizes warm latency above 1.5 seconds. Results are a local estimate for one phrase, not a guarantee for your voice. Calibration updates the Automatic choice on AC power. Manual choices stay selected.
+
+The CPU runtime is included. Install an optional pinned Vulkan or CUDA package and restart Island to change runtimes. The loaded runtime is shown next to the hardware summary. CUDA needs compatible NVIDIA drivers and CUDA dependencies. If the chosen runtime cannot load, CPU is the fallback. Battery optimization skips extra decoding passes and warm-up, avoids background segmentation, and favors small models in Automatic.
+
+Adaptive audio reduces inter-word noise and adjusts quiet speech without discarding samples. Smart retries check low-confidence short clips with beam search. Under Cleanup, Review changes shows a comparison before insertion in supported fields. Use nearby names is off by default. It uses capitalized words in up to 240 preceding characters in verified non-password fields as local spelling hints. As with all dictation, recognized words can reach your provider if you enable Polished or writing tools.
 
 ## Browser media
 
@@ -61,17 +67,17 @@ If a paste fails, click the notification or right-click the island and choose **
 
 - **Push-to-talk dictation:** turns Flow on or off. On by default.
 - **Cleanup:**
-  - *Off* pastes exactly what Whisper heard.
-  - *Basic* (default) runs on your PC: removes "um" and "uh", collapses stutters ("the the"), turns spoken "comma", "period", "question mark", "new line", and "new paragraph" into punctuation, handles "scratch that", and fixes capitals. It does not resolve changes of mind like "tomato soup... actually no, chicken parmesan"; that needs AI.
-  - *AI* runs Basic first, then asks the provider and model chosen under **AI cleanup provider**, **AI cleanup model**, and **AI cleanup reasoning** (by default, the same ones as Sutra Assistant) to resolve self-corrections ("Monday, no wait, Tuesday", or a whole restarted sentence) and spoken lists. If the provider is slow (over 8 seconds) or errors, or if the result looks unfaithful (much longer, much shorter without a spoken correction, or using words you didn't say), Flow falls back to the Basic text. Codex is not used for cleanup.
+  - *Verbatim* pastes exactly what Whisper heard.
+  - *Clean* (default) runs on your PC: removes "um" and "uh", collapses stutters ("the the"), turns spoken "comma", "period", "question mark", "new line", and "new paragraph" into punctuation, handles "scratch that", and fixes capitals. It does not resolve changes of mind like "tomato soup... actually no, chicken parmesan"; that needs AI.
+  - *Polished* runs Clean first, then asks the provider and model chosen under **AI cleanup provider**, **AI cleanup model**, and **AI cleanup reasoning** (by default, the same ones as Sutra Assistant) to resolve self-corrections ("Monday, no wait, Tuesday", or a whole restarted sentence) and spoken lists. If the provider is slow (over 8 seconds) or errors, or if the result looks unfaithful (much longer, much shorter without a spoken correction, or using words you didn't say), Flow falls back to the Basic text. Codex is not used for cleanup.
 - **Vocabulary:** comma-separated names and terms (for example `Sutra, Tanuj, DCCC`). Whisper and AI cleanup use them as the spelling to match.
-- **Speech model** shows the current Whisper model and download progress. Choose **Download** if the file is missing or **Retry** after a failed download. If you switch languages during setup, Flow finishes the active transfer before downloading the model for the latest selection. Switching back or disabling Flow clears the queued transfer.
+- **Speech model** shows the current Whisper model and download progress. Choose **Download** if the file is missing or **Retry** after a failed download. Changing language or model does not approve any download.
 - **Manage provider keys** opens the Assistant's saved provider settings. Choose a provider before entering its key. Opening the page leaves your current selection unchanged.
 - **Usage:** total words dictated.
 
 ## Speech model
 
-Balanced uses Whisper `base.en` (about 148 MB) through whisper.cpp. It is not bundled in the exe. It downloads once, automatically, the first time Island starts with Flow turned on, into:
+Balanced uses Whisper `base.en` (about 148 MB) through whisper.cpp. It is not bundled in the exe. Choose Download to install it into:
 
 ```
 %LOCALAPPDATA%\DynamicIsland.Windows\SutraFlow\models\ggml-base.en.bin

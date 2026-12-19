@@ -1,3 +1,13 @@
+# Sutra Island v1.8.0
+
+- Open **Settings → Sutra Flow → Performance** to see the recommended model, runtime and download size. Compare installed models using a local, synthetic English benchmark. You approve each model download.
+- Choose from Tiny through Large v3 and Turbo, including compact Q5 models. CPU support is built in. Optional Vulkan and CUDA packages require compatible drivers and an Island restart.
+- Battery optimization reduces background work. Adaptive audio, pause-based transcription and smart retries help with quiet speech, longer recordings and uncertain short phrases.
+- Verbatim, Clean and Polished preserve your existing cleanup selection. Review changes and nearby spelling hints are opt-in. Polished and voice writing can send text to the selected provider.
+- The Performance page animates during calibration and respects Reduced Motion.
+
+---
+
 # Sutra Island v1.7.1
 
 - The Sutra Assistant mascot now responds to listening, thinking, streaming and completion. Look for a cyan ripple, a rotating ring, a violet glow and a small nod. Reduced Motion disables these effects.

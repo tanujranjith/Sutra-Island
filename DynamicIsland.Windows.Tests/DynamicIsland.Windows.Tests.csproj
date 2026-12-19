@@ -84,4 +84,5 @@
     <Compile Include="../DynamicIsland.Windows/Services/Flow/FlowWriting.Rules.cs" Link="FlowWriting.Rules.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Media/BrowserLabels.cs" Link="BrowserLabels.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../DynamicIsland.Windows/Services/Flow/SpeechSignal.cs" Link="SpeechSignal.cs" /></ItemGroup>
 </Project>

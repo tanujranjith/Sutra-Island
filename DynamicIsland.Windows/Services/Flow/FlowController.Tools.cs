@@ -75,7 +75,7 @@ public sealed partial class FlowController
     bool _safeField;
     FlowTarget? _destination;
     Task<string?>? _selection;
-    public string Diagnostics=>$"{_result}   ·   {_profile}\nMicrophone {_micMs} ms    Model load {Engine.LoadMs} ms\nTranscription {_speechMs} ms    Cleanup / review {_cleanMs} ms    Paste {_pasteMs} ms\nRelease to paste {_totalMs} ms";
+    public string Diagnostics=>$"{_result}   ·   {_profile}\nMicrophone {_micMs} ms    Model load {Engine.LoadMs} ms    {_signal}\nTranscription {_speechMs} ms    Cleanup / review {_cleanMs} ms    Paste {_pasteMs} ms\nRelease to paste {_totalMs} ms";
     public sealed record Entry(DateTime When,string App,string Text)
     {
         public override string ToString()=>$"{When.ToLocalTime():t}   {App}   {Text}";
@@ -110,8 +110,7 @@ public sealed partial class FlowController
     async Task PrepareModelAsync()
     {
         try{
-            await Engine.EnsureModelAsync();
-            if(!AppDataPaths.IsPreview && _settings.FlowEnabled && _settings.FlowWarm && Engine.IsModelInstalled && !_pipeline.IsBusy)
+            if(!AppDataPaths.IsPreview && _settings.FlowEnabled && !Economy && _settings.FlowWarm && Engine.IsModelInstalled && !_pipeline.IsBusy)
                 await Task.Run(()=>Engine.WarmUpAsync(CancellationToken.None));
         } catch(Exception){_log.Debug("Flow warm-up unavailable.");}
     }
@@ -148,6 +147,14 @@ public sealed partial class FlowController
     {
         if ((_mode == "Hold" || _writingHold) && _pipeline.IsRecording) EndTake();
     }
+    private sealed record Prefix(int Offset, string Text);
+    private volatile Prefix _committed = new(0,"");
+    private Task<string?>? _nearby;
+    private string _signal = "No audio measured";
+    internal bool Economy => _settings.FlowPowerAware && SpeechDevice.Battery;
+    internal bool Busy => _pipeline.IsBusy;
+    private static string? ContextTail(string text) => text.Length == 0 ? null : text[Math.Max(0,text.Length-160)..];
+
     void BeginTake(FlowTarget? target,string mode)
     {
         if(_pipeline.IsBusy || !_settings.FlowEnabled) return;
@@ -155,6 +162,7 @@ public sealed partial class FlowController
         _mode=mode;
         _writingHold=false;
         _destination=target;
+        _committed=new(0,"");
         _safeField=false;
         _recorder.Paused=false;
         _speechMs=_cleanMs=_pasteMs=_totalMs=0;
@@ -162,7 +170,10 @@ public sealed partial class FlowController
         var title=new System.Text.StringBuilder(512);
         GetWindowText(target?.AtPress.Window??0,title,512);
         _profile=FlowWriting.Profile(_settings,_targetApp,title.ToString());
-        _selection=target!=null && (mode=="Edit" || mode=="Write" || _settings.FlowHistory) ?
+        _nearby=_settings.FlowContext && target!=null && mode is ("Hands-free" or "Hold") &&
+            !FlowWriting.Excluded(_settings,_targetApp) && _profile!="Terminal"
+            ? FlowTextInjector.ReadSelectionAsync(target, nearby:true) : null;
+        _selection=target!=null && (mode=="Edit" || mode=="Write" || _settings.FlowHistory || _settings.FlowCompare) ?
             FlowTextInjector.ReadSelectionAsync(target,mode!="Edit") : null;
         DuckOnPress();
         _pipeline.PressCaptured(target);
@@ -186,7 +197,7 @@ public sealed partial class FlowController
             if (_mode == "Hands-free") HandsFreeCount++;
             StartPreview();
         }else{
-            if(!_pipeline.IsBusy && status.State is (FlowState.Idle or FlowState.Error or FlowState.Pasted)) { _selection=null; _destination=null; _lastPasted=null; }
+            if(!_pipeline.IsBusy && status.State is (FlowState.Idle or FlowState.Error or FlowState.Pasted)) { _nearby=null; _committed=new(0,""); _selection=null; _destination=null; _lastPasted=null; }
             _tick.Stop();
             _partial?.Cancel();
             PartialText = "";
@@ -196,7 +207,7 @@ public sealed partial class FlowController
     {
         if (_partial is { IsCancellationRequested: false }) return;
         bool writing = _mode is "Edit" or "Write" or "Writing";
-        if (!(writing ? _settings.FlowWritingPreview : _settings.FlowPartial)) return;
+        if (SpeechDevice.Saver && Economy || Economy && !(writing ? _settings.FlowWritingPreview : _settings.FlowPartial)) return;
         _partial = new();
         _ = PreviewLoop(_partial.Token);
     }
@@ -220,7 +231,24 @@ public sealed partial class FlowController
         try{
             while(!token.IsCancellationRequested){
                 await Task.Delay(_mode is "Edit" or "Write" or "Writing" ? 1600 : 3000, token);
-                if(_recorder.Paused || !Engine.IsModelInstalled) continue;
+                if(_recorder.Paused || !Engine.IsModelInstalled || (Economy && SpeechDevice.Saver)) continue;
+                if (!Economy)
+                {
+                    var prior=_committed;
+                    var pending=_recorder.PendingAudio(prior.Offset);
+                    int cut=SpeechSignal.Boundary(pending);
+                    if (cut>0)
+                    {
+                        var clip=pending[..cut];
+                        SpeechSignal.Prepare(clip,_settings.FlowDenoise);
+                        var words=await Task.Run(()=>Engine.TranscribeAsync(clip,Vocabulary(),token,_settings.FlowExpressive,
+                            hint:ContextTail(prior.Text),maxThreads:4),token);
+                        if (words.Length>0 && !FlowTextCleaner.IsLikelyHallucination(words,new FlowRecording(clip,0).VoicedSeconds) && !SpeechSignal.Loop(words) && !token.IsCancellationRequested)
+                            Interlocked.CompareExchange(ref _committed,new Prefix(prior.Offset+cut,SpeechSignal.Join(prior.Text,words)),prior);
+                        continue;
+                    }
+                }
+                if (!(_mode is "Edit" or "Write" or "Writing" ? _settings.FlowWritingPreview : _settings.FlowPartial)) continue;
                 var audio=_recorder.RecentAudio();
                 if(audio.Length<16000) continue;
                 var preview=await Task.Run(()=>Engine.TranscribeAsync(audio,Vocabulary(),token,maxThreads:2),token);
@@ -271,6 +299,7 @@ public sealed partial class FlowController
                 throw new OperationCanceledException();
             }
         }
+        if (_settings.FlowCleanup==FlowCleanupMode.Off) return _profile=="Terminal" ? FlowTyping.Typable(raw) : raw;
         var snippet=FlowWriting.Pairs(_settings.FlowSnippets).FirstOrDefault(p=>p.Key.Equals(raw.Trim().TrimEnd('.','!','?'),StringComparison.OrdinalIgnoreCase)).Value;
         if(_profile=="Terminal") return FlowTyping.Typable(snippet??raw);
         if(snippet!=null) return snippet;

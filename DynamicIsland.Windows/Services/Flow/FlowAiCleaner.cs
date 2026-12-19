@@ -164,6 +164,7 @@ public sealed class FlowAiCleaner(AppSettings settings, IQProviderRegistry provi
         if (!settings.FlowSmartFormatting) system += "\n" + PlainFormattingRule;
         if (!string.Equals(settings.FlowLanguage, "en", StringComparison.OrdinalIgnoreCase)) system += "\n" + LanguageRule;
         system += "\n" + FlowWriting.Style(profile);
+        system += "\nPreserve names, exact numbers, negations, identifiers and URLs. Only change a fact when the speaker explicitly corrects it.";
         if (codeApp is not null) system += "\n" + CodeRule(codeApp);
         if (vocabulary.Count > 0) system += "\nVocabulary: " + string.Join(", ", vocabulary.Take(60));
         var request = new QRequest(QMode.Say, text, null, history,
@@ -186,6 +187,8 @@ public sealed class FlowAiCleaner(AppSettings settings, IQProviderRegistry provi
         catch (OperationCanceledException) { log.Info("Sutra Flow: AI cleanup timed out."); return null; }
         catch (Exception) { log.Info("Sutra Flow: AI cleanup failed."); return null; }
         var result = sb.ToString().Replace("<transcript>", "").Replace("</transcript>", "").Trim().Trim('"').Trim();
+        if (vocabulary.Take(60).Any(term=>text.Contains(term,StringComparison.OrdinalIgnoreCase) &&
+            !result.Contains(term,StringComparison.OrdinalIgnoreCase))) return null;
         return FlowTextCleaner.LooksSafe(text, result) ? result : null;
     }
 }

@@ -10,6 +10,9 @@ internal static partial class FlowWriting
         (s.FlowExcluded ?? "").Split([',','\n',';'],StringSplitOptions.TrimEntries).Any(a=>Matches(a,app));
     internal static IReadOnlyList<string> Terms(AppSettings s,string? app) =>
         Pairs(s.FlowAppTerms).Where(p=>Matches(p.Key,app)).SelectMany(p=>p.Value.Split(',',StringSplitOptions.TrimEntries))
+        .Concat((s.FlowLearned ?? "").Split(',',StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(term=>s.FlowVocabulary.Contains(term,StringComparer.OrdinalIgnoreCase))
+            .OrderByDescending(term=>s.FlowCorrectionCounts.GetValueOrDefault(term)))
         .Concat(s.FlowVocabulary.ToArray()).Where(x=>x.Length>0).Distinct(StringComparer.OrdinalIgnoreCase).Take(300).ToArray();
 
     internal static string Profile(AppSettings s,string? app,string title)

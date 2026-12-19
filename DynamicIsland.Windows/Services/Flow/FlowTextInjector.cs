@@ -127,7 +127,7 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
         return target.AtPress.SamePlaceAs(FocusNow());
     }
 
-    internal static async Task<string?> ReadSelectionAsync(FlowTarget target, bool fieldOnly = false)
+    internal static async Task<string?> ReadSelectionAsync(FlowTarget target, bool fieldOnly = false, bool nearby = false)
     {
         var expected = await WithTimeout(target.ElementAtPress);
         if (expected is null) return null;
@@ -142,6 +142,17 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
                 if (!element.TryGetCurrentPattern(System.Windows.Automation.TextPattern.Pattern, out var pattern)) return null;
                 var ranges = ((System.Windows.Automation.TextPattern)pattern).GetSelection();
                 if (ranges.Length != 1) return null;
+                if (nearby)
+                {
+                    var range = ranges[0].Clone();
+                    range.MoveEndpointByRange(System.Windows.Automation.Text.TextPatternRangeEndpoint.End, range,
+                        System.Windows.Automation.Text.TextPatternRangeEndpoint.Start);
+                    range.MoveEndpointByUnit(System.Windows.Automation.Text.TextPatternRangeEndpoint.Start,
+                        System.Windows.Automation.Text.TextUnit.Character, -240);
+                    var words = FlowCorrections.Words(range.GetText(240)).Where(w => w.Length is >= 3 and <= 32 &&
+                        w.All(char.IsLetter) && w.Any(char.IsUpper)).Distinct().TakeLast(8);
+                    return target.AtPress.SamePlaceAs(FocusNow()) ? string.Join(", ", words) : null;
+                }
                 var text = ranges[0].GetText(16001);
                 return text.Length <= 16000 && target.AtPress.SamePlaceAs(FocusNow()) ? text : null;
             }

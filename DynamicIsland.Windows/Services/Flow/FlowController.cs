@@ -49,7 +49,7 @@ public sealed partial class FlowController : IDisposable
         _settingsService = settingsService;
         _ui = ui;
         _log = log;
-        Engine = new WhisperEngine(log, () => _settings.FlowLanguage) { Quality = () => _settings.FlowModel };
+        Engine = new WhisperEngine(log, () => _settings.FlowLanguage) { Quality = () => SpeechDevice.Choice(_settings), Backend = () => _settings.FlowBackend };
         _hook = new FlowHotkeyHook(log, () => _pipeline?.IsRecording == true);
         _recorder = new FlowRecorder(log) { PreferredDevice = () => _settings.FlowMicrophone };
         _sounds = new FlowSounds(log);
@@ -106,15 +106,24 @@ public sealed partial class FlowController : IDisposable
         _speechStart = Environment.TickCount64;
         if (!Engine.IsModelInstalled)
         {
-            _ = Engine.EnsureModelAsync();
             throw new FlowException(Engine.IsDownloading ? Engine.ModelStatusText
-                : "Speech model missing. Open Sutra Flow settings to download it.");
+                : "Download a speech model in Settings → Sutra Flow.");
         }
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
-        limit.CancelAfter(TimeSpan.FromSeconds(60));
+        limit.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(recording.Seconds * 2, 60, 240)));
         try
         {
-            return await Task.Run(() => Engine.TranscribeAsync(recording.Samples, Vocabulary(), limit.Token, _settings.FlowExpressive), limit.Token).ConfigureAwait(false);
+            var committed = _committed;
+            var audio = recording.Samples[committed.Offset..];
+            string? terms = _settings.FlowContext && _nearby != null ? await _nearby.ConfigureAwait(false) : null;
+            return await Task.Run(async () =>
+            {
+                _signal = SpeechSignal.Prepare(audio, _settings.FlowDenoise);
+                if (committed.Offset>0 && audio.All(x=>Math.Abs(x)<.015f)) return committed.Text;
+                var tail = await Engine.TranscribeAsync(audio, Vocabulary(), limit.Token, _settings.FlowExpressive,
+                    hint: ContextTail(committed.Text), retry: _settings.FlowRetry && !Economy, localTerms: terms);
+                return SpeechSignal.Join(committed.Text,tail);
+            }, limit.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested && limit.IsCancellationRequested)
         {
@@ -133,6 +142,12 @@ public sealed partial class FlowController : IDisposable
         _speechMs = Environment.TickCount64 - _speechStart;
         var start = Environment.TickCount64;
         var text = await ComposeAsync(raw, token).ConfigureAwait(false);
+        if (_settings.FlowCompare && _mode is ("Hold" or "Hands-free") && text != raw && _safeField &&
+            !FlowWriting.Excluded(_settings,_targetApp) && _profile!="Terminal")
+        {
+            var choice=await _ui.InvokeAsync(()=>ReviewAsync(text,"Cleanup",token,raw)).Task.Unwrap();
+            if (choice!="Apply") throw new OperationCanceledException();
+        }
         _cleanMs = Environment.TickCount64 - start;
         _lastPasted = text;
         return text;
@@ -225,7 +240,7 @@ public sealed partial class FlowController : IDisposable
             { var app=_targetApp!; _ui.BeginInvoke(() => Remember(final,app)); }
         _settings.FlowWordsDictated += words;
         _ = SaveSettingsQuietly();
-        if (_mode is ("Hands-free" or "Hold") && _settings.FlowAutoDictionary && _lastPasted is { } pasted && _injector.LastPastedElementId is { } id)
+        if (_mode is ("Hands-free" or "Hold") && !FlowWriting.Excluded(_settings,_targetApp) && _settings.FlowAutoDictionary && _lastPasted is { } pasted && _injector.LastPastedElementId is { } id)
             _ = WatchForCorrectionsAsync(pasted, id, _injector.LastPastedWindow);
     }
 
@@ -249,11 +264,17 @@ public sealed partial class FlowController : IDisposable
                 if (!_settings.FlowAutoDictionary) return;
                 var (nowId, after) = await Task.Run(() => FlowTextInjector.ReadFocusedText(expectedId, expectedWindow)).ConfigureAwait(false);
                 if (nowId != id || after is null) return; // you moved on
-                var learned = FlowCorrections.Find(pasted, before, after, _settings.FlowVocabulary);
+                var learned = FlowCorrections.Find(pasted, before, after, Array.Empty<string>());
                 if (learned.Count == 0) continue;
                 await _ui.InvokeAsync(() =>
                 {
                     foreach (var w in learned) if (_settings.FlowVocabulary.Count < 300 && !_settings.FlowVocabulary.Contains(w, StringComparer.OrdinalIgnoreCase)) _settings.FlowVocabulary.Add(w);
+                    foreach (var word in learned)
+                    {
+                        var hits = _settings.FlowCorrectionCounts;
+                        if (hits.Count < 300 || hits.ContainsKey(word))
+                            hits[word] = Math.Min(10000,hits.GetValueOrDefault(word)) + 1;
+                    }
                     _settings.FlowLearned = string.Join(", ", learned.Concat((_settings.FlowLearned ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).Distinct(StringComparer.OrdinalIgnoreCase).Take(100));
                     VocabularyLearned?.Invoke(this, learned);
                 });

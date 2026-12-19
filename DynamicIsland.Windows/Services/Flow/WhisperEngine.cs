@@ -6,18 +6,12 @@ using Whisper.net.LibraryLoader;
 namespace DynamicIsland.Windows.Services.Flow;
 
 /// <summary>
-/// On-device speech-to-text with whisper.cpp (through Whisper.net).
-/// The speech model (ggml-base.en, about 148 MB) is downloaded once into the app's
-/// data folder instead of being bundled into the exe. The native whisper.cpp DLLs are
-/// embedded in the exe and extracted next to the model on first use.
+/// On-device speech-to-text with whisper.cpp through Whisper.net.
+/// Model files and optional GPU runtimes are verified against a fixed catalog.
 /// </summary>
 public sealed class WhisperEngine : IDisposable
 {
-    private const string EnglishModel = "ggml-base.en.bin";
-    private const string MultilingualModel = "ggml-base.bin";
-    private const string ModelBaseUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/80da2d8bfee42b0e836fc3a9890373e5defc00a6/";
-    private const long MinModelBytes = 70L * 1024 * 1024;
-    private const long MaxModelBytes = 490L * 1024 * 1024;
+    private const string ModelBaseUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/";
     private static readonly string[] NativeFiles = ["ggml-base-whisper.dll", "ggml-cpu-whisper.dll", "ggml-whisper.dll", "whisper.dll"];
 
     private readonly LoggingService _log;
@@ -46,18 +40,36 @@ public sealed class WhisperEngine : IDisposable
     /// <summary>The language code in use; English gets the faster English-only model.</summary>
     public string Language => string.IsNullOrWhiteSpace(_language()) ? "en" : _language().Trim().ToLowerInvariant();
     public bool Multilingual => Language != "en";
-    internal Func<string> Quality { get; set; } = () => "Balanced";
+    internal Func<string> Quality { get; set; } = () => "base";
+    internal Func<string> Backend { get; set; } = () => "CPU";
+    internal long LastLoadMs { get; private set; }
     internal long LoadMs { get; private set; }
-    private string Variant => Quality() switch { "Fast" => "tiny", "Accurate" => "small", _ => "base" };
-    public string ModelFileName => $"ggml-{Variant}{(Multilingual ? "" : ".en")}.bin";
-    private string ModelName => "Whisper " + Variant + (Multilingual ? " (multilingual)" : ".en");
+    internal string Requested => SpeechDevice.FileFor(Quality(), Multilingual);
+    internal string PathFor(string name) => Path.Combine(Folder,"models",name);
+    internal bool Ready => Installed(PathFor(Requested));
+    public string ModelFileName
+    {
+        get
+        {
+            var requested=Requested;
+            if (Installed(PathFor(requested))) return requested;
+            foreach(var name in new[]{"base","base-q5_1","tiny","tiny-q5_1","small-q5_1","small","medium-q5_0","medium","large-v3-turbo-q5_0","large-v3-turbo","large-v3-q5_0","large-v3"})
+            {
+                var fallback=SpeechDevice.FileFor(name,Multilingual);
+                if (Installed(PathFor(fallback))) return fallback;
+            }
+            return requested;
+        }
+    }
+    private string ModelName => "Whisper " + SpeechDevice.Label(ModelFileName);
 
     public static string Folder => Path.Combine(Infrastructure.AppDataPaths.Root, "SutraFlow");
     public string ModelPath => Path.Combine(Folder, "models", ModelFileName);
-    private bool Installed(string path) => _invalidModelPath != path && new FileInfo(path) is { Exists: true, Length: >= MinModelBytes };
+    internal bool Installed(string path) => _invalidModelPath != path && new FileInfo(path) is { Exists: true } file
+        && file.Length == WhisperModelIntegrity.Size(file.Name) && file.Length > 0;
     public bool IsModelInstalled => Installed(ModelPath);
-    public bool IsDownloading => _downloads.ActivePath == ModelPath || IsQueued;
-    internal bool IsQueued => _downloads.IsQueued(ModelPath);
+    public bool IsDownloading => _downloads.ActivePath != null || IsQueued;
+    internal bool IsQueued => _downloads.IsQueued(PathFor(Requested));
     internal void ClearPendingDownload()
     {
         _downloads.ClearPending();
@@ -66,20 +78,21 @@ public sealed class WhisperEngine : IDisposable
     /// <summary>0..1 while downloading, otherwise -1.</summary>
     public double DownloadProgress => Volatile.Read(ref _downloadProgress);
     private string? _downloadError;
-    public string? LastDownloadError => _failedModelPath == ModelPath ? _downloadError : null;
+    public string? LastDownloadError => _failedModelPath == PathFor(Requested) ? _downloadError : null;
 
-    public string ModelStatusText => _downloads.ActivePath == ModelPath
-        ? $"Downloading {ModelName}… {Math.Max(0, DownloadProgress) * 100:0}%"
+    public string ModelStatusText => _downloads.ActivePath is string active
+        ? $"Downloading {SpeechDevice.Label(active)}… {Math.Max(0, DownloadProgress) * 100:0}%"
         : IsQueued ? $"{ModelName} will download next."
-        : IsModelInstalled ? $"{ModelName} · installed"
+        : IsModelInstalled ? $"{ModelName} · active" + (Ready ? "" : " · using installed fallback")
         : LastDownloadError is { } error ? $"Download failed: {error}"
         : $"{ModelName} not installed";
 
     /// <summary>Starts the model download if it is missing. Safe to call repeatedly.</summary>
-    public Task EnsureModelAsync()
+    internal Task DownloadApprovedAsync(string requested)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        var path = ModelPath;
+        if (requested!=Requested || WhisperModelIntegrity.Size(requested)==0) return Task.CompletedTask;
+        var path = PathFor(requested);
         if (!Installed(path))
         {
             var request = _downloads.RequestAsync(path);
@@ -92,7 +105,7 @@ public sealed class WhisperEngine : IDisposable
 
     private async Task DownloadAsync(string modelPath)
     {
-        if (Volatile.Read(ref _disposed) != 0 || modelPath != ModelPath || Installed(modelPath)) return;
+        if (Volatile.Read(ref _disposed) != 0 || Installed(modelPath)) return;
         _failedModelPath = null;
         _downloadError = null;
         Volatile.Write(ref _downloadProgress, 0);
@@ -108,16 +121,18 @@ public sealed class WhisperEngine : IDisposable
             http.DefaultRequestHeaders.UserAgent.ParseAdd("SutraIsland/1.3 (+https://github.com/tanujranjith/Sutra-Island)");
             using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, shutdown).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            var total = response.Content.Headers.ContentLength ?? 147_964_211L;
+            var total = WhisperModelIntegrity.Size(modelName);
+            if (total <= 0 || new DriveInfo(Path.GetPathRoot(modelPath)!).AvailableFreeSpace < total + 100_000_000)
+                throw new IOException("Check available disk space.");
             await using (var input = await response.Content.ReadAsStreamAsync(shutdown).ConfigureAwait(false))
             await using (var output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, true))
             {
-                var (read, digest) = await SpeechModelDownloads.CopyAndHashAsync(input, output, MaxModelBytes, DownloadIdleTimeout, count =>
+                var (read, digest) = await SpeechModelDownloads.CopyAndHashAsync(input, output, total, DownloadIdleTimeout, count =>
                 {
                     Volatile.Write(ref _downloadProgress, Math.Min(0.999, count / (double)Math.Max(1, total)));
                     Raise();
                 }, shutdown).ConfigureAwait(false);
-                if (read < MinModelBytes || (response.Content.Headers.ContentLength is long expected && read != expected))
+                if (read != total || (response.Content.Headers.ContentLength is long expected && read != expected))
                     throw new IOException("the download was incomplete");
                 if (!WhisperModelIntegrity.Matches(digest, WhisperModelIntegrity.ExpectedSha256(modelName)))
                     throw new IOException("the speech model failed its integrity check");
@@ -163,47 +178,73 @@ public sealed class WhisperEngine : IDisposable
 
     /// <summary>Transcribes 16 kHz mono samples. The vocabulary nudges spelling of names and terms.</summary>
     /// <param name="expressive">Prompts Whisper with written-out hesitations so it keeps "uhh" and "ohhh" instead of dropping them.</param>
-    public async Task<string> TranscribeAsync(float[] samples, IReadOnlyList<string> vocabulary, CancellationToken token, bool expressive = false, string? hint = null, int? maxThreads = null)
+    public async Task<string> TranscribeAsync(float[] samples, IReadOnlyList<string> vocabulary, CancellationToken token, bool expressive = false, string? hint = null, int? maxThreads = null, bool retry = false, string? benchmark = null, string? localTerms = null)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        if (!IsModelInstalled) throw new FlowException("Speech model still downloading");
+        if (benchmark == null && !IsModelInstalled) throw new FlowException("Speech model still downloading");
         await _gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-            var factory = GetFactory();
-            var builder = factory.CreateBuilder()
-                .WithLanguage(Language)
-                .WithThreads(Math.Clamp(Environment.ProcessorCount - 1, 1, maxThreads ?? 8))
-                .WithNoContext();
-            if (samples.Length <= FlowRecorder.SampleRate * 25) builder = builder.WithSingleSegment();
-            var prompt = new List<string>();
-            // Whisper copies the style of its prompt; a prompt full of hesitations makes it write them down.
-            if (!string.IsNullOrWhiteSpace(hint)) prompt.Add(hint);
-            if (expressive) prompt.Add("Umm, uhhh... hmm. Ohhh, okay. Uh, I was like, ahhh, wow!");
-            if (vocabulary.Count > 0) prompt.Add("Vocabulary: " + string.Join(", ", vocabulary.Take(60)) + ".");
-            if (prompt.Count > 0) builder = builder.WithPrompt(string.Join(" ", prompt));
-            await using var processor = builder.Build();
-            // Whisper handles short clips poorly; pad to at least one second of silence.
-            if (samples.Length < FlowRecorder.SampleRate)
-                Array.Resize(ref samples, FlowRecorder.SampleRate);
-            var parts = new List<string>();
-            await foreach (var segment in processor.ProcessAsync(samples, token).ConfigureAwait(false))
-                parts.Add(segment.Text);
-            return FlowTextCleaner.StripWhisperArtifacts(string.Join(" ", parts));
+            var path = benchmark ?? ModelPath;
+            async Task<(string Text,double Score)> Decode(bool beam, string model)
+            {
+                var factory = GetFactory(model);
+                var builder = factory.CreateBuilder()
+                    .WithLanguage(benchmark == null ? Language : "en")
+                    .WithThreads(Math.Clamp(Environment.ProcessorCount - 1, 1, maxThreads ?? 8))
+                    .WithProbabilities();
+                if (samples.Length <= FlowRecorder.SampleRate * 25) builder.WithNoContext();
+                if (beam) builder.WithBeamSearchSamplingStrategy(b=>b.WithBeamSize(3));
+                if (samples.Length <= FlowRecorder.SampleRate * 25) builder = builder.WithSingleSegment();
+                var prompt = new List<string>();
+                // Whisper copies the style of its prompt; a prompt full of hesitations makes it write them down.
+                if (!string.IsNullOrWhiteSpace(hint)) prompt.Add(hint);
+                if (expressive) prompt.Add("Umm, uhhh... hmm. Ohhh, okay. Uh, I was like, ahhh, wow!");
+                if (!string.IsNullOrEmpty(localTerms)) prompt.Add(localTerms);
+                if (vocabulary.Count > 0) prompt.Add("Vocabulary: " + string.Join(", ", vocabulary.Take(60)) + ".");
+                if (prompt.Count > 0) builder = builder.WithPrompt(string.Join(" ", prompt));
+                await using var processor = builder.Build();
+                // Whisper handles short clips poorly; pad to at least one second of silence.
+                if (samples.Length < FlowRecorder.SampleRate)
+                    Array.Resize(ref samples, FlowRecorder.SampleRate);
+                var parts = new List<string>();
+                double probability=0;
+                await foreach (var segment in processor.ProcessAsync(samples, token).ConfigureAwait(false))
+                {
+                    parts.Add(segment.Text);
+                    probability+=segment.Probability;
+                }
+                return (FlowTextCleaner.StripWhisperArtifacts(string.Join(" ", parts)),probability/Math.Max(parts.Count,1));
+            }
+            var first=await Decode(false,path).ConfigureAwait(false);
+            if (!retry || samples.Length>12*FlowRecorder.SampleRate) return first.Text;
+            bool loop=SpeechSignal.Loop(first.Text);
+            if (!loop && (first.Score<=0 || first.Score>=.58)) return first.Text;
+            var larger=PathFor(SpeechDevice.FileFor("small-q5_1",Multilingual));
+            var secondPath=path==ModelPath && (Path.GetFileName(path).StartsWith("ggml-tiny") || Path.GetFileName(path).StartsWith("ggml-base")) && Installed(larger) ? larger : path;
+            try
+            {
+                var second=await Decode(true,secondPath).ConfigureAwait(false);
+                if (second.Text.Length>0 && !SpeechSignal.Loop(second.Text) && (loop || second.Score>first.Score))
+                    return second.Text;
+            }
+            catch (Exception) when (!token.IsCancellationRequested) { /* Keep the initial decode. */ }
+            return loop ? "" : first.Text;
         }
         finally { _gate.Release(); }
     }
 
-    private WhisperFactory GetFactory()
+    private WhisperFactory GetFactory(string? selected = null)
     {
-        var path = ModelPath;
+        var path = selected ?? ModelPath;
+        LastLoadMs = 0;
         if (_factory is not null && _factoryPath == path) return _factory;
         var load = System.Diagnostics.Stopwatch.StartNew();
         _factory?.Dispose(); // the language changed between English and multilingual
         _factory = null;
         // Existing models are checked before the native parser sees them, too.
-        if (new FileInfo(path).Length > MaxModelBytes || !WhisperModelIntegrity.CheckFile(path, Path.GetFileName(path)))
+        if (!Installed(path) || !WhisperModelIntegrity.CheckFile(path, Path.GetFileName(path)))
         {
             _invalidModelPath = path;
             Raise();
@@ -214,7 +255,7 @@ public sealed class WhisperEngine : IDisposable
         {
             _factory = WhisperFactory.FromPath(path);
             _factoryPath = path;
-            LoadMs = load.ElapsedMilliseconds;
+            LastLoadMs = LoadMs = load.ElapsedMilliseconds;
         }
         catch (Exception ex)
         {
@@ -248,7 +289,7 @@ public sealed class WhisperEngine : IDisposable
             }
         }
         RuntimeOptions.LibraryPath = Path.Combine(root, "whisper.dll");
-        RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cpu];
+        if (RuntimeOptions.LoadedLibrary is null) SpeechRuntime.Configure(root, Backend());
     }
 
     private static void ExtractNativesTo(string root)

@@ -2,7 +2,7 @@
 
 Sutra Island is a Windows desktop companion: a compact, always-on-top island that expands into media controls, system information, timers, and other live activities. It also includes Sutra Assistant and a searchable command palette.
 
-Built with C#, WPF, and .NET 10. The current source version is **1.4.15**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
+Built with C#, WPF, and .NET 10. The current source version is **1.8.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
 
 ![Current graphite island with fixture media](media/graphite-island.png)
 
@@ -39,7 +39,7 @@ Use `open settings` for Windows Settings, `open Bluetooth settings`, `open displ
 
 Hold **Right Ctrl**, speak, and let go: clean text is pasted wherever your cursor is. While you talk, the island keeps its size and its content dissolves into a dot-matrix voice display; it shimmers while polishing and draws a check when the text lands.
 
-- Speech is transcribed on this PC with Whisper (`ggml-base.en`, 148 MB, downloaded once on first launch into `%LOCALAPPDATA%\DynamicIsland.Windows\SutraFlow`).
+- Speech stays on this PC. Choose a model and confirm its download under **Settings → Sutra Flow → Performance**. Run the local benchmark to compare installed models.
 - Cleanup is **Basic** by default (fillers, stutters, spoken punctuation, "new line", "scratch that"), or **AI** through the Sutra Assistant provider and key you already set up. AI cleanup sends text only, never audio, and falls back to Basic.
 - A quick tap of Right Ctrl, or Ctrl plus another key, behaves as normal Ctrl.
 - whisper.cpp needs the Microsoft Visual C++ 2015-2022 Redistributable (x64), which most PCs already have.

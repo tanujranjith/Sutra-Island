@@ -231,6 +231,8 @@ public partial class SettingsWindow : Window
     {
         var compact = width < 850;
         var shortWindow = height < 650;
+        FlowPerformanceWave.Width = compact ? 76 : 148;
+        FlowModelHeading.FontSize = compact ? 19 : 24;
         NavigationColumn.Width = new GridLength(compact ? 185 : 232);
         NavigationLayout.Margin = shortWindow ? new Thickness(10) : new Thickness(13, 23, 13, 16);
         SearchField.Margin = shortWindow ? new Thickness(0, 10, 0, 6) : new Thickness(0, 22, 0, 16);

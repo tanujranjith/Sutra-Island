@@ -86,7 +86,7 @@ public partial class IslandWindow
         {
             FlowReviewTitle.Text = review.Mode switch
             {
-                "Edit" => "Suggested edit", "Write" => "Draft",
+                "Cleanup" => "Review cleanup", "Edit" => "Suggested edit", "Write" => "Draft",
                 "Edit selection" => "Review selection", _ => "Confirm Island action"
             };
             FlowReviewIcon.State = review.Confirmation == "Apply" ? QRunState.Complete : QRunState.Ready;
@@ -100,7 +100,7 @@ public partial class IslandWindow
             };
             FlowAccept.Tag = review.Confirmation;
             AutomationProperties.SetName(FlowAccept, FlowAcceptLabel.Text);
-            FlowAlternatives.Visibility = Visible(review.Confirmation == "Apply");
+            FlowAlternatives.Visibility = Visible(review.Confirmation == "Apply" && review.Mode != "Cleanup");
             if (changed) FlowScroll.ScrollToTop();
             var area = AvailableWorkArea;
             var width = Math.Min(570, Math.Max(260, area.Width - 32));

@@ -1083,6 +1083,27 @@
                     </StackPanel>
                     <StackPanel Tag="{Binding ElementName=DictationCleanup}" Visibility="{Binding IsChecked, ElementName=DictationCleanup, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="Cleanup" Style="{StaticResource GroupLabel}" />
+<Border Style="{StaticResource InsetGroup}"><StackPanel>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Review changes" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Compare}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Review changes"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Compare original and cleaned text in the Island before pasting into supported fields."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Use nearby names" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Context}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Use nearby names"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Allow local Whisper to use capitalized words from up to 240 characters before the cursor. Skips password fields, terminals and excluded apps."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</StackPanel></Border>
+
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}">
                                 <Grid>
@@ -1202,9 +1223,167 @@
 </StackPanel></Border>
 </StackPanel>
 <StackPanel Tag="{Binding ElementName=FlowPerformanceTab}" Visibility="{Binding IsChecked, ElementName=FlowPerformanceTab, Converter={StaticResource BoolToVisibility}}">
-<TextBlock Style="{StaticResource GroupLabel}" Text="Local speech recognition"/><Border Style="{StaticResource InsetGroup}"><StackPanel>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Whisper model"><ComboBox Width="165" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Sizes}" SelectedItem="{Binding FlowModel}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Whisper model"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Fast uses tiny, Balanced uses base, Accurate uses small. Changing size may download a model."/></StackPanel></DockPanel></StackPanel></Border>
-<TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="{Binding ModelStatus}"/>
+<Border CornerRadius="17" Padding="22,18" Margin="0,16,0,14" BorderBrush="#565078" BorderThickness="1">
+    <Border.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.6">
+            <GradientStop Color="#202B3B" Offset="0"/>
+            <GradientStop Color="#312A4A" Offset=".67"/>
+            <GradientStop Color="#402F53" Offset="1"/>
+        </LinearGradientBrush>
+    </Border.Background>
+    <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+    <Border.Style>
+        <Style TargetType="Border">
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding AnimateSpeech}" Value="True"/>
+                        <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <MultiDataTrigger.EnterActions><BeginStoryboard><Storyboard>
+                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From=".35" To="1" Duration="0:0:.36" >
+                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="10" To="0" Duration="0:0:.36" >
+                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    </Storyboard></BeginStoryboard></MultiDataTrigger.EnterActions>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Border.Style>
+    <StackPanel>
+        <DockPanel>
+            <Viewbox x:Name="FlowPerformanceWave" DockPanel.Dock="Right" Width="148" Margin="12,0,4,0" Stretch="Uniform"><StackPanel Orientation="Horizontal" VerticalAlignment="Center" RenderTransformOrigin=".5,.5">
+                <StackPanel.RenderTransform><ScaleTransform/></StackPanel.RenderTransform>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel"><Style.Triggers>
+                        <DataTrigger Binding="{Binding AnimateBenchmark}" Value="True">
+                            <DataTrigger.EnterActions><BeginStoryboard x:Name="PulseSignal"><Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1" To=".48" Duration="0:0:.36" AutoReverse="True" RepeatBehavior="Forever">
+                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                            </Storyboard></BeginStoryboard></DataTrigger.EnterActions>
+                            <DataTrigger.ExitActions><RemoveStoryboard BeginStoryboardName="PulseSignal"/></DataTrigger.ExitActions>
+                        </DataTrigger>
+                    </Style.Triggers></Style>
+                </StackPanel.Style>
+                <Border Width="4" Height="9" Margin="2,0" CornerRadius="2" Background="#77E2EF"/>
+                <Border Width="4" Height="17" Margin="2,0" CornerRadius="2" Background="#77E2EF"/>
+                <Border Width="4" Height="32" Margin="2,0" CornerRadius="2" Background="#77E2EF"/>
+                <Border Width="4" Height="18" Margin="2,0" CornerRadius="2" Background="#77E2EF"/>
+                <Border Width="4" Height="39" Margin="2,0" CornerRadius="2" Background="#77E2EF"/>
+                <Border Width="4" Height="56" Margin="2,0" CornerRadius="2" Background="#77E2EF"/>
+                <Border Width="4" Height="29" Margin="2,0" CornerRadius="2" Background="#A6A1FF"/>
+                <Border Width="4" Height="14" Margin="2,0" CornerRadius="2" Background="#A6A1FF"/>
+                <Border Width="4" Height="22" Margin="2,0" CornerRadius="2" Background="#A6A1FF"/>
+                <Border Width="4" Height="45" Margin="2,0" CornerRadius="2" Background="#A6A1FF"/>
+                <Border Width="4" Height="64" Margin="2,0" CornerRadius="2" Background="#A6A1FF"/>
+                <Border Width="4" Height="52" Margin="2,0" CornerRadius="2" Background="#A6A1FF"/>
+                <Border Width="4" Height="29" Margin="2,0" CornerRadius="2" Background="#E0ACFF"/>
+                <Border Width="4" Height="16" Margin="2,0" CornerRadius="2" Background="#E0ACFF"/>
+                <Border Width="4" Height="28" Margin="2,0" CornerRadius="2" Background="#E0ACFF"/>
+                <Border Width="4" Height="38" Margin="2,0" CornerRadius="2" Background="#E0ACFF"/>
+                <Border Width="4" Height="22" Margin="2,0" CornerRadius="2" Background="#E0ACFF"/>
+                <Border Width="4" Height="12" Margin="2,0" CornerRadius="2" Background="#E0ACFF"/>
+                <Border Width="4" Height="6" Margin="2,0" CornerRadius="2" Background="#E0ACFF"/>
+            </StackPanel></Viewbox>
+            <StackPanel>
+                <TextBlock Foreground="#96E6F9" FontSize="13" FontWeight="SemiBold" Text="{Binding ModelHint}"/>
+                <TextBlock x:Name="FlowModelHeading" FontSize="24" FontWeight="SemiBold" Text="{Binding ModelHeadline}" TextWrapping="Wrap" Margin="0,3"/>
+                <TextBlock Foreground="#E1DDF0" Text="{Binding ModelDetail}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DockPanel>
+        <Border Height="1" Background="#35FFFFFF" Margin="0,16,0,12"/>
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource ActionButton}" Content="{Binding ModelAction}" Command="{Binding DownloadModelCommand}"/>
+            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding ModelStatus}" Foreground="#EFEBFF"/>
+        </DockPanel>
+    </StackPanel>
+</Border>
+<Border Style="{StaticResource InsetGroup}"><StackPanel>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <ComboBox DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Transcription mode" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Sizes}" SelectedItem="{Binding FlowModel}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Transcription mode"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Automatic uses your device and calibration. Downloads always ask first."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+    <StackPanel Visibility="{Binding Custom, Converter={StaticResource BoolToVisibility}}">
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <ComboBox DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Model family" Style="{StaticResource FieldCombo}" ItemsSource="{Binding CustomSizes}" SelectedItem="{Binding CustomSize}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Model family"/>
+
+            </StackPanel>
+        </DockPanel>
+    </Border>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Compact model · Q5" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Quantized}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Compact model · Q5"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Uses less memory and disk space. Accuracy can vary."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+    </StackPanel>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <ComboBox DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Processing device" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Backends}" SelectedItem="{Binding Device}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Processing device"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="{Binding RuntimeNote}"/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+    <Button Margin="18,10" HorizontalAlignment="Left" Visibility="{Binding NeedsRuntime, Converter={StaticResource BoolToVisibility}}" Style="{StaticResource ActionButton}" Command="{Binding RuntimeCommand}" Content="{Binding RuntimeLabel}"/>
+    <Border Style="{StaticResource LastPreferenceRow}">
+        <StackPanel>
+            <TextBlock Text="Device calibration" Style="{StaticResource RowTitle}"/>
+            <TextBlock Text="{Binding Hardware}" TextWrapping="Wrap" LineHeight="20" Foreground="#C7C5DD" Margin="0,6,0,12"/>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource ActionButton}" Content="{Binding RunLabel}" Command="{Binding BenchmarkCommand}"/>
+                <TextBlock Text="{Binding Report}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20" Foreground="#AFDEF4" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</StackPanel></Border>
+<TextBlock Style="{StaticResource GroupLabel}" Text="Sound and responsiveness"/>
+<Border Style="{StaticResource InsetGroup}"><StackPanel>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Battery optimization" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding PowerAware}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Battery optimization"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Skip warm-up, background segmentation and extra passes on battery. Automatic favors smaller models."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Adaptive audio" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Denoise}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Adaptive audio"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Balance quiet speech and soften steady noise between words."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Smart retries" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding RetrySpeech}"/>
+            <StackPanel>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Smart retries"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Check uncertain short phrases with a second local decoding pass."/>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+
+
+
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Load model ahead of time"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowWarm}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Load model ahead of time"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Uses extra memory to reduce startup latency."/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Skip AI on simple dictation"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowQuickClean}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Skip AI on simple dictation"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Use local cleanup for short, punctuated phrases."/></StackPanel></DockPanel></StackPanel></Border>
 </StackPanel></Border><TextBlock Style="{StaticResource GroupLabel}" Text="Last session"/><Border Style="{StaticResource InsetGroup}"><StackPanel>

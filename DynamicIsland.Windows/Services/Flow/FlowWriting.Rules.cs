@@ -23,7 +23,7 @@ internal static partial class FlowWriting
     internal static string Correct(string raw)
     {
         const string day="Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday";
-        raw=Regex.Replace(raw,$@"(?i)\b({day}|\d+),?\s+(?:actually|make that),?\s+({day}|\d+)\b","$2");
+        raw=Regex.Replace(raw,$@"(?i)\b({day}|\d+),?\s+(?:actually|make that|no wait|sorry I mean|I meant),?\s+({day}|\d+)\b","$2");
         raw=Regex.Replace(raw,@"(?i)\b(send it to|send this to|call|meet) [\p{L}]+,?\s+(?:no )?wait,?\s+\1 ","$1 ");
         raw=Regex.Replace(raw,@"(?i)(^|[.!?]\s+)[^.!?]+[.!?]\s+delete the last sentence[.!?]?\s*","$1");
         return Regex.Replace(raw,@"(?i)(^|\n\n|new paragraph\s+)[^\n]*?\bstart that paragraph again[.,!]?\s*","$1").Trim();
