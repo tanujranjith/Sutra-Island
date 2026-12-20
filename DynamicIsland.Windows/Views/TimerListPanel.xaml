@@ -159,7 +159,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Grid Background="#191920"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Grid Background="#000000"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
                   <StackPanel><TextBlock HorizontalAlignment="Center" Text="Hours" FontSize="9" Foreground="#C2C1CF" Margin="0,0,0,5"/><TextBox Text="{Binding CustomHours, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource TimerTextBox}" FontSize="22" Background="Transparent" BorderBrush="Transparent" HorizontalContentAlignment="Center" AutomationProperties.Name="Timer hours"/></StackPanel>
                   <TextBlock Grid.Column="1" Text=":" VerticalAlignment="Bottom" FontSize="22" Foreground="#777681" HorizontalAlignment="Center" Margin="0,0,0,10"/>
                   <StackPanel Grid.Column="2"><TextBlock HorizontalAlignment="Center" Text="Minutes" FontSize="9" Foreground="#C2C1CF" Margin="0,0,0,5"/><TextBox Text="{Binding CustomMinutes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource TimerTextBox}" FontSize="22" Background="Transparent" BorderBrush="Transparent" HorizontalContentAlignment="Center" AutomationProperties.Name="Timer minutes"/></StackPanel>

@@ -1,3 +1,16 @@
+# Sutra Island v1.9.4
+
+## Improvements
+
+- Dark mode now uses pure black backgrounds across the Island, emoji picker, Settings, Assistant, timers, notifications and screenshot tools. Outlines and highlights keep controls visible on OLED displays.
+- The emoji picker (**Ctrl+Alt+J**) opens and closes in sync with the Island. The grid stays centered at its final width throughout the transition.
+
+## Bug Fixes
+
+- Fixed the emoji panel getting cut off as it closes. Reopening it mid-transition now continues from its current position.
+
+---
+
 # Sutra Island v1.9.3
 
 ## Improvements

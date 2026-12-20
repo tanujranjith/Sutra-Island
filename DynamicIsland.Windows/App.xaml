@@ -61,11 +61,11 @@
         <SolidColorBrush x:Key="AccentStrongBrush" Color="#2587FF" />
         <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F7FAFF" />
         <SolidColorBrush x:Key="TextSecondaryBrush" Color="#AAB5C6" />
-        <SolidColorBrush x:Key="CardBrush" Color="#161B24" />
+        <SolidColorBrush x:Key="CardBrush" Color="#000000" />
         <SolidColorBrush x:Key="CardBorderBrush" Color="#2C3544" />
-        <SolidColorBrush x:Key="SettingsBackgroundBrush" Color="#11151C" />
-        <SolidColorBrush x:Key="SettingsHeaderBrush" Color="#181D26" />
-        <SolidColorBrush x:Key="SettingsCardBrush" Color="#1B222D" />
+        <SolidColorBrush x:Key="SettingsBackgroundBrush" Color="#000000" />
+        <SolidColorBrush x:Key="SettingsHeaderBrush" Color="#000000" />
+        <SolidColorBrush x:Key="SettingsCardBrush" Color="#000000" />
         <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#354052" />
         <SolidColorBrush x:Key="SettingsTextBrush" Color="#F1F5FB" />
         <SolidColorBrush x:Key="SettingsMutedBrush" Color="#9AA8BB" />
@@ -204,7 +204,7 @@
         </Style>
 
         <Style x:Key="SettingsCard" TargetType="Border">
-            <Setter Property="Background" Value="#14171C" />
+            <Setter Property="Background" Value="#000000" />
             <Setter Property="BorderBrush" Value="#2B3038" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="14" />

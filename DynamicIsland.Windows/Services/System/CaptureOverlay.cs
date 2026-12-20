@@ -431,7 +431,7 @@ internal sealed class CaptureOverlay : Forms.Form
         var label = new Drawing.Rectangle(
             _selection.Right - width - Scale(8),
             _selection.Bottom - height - Scale(8), width, height);
-        FillRounded(graphics, label, Scale(6), Drawing.Color.FromArgb(210, 18, 19, 24));
+        FillRounded(graphics, label, Scale(6), Drawing.Color.Black);
         using var brush = new Drawing.SolidBrush(Drawing.Color.White);
         graphics.DrawString(text, _labelFont, brush, label.X + Scale(8), label.Y + Scale(4));
     }
@@ -449,7 +449,7 @@ internal sealed class CaptureOverlay : Forms.Form
         var height = (int)Math.Ceiling(measured.Height) + Scale(8);
         if (_hover.Height < height + Scale(20)) return;
         var label = new Drawing.Rectangle(_hover.Left + Scale(10), _hover.Top + Scale(10), width, height);
-        FillRounded(graphics, label, Scale(6), Drawing.Color.FromArgb(220, 18, 19, 24));
+        FillRounded(graphics, label, Scale(6), Drawing.Color.Black);
 
         using var brush = new Drawing.SolidBrush(Drawing.Color.White);
         using var format = new Drawing.StringFormat
@@ -480,7 +480,7 @@ internal sealed class CaptureOverlay : Forms.Form
         y = Math.Clamp(y, 0, Math.Max(0, ClientSize.Height - height));
 
         var label = new Drawing.Rectangle(x, y, width, height);
-        FillRounded(graphics, label, Scale(8), Drawing.Color.FromArgb(205, 18, 19, 24));
+        FillRounded(graphics, label, Scale(8), Drawing.Color.Black);
         using var brush = new Drawing.SolidBrush(Drawing.Color.White);
         graphics.DrawString(text, _hintFont, brush, label.X + Scale(12), label.Y + Scale(6));
     }

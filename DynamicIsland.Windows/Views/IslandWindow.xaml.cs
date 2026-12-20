@@ -143,6 +143,7 @@ public partial class IslandWindow : Window
             StatsExpandedContent.SizeChanged += (_, _) => ScheduleAutoGrow();
             StatsOverlay.SizeChanged += (_, _) => ScheduleAutoGrow();
             GlassShell.VisibleSizeChanged += (_, _) => PositionShellAlerts();
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(PrepareEmojiBoard));
             SizeChanged += (_, _) => UrgentAlertStrip.MaxWidth = Math.Max(1, Math.Min(650, ActualWidth - 24));
             TimerPanelHost.SizeChanged += (_, _) => ApplyRoundedTimerPanelClip();
             SyncUrgentAlertStrip(animate: false);
@@ -348,7 +349,7 @@ public partial class IslandWindow : Window
         _lastQPalette = palette;
         var values = new Dictionary<string, string>
         {
-            ["QPopupSurface"] = palette.Control, ["QSurface"] = palette.IsDark && _viewModel.Settings.Theme != DynamicIsland.Windows.Models.ThemeMode.Custom ? "#000000" : palette.Surface, ["QCard"] = palette.Card, ["QControl"] = palette.Control,
+            ["QPopupSurface"] = palette.Control, ["QSurface"] = palette.Surface, ["QCard"] = palette.Card, ["QControl"] = palette.Control,
             ["QHover"] = palette.Hover, ["QBorder"] = palette.Border, ["QText"] = palette.Text,
             ["QMuted"] = palette.Muted, ["QAccent"] = palette.Accent, ["QSelected"] = palette.Selected,
             ["QUserBubbleBrush"] = _viewModel.Settings.Theme == DynamicIsland.Windows.Models.ThemeMode.Custom ? palette.Selected : palette.IsDark ? "#302B3D" : "#EEE9F8",
@@ -935,6 +936,13 @@ public partial class IslandWindow : Window
         {
             targetPillWidth = Math.Min(flowSize.Width, Math.Max(100, available.Width - 24));
             targetPillHeight = Math.Min(flowSize.Height, Math.Max(80, available.Height - 24));
+            if (EmojiOpen)
+            {
+                // The dashboard can be wider than the picker. Lay the grid out
+                // at its final dimensions before the first frame of the reveal.
+                EmojiHost.Width = targetPillWidth - GlassShell.BorderThickness.Left - GlassShell.BorderThickness.Right;
+                EmojiHost.Height = targetPillHeight - GlassShell.BorderThickness.Top - GlassShell.BorderThickness.Bottom;
+            }
         }
         UpdateTimerOrbLayout(m.cW, m.cH);
         UpdatePrivacyIndicatorLayout(targetPillWidth, targetPillHeight);
@@ -945,6 +953,9 @@ public partial class IslandWindow : Window
         var desiredWindowWidth = _timerPanelOpen ? Math.Max(m.winW, TimerPanelWidth + timerEdgePadding) : m.winW;
         if (OverlaySize != null)
             desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + 20);
+        // Keep the outgoing picker inside the native window until the mask closes.
+        if (EmojiOnCanvas && !EmojiOpen)
+            desiredWindowHeight = Math.Max(desiredWindowHeight, ActualHeight);
         if (NotifBanner.Visibility == Visibility.Visible && !_timerPanelOpen)
         {
             // The notification banner hangs below the shell: reserve room for it while visible
@@ -1053,8 +1064,8 @@ public partial class IslandWindow : Window
         SetModeContent(StatsCompactContent, !expanded && active == StatsCompactContent);
         // Keep the expanded panel laid out while compact so current widget sizes are ready
         // before the opening animation. Hidden content stays out of rendering and hit testing.
-        ExpandedViewport.Visibility = expanded ? Visibility.Visible : Visibility.Hidden;
-        SetModeContent(ExpandedContent, expanded, Visibility.Hidden);
+        ExpandedViewport.Visibility = expanded && !EmojiOpen ? Visibility.Visible : Visibility.Hidden;
+        SetModeContent(ExpandedContent, expanded && !EmojiOpen, Visibility.Hidden);
         SetModeContent(QContent, expanded && _viewModel.ShowQSurface);
         SetModeContent(StatsExpandedContent, false);
         SetModeContent(StatsOverlay, false);
@@ -1115,7 +1126,7 @@ public partial class IslandWindow : Window
         var q = _viewModel.ShowQSurface;
         var target = (expanded, q, compactContent, targetW, targetH);
         var canAnimate = !_viewModel.IsReducedMotion && !_timerPanelOpen;
-        if (!_flowRetarget && _expandAnimating && canAnimate && _pillTarget is { } running &&
+        if (!_emojiRetarget && !_flowRetarget && _expandAnimating && canAnimate && _pillTarget is { } running &&
             running.Expanded == expanded && running.Q == q && running.Compact == compactContent)
         {
             // Keep the arranged viewport stable while the outline is moving. A widget,
@@ -1143,7 +1154,10 @@ public partial class IslandWindow : Window
         }
 
         var reversing = _expandAnimating;
-        var crossFade = reversing || _settledExpanded != expanded;
+        var emojiMotion = EmojiOnCanvas;
+        var emojiOpacity = EmojiHost.Opacity;
+        var emojiY = _emojiOffset.Y;
+        var crossFade = emojiMotion || reversing || _settledExpanded != expanded;
         var compactOpacity = compactContent.Visibility == Visibility.Visible ? compactContent.Opacity : 0d;
         var expandedOpacity = ExpandedContent.Visibility == Visibility.Visible ? ExpandedContent.Opacity : 0d;
         _expandAnimating = true;
@@ -1162,7 +1176,15 @@ public partial class IslandWindow : Window
         var duration = _flowRetarget
             ? TimeSpan.FromMilliseconds(targetH > current.Height ? 185 : 145)
             : MainIslandMorphDuration(expanded);
-        if (reversing && !_flowRetarget)
+        if (emojiMotion)
+        {
+            duration = EmojiOpen ? MainIslandMorphDuration(true) * 1.45 : TimeSpan.FromMilliseconds(155);
+            if (reversing)
+                duration = IslandMotion.Retarget(duration,
+                    Math.Max(Math.Abs(current.Height-targetH),Math.Abs(current.Width-targetW)),
+                    Math.Max(1, EmojiHost.Height-compactH));
+        }
+        else if (reversing && !_flowRetarget)
             duration = IslandMotion.Retarget(duration, Math.Abs(current.Width - targetW),
                 Math.Abs(ExpandedViewport.Width - compactW));
         if (crossFade)
@@ -1176,7 +1198,7 @@ public partial class IslandWindow : Window
             if (compactContent != CompactContent) SetModeContent(CompactContent, false);
             if (compactContent != StatsCompactContent) SetModeContent(StatsCompactContent, false);
             ExpandedContent.Visibility = compactContent.Visibility = Visibility.Visible;
-            ExpandedContent.IsHitTestVisible = expanded;
+            ExpandedContent.IsHitTestVisible = expanded && !emojiMotion;
             compactContent.IsHitTestVisible = !expanded;
             ExpandedContent.Opacity = expandedOpacity;
             compactContent.Opacity = compactOpacity;
@@ -1207,8 +1229,16 @@ public partial class IslandWindow : Window
             if (generation != _pillAnimationGeneration) return;
             lastSample = elapsed;
             var progress = IslandMotion.Progress(elapsed, duration);
-            GlassShell.SetRevealProgress(expanded && OverlaySize == null ? IslandMotion.Expand(progress) : IslandMotion.Smooth(progress));
-            if (crossFade)
+            GlassShell.SetRevealProgress(emojiMotion && EmojiOpen ? IslandMotion.Reveal(progress)
+                : expanded && OverlaySize == null ? IslandMotion.Expand(progress) : IslandMotion.Smooth(progress));
+            if (emojiMotion)
+            {
+                RenderEmojiTransition(progress, emojiOpacity, emojiY);
+                ExpandedContent.Opacity = expandedOpacity * (1 - IslandMotion.Smooth(progress/.32));
+                var fade = EmojiOpen ? IslandMotion.Smooth(progress/.30) : IslandMotion.Smooth((progress-.55)/.45);
+                compactContent.Opacity = compactOpacity + ((EmojiOpen ? 0 : 1)-compactOpacity)*fade;
+            }
+            else if (crossFade)
             {
                 // Keep text on a fixed baseline while the shell moves around it.
                 ExpandedContent.Opacity = IslandMotion.ContentOpacity(expandedOpacity, expanded, progress);
@@ -1262,12 +1292,19 @@ public partial class IslandWindow : Window
             }
         }
 
+        var closedEmoji = EmojiOnCanvas && !EmojiOpen;
+        if (EmojiOnCanvas) SettleEmoji();
         ApplyVisualMode();
         _settledExpanded = _viewModel.IsExpanded;
         _expandAnimating = false;
         _pillTarget = null;
         SyncUpdateProgressCard();
         if (!keepVoiceMorph) RestorePillShadow();
+        if (closedEmoji)
+        {
+            ApplyLayout(false);
+            return;
+        }
         if (wasAnimating)
         {
             if (!_loggedAnimationCompletion)

@@ -18,6 +18,16 @@ public class ThemePaletteTests
     [Fact]
     public void PalettePreservesChosenBackground() => Assert.Equal("#123D38", ThemePalette.Custom("#123D38").Surface);
     [Fact]
+    public void DarkSurfacesArePureBlack()
+    {
+        var dark = ThemePalette.Dark;
+        Assert.Equal("#000000", dark.Surface);
+        Assert.Equal("#000000", dark.Card);
+        Assert.Equal("#000000", dark.Control);
+        Assert.NotEqual(dark.Surface, dark.Hover);
+        Assert.NotEqual(dark.Surface, dark.Selected);
+    }
+    [Fact]
     public void BrightAndDarkColorsChooseReadableText()
     {
         Assert.Equal("#000000", ThemePalette.Custom("#FFFFFF").Text);

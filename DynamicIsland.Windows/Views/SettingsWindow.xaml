@@ -30,8 +30,8 @@
             </Setter>
         </Style>
         <SolidColorBrush x:Key="SettingsTextBrush" Color="#F5F5F7"/>
-        <SolidColorBrush x:Key="Surface" Color="#FF22222D" />
-        <SolidColorBrush x:Key="SurfaceRaised" Color="#2C2C38" />
+        <SolidColorBrush x:Key="Surface" Color="#000000" />
+        <SolidColorBrush x:Key="SurfaceRaised" Color="#000000" />
         <SolidColorBrush x:Key="Hairline" Color="#414150" />
         <SolidColorBrush x:Key="Muted" Color="#B5B3C3" />
         <SolidColorBrush x:Key="Blue" Color="#CFA4FF" />
@@ -115,7 +115,7 @@
             <Setter Property="Height" Value="36" />
             <Setter Property="MinWidth" Value="154" />
             <Setter Property="Foreground" Value="#F5F5F7" />
-            <Setter Property="Background" Value="#2C2C38" />
+            <Setter Property="Background" Value="#000000" />
             <Setter Property="BorderBrush" Value="#535261" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="12.5" />
@@ -148,7 +148,7 @@
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource AncestorType={x:Type ComboBox}}}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="ComboChrome" Background="#2C2C38" BorderBrush="#535261" BorderThickness="1" CornerRadius="8" />
+                                        <Border x:Name="ComboChrome" Background="#000000" BorderBrush="#535261" BorderThickness="1" CornerRadius="8" />
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ComboChrome" Property="BorderBrush" Value="#8E8E93" /></Trigger>
                                             <Trigger Property="IsChecked" Value="True"><Setter TargetName="ComboChrome" Property="BorderBrush" Value="#CFA4FF" /></Trigger>
@@ -166,7 +166,7 @@
                             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    Placement="Bottom" PlacementTarget="{Binding ElementName=DropDownToggle}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                                <Border Background="#FF22222D" BorderBrush="#FF48484A" BorderThickness="1"
+                                <Border Background="#000000" BorderBrush="#FF48484A" BorderThickness="1"
                                         CornerRadius="9" Margin="0,5,0,0" Padding="2"
                                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                                     <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.45" Color="#000000" /></Border.Effect>
@@ -271,7 +271,7 @@
         </Style>
 
         <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="Background" Value="#2C2C38" />
+            <Setter Property="Background" Value="#000000" />
             <Setter Property="Foreground" Value="#F5F5F7" />
             <Setter Property="BorderBrush" Value="#535261" />
             <Setter Property="BorderThickness" Value="1" />
@@ -360,7 +360,7 @@
         </Setter>
     </Style></Window.Resources>
 
-    <Border x:Name="GraphiteSettingsShell" CornerRadius="25" Background="#FF17171F" BorderBrush="#FF38383A" BorderThickness="1"><Grid>
+    <Border x:Name="GraphiteSettingsShell" CornerRadius="25" Background="#000000" BorderBrush="#FF38383A" BorderThickness="1"><Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="NavigationColumn" Width="216" />
             <ColumnDefinition Width="*" />
@@ -368,7 +368,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Primary settings navigation -->
-        <Border Grid.Column="0" Background="#FF1A1A23" BorderBrush="#414150" BorderThickness="0,0,1,0"
+        <Border Grid.Column="0" Background="#000000" BorderBrush="#414150" BorderThickness="0,0,1,0"
                 PreviewMouseWheel="SettingsNavigation_MouseWheel">
             <Grid x:Name="NavigationLayout" Margin="12,24,12,17">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -380,7 +380,7 @@
 
                 </StackPanel>
 
-                <Border x:Name="SearchField" Grid.Row="1" Height="40" Margin="0,20,0,13" CornerRadius="9" Background="#292935" BorderBrush="#414150" BorderThickness="1">
+                <Border x:Name="SearchField" Grid.Row="1" Height="40" Margin="0,20,0,13" CornerRadius="9" Background="#000000" BorderBrush="#414150" BorderThickness="1">
                     <Grid>
                         <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="#B5B3C3" VerticalAlignment="Center" Margin="12,0,0,0" />
                         <TextBox x:Name="SettingsSearchBox" Margin="32,0,6,0" Padding="4,0" Background="Transparent" BorderThickness="0"
@@ -396,7 +396,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Style="{StaticResource ActionButton}" HorizontalContentAlignment="Stretch" CommandParameter="{Binding Property}" Click="SearchMatch_Click"
-                                            ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Name}" Margin="0,0,0,5" Padding="9,7" Background="#29272F" BorderBrush="#494451">
+                                            ToolTip="{Binding Description}" AutomationProperties.Name="{Binding Name}" Margin="0,0,0,5" Padding="9,7" Background="#000000" BorderBrush="#494451">
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="12.5"/>
@@ -478,7 +478,7 @@
                 </Grid>
                 <StackPanel x:Name="PreviewPane" Margin="0,0,0,14">
                   <DockPanel Margin="0,0,0,10">
-                    <Border DockPanel.Dock="Right" Width="190" Height="36" Background="#13131B" BorderBrush="#484856" BorderThickness="1" CornerRadius="10">
+                    <Border DockPanel.Dock="Right" Width="190" Height="36" Background="#000000" BorderBrush="#484856" BorderThickness="1" CornerRadius="10">
                         <Grid Margin="3">
                             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                             <Button x:Name="CompactPreviewButton" Content="Compact" Click="CompactPreview_Click" Background="#493957" Foreground="White" BorderThickness="0" Cursor="Hand">
@@ -638,19 +638,19 @@
                     <TextBlock Style="{StaticResource GroupLabel}" Text="Shape presets"/>                                    <UniformGrid Columns="4" Margin="-3,0,-3,14">
                                         <RadioButton x:Name="ShapePill" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Pill" ToolTip="Default pill · 230 × 44"
                                                      Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Pill" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Pill}">
-                                            <Border Width="92" Height="18" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                            <Border Width="92" Height="18" Background="#000000" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
                                         </RadioButton>
                                         <RadioButton x:Name="ShapeMinimal" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Minimal" ToolTip="Minimal · 210 × 54"
                                                      Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Minimal" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Minimal}">
-                                            <Border Width="82" Height="21" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                            <Border Width="82" Height="21" Background="#000000" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
                                         </RadioButton>
                                         <RadioButton x:Name="ShapeBalanced" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Balanced" ToolTip="Balanced · 230 × 62"
                                                      Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Balanced" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Balanced}">
-                                            <Border Width="92" Height="24" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                            <Border Width="92" Height="24" Background="#000000" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
                                         </RadioButton>
                                         <RadioButton x:Name="ShapeRoomy" Style="{StaticResource ShapeOption}" GroupName="IslandShape" AutomationProperties.Name="Roomy" ToolTip="Roomy · 260 × 70"
                                                      Command="{Binding ApplyIslandPresetCommand}" CommandParameter="Roomy" IsChecked="{Binding ActiveIslandPreset, Mode=OneWay, Converter={StaticResource SectionSelected}, ConverterParameter=Roomy}">
-                                            <Border Width="104" Height="28" Background="#0C0C11" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
+                                            <Border Width="104" Height="28" Background="#000000" CornerRadius="12" BorderBrush="#706879" BorderThickness="1"/>
                                         </RadioButton>
                                     </UniformGrid>
                     <Border Style="{StaticResource InsetGroup}"><StackPanel>
@@ -889,7 +889,7 @@
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Sutra Island walkthrough" Style="{StaticResource RowTitle}"/><TextBlock Text="See the introduction and setup again." Style="{StaticResource RowDescription}"/></StackPanel><Button Grid.Column="1" Content="Open walkthrough" Click="OpenWalkthrough_Click" Style="{StaticResource ActionButton}"/></Grid></Border>
                         </StackPanel></Border><TextBlock Style="{StaticResource GroupLabel}" Text="Wake listening"/>                        <Border Style="{StaticResource InsetGroup}"><StackPanel><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Listen for “Hey Sutra”" Style="{StaticResource RowTitle}"/><TextBlock Text="Opt in to local wake detection. Say “Hey Sutra” and your question, in one breath or after the dots appear. After voice training, say the wake phrase on its own and wait for the dots before asking. Uses Sutra Flow's local Whisper model, with Windows speech as a fallback." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding WakeListeningEnabled}"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Wake sensitivity" Style="{StaticResource RowTitle}"/><TextBlock Text="High hears quieter voices. Low needs clearer speech above background noise. Every setting requires the complete wake phrase." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><ComboBox Grid.Column="1" Width="120" VerticalAlignment="Center" ItemsSource="{Binding WakeSensitivityOptions}" SelectedItem="{Binding WakeSensitivity, Mode=TwoWay}" AutomationProperties.Name="Wake sensitivity"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Read voice replies aloud" Style="{StaticResource RowTitle}"/><TextBlock Text="Voice questions speak their replies; typed replies stay silent." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VoiceReadAloud}"/></Grid></Border><Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Compact voice mode" Style="{StaticResource RowTitle}"/><TextBlock Text="Voice turns stay in the compact island: Sutra listens, answers in two lines, and shows system changes live. Turn off to use the chat panel for voice." Style="{StaticResource RowDescription}" TextWrapping="Wrap"/></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CompactVoiceMode}" AutomationProperties.Name="Compact voice mode"/></Grid></Border></StackPanel></Border>                        <TextBlock Text="Wake phrase training" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
-                            <Border Background="#101028" BorderBrush="#393052" BorderThickness="0,0,0,1" Padding="24,20,24,24">
+                            <Border Background="#000000" BorderBrush="#393052" BorderThickness="0,0,0,1" Padding="24,20,24,24">
                                 <StackPanel HorizontalAlignment="Center" MaxWidth="490">
                                     <views:SutraMascotView x:Name="WakeTrainingMascot" Width="180" Height="180" HorizontalAlignment="Center" ReducedMotion="{Binding DataContext.IsReducedMotion, ElementName=PreviewIslandData, Mode=OneWay}" AutomationProperties.Name="Sutra Assistant mascot" />
                                     <TextBlock HorizontalAlignment="Center" TextAlignment="Center" FontSize="25" FontWeight="SemiBold" Foreground="#F6F3FF" Margin="0,2,0,5">
@@ -956,7 +956,7 @@
                                     <StackPanel Visibility="{Binding QShowApiKey, Converter={StaticResource BoolToVisibility}}">
                                         <TextBlock Text="{Binding QApiKeyStatus}" Style="{StaticResource RowDescription}" Margin="0,8,0,8" />
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                            <PasswordBox x:Name="QApiKeyBox" PasswordChanged="QApiKeyBox_PasswordChanged" MinWidth="92" Height="34" Padding="10,0" Background="#2C2C38" Foreground="White" CaretBrush="White" BorderBrush="#535261" BorderThickness="1" VerticalContentAlignment="Center" ToolTip="Paste a key for the selected provider, then click Save key" AutomationProperties.Name="Provider API key" />
+                                            <PasswordBox x:Name="QApiKeyBox" PasswordChanged="QApiKeyBox_PasswordChanged" MinWidth="92" Height="34" Padding="10,0" Background="#000000" Foreground="White" CaretBrush="White" BorderBrush="#535261" BorderThickness="1" VerticalContentAlignment="Center" ToolTip="Paste a key for the selected provider, then click Save key" AutomationProperties.Name="Provider API key" />
                                             <Button x:Name="SaveProviderKey" Grid.Column="1" Content="Save key" IsEnabled="False" Click="SaveQApiKey_Click" Style="{StaticResource ActionButton}" Margin="8,0,0,0" />
                                             <Button Grid.Column="2" Content="Remove key" IsEnabled="{Binding QHasProviderKey}" Click="RemoveQApiKey_Click" Style="{StaticResource ActionButton}" Margin="8,0,0,0" />
                                         </Grid>
@@ -1417,7 +1417,7 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="Cap" CornerRadius="8" BorderThickness="1,1,1,2" BorderBrush="#565164" Background="#33313F" Padding="12,7">
+                                            <Border x:Name="Cap" CornerRadius="8" BorderThickness="1,1,1,2" BorderBrush="#565164" Background="#000000" Padding="12,7">
                                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -1432,7 +1432,7 @@
                         </StackPanel.Resources>
                         <DockPanel Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Content="Reset all" Click="ResetKeys_Click" Style="{StaticResource ActionButton}" Margin="12,0,0,0"/>
-                            <Border Background="#292935" BorderBrush="#444451" CornerRadius="10" BorderThickness="1" Padding="12,9">
+                            <Border Background="#000000" BorderBrush="#444451" CornerRadius="10" BorderThickness="1" Padding="12,9">
                                 <DockPanel>
                                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" Foreground="#BCBACA" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <Grid>

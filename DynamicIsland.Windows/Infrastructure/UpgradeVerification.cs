@@ -141,11 +141,26 @@ internal static partial class UpgradeVerification
             {
                 window.ToggleEmoji();
                 var picker=(Border)window.FindName("EmojiHost");
-                Check(vm.IsReducedMotion || picker.HasAnimatedProperties,"Picker opening transition");
+                Check(vm.IsReducedMotion || picker.Opacity==0,"Picker starts behind the opening shell");
                 await Snapshot("emoji");
                 var host=(Border)window.FindName("EmojiHost");
                 var board=(EmojiBoard)host.Child;
+                Check(picker.Opacity==1 && Math.Abs(picker.ActualWidth-picker.Width)<1,"Picker settles at its final width");
+                var fullHeight=shell.VisibleSize.Height;
+                if(!vm.IsReducedMotion)
+                {
+                    window.ToggleEmoji();
+                    Check(!picker.IsHitTestVisible && picker.IsVisible,"Picker remains on canvas during dismissal");
+                    await Task.Delay(45);
+                    var before=picker.Opacity;
+                    window.ToggleEmoji();
+                    Check(Math.Abs(picker.Opacity-before)<.01,"Reopening continues from the current opacity");
+                    await Task.Delay(400);
+                    Check(picker.IsVisible && picker.Opacity==1 && Math.Abs(shell.VisibleSize.Height-fullHeight)<1,"Reversed picker reaches full size");
+                }
                 Check(board.Results.Children.Count>=2,"Emoji catalog loaded");
+                static bool Black(System.Windows.Media.Brush b) => b is SolidColorBrush fill && fill.Color==Colors.Black && fill.Opacity==1;
+                Check(Black(host.Background) && Black(((Border)board.Content).Background),"Emoji host and board use opaque OLED black");
                 board.Query.Text="a";
                 await Task.Delay(100);
                 var count=board.Results.Children.Count;
@@ -184,6 +199,13 @@ internal static partial class UpgradeVerification
                 window.ToggleEmoji();
                 await Task.Delay(340);
                 Check(host.Visibility==Visibility.Collapsed,"Picker closes after transition");
+                vm.IsExpanded=true;
+                await Task.Delay(350);
+                window.ToggleEmoji();
+                await Task.Delay(400);
+                Check(picker.Opacity==1 && Math.Abs(picker.ActualWidth-picker.Width)<1,"Dashboard to picker keeps the grid width fixed");
+                window.ToggleEmoji();
+                await Task.Delay(350);
                 for(int attempt=0;attempt<2;attempt++)
                 {
                     var preview=new ScreenshotPreview(_=>{},_=>{}) {Opacity=0,ShowActivated=false};

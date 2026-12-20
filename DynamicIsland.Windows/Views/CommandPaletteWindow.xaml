@@ -211,7 +211,7 @@
             BorderBrush="{StaticResource PaletteBorder}" BorderThickness="1">
         <DockPanel Margin="12,12,12,10">
 
-            <Border DockPanel.Dock="Top" CornerRadius="16" Background="#FF0A0A0A"
+            <Border DockPanel.Dock="Top" CornerRadius="16" Background="#000000"
                     BorderBrush="#FF242428" BorderThickness="1" Padding="16,12"
                     Visibility="{Binding ShowSuggestions, Converter={StaticResource PaletteBooleanToVisibility}}">
                 <Grid>
@@ -352,7 +352,7 @@
             <SolidColorBrush x:Key="QText" Color="#F4F2F4" />
             <SolidColorBrush x:Key="QMuted" Color="#C5C0D0" />
             <SolidColorBrush x:Key="QAccent" Color="#C4B8FA" />
-            <SolidColorBrush x:Key="QCard" Color="#141417" />
+            <SolidColorBrush x:Key="QCard" Color="#000000" />
             <SolidColorBrush x:Key="QBorder" Color="#36363C" />
         </StackPanel.Resources>
         <StackPanel.RenderTransform>

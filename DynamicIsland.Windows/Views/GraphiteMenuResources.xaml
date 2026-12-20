@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <SolidColorBrush x:Key="GraphiteMenuSurface" Color="#FF1D1F25"/>
+    <SolidColorBrush x:Key="GraphiteMenuSurface" Color="#000000"/>
     <SolidColorBrush x:Key="GraphiteMenuBorder" Color="#3A3743"/>
     <SolidColorBrush x:Key="GraphiteMenuText" Color="#F4F2F4"/>
     <SolidColorBrush x:Key="GraphiteMenuMuted" Color="#9998A4"/>

@@ -8,12 +8,12 @@
   </ControlTemplate></Setter.Value></Setter><Setter Property="BorderBrush" Value="Transparent"/>
  </Style>
 </UserControl.Resources>
-<Border Background="#17171F" Padding="22,16,22,14">
+<Border Background="#000000" Padding="22,16,22,14">
 <Grid>
 <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="48"/><RowDefinition Height="45"/><RowDefinition/><RowDefinition Height="43"/></Grid.RowDefinitions>
 <DockPanel><Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Width="34" Click="CloseBoard" ToolTip="Close (Esc)"/><Button DockPanel.Dock="Right" x:Name="Pin" Content="&#xE718;" FontFamily="Segoe Fluent Icons" Width="34" Click="TogglePin" ToolTip="Keep open for multiple emoji"/>
 <StackPanel Orientation="Horizontal"><Image Source="/Assets/sutra-logo.png" Height="23" Margin="0,0,9,0"/><TextBlock Text="Emoji" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="19"/></StackPanel></DockPanel>
-<Border Grid.Row="1" Margin="0,6,0,2" Background="#262631" CornerRadius="12" Padding="12,0" BorderBrush="#464550" BorderThickness="1">
+<Border Grid.Row="1" Margin="0,6,0,2" Background="#000000" CornerRadius="12" Padding="12,0" BorderBrush="#464550" BorderThickness="1">
 <DockPanel><TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE721;" VerticalAlignment="Center" Margin="0,0,10,0"/>
 <Grid><TextBlock x:Name="Hint" Text="Search emoji" Foreground="#AAA9BB" VerticalAlignment="Center"/><TextBox x:Name="Query" Background="Transparent" BorderThickness="0" Foreground="White" VerticalContentAlignment="Center" CaretBrush="#CCADFF" AutomationProperties.Name="Search emoji" TextChanged="Filter"/></Grid></DockPanel></Border>
 <UniformGrid Rows="1" Grid.Row="2" x:Name="Tabs" Margin="0,6"/>

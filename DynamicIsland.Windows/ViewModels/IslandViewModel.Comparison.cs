@@ -30,8 +30,7 @@ public sealed partial class IslandViewModel
     public bool QShowComparison => QCompareEnabled && !QNeedsConsent;
     public bool QShowCompactComparison => IsQActive && QCompareEnabled;
     public System.Windows.Media.Brush IslandBaseSurfaceBrush => IsTopNotch && IsDarkTheme ? FrozenBrush("#FF000000") : CompactVoiceVisible ? FrozenBrush(QThemePalette.Surface) : IsExpanded && ShowQSurface
-        ? System.Windows.Media.Brushes.Transparent : IsExpanded && IsDarkTheme
-            ? Settings.Theme == ThemeMode.Graphite && NativeFrostActive ? Infrastructure.FrostedMaterial.WithOpaqueCaps(FrozenBrush("#DC191B20"),NativeFrostInset) : FrozenBrush("#FF191B20") : IslandSurfaceBrush;
+        ? System.Windows.Media.Brushes.Transparent : IslandSurfaceBrush;
     public bool QShowCompactSingle => ShowCompactQContent && !QCompareEnabled;
     public double QCompactIconSize => QShowCompactComparison ? 36 : CompactAlbumSize;
     public string QDisclosureText => QCompareEnabled

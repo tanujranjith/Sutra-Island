@@ -7,9 +7,9 @@
         <SolidColorBrush x:Key="AppleTrack" Color="#FF36363A" />
         <SolidColorBrush x:Key="AppleGreen" Color="#FF30D158" />
         <LinearGradientBrush x:Key="TimerPanelBackground" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Offset="0" Color="#FF20202C" />
-            <GradientStop Offset="0.55" Color="#FF181822" />
-            <GradientStop Offset="1" Color="#FF16171C" />
+            <GradientStop Offset="0" Color="#000000" />
+            <GradientStop Offset="0.55" Color="#000000" />
+            <GradientStop Offset="1" Color="#000000" />
         </LinearGradientBrush>
 
         <Style x:Key="AppleControl" TargetType="Button">
@@ -99,7 +99,7 @@
             <Setter Property="Margin" Value="2,0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Foreground" Value="{StaticResource AppleWhite}" />
-            <Setter Property="Background" Value="#FF293444" />
+            <Setter Property="Background" Value="#000000" />
             <Setter Property="BorderBrush" Value="#FF3B4A5F" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
@@ -133,7 +133,7 @@
 
         <Style x:Key="TimerSurfaceButton" TargetType="Button">
             <Setter Property="Foreground" Value="#FFD7D7DC" />
-            <Setter Property="Background" Value="#FF19191C" />
+            <Setter Property="Background" Value="#000000" />
             <Setter Property="BorderBrush" Value="#FF343439" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="16,8" />
@@ -493,7 +493,7 @@
 
         <Style x:Key="TimerTextBox" TargetType="TextBox">
             <Setter Property="Foreground" Value="{StaticResource AppleWhite}" />
-            <Setter Property="Background" Value="#FF151517" />
+            <Setter Property="Background" Value="#000000" />
             <Setter Property="BorderBrush" Value="#FF343439" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="12,8" />
@@ -514,7 +514,7 @@
 
         <Style x:Key="TimerComboBox" TargetType="ComboBox">
             <Setter Property="Foreground" Value="{StaticResource AppleWhite}" />
-            <Setter Property="Background" Value="#FF151517" />
+            <Setter Property="Background" Value="#000000" />
             <Setter Property="BorderBrush" Value="#FF343439" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="10,6" />
@@ -732,7 +732,7 @@
                         <!-- Expanded privacy state behaves like a compact Live Activity region rather
                              than a floating indicator or notification card. Row 2 names the app(s)
                              holding the sensor so users can see *where* it is being used. -->
-                        <Border x:Name="ExpandedPrivacyActivity" Grid.Row="1" Height="Auto" MinHeight="26" MinWidth="168" MaxWidth="340" Padding="10,5" Margin="0,3,0,1" HorizontalAlignment="Right" CornerRadius="13" Background="#FF111411" BorderBrush="#24FFFFFF" BorderThickness="1" RenderTransformOrigin="1,0.5" IsHitTestVisible="False" ToolTip="{Binding PrivacyDetailText}" AutomationProperties.Name="{Binding PrivacyDetailText}">
+                        <Border x:Name="ExpandedPrivacyActivity" Grid.Row="1" Height="Auto" MinHeight="26" MinWidth="168" MaxWidth="340" Padding="10,5" Margin="0,3,0,1" HorizontalAlignment="Right" CornerRadius="13" Background="#000000" BorderBrush="#24FFFFFF" BorderThickness="1" RenderTransformOrigin="1,0.5" IsHitTestVisible="False" ToolTip="{Binding PrivacyDetailText}" AutomationProperties.Name="{Binding PrivacyDetailText}">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -799,7 +799,7 @@
                                 <ColumnDefinition Width="126" />
                             </Grid.ColumnDefinitions>
 
-                            <Border CornerRadius="16" Background="#FF151517" Padding="12,9" Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVisibility}}">
+                            <Border CornerRadius="16" Background="#000000" Padding="12,9" Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVisibility}}">
                                 <Grid>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                                     <TextBlock Text="VOLUME" FontFamily="Segoe UI Variable Text" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource AppleSecondary}" />
@@ -815,7 +815,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Grid.Column="2" CornerRadius="16" Background="#FF151517" Padding="12,9" Visibility="{Binding ShowSystemMonitor, Converter={StaticResource BoolToVisibility}}">
+                            <Border Grid.Column="2" CornerRadius="16" Background="#000000" Padding="12,9" Visibility="{Binding ShowSystemMonitor, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
                                     <TextBlock Text="SYSTEM" FontFamily="Segoe UI Variable Text" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource AppleSecondary}" />
                                     <Grid Margin="0,5,0,0" Height="32">
@@ -856,7 +856,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Grid.Column="4" CornerRadius="16" Background="#FF151517" Padding="12,9" Visibility="{Binding ShowClockOrDate, Converter={StaticResource BoolToVisibility}}">
+                            <Border Grid.Column="4" CornerRadius="16" Background="#000000" Padding="12,9" Visibility="{Binding ShowClockOrDate, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding ClockText}" FontFamily="Segoe UI Variable Text" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" Visibility="{Binding ShowClock, Converter={StaticResource BoolToVisibility}}" />
                                     <TextBlock Text="{Binding DateText}" ToolTip="{Binding DateLongText}" Margin="0,3,0,0" FontFamily="Segoe UI Variable Text" FontSize="10" Foreground="{StaticResource AppleSecondary}" TextTrimming="CharacterEllipsis" Visibility="{Binding ShowDate, Converter={StaticResource BoolToVisibility}}" />
@@ -876,7 +876,7 @@
                             <Grid>
                             <ScrollViewer x:Name="LiveWidgetsScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly" CanContentScroll="False" PreviewMouseWheel="HorizontalScroller_PreviewMouseWheel" ScrollChanged="LiveWidgetsScroller_ScrollChanged" PreviewKeyDown="LiveWidgetsScroller_PreviewKeyDown" GotKeyboardFocus="LiveWidgetsScroller_GotKeyboardFocus">
                                 <StackPanel Orientation="Horizontal">
-                            <Border Width="{Binding SmallLiveWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="10,5" CornerRadius="16" Background="#FF1A2028" Visibility="Collapsed">
+                            <Border Width="{Binding SmallLiveWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="10,5" CornerRadius="16" Background="#000000" Visibility="Collapsed">
                                 <Grid>
                                     <Button Command="{Binding OpenWifiSettingsCommand}" Background="Transparent" BorderThickness="0" Padding="0" ToolTip="Open Wi-Fi settings" AutomationProperties.Name="Open Wi-Fi settings">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -886,7 +886,7 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <Border Width="{Binding WeatherWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#FF1A2028" Visibility="Collapsed">
+                            <Border Width="{Binding WeatherWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000" Visibility="Collapsed">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="36" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding WeatherGlyph}" FontFamily="Segoe Fluent Icons" FontSize="24" Foreground="#FF64B5FF" VerticalAlignment="Center" />
@@ -898,14 +898,14 @@
                                 </Grid>
                             </Border>
 
-                            <Border Width="{Binding CountdownWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#FF1A2028" Visibility="{Binding ShowCountdown, Converter={StaticResource BoolToVisibility}}">
+                            <Border Width="{Binding CountdownWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000" Visibility="{Binding ShowCountdown, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="COUNTDOWN" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" />
                                     <TextBlock Text="{Binding CountdownText}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Border>
 
-                            <Border Width="{Binding MeetingWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#FF1A2028" Visibility="{Binding ShowNextMeeting, Converter={StaticResource BoolToVisibility}}">
+                            <Border Width="{Binding MeetingWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000" Visibility="{Binding ShowNextMeeting, Converter={StaticResource BoolToVisibility}}">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
@@ -917,7 +917,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Width="{Binding BatteryTimeWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#FF1A2028" Visibility="{Binding ShowBatteryTime, Converter={StaticResource BoolToVisibility}}">
+                            <Border Width="{Binding BatteryTimeWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000" Visibility="{Binding ShowBatteryTime, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="BATTERY TIME" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" />
                                     <TextBlock Text="{Binding BatteryTimeText}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" />
@@ -928,7 +928,7 @@
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Width="{Binding DataContext.SmallLiveWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#FF1A2028">
+                                        <Border Width="{Binding DataContext.SmallLiveWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Label}" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding Time}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" />
@@ -942,7 +942,7 @@
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Width="{Binding DataContext.SmallLiveWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#FF1A2028">
+                                        <Border Width="{Binding DataContext.SmallLiveWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000">
                                             <Grid>
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                 <StackPanel>
@@ -963,7 +963,7 @@
                                     <Border.Background>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                             <GradientStop Offset="0" Color="#001A2028" />
-                                            <GradientStop Offset="1" Color="#FF1A2028" />
+                                            <GradientStop Offset="1" Color="#000000" />
                                         </LinearGradientBrush>
                                     </Border.Background>
                                 </Border>
@@ -973,7 +973,7 @@
                         </Border>
 
                         <!-- AirPods remains its own card and fills the space left of live widgets. -->
-                        <Border x:Name="AirPodsCard" MinHeight="64" Margin="0,8,0,0" Padding="12,7" CornerRadius="16" Background="#701D1F25" BorderBrush="#24FFFFFF" BorderThickness="1" Visibility="{Binding ShowAirPodsCard, Converter={StaticResource BoolToVisibility}}">
+                        <Border x:Name="AirPodsCard" MinHeight="64" Margin="0,8,0,0" Padding="12,7" CornerRadius="16" Background="#000000" BorderBrush="#24FFFFFF" BorderThickness="1" Visibility="{Binding ShowAirPodsCard, Converter={StaticResource BoolToVisibility}}">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <Border Width="38" Height="38" CornerRadius="12" Background="#FF242A31" VerticalAlignment="Center">
@@ -997,7 +997,7 @@
                     <!-- Stats has a complete, opaque dashboard instead of sitting on top of the
                          Apple media deck. That prevents duplicate artwork/title rows and lets the
                          three live tiles use the full available height. -->
-                    <Border x:Name="StatsOverlay" Grid.Row="0" Grid.Column="0" Grid.RowSpan="4" Grid.ColumnSpan="3" Padding="18,14" CornerRadius="22" Background="#FF101722" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="20">
+                    <Border x:Name="StatsOverlay" Grid.Row="0" Grid.Column="0" Grid.RowSpan="4" Grid.ColumnSpan="3" Padding="18,14" CornerRadius="22" Background="#000000" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="20">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="124" />
@@ -1019,7 +1019,7 @@
                                 <Button Content="{Binding VolumeGlyph}" Command="{Binding ToggleMuteCommand}" Style="{StaticResource AppleControlOnDark}" Width="30" Height="30" FontSize="13" ToolTip="Mute" />
                             </StackPanel>
 
-                            <Border Grid.Row="1" Width="104" Height="104" CornerRadius="18" Background="#FF202A39" VerticalAlignment="Center">
+                            <Border Grid.Row="1" Width="104" Height="104" CornerRadius="18" Background="#000000" VerticalAlignment="Center">
                                 <Grid>
                                     <TextBlock Text="" FontFamily="Segoe Fluent Icons" FontSize="34" Foreground="#FF9FB2C9" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     <Border CornerRadius="18" ClipToBounds="True" Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}">
@@ -1045,13 +1045,13 @@
 
                             <Grid Grid.Row="1" Grid.Column="2">
                                 <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="*" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                                <Border CornerRadius="13" Background="#FF1A2533" Padding="11,7" Margin="0,0,0,5">
+                                <Border CornerRadius="13" Background="#000000" Padding="11,7" Margin="0,0,0,5">
                                     <Grid><TextBlock Text="MEMORY" FontFamily="Segoe UI Variable Text" FontSize="8" Foreground="#FF8A98AA" /><TextBlock Text="{Binding RamText}" Margin="0,13,0,0" FontFamily="Segoe UI Variable Text" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" /></Grid>
                                 </Border>
-                                <Border Grid.Row="1" CornerRadius="13" Background="#FF1A2533" Padding="11,7" Margin="0,0,0,5">
+                                <Border Grid.Row="1" CornerRadius="13" Background="#000000" Padding="11,7" Margin="0,0,0,5">
                                     <Grid><TextBlock Text="NETWORK" FontFamily="Segoe UI Variable Text" FontSize="8" Foreground="#FF8A98AA" /><TextBlock Text="{Binding NetText}" Margin="0,13,0,0" FontFamily="Segoe UI Variable Text" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" /></Grid>
                                 </Border>
-                                <Border Grid.Row="2" CornerRadius="13" Background="#FF1A2533" Padding="11,7">
+                                <Border Grid.Row="2" CornerRadius="13" Background="#000000" Padding="11,7">
                                     <Grid><TextBlock Text="POWER" FontFamily="Segoe UI Variable Text" FontSize="8" Foreground="#FF8A98AA" /><TextBlock Text="{Binding BatteryText}" Margin="0,13,0,0" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" /></Grid>
                                 </Border>
                             </Grid>
@@ -1060,7 +1060,7 @@
 
                     <!-- Active timer live activity: it shares the expanded island and appears directly
                          beneath the existing volume/system/time deck in either visual style. -->
-                    <Border x:Name="LiveTimerStrip" Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Height="76" Margin="25,0,25,12" Padding="14,10" CornerRadius="17" Background="#701D1F25" Visibility="Collapsed">
+                    <Border x:Name="LiveTimerStrip" Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Height="76" Margin="25,0,25,12" Padding="14,10" CornerRadius="17" Background="#000000" Visibility="Collapsed">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="190" />
@@ -1223,7 +1223,7 @@
                             <Button Content="{Binding PlayPauseGlyph}" Command="{Binding PlayPauseCommand}" Style="{StaticResource StatsPlayButton}" ToolTip="Play or pause" />
                             <Button Content="" Command="{Binding NextCommand}" Style="{StaticResource StatsButton}" ToolTip="Next track" />
                         </StackPanel>
-                        <Border Margin="2,10,2,0" Padding="4" CornerRadius="14" Background="#FF1B2635" BorderBrush="#FF33465E" BorderThickness="1">
+                        <Border Margin="2,10,2,0" Padding="4" CornerRadius="14" Background="#000000" BorderBrush="#FF33465E" BorderThickness="1">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <Button Content="" Command="{Binding AdjustVolumeCommand}" CommandParameter="-2" Style="{StaticResource StatsButton}" Width="28" Height="26" FontSize="10" ToolTip="Volume down" />
                                 <StackPanel Margin="7,0" VerticalAlignment="Center">
@@ -1264,7 +1264,7 @@
                 </Grid>
 
                     <Popup x:Name="OutputDevicePopup" Opened="OutputDevicePopup_Opened" Closed="OutputDevicePopup_Closed" Placement="Bottom" PlacementTarget="{Binding ElementName=OutputDeviceButton}" StaysOpen="False" AllowsTransparency="True">
-                        <Border Margin="0,8,0,0" Padding="8" MinWidth="236" CornerRadius="16" Background="#FF1D1F25" BorderBrush="#FF3A3743" BorderThickness="1">
+                        <Border Margin="0,8,0,0" Padding="8" MinWidth="236" CornerRadius="16" Background="#000000" BorderBrush="#FF3A3743" BorderThickness="1">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="8,5,8,7">
                                     <TextBlock Text="" FontFamily="Segoe Fluent Icons" FontSize="12" Foreground="{StaticResource AppleSecondary}" VerticalAlignment="Center" />
@@ -1307,7 +1307,7 @@
                                         ReducedMotion="{Binding IsReducedMotion}" Palette="{Binding QThemePalette}" />
 
                 <!-- Flow shares the shell's reveal mask, position and animation clock. -->
-                <Border x:Name="EmojiHost" Visibility="Collapsed" Panel.ZIndex="490" Background="#17171F"/>
+                <Border x:Name="EmojiHost" Visibility="Collapsed" Panel.ZIndex="490" Background="#000000"/>
                 <Border x:Name="FlowOverlay" Panel.ZIndex="500" Margin="-1" Visibility="Collapsed" Opacity="0"
                         IsHitTestVisible="False" Background="#000000" TextElement.Foreground="#F7F6FB"
                         AutomationProperties.Name="Sutra Flow dictation">
@@ -1316,7 +1316,7 @@
                             <Setter Property="Focusable" Value="False"/>
                             <Setter Property="Cursor" Value="Hand"/>
                             <Setter Property="Foreground" Value="#F6F5FA"/>
-                            <Setter Property="Background" Value="#2B2C34"/>
+                            <Setter Property="Background" Value="#000000"/>
                             <Setter Property="Height" Value="34"/>
                             <Setter Property="MinWidth" Value="34"/>
                             <Setter Property="FontSize" Value="13"/>
@@ -1421,7 +1421,7 @@
                 <Button.RenderTransform><TranslateTransform x:Name="UpdateAvailableSlide"/></Button.RenderTransform>
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chip" Background="#FF222227" BorderBrush="#FF5B5965" BorderThickness="1"
+                        <Border x:Name="Chip" Background="#000000" BorderBrush="#FF5B5965" BorderThickness="1"
                                 CornerRadius="20" Padding="13,0" SnapsToDevicePixels="True">
                             <ContentPresenter VerticalAlignment="Center" />
                         </Border>
@@ -1459,7 +1459,7 @@
                AllowsTransparency="True" StaysOpen="True" Focusable="False" IsHitTestVisible="False"
                Opened="UpdateProgressPopup_Opened">
             <Border x:Name="UpdateProgressCard" Width="290" Height="66" CornerRadius="14"
-                    Padding="14,10" BorderThickness="1" BorderBrush="#FF5B5965" Background="#FF222227"
+                    Padding="14,10" BorderThickness="1" BorderBrush="#FF5B5965" Background="#000000"
                     AutomationProperties.Name="Sutra Island update">
                 <Border.RenderTransform><TranslateTransform x:Name="UpdateCardSlide"/></Border.RenderTransform>
                 <Grid>
@@ -1484,7 +1484,7 @@
         <views:NotchBorder x:Name="UpdateConfirmation" Panel.ZIndex="12" Visibility="Collapsed"
                            HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"
                            Margin="{Binding Margin, ElementName=GlassShell}" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}"
-                           Background="#FF15151D" BorderBrush="#FF625582" BorderThickness="1" CornerRadius="26">
+                           Background="#000000" BorderBrush="#FF625582" BorderThickness="1" CornerRadius="26">
             <views:NotchBorder.RenderTransform>
                 <TranslateTransform x:Name="UpdateConfirmationOffset"/>
             </views:NotchBorder.RenderTransform>
@@ -1559,7 +1559,7 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <Border Grid.Column="1" Height="42" CornerRadius="12" Background="#FF111217" BorderBrush="#FF33313B" BorderThickness="1">
+                        <Border Grid.Column="1" Height="42" CornerRadius="12" Background="#000000" BorderBrush="#FF33313B" BorderThickness="1">
                             <Grid Margin="3">
                                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                                 <Button x:Name="TimerTabButton" Click="TimerTab_Click" Style="{StaticResource TimerSurfaceButton}" Padding="0" Background="#FF222226" BorderBrush="#FF39393E" Foreground="#FFB9A5FD">
@@ -1581,7 +1581,7 @@
                     <Grid x:Name="TimerTabContent" Grid.Row="2" Margin="0,12,0,8" MinHeight="0" VerticalAlignment="Stretch"><views:TimerListPanel /></Grid>
                     <Grid x:Name="AlarmTabContent" Grid.Row="2" Margin="0,12,0,8" MinHeight="0" VerticalAlignment="Stretch" Visibility="Collapsed"><views:AlarmListPanel /></Grid>
                     <Grid x:Name="StopwatchTabContent" Grid.Row="2" Margin="0,12,0,8" MinHeight="0" VerticalAlignment="Stretch" Visibility="Collapsed"><views:StopwatchListPanel /></Grid>
-                    <Border x:Name="TimerFooterBorder" Grid.Row="3" Margin="0,4,0,0" Background="#FF1D1F25" BorderBrush="#FF35343E" BorderThickness="1" CornerRadius="12" Padding="10,7">
+                    <Border x:Name="TimerFooterBorder" Grid.Row="3" Margin="0,4,0,0" Background="#000000" BorderBrush="#FF35343E" BorderThickness="1" CornerRadius="12" Padding="10,7">
                         <TextBlock x:Name="TimerFooterText" Text="{Binding TimerFooterText}" FontFamily="Segoe UI Variable Text" FontSize="13" Foreground="#FF9C9CA2" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
                     </Border>
                 </Grid>
@@ -1611,13 +1611,13 @@
                     <TranslateTransform x:Name="PrivacyDotTranslate" X="135" Y="17" />
                 </TransformGroup>
             </Grid.RenderTransform>
-            <Border CornerRadius="9" Background="#FD000000" BorderBrush="#20FFFFFF" BorderThickness="1" />
+            <Border CornerRadius="9" Background="#FF000000" BorderBrush="#20FFFFFF" BorderThickness="1" />
             <Ellipse Width="8" Height="8" Fill="{Binding PrivacyIndicatorBrush}" />
         </Grid>
 
         <!-- Apple-style compact timer activity. It is deliberately outside GlassShell so it remains
              a separate orb instead of changing the user's compact island width or media layout. -->
-        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="29" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="12" Background="#FF25201A" BorderBrush="#FFFF9F0A" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
+        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="29" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="12" Background="#000000" BorderBrush="#FFFF9F0A" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
             <Border.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="UrgentAlertScale" ScaleX="1" ScaleY="1" />
@@ -1630,7 +1630,7 @@
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="TimerOrbTranslate" X="150" />
             </Grid.RenderTransform>
-            <Border CornerRadius="30" Background="#FD000000" BorderBrush="#18FFFFFF" BorderThickness="1">
+            <Border CornerRadius="30" Background="#FF000000" BorderBrush="#18FFFFFF" BorderThickness="1">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="13" ShadowDepth="2" Opacity="0.42" Color="#CC000000" />
                 </Border.Effect>
@@ -1670,14 +1670,14 @@
         </views:NotificationMorphHost>
 
         <Popup x:Name="NotificationHistoryPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True">
-            <Border Background="#E617181D" BorderBrush="#FF343943" BorderThickness="1" CornerRadius="16" Padding="14" Width="380"><Border.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
+            <Border Background="#000000" BorderBrush="#FF343943" BorderThickness="1" CornerRadius="16" Padding="14" Width="380"><Border.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="2,0,2,12"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Notifications" Foreground="#F0F3FA" FontSize="15" FontWeight="SemiBold" /><TextBlock Text="Recent activity" Foreground="#8995A9" FontSize="11" Margin="0,3,0,0" /></StackPanel><Button Grid.Column="1" Content="Clear" Command="{Binding ClearNotificationHistoryCommand}" Background="#FF292E38" Foreground="#C4CEE0" BorderThickness="0" Padding="12,6" VerticalAlignment="Center" /></Grid>
                     <TextBlock DockPanel.Dock="Bottom" Text="You're all caught up." Foreground="#909DB1" FontSize="12" Margin="4,10" Visibility="{Binding ShowEmptyNotificationHistory, Converter={StaticResource BoolToVisibility}}" />
                     <ScrollViewer MaxHeight="370" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
                         <ItemsControl ItemsSource="{Binding NotificationHistory}">
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Border Background="#7024252B" CornerRadius="10" Padding="11,9" Margin="0,0,0,7">
+                                <Border Background="#000000" CornerRadius="10" Padding="11,9" Margin="0,0,0,7">
                                     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Button Tag="{Binding}" Click="OpenHistoryItem_Click" HorizontalContentAlignment="Stretch" Padding="0" BorderThickness="0" Background="Transparent" ToolTip="{Binding Body}">
                                             <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>

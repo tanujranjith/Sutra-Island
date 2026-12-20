@@ -461,8 +461,11 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         : IsDarkTheme ? "#F2F2F2" : "#252525";
     public MediaBrush AccentBrush => FrozenBrush(EffectiveAccentHex);
     public MediaBrush AccentSoftBrush => FrozenBrush(WithAlpha(EffectiveAccentHex, 0x33));
-    public MediaBrush IslandSurfaceBrush => IsTopNotch && IsDarkTheme ? FrozenBrush("#FF000000") : Settings.Theme == ThemeMode.Graphite ? NativeFrostActive ? Infrastructure.FrostedMaterial.WithOpaqueCaps(FrozenBrush("#DC101114"),NativeFrostInset) : FrozenBrush("#FF101114") : IsCustomTheme ? FrozenBrush(QThemePalette.Surface) : IsDarkTheme ? FrozenBrush("#FF101114") : FrozenBrush("#FFF5F5F7");
-    public MediaBrush IslandCardBrush => Settings.Theme == ThemeMode.Graphite ? FrozenBrush("#701D1F25") : IsCustomTheme ? FrozenBrush(QThemePalette.Card) : IsDarkTheme ? FrozenBrush("#FF1D1F25") : FrozenBrush("#FFFFFFFF");
+    public MediaBrush IslandSurfaceBrush => IsTopNotch && IsDarkTheme ? System.Windows.Media.Brushes.Black
+        : IsCustomTheme ? FrozenBrush(QThemePalette.Surface)
+        : IsDarkTheme ? System.Windows.Media.Brushes.Black : FrozenBrush("#FFF5F5F7");
+    public MediaBrush IslandCardBrush => IsCustomTheme ? FrozenBrush(QThemePalette.Card)
+        : IsDarkTheme ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White;
     public MediaBrush IslandDividerBrush => IsCustomTheme ? FrozenBrush(QThemePalette.Border) : IsDarkTheme ? FrozenBrush("#FF35343E") : FrozenBrush("#FFD1D1D6");
     // Shell controls and progress bars need real theme-aware contrast. The old shared
     // AppleWhite resources disappeared against the light island surface.

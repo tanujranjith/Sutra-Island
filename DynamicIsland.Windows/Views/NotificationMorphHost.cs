@@ -23,7 +23,7 @@ public sealed class NotificationMorphHost : Grid
 
     private readonly RectangleGeometry _contentClip = new();
     private readonly TranslateTransform _contentOffset = new();
-    private static readonly Brush Surface = FrozenBrush(Color.FromArgb(255, 29, 31, 37));
+    private static readonly Brush Surface = FrozenBrush(Color.FromRgb(0, 0, 0));
     private static readonly Pen Edge = new(FrozenBrush(Color.FromArgb(22, 255, 255, 255)), 1);
 
     public static readonly DependencyProperty RevealFillProperty = DependencyProperty.Register(

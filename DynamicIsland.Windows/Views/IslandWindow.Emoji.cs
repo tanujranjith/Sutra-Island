@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
+using DynamicIsland.Windows.Infrastructure;
 using Size = System.Windows.Size;
 using System.Windows.Interop;
 using DynamicIsland.Windows.Interop;
@@ -32,59 +32,82 @@ public partial class IslandWindow
         _emojiTarget = Infrastructure.AppDataPaths.IsPreview ? null : _emojiInput.CaptureTarget();
         if (_emojiTarget?.AtPress.Window == new WindowInteropHelper(this).Handle) _emojiTarget=_beforeIsland;
         _beforeIsland=null;
-        if (_emoji==null)
-        {
-            EmojiHost.Child = _emoji = new EmojiBoard();
-            _emoji.Chosen += InsertEmoji;
-            Deactivated += (_,_)=> { if (EmojiOpen && !_insertingEmoji) HideEmoji(); };
-        }
+        var board=EnsureEmojiBoard();
+        board.Open();
         _collapseTimer.Stop(); _idleTimer.Stop(); SetDimmed(false);
         SetEmojiVisible(true);
         int generation=_emojiGeneration;
-        _emoji.Open();
         if (_emojiTarget?.ElementAtPress is { } id) await Task.WhenAny(id,Task.Delay(80));
         if(!EmojiOpen || generation!=_emojiGeneration)return;
         if (!Infrastructure.AppDataPaths.IsPreview) Activate();
-        _emoji.Query.Focus();
+        board.Query.Focus();
     }
 
     void HideEmoji()=>SetEmojiVisible(false);
+
+    readonly TranslateTransform _emojiOffset = new();
+    bool _emojiRetarget;
+    bool EmojiOnCanvas => EmojiHost.Visibility == Visibility.Visible;
+
+    EmojiBoard EnsureEmojiBoard()
+    {
+        if (_emoji != null) return _emoji;
+        EmojiHost.Child = _emoji = new EmojiBoard();
+        EmojiHost.RenderTransform = _emojiOffset;
+        EmojiHost.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+        EmojiHost.VerticalAlignment = VerticalAlignment.Top;
+        _emoji.Chosen += InsertEmoji;
+        Deactivated += (_,_)=> { if (EmojiOpen && !_insertingEmoji) HideEmoji(); };
+        return _emoji;
+    }
+
+    void PrepareEmojiBoard()
+    {
+        if (!IsLoaded || _emoji != null || _expandAnimating) return;
+        var board=EnsureEmojiBoard();
+        board.Open();
+        var size=new Size(508,464);
+        board.Measure(size);
+        board.Arrange(new Rect(size));
+        board.UpdateLayout();
+    }
 
     void SetEmojiVisible(bool show)
     {
         if(EmojiOpen==show)return;
         EmojiOpen=show;
-        int generation=++_emojiGeneration;
-        bool hidden=EmojiHost.Visibility!=Visibility.Visible;
+        ++_emojiGeneration;
+        if(!EmojiOnCanvas)
+        {
+            EmojiHost.Opacity=0;
+            _emojiOffset.Y=-10;
+        }
         EmojiHost.Visibility=Visibility.Visible;
         EmojiHost.IsHitTestVisible=show;
-        if(_viewModel.IsExpanded!=show)_viewModel.IsExpanded=show;
-        else if(show)ApplyLayout(true);
-
-        var slide=EmojiHost.RenderTransform as TranslateTransform ?? new TranslateTransform();
-        EmojiHost.RenderTransform=slide;
-        double opacity=hidden?0:EmojiHost.Opacity;
-        double offset=hidden?-12:slide.Y;
-        EmojiHost.Opacity=show?1:0;
-        slide.Y=show?0:-8;
-        if(_viewModel.IsReducedMotion)
+        _emojiRetarget=true;
+        try
         {
-            EmojiHost.BeginAnimation(OpacityProperty,null);
-            slide.BeginAnimation(TranslateTransform.YProperty,null);
-            if(!show)EmojiHost.Visibility=Visibility.Collapsed;
-            return;
+            if(_viewModel.IsExpanded!=show)_viewModel.IsExpanded=show;
+            else if(show)ApplyLayout(true);
         }
-        DoubleAnimation Motion(double from,double to)=>new(from,to,TimeSpan.FromMilliseconds(show?175:120))
-        {
-            EasingFunction=new CubicEase{EasingMode=show?EasingMode.EaseOut:EasingMode.EaseIn},
-            FillBehavior=FillBehavior.Stop
-        };
-        var fade=Motion(opacity,show?1:0);
-        if(!show)fade.Completed+=(_,_)=>{
-            if(generation==_emojiGeneration)EmojiHost.Visibility=Visibility.Collapsed;
-        };
-        slide.BeginAnimation(TranslateTransform.YProperty,Motion(offset,show?0:-8));
-        EmojiHost.BeginAnimation(OpacityProperty,fade);
+        finally { _emojiRetarget=false; }
+    }
+
+    // The aperture and the content share the same render callback. Sample the
+    // current values on reversal instead of starting a second fade clock.
+    void RenderEmojiTransition(double progress, double fromOpacity, double fromY)
+    {
+        double fade = EmojiOpen ? IslandMotion.Smooth((progress-.14)/.68)
+                               : IslandMotion.Smooth(progress/.54);
+        EmojiHost.Opacity = fromOpacity + ((EmojiOpen ? 1 : 0)-fromOpacity)*fade;
+        _emojiOffset.Y = fromY + ((EmojiOpen ? 0 : -8)-fromY)*IslandMotion.Reveal(progress);
+    }
+
+    void SettleEmoji()
+    {
+        EmojiHost.Opacity=EmojiOpen?1:0;
+        _emojiOffset.Y=0;
+        if(!EmojiOpen)EmojiHost.Visibility=Visibility.Collapsed;
     }
 
     async void InsertEmoji(string? glyph,bool keep)
