@@ -1,3 +1,11 @@
+# Sutra Island v1.9.3
+
+## Bug Fixes
+
+- Scroll through Assistant replies with the mouse wheel, including over tables, code blocks and the gaps between paragraphs. This applies to Ask, Ask Screen and the expanded Island.
+
+---
+
 # Sutra Island v1.9.2
 
 ## Improvements

@@ -161,6 +161,24 @@ internal static partial class UpgradeVerification
                 reply.RawText=reply.Text=answer;
                 await Snapshot("rich-answer");
                 Check(reply.Blocks.IsVisible && reply.Blocks.Children.Count==4,"Rich heading, table and code rendering");
+                var reader=new ScrollViewer{Height=110,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
+                ((Border)host.Child).Child=null;
+                host.Child=reader;
+                reader.Content=reply;
+                window.UpdateLayout();
+                var table=(ScrollViewer)((Grid)((Border)reply.Blocks.Children[1]).Child).Children[0];
+                void Wheel(UIElement source,int delta)
+                {
+                    source.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+                        Environment.TickCount,delta){RoutedEvent=UIElement.PreviewMouseWheelEvent});
+                    window.UpdateLayout();
+                }
+                Wheel((UIElement)table.Content,-120);
+                await Task.Delay(60);
+                Check(reader.VerticalOffset>0,"Wheel over a table scrolls the answer down");
+                Wheel(reply.Blocks.Children[3],120);
+                await Task.Delay(60);
+                Check(reader.VerticalOffset==0,"Wheel over code scrolls the answer back up");
                 host.Child=board;
                 window.ToggleEmoji();
                 await Task.Delay(340);

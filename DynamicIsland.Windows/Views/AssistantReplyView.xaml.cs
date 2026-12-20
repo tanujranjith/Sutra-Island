@@ -68,6 +68,27 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     private bool _revealed;
     private bool _citationsPending;
 
+    protected override void OnPreviewMouseWheel(System.Windows.Input.MouseWheelEventArgs e)
+    {
+        base.OnPreviewMouseWheel(e);
+        if (e.Handled || e.Delta == 0) return;
+
+        // Horizontal table viewers consume wheel events, even when they cannot
+        // scroll vertically. Route the wheel to this reply's own reading pane first.
+        for (var parent = VisualTreeHelper.GetParent(this); parent != null; parent = VisualTreeHelper.GetParent(parent))
+        {
+            if (parent is not System.Windows.Controls.ScrollViewer pane ||
+                pane.VerticalScrollBarVisibility == System.Windows.Controls.ScrollBarVisibility.Disabled ||
+                pane.ScrollableHeight <= 0) continue;
+
+            var lines = SystemParameters.WheelScrollLines;
+            var step = lines < 0 ? pane.ViewportHeight : lines * 16d;
+            pane.ScrollToVerticalOffset(pane.VerticalOffset - e.Delta * step / 120d);
+            e.Handled = true;
+            return;
+        }
+    }
+
     public AssistantReplyView()
     {
         InitializeComponent();
