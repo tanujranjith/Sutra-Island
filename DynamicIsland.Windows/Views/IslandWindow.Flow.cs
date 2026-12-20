@@ -75,6 +75,7 @@ public partial class IslandWindow
         {
             FlowState.Listening => "Sutra Flow listening",
             FlowState.Polishing => "Sutra Flow polishing",
+            FlowState.Copied => status.Detail,
             FlowState.Pasted => $"Sutra Flow pasted {status.Detail}",
             FlowState.Error => "Sutra Flow: " + status.Detail + (status.HasUndeliveredText ? ". Right-click to copy." : ""),
             _ => "Sutra Flow",

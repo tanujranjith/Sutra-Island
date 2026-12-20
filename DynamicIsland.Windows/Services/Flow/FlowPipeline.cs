@@ -240,7 +240,7 @@ public sealed class FlowPipeline : IDisposable
             // so copying it never duplicates what is already in the field.
             var undelivered = outcome switch
             {
-                FlowPasteOutcome.Pasted => null,
+                FlowPasteOutcome.Pasted or FlowPasteOutcome.CopiedAfterMove => null,
                 FlowPasteOutcome.PartlyTyped => result.Remaining,
                 _ => text
             };
@@ -256,6 +256,11 @@ public sealed class FlowPipeline : IDisposable
                     _onPasted(words);
                     settle = Report(new FlowStatus(FlowState.Pasted, words == 1 ? "1 word" : $"{words} words", words), _timing.PastedSettle);
                     break;
+                case FlowPasteOutcome.CopiedAfterMove:
+                    settle = Report(new FlowStatus(FlowState.Copied, "Focus changed. Item was copied to your clipboard"), TimeSpan.FromSeconds(2.6));
+                    break;
+                case FlowPasteOutcome.LongTextNeedsClipboard:
+                    Fail("Clipboard couldn't be saved. Right-click to copy your paragraph."); break;
                 case FlowPasteOutcome.TargetChanged:
                     Fail("Focus changed or couldn't be verified; text is held to copy"); break;
                 case FlowPasteOutcome.Elevated:

@@ -204,6 +204,39 @@ public sealed class FlowPipelineTests
     }
 
     [Fact]
+    public void ClipboardFallbackRequiresVerifiedDictationAndMovement()
+    {
+        var start = new FlowFocus(10, 2, 0, 0, 0);
+        var other = new FlowFocus(11, 3, 0, 0, 0);
+        var target = new FlowTarget { AtPress = start };
+        Assert.False(target.ConfirmedMove(other, "a", "b"));
+        target.CopyOnMove = true;
+        Assert.False(target.ConfirmedMove(other, null, "b"));
+        Assert.False(target.ConfirmedMove(start, "a", null));
+        Assert.True(target.ConfirmedMove(start, "a", "b"));
+        Assert.True(target.ConfirmedMove(other, "a", null));
+        target.AtRelease = other;
+        Assert.True(target.ConfirmedMove(start, "a", "a"));
+        target.RequiredSelection = "original";
+        Assert.False(target.ConfirmedMove(other, "a", "b"));
+    }
+
+    [Fact]
+    public async Task CopiedParagraphIsNeitherPastedNorHeld()
+    {
+        var rig = new Rig();
+        var paragraph = string.Join(" ", Enumerable.Range(1, 80).Select(i => $"word{i}"));
+        rig.Transcribe = (_, _) => Task.FromResult(paragraph);
+        rig.Paster.Outcome = FlowPasteOutcome.CopiedAfterMove;
+        rig.Pipeline.Press();
+        await rig.Pipeline.Release();
+        Assert.Equal(paragraph, Assert.Single(rig.Paster.Pastes).Text);
+        Assert.Empty(rig.Held);
+        Assert.Equal(0, rig.Words);
+        Assert.Contains(rig.Statuses, s => s.State == FlowState.Copied && s.Detail == "Focus changed. Item was copied to your clipboard");
+    }
+
+    [Fact]
     public async Task NewErrorDoesNotOfferAnOlderDictation()
     {
         var rig = new Rig();

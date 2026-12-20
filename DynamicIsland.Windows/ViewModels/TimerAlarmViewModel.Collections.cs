@@ -65,6 +65,8 @@ public sealed partial class TimerAlarmViewModel
     private void RefreshCollections()
     {
         Sync(Timers, _service.State.Timers.Select(t => (t.Id, $"{TimerEngine.TimerLabel(t)} · {TimerAlarmService.FormatDuration(_service.Remaining(t))} · {t.Phase}")));
+        foreach (var timer in _service.State.Timers)
+            Timers.First(c => c.Id == timer.Id).Display(TimerEngine.TimerLabel(timer), TimerAlarmService.FormatDuration(_service.Remaining(timer)), timer.Phase);
         Sync(Alarms, _service.State.Alarms.Select(a => (a.Id, $"{TimerAlarmService.FormatAlarmTime(a)} · {a.Label} · {a.Phase}")));
         if (!Presets.SequenceEqual(_service.State.Presets)) { Presets.Clear(); foreach (var p in _service.State.Presets) Presets.Add(p); }
         if (_editingAlarm is Guid id && !_service.State.Alarms.Any(a => a.Id == id)) { _editingAlarm = null; RaisePropertyChanged(nameof(SaveAlarmText)); }
@@ -82,6 +84,18 @@ public sealed partial class TimerAlarmViewModel
 public sealed class TimerChoice(Guid id, string text) : ObservableObject
 {
     public Guid Id { get; } = id;
+    private string _label="", _time="", _action="", _icon="";
+    public string Label => _label;
+    public string Time => _time;
+    public string Action => _action;
+    public string Icon => _icon;
+    internal void Display(string label,string time,TimerPhase phase)
+    {
+        SetProperty(ref _label,label,nameof(Label));
+        SetProperty(ref _time,phase==TimerPhase.Completed?"Finished":time,nameof(Time));
+        SetProperty(ref _action,phase==TimerPhase.Completed?"Restart":phase==TimerPhase.Paused?"Resume":"Pause",nameof(Action));
+        SetProperty(ref _icon,phase==TimerPhase.Completed?"\uE73E":"\uE916",nameof(Icon));
+    }
     private string _text = text;
     public string Text { get => _text; set => SetProperty(ref _text, value); }
 }

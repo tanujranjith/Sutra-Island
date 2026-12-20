@@ -149,6 +149,7 @@ public sealed partial class FlowController : IDisposable
             if (choice!="Apply") throw new OperationCanceledException();
         }
         _cleanMs = Environment.TickCount64 - start;
+        if (_destination != null) _destination.CopyOnMove = _mode is "Hold" or "Hands-free";
         _lastPasted = text;
         return text;
     }

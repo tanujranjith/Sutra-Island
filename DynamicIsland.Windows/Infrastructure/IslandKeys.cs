@@ -44,6 +44,7 @@ internal static class IslandKeys
 {
     internal static readonly IslandKey[] Core =
     [
+        new("emoji","Island","Emoji picker","Ctrl+Alt+J"),
         new("expand","Island","Expand or collapse","Ctrl+Alt+Space"),
         new("mute","Island","Mute or unmute","Ctrl+Alt+M"),
         new("timer","Island","Timer","Ctrl+Alt+T","Pause, resume or start a ten-minute timer"),

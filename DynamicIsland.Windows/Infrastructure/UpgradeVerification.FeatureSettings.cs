@@ -312,12 +312,12 @@ internal static partial class UpgradeVerification
             var opening = island.MainIslandMorphDuration(expanded: true);
             var closing = island.MainIslandMorphDuration(expanded: false);
             check(editorVm.SelectedSectionKey == "appearance" && speed.Minimum == 50 && speed.Maximum == 150
-                && speed.Value == 100 && speed.IsEnabled && opening.TotalMilliseconds == 175,
+                && speed.Value == 100 && speed.IsEnabled && opening.TotalMilliseconds == 140,
                 "Appearance exposes a searchable opening-speed slider with the current timing at 100 percent");
             speed.SetCurrentValue(RangeBase.ValueProperty, 150d);
             speed.GetBindingExpression(RangeBase.ValueProperty)?.UpdateSource();
             check(vm.Settings.IslandOpeningSpeedPercent == 150 &&
-                Math.Abs(island.MainIslandMorphDuration(expanded: true).TotalMilliseconds - 175d / 1.5) < .01 &&
+                Math.Abs(island.MainIslandMorphDuration(expanded: true).TotalMilliseconds - 140d / 1.5) < .01 &&
                 island.MainIslandMorphDuration(expanded: false) == closing,
                 "Changing the slider speeds up the next opening and preserves closing duration");
             editorVm.AnimationIntensity = AnimationIntensity.Reduced; await Layout();

@@ -1,3 +1,30 @@
+# Sutra Island v1.9.1
+
+## What's New
+
+- Press **Ctrl+Alt+J** or select the smiley in the expanded Island to search emoji offline. Pin the picker for multiple insertions, choose a skin tone, or revisit your recent picks.
+- Assistant answers now support formatted tables, headings, lists and copyable code blocks. Expand the answer for more reading space.
+- If you switch fields during ordinary dictation, Flow copies the finished text to your clipboard and shows a confirmation. This replaces the previous clipboard contents when Flow can verify the original field and focus change.
+
+## Improvements
+
+- Ask Screen now uses the same answer panel as Ask, with a compact display indicator and a Cancel button.
+- Flow uses black backgrounds and refreshes live phrases more frequently. Dictation preview defaults to on for new settings. Check **Settings → Sutra Flow → Controls** to change it.
+- Manage timers individually, add a minute to the selected timer and restart completed timers. The Island opens and closes faster.
+
+## Bug Fixes
+
+- Flow avoids typing long paragraphs one keystroke at a time when it cannot safely restore the clipboard.
+- Timer alerts no longer cover the controls in the timer window.
+
+## Known Limitations
+
+- If Flow cannot verify the field or safely deliver a paragraph, it can hold the text for two minutes for manual copying. Live preview speed depends on your device.
+- The emoji picker falls back to copying if it cannot insert into the original field. Emoji appearance depends on the receiving app.
+- Live microphone performance and insertion across third-party apps have not been exhaustively tested.
+
+---
+
 # Sutra Island v1.8.5
 
 ## Improvements

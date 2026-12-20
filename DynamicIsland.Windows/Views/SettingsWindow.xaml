@@ -1023,7 +1023,11 @@
                     </StackPanel>
 
                     <!-- Shortcuts and window behavior -->
-                    <StackPanel x:Name="FlowPage" Visibility="Collapsed">
+                    <StackPanel x:Name="FlowPage" Visibility="Collapsed" Background="Black">
+<StackPanel.Resources>
+    <Style x:Key="InsetGroup" TargetType="Border" BasedOn="{StaticResource InsetGroup}"><Setter Property="Background" Value="#000000"/></Style>
+    <Style x:Key="FieldText" TargetType="TextBox" BasedOn="{StaticResource FieldText}"><Setter Property="Background" Value="#000000"/></Style>
+</StackPanel.Resources>
 
                     <Border BorderBrush="#494654" BorderThickness="0,0,0,1" Margin="0,0,0,16"><WrapPanel><RadioButton x:Name="DictationDictation" Style="{StaticResource PageTab}" GroupName="Dictation" Content="Dictation" IsChecked="True"/>
                     <RadioButton x:Name="DictationCleanup" Style="{StaticResource PageTab}" GroupName="Dictation" Content="Cleanup" IsChecked="False"/>
@@ -1216,7 +1220,7 @@
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Block stray keys"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowLock}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Block stray keys"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="While holding a single push-to-talk key."/></StackPanel></DockPanel></StackPanel></Border>
 </StackPanel></Border><TextBlock Style="{StaticResource GroupLabel}" Text="Recording"/><Border Style="{StaticResource InsetGroup}"><StackPanel>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Show controls while holding"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowBar}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Show controls while holding"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Hands-free and writing modes always show controls inside the Island."/></StackPanel></DockPanel></StackPanel></Border>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Dictation preview"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowPartial}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Dictation preview"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Shows the last ten seconds every few seconds. Uses extra CPU."/></StackPanel></DockPanel></StackPanel></Border>
+<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Dictation preview"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowPartial}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Dictation preview"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Show live phrases in the Island as you speak. Only the finished text is inserted. Uses extra CPU."/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Writing preview"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowWritingPreview}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Writing preview"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Show live instructions while editing or writing. Uses extra CPU."/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Recording limit"><TextBox Width="120" Style="{StaticResource FieldText}" Text="{Binding FlowLimit}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Recording limit"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="5 to 180 seconds"/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Stop after silence"><TextBox Width="120" Style="{StaticResource FieldText}" Text="{Binding FlowSilence}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Stop after silence"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Seconds, 2 or more. Use 0 to disable."/></StackPanel></DockPanel></StackPanel></Border>
@@ -1242,11 +1246,7 @@
 <StackPanel Tag="{Binding ElementName=FlowPerformanceTab}" Visibility="{Binding IsChecked, ElementName=FlowPerformanceTab, Converter={StaticResource BoolToVisibility}}">
 <Border CornerRadius="17" Padding="22,18" Margin="0,16,0,14" BorderBrush="#565078" BorderThickness="1">
     <Border.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.6">
-            <GradientStop Color="#202B3B" Offset="0"/>
-            <GradientStop Color="#312A4A" Offset=".67"/>
-            <GradientStop Color="#402F53" Offset="1"/>
-        </LinearGradientBrush>
+        <SolidColorBrush Color="#000000"/>
     </Border.Background>
     <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
     <Border.Style>

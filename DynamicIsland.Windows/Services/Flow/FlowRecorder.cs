@@ -110,7 +110,11 @@ public sealed class FlowRecorder : IFlowAudio, IDisposable
     {
         var take = _current;
         if (take is null) return [];
-        lock (take.Samples) return take.Samples.TakeLast(SampleRate * 10).ToArray();
+        lock (take.Samples)
+        {
+            var count = Math.Min(take.Samples.Count, SampleRate * 5);
+            return take.Samples.GetRange(take.Samples.Count - count, count).ToArray();
+        }
     }
 
     private void OnData(Take take, WaveInEventArgs e)

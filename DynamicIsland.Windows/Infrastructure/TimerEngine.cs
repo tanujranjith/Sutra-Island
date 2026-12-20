@@ -51,6 +51,17 @@ public sealed class TimerEngine(TimerAlarmSnapshot state, TimeProvider? clock = 
         State.SelectedTimerId = timer.Id;
         return timer.Id;
     }
+    public void AddMinute(Guid id)
+    {
+        var timer = State.Timers.FirstOrDefault(t => t.Id == id);
+        if (timer is not { Phase: TimerPhase.Running or TimerPhase.Paused }) return;
+        var seconds = Math.Min(60, 86400 - timer.TotalSeconds);
+        if (seconds <= 0) return;
+        var remaining = GetRemaining(timer).TotalSeconds;
+        timer.TotalSeconds += seconds;
+        if (timer.Phase == TimerPhase.Paused) timer.PausedRemainingSeconds += seconds;
+        else _anchors[id] = (timer.StartedAt, _clock.GetTimestamp(), remaining + seconds);
+    }
     public void Pause(Guid id)
     {
         if (State.Timers.FirstOrDefault(t => t.Id == id) is not { Phase: TimerPhase.Running } timer) return;

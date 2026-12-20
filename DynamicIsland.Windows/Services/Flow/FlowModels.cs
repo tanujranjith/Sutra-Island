@@ -15,6 +15,7 @@ public enum FlowState
     Pasted,
     /// <summary>Something went wrong (no microphone, no speech model, nothing heard...).</summary>
     Error,
+    Copied,
 }
 
 /// <summary>How much Sutra Flow tidies the raw transcript before pasting.</summary>
@@ -60,11 +61,13 @@ public sealed class FlowException(string message) : Exception(message);
 
 /// <summary>
 /// What happened when Flow tried to put text into the target app. The user's clipboard is left as
-/// it was on every outcome but <see cref="Pasted"/>, and nothing was typed except with
+/// it was except for explicit clipboard delivery or a temporary paste, and nothing was typed except with
 /// <see cref="PartlyTyped"/>.
 /// </summary>
 public enum FlowPasteOutcome
 {
+    CopiedAfterMove,
+    LongTextNeedsClipboard,
     /// <summary>The text was delivered to the field that had focus when dictation started.</summary>
     Pasted,
     /// <summary>Focus moved to a different window, control, field, or tab.</summary>
@@ -147,6 +150,16 @@ public sealed class FlowTarget
         SameRange != null && !string.IsNullOrEmpty(RequiredSelection)
             ? first.Window != 0 && first.Window == other.Window && first.Focus == other.Focus
             : first.SamePlaceAs(other);
+    internal bool CopyOnMove { get; set; }
+
+    internal bool ConfirmedMove(FlowFocus now, string? originalId, string? currentId)
+    {
+        if (!CopyOnMove || string.IsNullOrEmpty(originalId) || AtPress.Window == 0 || RequiredSelection != null) return false;
+        return (AtRelease is { Window: not 0 } released && !AtPress.SamePlaceAs(released))
+            || (now.Window != 0 && !AtPress.SamePlaceAs(now))
+            || (!string.IsNullOrEmpty(currentId) && currentId != originalId);
+    }
+
     public required FlowFocus AtPress { get; init; }
     public FlowFocus? AtRelease { get; set; }
     /// <summary>UI Automation id of the focused element at key-down (null if unknown).</summary>

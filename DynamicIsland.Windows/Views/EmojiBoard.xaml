@@ -1,0 +1,22 @@
+<UserControl x:Class="DynamicIsland.Windows.Views.EmojiBoard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" PreviewKeyDown="Keys" Foreground="White" FontFamily="Segoe UI Variable Text" FontSize="14">
+<UserControl.Resources>
+ <Style TargetType="Button">
+  <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#DDDCEB"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="False"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+  <Border Background="{TemplateBinding Background}" CornerRadius="10" BorderThickness="1.5" BorderBrush="{TemplateBinding BorderBrush}" x:Name="Box"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#454153"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter><Setter Property="BorderBrush" Value="Transparent"/>
+ </Style>
+</UserControl.Resources>
+<Border Background="#17171F" Padding="22,16,22,14">
+<Grid>
+<Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="48"/><RowDefinition Height="45"/><RowDefinition/><RowDefinition Height="43"/></Grid.RowDefinitions>
+<DockPanel><Button DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Width="34" Click="CloseBoard" ToolTip="Close (Esc)"/><Button DockPanel.Dock="Right" x:Name="Pin" Content="&#xE718;" FontFamily="Segoe Fluent Icons" Width="34" Click="TogglePin" ToolTip="Keep open for multiple emoji"/>
+<StackPanel Orientation="Horizontal"><Image Source="/Assets/sutra-logo.png" Height="23" Margin="0,0,9,0"/><TextBlock Text="Emoji" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="19"/></StackPanel></DockPanel>
+<Border Grid.Row="1" Margin="0,6,0,2" Background="#262631" CornerRadius="12" Padding="12,0" BorderBrush="#464550" BorderThickness="1">
+<DockPanel><TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE721;" VerticalAlignment="Center" Margin="0,0,10,0"/>
+<Grid><TextBlock x:Name="Hint" Text="Search emoji" Foreground="#AAA9BB" VerticalAlignment="Center"/><TextBox x:Name="Query" Background="Transparent" BorderThickness="0" Foreground="White" VerticalContentAlignment="Center" CaretBrush="#CCADFF" AutomationProperties.Name="Search emoji" TextChanged="Filter"/></Grid></DockPanel></Border>
+<UniformGrid Rows="1" Grid.Row="2" x:Name="Tabs" Margin="0,6"/>
+<ScrollViewer x:Name="Scroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly"><ScrollViewer.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="6"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#686774" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Style></ScrollViewer.Resources><StackPanel x:Name="Results"/></ScrollViewer>
+<Border Grid.Row="4" BorderBrush="#353542" BorderThickness="0,1,0,0" Padding="2,6,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" x:Name="ActionHint" Foreground="#C7B0F9" VerticalAlignment="Center" Margin="8,0,0,0" Text="Enter   Insert"/><ContentControl x:Name="Sample" VerticalAlignment="Center" Margin="0,0,10,0"/><TextBlock x:Name="NameLabel" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="#DDDDE8"/></DockPanel></Border>
+</Grid></Border></UserControl>

@@ -242,6 +242,7 @@ public partial class AssistantReplyView : System.Windows.Controls.UserControl
     {
         if (AnswerText is null || CaretHost is null) return;
         var math = GetMathDocument();
+        if (Structured(math.Formulas.Count > 0)) return;
         var fullValue = IsTyping || previousLength >= 0 ? _typingText : math.Formulas.Count > 0 ? math.Text : Text ?? "";
         var length = IsTyping ? _visibleLength : fullValue.Length;
         Answer.LineStackingStrategy = math.Formulas.Count > 0 ? LineStackingStrategy.MaxHeight : LineStackingStrategy.BlockLineHeight;

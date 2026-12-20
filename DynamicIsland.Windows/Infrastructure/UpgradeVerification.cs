@@ -87,7 +87,13 @@ internal static partial class UpgradeVerification
             Check(((FrameworkElement)window.FindName("FlowPause")).IsVisible, "Pause is available");
             var badge = (SutraMascotView)window.FindName("FlowSymbol");
             Check(badge.AccentActive && badge.State == QRunState.Listening, "Listening animates the Assistant ripple");
+            Check(((Border)window.FindName("FlowOverlay")).Background.ToString()=="#FF000000","Flow uses solid black");
             Present(Services.Flow.FlowState.Released, "Hands-free");
+            await Snapshot("finishing");
+            typeof(Services.Flow.FlowController).GetMethod("Publish", flags)!.Invoke(flow,
+                [new Services.Flow.FlowStatus(Services.Flow.FlowState.Copied,"Focus changed. Item was copied to your clipboard")]);
+            await Snapshot("clipboard");
+            Check(((FrameworkElement)window.FindName("FlowCopiedNotice")).IsVisible,"Clipboard confirmation visible");
             Present(Services.Flow.FlowState.Listening, "Edit");
             await Snapshot("edit-listening");
             Present(Services.Flow.FlowState.Polishing, "Edit");
@@ -121,6 +127,37 @@ internal static partial class UpgradeVerification
             Present(Services.Flow.FlowState.Idle, "Hold");
             await Snapshot("idle");
             Check(!((FrameworkElement)window.FindName("FlowOverlay")).IsVisible, "Flow leaves the original content visible");
+            if(Environment.GetEnvironmentVariable("ISLAND_VERIFY_BOARD")=="1")
+            {
+                window.ToggleEmoji();
+                await Snapshot("emoji");
+                var host=(Border)window.FindName("EmojiHost");
+                var board=(EmojiBoard)host.Child;
+                Check(board.Results.Children.Count>=2,"Emoji catalog loaded");
+                board.Query.Text="heart eyes";
+                await Snapshot("emoji-search");
+                Check(board.Sample.Content is System.Windows.Controls.Image,"Offline emoji keyword search");
+                var reply=new AssistantReplyView {BodyFontSize=16,BodyLineHeight=24,ReducedMotion=true};
+                const string answer="## Build results\n\n| Package | Status | Action |\n|---|---|---|\n| NAudio | Missing | Restore |\n| Whisper.net | Missing | Restore |\n\n**Run in your project folder**\n```sh\ndotnet restore\ndotnet build\n```";
+                host.Child=new Border{Padding=new Thickness(24),Child=reply};
+                reply.RawText=reply.Text=answer;
+                await Snapshot("rich-answer");
+                Check(reply.Blocks.IsVisible && reply.Blocks.Children.Count==4,"Rich heading, table and code rendering");
+                host.Child=board;
+                window.ToggleEmoji();
+                await Task.Delay(340);
+                timers.StartTimer(TimeSpan.FromMinutes(25),"Deep work");
+                var id=timers.State.Timer.Id;
+                timers.AddMinute();
+                Check(timers.State.Timer.TotalSeconds==1560 && timers.TimerRemaining.TotalMinutes>25,"Adds a minute to a running timer");
+                timers.StartTimer(TimeSpan.FromMinutes(5),"Tea");
+                timers.StartTimer(TimeSpan.FromMinutes(20),"20 min timer");
+                timers.State.Timer.Phase=TimerPhase.Completed;
+                timers.SelectTimer(id);
+                window.ShowTimerPanel();
+                await Task.Delay(550);
+                await CaptureSutraAsync(window,output,"timers-main");
+            }
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
             window.Close();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
@@ -211,7 +248,7 @@ internal static partial class UpgradeVerification
             window.UpdateLayout();
             Check(shell.ActualWidth <= window.ActualWidth, $"{name}: shell fits window width ({shell.ActualWidth}/{window.ActualWidth})");
             Check(shell.ActualHeight <= window.ActualHeight, $"{name}: shell fits window height ({shell.ActualHeight}/{window.ActualHeight})");
-            foreach (var scale in new[] { 1d, 1.5d, 2d })
+            foreach (var scale in Environment.GetEnvironmentVariable("ISLAND_VERIFY_BOARD")=="1" ? new[]{1d} : new[] { 1d, 1.5d, 2d })
             {
                 var bitmap = new RenderTargetBitmap((int)Math.Ceiling(window.ActualWidth * scale), (int)Math.Ceiling(window.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
                 bitmap.Render((Visual)window.Content);

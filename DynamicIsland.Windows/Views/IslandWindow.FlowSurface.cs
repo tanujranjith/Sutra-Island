@@ -91,9 +91,18 @@ public partial class IslandWindow
 
         Size? target = null;
         static Visibility Visible(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
-        FlowListening.Visibility = Visible(review == null);
+        var copied = state == FlowState.Copied;
+        FlowCopiedNotice.Visibility = Visible(copied);
+        CopiedMessage.Text = copied ? flow.Status.Detail : "";
+        CopiedMessage.MaxWidth=Math.Max(150, Math.Min(350, AvailableWorkArea.Width-100));
+        bool finishing=processing && !showMode && review==null && (settings.FlowPartial || settings.FlowBar || mode=="Hands-free");
+        FlowFinishing.Visibility=Visible(finishing);
+        FlowListening.Visibility = Visible(review == null && !copied && !finishing);
         FlowReview.Visibility = Visible(review != null);
-        if (review != null)
+        if (finishing) target=new Size(238,52);
+        else if (copied)
+            target = new Size(Math.Min(420, Math.Max(240, AvailableWorkArea.Width - 32)), 68);
+        else if (review != null)
         {
             FlowReviewTitle.Text = review.Mode switch
             {
@@ -126,8 +135,8 @@ public partial class IslandWindow
             FlowDraft.Text = FlowOriginal.Text = "";
             FlowCancel.Visibility = Visible(controls || processing && showMode);
             FlowPause.Visibility = FlowFinish.Visibility = FlowClock.Visibility = Visible(controls);
-            FlowMode.Visibility = Visible(showMode || mode == "Hands-free" && listening);
-            FlowLabel.Visibility = Visible(showMode);
+            FlowMode.Visibility = Visible(showMode || controls);
+            FlowLabel.Visibility = Visible(showMode || controls);
             FlowStrip.Margin = new Thickness(controls || showMode ? 18 : 0, 0, controls || showMode ? 18 : 0, 0);
             FlowSymbol.State = processing ? QRunState.Thinking : flow.Paused ? QRunState.Ready : QRunState.Listening;
             FlowSymbol.Expression = !processing && flow.Paused ? SutraMascotExpression.Flat : SutraMascotExpression.Open;
@@ -135,7 +144,7 @@ public partial class IslandWindow
             {
                 "Edit" => processing ? "Editing…" : "Edit selection",
                 "Write" => processing ? "Drafting…" : "Write for me",
-                "Action" => "Island action", _ => "Writing"
+                "Action" => "Island action", "Hold" or "Hands-free" => flow.Paused ? "Paused" : "Listening", _ => "Writing"
             };
             FlowClock.Text = $"{flow.Elapsed / 60000}:{flow.Elapsed / 1000 % 60:00}";
             FlowPause.Content = flow.Paused ? "\uE768" : "\uE769";
@@ -158,7 +167,7 @@ public partial class IslandWindow
             {
                 FlowCaption.Text = caption;
                 if (!_viewModel.IsReducedMotion && caption.Length > 0)
-                    FlowCaption.BeginAnimation(OpacityProperty, new DoubleAnimation(.12, 1, TimeSpan.FromMilliseconds(220)));
+                    FlowCaption.BeginAnimation(OpacityProperty, new DoubleAnimation(.72, 1, TimeSpan.FromMilliseconds(90)));
             }
             FlowCaption.Visibility = Visible(caption.Length > 0);
             if (controls || showMode)
@@ -176,10 +185,10 @@ public partial class IslandWindow
         }
         if (active && changed)
         {
-            var content = review == null ? FlowListening : FlowReview;
+            FrameworkElement content = copied ? FlowCopiedNotice : finishing ? FlowFinishing : review == null ? FlowListening : FlowReview;
             if (!_viewModel.IsReducedMotion)
             {
-                var duration = TimeSpan.FromMilliseconds(review == null ? 180 : 275);
+                var duration = TimeSpan.FromMilliseconds(review == null ? 125 : 180);
                 var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                 var lift = new System.Windows.Media.TranslateTransform();
                 content.RenderTransform = lift;

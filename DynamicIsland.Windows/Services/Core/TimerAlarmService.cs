@@ -94,6 +94,7 @@ public sealed class TimerAlarmService : IDisposable
     public void PauseTimer(Guid id) { _engine.Pause(id); SaveAndNotify(); }
     public void ResumeTimer() => ResumeTimer(State.Timer.Id);
     public void ResumeTimer(Guid id) { _engine.Resume(id); SaveAndNotify(); }
+    public void AddMinute() { _engine.AddMinute(State.Timer.Id); SaveAndNotify(); }
     public void ResetTimer() => RestartTimer(State.Timer.Id);
     public void RestartTimer(Guid id) { _engine.Restart(id); SaveAndNotify(); }
     public void CancelTimer() => CancelTimer(State.Timer.Id);

@@ -236,7 +236,7 @@ public sealed class AppSettings
     public bool FlowLock { get; set; } = true;
     public bool FlowDoubleTap { get; set; } = true;
     public bool FlowBar { get; set; } = false;
-    public bool FlowPartial { get; set; } = false;
+    public bool FlowPartial { get; set; } = true;
     public bool FlowHistory { get; set; } = false;
     public int FlowSilence { get; set; } = 0;
     public int FlowLimit { get; set; } = 180;

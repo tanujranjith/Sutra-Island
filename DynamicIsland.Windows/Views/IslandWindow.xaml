@@ -7,8 +7,8 @@
         <SolidColorBrush x:Key="AppleTrack" Color="#FF36363A" />
         <SolidColorBrush x:Key="AppleGreen" Color="#FF30D158" />
         <LinearGradientBrush x:Key="TimerPanelBackground" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Offset="0" Color="#FF23242B" />
-            <GradientStop Offset="0.55" Color="#FF191A20" />
+            <GradientStop Offset="0" Color="#FF20202C" />
+            <GradientStop Offset="0.55" Color="#FF181822" />
             <GradientStop Offset="1" Color="#FF16171C" />
         </LinearGradientBrush>
 
@@ -1307,8 +1307,9 @@
                                         ReducedMotion="{Binding IsReducedMotion}" Palette="{Binding QThemePalette}" />
 
                 <!-- Flow shares the shell's reveal mask, position and animation clock. -->
+                <Border x:Name="EmojiHost" Visibility="Collapsed" Panel.ZIndex="490" Background="#17171F"/>
                 <Border x:Name="FlowOverlay" Panel.ZIndex="500" Margin="-1" Visibility="Collapsed" Opacity="0"
-                        IsHitTestVisible="False" Background="#0D0E12" TextElement.Foreground="#F7F6FB"
+                        IsHitTestVisible="False" Background="#000000" TextElement.Foreground="#F7F6FB"
                         AutomationProperties.Name="Sutra Flow dictation">
                     <Border.Resources>
                         <Style x:Key="FlowButton" TargetType="Button">
@@ -1344,6 +1345,16 @@
                         </Style>
                     </Border.Resources>
                     <Grid>
+                        <StackPanel x:Name="FlowCopiedNotice" Visibility="Collapsed" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE77F;" Foreground="#88E7BF" VerticalAlignment="Center" FontSize="18"/>
+                            <TextBlock x:Name="CopiedMessage" Foreground="White" FontSize="14"
+                                   TextAlignment="Center" TextWrapping="Wrap" Margin="16,0" VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                        <StackPanel x:Name="FlowFinishing" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock Foreground="#C1ABFF" Text="• • •" Margin="0,0,10,0" FontSize="16"/>
+                            <TextBlock Text="Finishing dictation…" FontSize="15" VerticalAlignment="Center" Foreground="White"/>
+                        </StackPanel>
                         <Grid x:Name="FlowListening">
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid x:Name="FlowStrip">
@@ -1364,7 +1375,7 @@
                                 <Button x:Name="FlowFinish" Visibility="Collapsed" Grid.Column="5" Style="{StaticResource FlowIcon}" Content="&#xE73E;" Tag="Finish" Click="FlowControl_Click" ToolTip="Finish" AutomationProperties.Name="Finish recording" Background="#D3B4FF" Foreground="#17131D"/>
                                 <TextBlock x:Name="FlowRecoveryHint" Grid.Column="5" Visibility="Collapsed" Text="Right-click to copy" FontSize="11" Foreground="White" Margin="0,0,15,0" VerticalAlignment="Center"/>
                             </Grid>
-                            <TextBlock x:Name="FlowCaption" Grid.Row="1" Visibility="Collapsed" Foreground="#C8C6D2" FontSize="13" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="8,0,8,12"/>
+                            <TextBlock x:Name="FlowCaption" Grid.Row="1" Visibility="Collapsed" Foreground="White" FontSize="15" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="8,0,8,12"/>
                             <TextBlock x:Name="FlowCreatorLabel" Text="Dictating with Sutra Flow" Visibility="Collapsed" FontSize="9.5" FontWeight="SemiBold" Foreground="#CCF3EFE7" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" IsHitTestVisible="False"/>
                         </Grid>
                         <Grid x:Name="FlowReview" Visibility="Collapsed" Margin="24,12,24,17">
@@ -1518,9 +1529,17 @@
                 <TranslateTransform x:Name="TimerPanelTranslate" X="0" Y="0" />
             </Border.RenderTransform>
             <Grid x:Name="TimerPanelContent" Margin="0" Background="Transparent" ClipToBounds="True" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
-                <Grid Margin="25,0,25,18">
+                <DockPanel Margin="25,0,25,18">
+                    <Border DockPanel.Dock="Bottom" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}" Visibility="{Binding HasUrgentAlert, Converter={StaticResource BoolToVisibility}}" Margin="4,6,4,0" Background="#222F2D" CornerRadius="10" Padding="10,4">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Command="{Binding DismissUrgentCommand}" Style="{StaticResource TimerSurfaceButton}" Content="Dismiss" Padding="10,2" MinHeight="28"/>
+                            <Button DockPanel.Dock="Right" Command="{Binding SnoozeUrgentCommand}" Visibility="{Binding CanSnoozeUrgent, Converter={StaticResource BoolToVisibility}}" Style="{StaticResource TimerSurfaceButton}" Content="Snooze 5m" Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding UrgentAlertText}" TextTrimming="CharacterEllipsis" Foreground="#9BE7C6" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="72" />
+                        <RowDefinition Height="62" />
                         <RowDefinition Height="1" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
@@ -1566,6 +1585,7 @@
                         <TextBlock x:Name="TimerFooterText" Text="{Binding TimerFooterText}" FontFamily="Segoe UI Variable Text" FontSize="13" Foreground="#FF9C9CA2" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
                     </Border>
                 </Grid>
+                </DockPanel>
             </Grid>
         </Border>
 
@@ -1597,7 +1617,7 @@
 
         <!-- Apple-style compact timer activity. It is deliberately outside GlassShell so it remains
              a separate orb instead of changing the user's compact island width or media layout. -->
-        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="100" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="12" Background="#FF25201A" BorderBrush="#FFFF9F0A" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
+        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="29" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="12" Background="#FF25201A" BorderBrush="#FFFF9F0A" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
             <Border.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="UrgentAlertScale" ScaleX="1" ScaleY="1" />

@@ -26,7 +26,8 @@ public partial class TimerListPanel : System.Windows.Controls.UserControl
         var scale = 250 / TimerRing.Width;
         RunningTimerState.FontSize = 11 * scale;
         RunningTimerLabel.FontSize = Math.Min(20, 13 * scale);
-        TimerItemsList.MaxHeight = Math.Clamp(ActualHeight - 215, 96, 144);
+        QuickHeading.Visibility = ActualHeight < 320 ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+        TimerItemsList.MaxHeight = Math.Clamp(ActualHeight - (ActualHeight < 320 ? 174 : 211), 92, 186);
     }
 
     private void TimerEntry_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

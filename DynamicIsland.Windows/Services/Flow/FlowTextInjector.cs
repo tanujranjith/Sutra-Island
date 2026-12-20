@@ -50,7 +50,17 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
     }
 
     public Task<FlowPasteResult> PasteAsync(string text, FlowTarget? target, CancellationToken token) =>
-        ui.InvokeAsync(() => PasteOnUiAsync(text, target, token)).Task.Unwrap();
+        ui.InvokeAsync(async () =>
+        {
+            var result = await PasteOnUiAsync(text, target, token);
+            if (result.Outcome != FlowPasteOutcome.TargetChanged || target?.CopyOnMove != true) return result;
+            var original = await WithTimeout(target.ElementAtPress);
+            var now = FocusNow();
+            var current = target.MatchesField(now) ? await WithTimeout(FocusedElementIdAsync(now)) : null;
+            token.ThrowIfCancellationRequested();
+            if (!target.ConfirmedMove(now, original, current)) return result;
+            return CopyForUser(text) ? new FlowPasteResult(FlowPasteOutcome.CopiedAfterMove) : result;
+        }).Task.Unwrap();
 
     // Hold undelivered text on failure; restore is best-effort if the clipboard is still ours.
     private async Task<FlowPasteResult> PasteOnUiAsync(string text, FlowTarget? target, CancellationToken token)
@@ -73,6 +83,8 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
         {
             if (text.Contains('\n') || text.Contains('\r')) return FlowPasteOutcome.MultilineNeedsClipboard;
             if (!await StillFocusedAsync(target)) return FlowPasteOutcome.TargetChanged;
+            // Long streams of synthetic key events can stall or spill into a new field.
+            if (text.Length > 48) return FlowPasteOutcome.LongTextNeedsClipboard;
             var typed = TypeText(text);
             if (typed.Outcome == FlowPasteOutcome.Pasted)
             {
@@ -221,7 +233,7 @@ public sealed class FlowTextInjector(LoggingService log, Dispatcher ui) : IFlowP
     /// Types single-line text as Unicode keystrokes in one SendInput call. If Windows accepts only
     /// some of them, the result says which part didn't get typed.
     /// </summary>
-    private FlowPasteResult TypeText(string text)
+    internal FlowPasteResult TypeText(string text)
     {
         var typable = FlowTyping.Typable(text); // never type Enter, Tab, or other control keys
         if (typable.Length == 0) return FlowPasteOutcome.Pasted;

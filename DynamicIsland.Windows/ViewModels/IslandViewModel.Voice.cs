@@ -185,8 +185,8 @@ public sealed partial class IslandViewModel
 
     private bool _qInSearch;
 
-    internal Task StartSearchChatAsync(string prompt, CancellationToken cancellationToken) =>
-        StartChatCoreAsync(prompt, useScreen: false, newConversation: !_qInSearch, expand: false, inSearch: true, cancellationToken);
+    internal Task StartSearchChatAsync(string prompt, CancellationToken cancellationToken, bool useScreen = false) =>
+        StartChatCoreAsync(prompt, useScreen: useScreen, newConversation: !_qInSearch, expand: false, inSearch: true, cancellationToken);
 
     internal void CloseSearchChat()
     {

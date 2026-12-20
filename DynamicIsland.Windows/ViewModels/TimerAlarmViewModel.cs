@@ -48,6 +48,16 @@ public sealed partial class TimerAlarmViewModel : ObservableObject, IDisposable
             else if (_service.State.Timer.Phase == TimerPhase.Paused) _service.ResumeTimer();
             else if (_service.State.Timer.Phase == TimerPhase.Completed) _service.ResetTimer();
         });
+        AddMinuteCommand = new RelayCommand(_service.AddMinute);
+        RowActionCommand = new RelayCommand<Guid>(id =>
+        {
+            switch (_service.State.Timers.FirstOrDefault(t => t.Id == id)?.Phase)
+            {
+                case TimerPhase.Running: _service.PauseTimer(id); break;
+                case TimerPhase.Paused: _service.ResumeTimer(id); break;
+                case TimerPhase.Completed: _service.RestartTimer(id); break;
+            }
+        });
         ResetTimerCommand = new RelayCommand(_service.ResetTimer);
         CancelTimerCommand = new RelayCommand(_service.CancelTimer);
         EndTimerCommand = new RelayCommand<Guid>(id => { if (id != Guid.Empty) _service.CancelTimer(id); });
@@ -163,7 +173,7 @@ public sealed partial class TimerAlarmViewModel : ObservableObject, IDisposable
     {
         TimerPhase.Running => "Pause",
         TimerPhase.Paused => "Resume",
-        TimerPhase.Completed => "Reset",
+        TimerPhase.Completed => "Restart",
         _ => "Start"
     };
     public string AlarmStateText => _service.State.Alarm.Phase switch
@@ -180,6 +190,12 @@ public sealed partial class TimerAlarmViewModel : ObservableObject, IDisposable
     public ICommand StartPresetCommand { get; }
     public ICommand StartCustomCommand { get; }
     public ICommand TimerPrimaryCommand { get; }
+    public ICommand AddMinuteCommand { get; }
+    public ICommand RowActionCommand { get; }
+    public bool TimerAdjustable => _service.State.Timer.Phase is TimerPhase.Running or TimerPhase.Paused;
+    public bool TimerSelected => _service.State.Timer.Phase != TimerPhase.Idle;
+    public string TimerSubtitle => TimerAdjustable ? (_service.State.Timer.Phase == TimerPhase.Paused ? "Paused · " : "of ") +
+        TimerAlarmService.FormatDuration(TimeSpan.FromSeconds(_service.State.Timer.TotalSeconds)) : TimerStateText;
     public ICommand ResetTimerCommand { get; }
     public ICommand CancelTimerCommand { get; }
     public ICommand EndTimerCommand { get; }
@@ -226,6 +242,9 @@ public sealed partial class TimerAlarmViewModel : ObservableObject, IDisposable
         RaisePropertyChanged(nameof(LiveTimerPrimaryTooltip));
         RaisePropertyChanged(nameof(TimerFooterText));
         RaisePropertyChanged(nameof(TimerPrimaryText));
+        RaisePropertyChanged(nameof(TimerSubtitle));
+        RaisePropertyChanged(nameof(TimerAdjustable));
+        RaisePropertyChanged(nameof(TimerSelected));
         RaisePropertyChanged(nameof(AlarmStateText));
         RaisePropertyChanged(nameof(IsAlarmRinging));
         SyncTimerUiTicker();

@@ -27,6 +27,7 @@ public partial class App
                 "expand"=>()=>_islandViewModel?.ToggleExpandedCommand.Execute(null),
                 "mute"=>()=>_islandViewModel?.ToggleMuteCommand.Execute(null),
                 "timer"=>ToggleDefaultTimer,
+                "emoji"=>()=>_islandWindow?.ToggleEmoji(),
                 "focus"=>ToggleFocus,
                 "note"=>()=>_islandWindow?.ShowWorkspace(WorkspaceTab.Capture),
                 "settings"=>ShowSettings,

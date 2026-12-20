@@ -152,6 +152,13 @@ internal static partial class UpgradeVerification
                 searchWindow.Dismiss();
                 check(!searchWindow.IsVisible && !island.IsQActive, "Closing the search card clears its assistant session");
 
+                ShowSearchPalette();
+                searchVm.Query = "ask screen Describe my display";
+                var screenRequest = searchWindow.TryOpenSearchCommandAsync();
+                check(Visible("ScreenReading") && Visible("SearchCard"),"Ask Screen shows a compact screen status in the Ask card");
+                await CaptureSutraAsync(searchWindow,output,"ask-screen-status");
+                check(await screenRequest && Visible("SearchAnswer") && !Visible("ScreenReading"),"Ask Screen returns to the shared answer");
+                searchWindow.Dismiss();
                 searchWindow.PrepareForShow();
                 searchWindow.PresentFromIsland(anchor, workArea, reducedMotion: false);
                 await WaitForSutraAsync(() => searchWindow.PresentationProgress >= 1);

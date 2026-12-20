@@ -369,6 +369,7 @@
                     <StackPanel DockPanel.Dock="Right" x:Name="SearchAnswerActions" Orientation="Horizontal" Visibility="Collapsed">
                         <Button x:Name="StopSearchReply" Content="Stop" Style="{StaticResource SearchPill}"
                                 Click="StopSearch_Click" Visibility="Collapsed" />
+                        <Button Click="ExpandAnswer_Click" Style="{StaticResource SearchPill}" ToolTip="Toggle reading mode" Padding="7,5" AutomationProperties.Name="Toggle reading mode"><TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE740;"/></Button>
                         <Button x:Name="CopySearchReply" Style="{StaticResource SearchPill}"
                                 Click="CopySearchReply_Click" Padding="7,5" ToolTip="Copy answer" AutomationProperties.Name="Copy answer"
                                 Visibility="{Binding QCanCopyResponse, Converter={StaticResource PaletteBooleanToVisibility}}">
@@ -381,8 +382,20 @@
                         <TextBlock Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QAccent}" VerticalAlignment="Center" />
                     </StackPanel>
                 </DockPanel>
+                <StackPanel x:Name="ScreenReading" Visibility="Collapsed">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Esc   Cancel" Click="StopSearch_Click" Style="{StaticResource SearchPill}"/>
+                        <TextBlock x:Name="ScanIcon" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons" Foreground="#C2ACFF" VerticalAlignment="Center" FontSize="18" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="ScreenStatus" Foreground="White" FontSize="16" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,14">
+                        <Border CornerRadius="8" Padding="10,6" Background="#20FFFFFF"><TextBlock Foreground="#E3E1EF" Text="1 · Active"/></Border>
+                        <TextBlock x:Name="ExternalChip" Foreground="#C7C6D4" Margin="12,6,0,0"/>
+                    </StackPanel>
+                    <Border CornerRadius="12" Background="#12FFFFFF" Padding="13,11"><TextBlock x:Name="ScreenQuestionText" TextTrimming="CharacterEllipsis" Foreground="White" FontSize="15"/></Border>
+                </StackPanel>
                 <StackPanel x:Name="SearchAnswer" Visibility="Collapsed">
-                    <ScrollViewer x:Name="SearchAnswerScroll" MaxHeight="288" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer x:Name="SearchAnswerScroll" MaxHeight="335" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ScrollViewer.RenderTransform><TranslateTransform x:Name="SearchAnswerOffset" /></ScrollViewer.RenderTransform>
                         <StackPanel Margin="0,0,5,0">
                             <views:AssistantActionView Feedback="{Binding QActionFeedback}" ReducedMotion="{Binding IsReducedMotion}"

@@ -17,6 +17,14 @@ public partial class CommandPaletteWindow
     private enum SearchMode { Google, Assistant }
     private enum SearchLayout { Composer, Working, Answer }
     private SearchMode? _searchMode;
+    private bool _screenQuestion, _readingScreens, _largeAnswer;
+    private void ExpandAnswer_Click(object sender,RoutedEventArgs e)
+    {
+        _largeAnswer=!_largeAnswer;
+        SearchAnswerScroll.MaxHeight=_largeAnswer ? Math.Max(220,(_paletteWorkArea?.Height ?? 800)*.68) : 335;
+        _searchLayout=null;
+        RefreshSearch();
+    }
     private SearchLayout? _searchLayout;
     private IslandViewModel? _searchAssistant;
     private CancellationTokenSource? _searchTurn;
@@ -50,17 +58,18 @@ public partial class CommandPaletteWindow
     private void GoogleMode_Click(object sender, RoutedEventArgs e) => OpenSearch(SearchMode.Google);
     private void AiMode_Click(object sender, RoutedEventArgs e) => OpenSearch(SearchMode.Assistant);
 
-    private async Task<bool> TryOpenSearchCommandAsync()
+    internal async Task<bool> TryOpenSearchCommandAsync()
     {
         if (_viewModel.SelectedSuggestion is { IsCalculation: true }) return false;
         var match = PaletteSelection.Resolve(_viewModel.Query, _viewModel.SelectedSuggestion?.Command, _viewModel.SelectedSuggestion?.Argument);
         var mode = match?.Command.Id switch
         {
             PaletteCommand.GoogleSearch when _searchAssistant?.Settings.GoogleSearchEnabled == true => SearchMode.Google,
-            PaletteCommand.Ask when _searchAssistant?.Settings.QEnabled == true => SearchMode.Assistant,
+            PaletteCommand.Ask or PaletteCommand.AskScreen when _searchAssistant?.Settings.QEnabled == true => SearchMode.Assistant,
             _ => (SearchMode?)null
         };
         if (mode is null || match is null) return false;
+        _screenQuestion=match.Command.Id==PaletteCommand.AskScreen;
         OpenSearch(mode.Value, match.Argument);
         if (match.Argument.Length > 0) await SubmitSearchAsync();
         return true;
@@ -78,6 +87,7 @@ public partial class CommandPaletteWindow
             SearchSurface.Visibility = Visibility.Visible;
         }
         var leavingAssistant = _searchMode == SearchMode.Assistant && mode == SearchMode.Google;
+        if (mode == SearchMode.Google) _screenQuestion=false;
         _searchMode = mode;
         SearchSurface.DataContext = mode == SearchMode.Assistant ? _searchAssistant : null;
         if (leavingAssistant)
@@ -160,7 +170,17 @@ public partial class CommandPaletteWindow
             return;
         }
 
-        _commandHistory.Remember($"ask {query}");
+        _readingScreens=_screenQuestion;
+        _screenQuestion=false;
+        _commandHistory.Remember((_readingScreens?"ask screen ":"ask ")+query);
+        if (_readingScreens)
+        {
+            ScreenQuestionText.Text=query;
+            var count=assistant.Settings.QAskAllDisplays ? System.Windows.Forms.Screen.AllScreens.Length : 1;
+            ScreenStatus.Text=count==1 ? "Reading your screen…" : $"Reading {count} screens…";
+            ExternalChip.Visibility=VisibleWhen(count>1);
+            ExternalChip.Text=count==2 ? "2 · External" : $"{count-1} external displays";
+        }
         using var turn = new CancellationTokenSource();
         _searchTurn = turn;
         _searchTurnVisible = false;
@@ -172,7 +192,7 @@ public partial class CommandPaletteWindow
         var failed = false;
         try
         {
-            await assistant.StartSearchChatAsync(query, turn.Token);
+            await assistant.StartSearchChatAsync(query, turn.Token, _readingScreens);
         }
         catch (OperationCanceledException) when (turn.IsCancellationRequested)
         {
@@ -227,8 +247,15 @@ public partial class CommandPaletteWindow
         var working = _searchTurn is not null && !_searchTurnVisible;
         var answer = !google && _searchTurnVisible;
         var revealComposer = answer && _searchTurn is null && SearchComposer.Visibility != Visibility.Visible;
-        SearchCard.Visibility = VisibleWhen(!working);
-        SearchWorking.Visibility = VisibleWhen(working);
+        var reading=working && _readingScreens;
+        SearchCard.Visibility = VisibleWhen(!working || reading);
+        SearchWorking.Visibility = VisibleWhen(working && !reading);
+        if (ScreenReading.Visibility != VisibleWhen(reading))
+        {
+            ScreenReading.Visibility=VisibleWhen(reading);
+            ScanIcon.BeginAnimation(OpacityProperty,reading && SearchMotionEnabled ?
+                new DoubleAnimation(.45,1,TimeSpan.FromMilliseconds(680)){AutoReverse=true,RepeatBehavior=RepeatBehavior.Forever}:null);
+        }
         SearchWorkingStatus.Text = _searchTurnStarted && assistant.QIsSearching ? "Searching…" : "Thinking…";
         SearchAssistantHeader.Visibility = VisibleWhen(!google);
         SearchAnswerActions.Visibility = VisibleWhen(answer);
@@ -246,14 +273,14 @@ public partial class CommandPaletteWindow
         SearchModeIcon.Visibility = VisibleWhen(!answer);
         SendSearchFollowUp.Visibility = VisibleWhen(answer);
         SearchModeIcon.Text = google ? "\uE721" : "\uE945";
-        SearchPlaceholder.Text = google ? "Search Google" : answer ? "Ask a follow-up" : "Ask Sutra a question";
+        SearchPlaceholder.Text = google ? "Search Google" : answer ? "Ask a follow-up" : _screenQuestion ? "Ask about your screen" : "Ask Sutra a question";
         AutomationProperties.SetName(SearchBox, SearchPlaceholder.Text);
         SearchGoogleMode.FontWeight = google ? FontWeights.Bold : FontWeights.Normal;
         SearchAiMode.FontWeight = google ? FontWeights.Normal : FontWeights.Bold;
         SearchGoogleMode.Foreground = google ? Brushes.White : Brushes.Silver;
         SearchAiMode.Foreground = google ? Brushes.Silver : Brushes.White;
         UpdateSearchSubmit();
-        PresentSearchLayout(working ? SearchLayout.Working : answer ? SearchLayout.Answer : SearchLayout.Composer);
+        PresentSearchLayout(working && !reading ? SearchLayout.Working : answer ? SearchLayout.Answer : SearchLayout.Composer);
         if (revealComposer && SearchMotionEnabled)
             AnimateSearchEntry(SearchComposer, SearchComposerOffset, 0.2, 7, 180);
     }
@@ -277,7 +304,7 @@ public partial class CommandPaletteWindow
     {
         if (_searchLayout == layout) return;
         _searchLayout = layout;
-        double target = layout switch { SearchLayout.Working => 224, SearchLayout.Answer => 560, _ => 520 };
+        double target = layout switch { SearchLayout.Working => 224, SearchLayout.Answer => _largeAnswer ? 840 : 560, _ => 520 };
         if (_paletteWorkArea is { } area) target = Math.Min(target, Math.Max(1, area.Width - 16));
 
         // Size the native window once so wrapped text does not reflow on every animation frame.
@@ -317,6 +344,11 @@ public partial class CommandPaletteWindow
     private void ResetSearch()
     {
         if (_searchMode is null) return;
+        _screenQuestion=_readingScreens=_largeAnswer=false;
+        ScreenReading.Visibility=Visibility.Collapsed;
+        ScanIcon.BeginAnimation(OpacityProperty,null);
+        ScreenQuestionText.Text="";
+        SearchAnswerScroll.MaxHeight=335;
         _searchMode = null;
         _searchLayout = null;
         var turn = _searchTurn;

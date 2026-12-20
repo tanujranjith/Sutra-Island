@@ -201,7 +201,7 @@ public sealed partial class FlowController
             if (_mode == "Hands-free") HandsFreeCount++;
             StartPreview();
         }else{
-            if(!_pipeline.IsBusy && status.State is (FlowState.Idle or FlowState.Error or FlowState.Pasted)) { _nearby=null; _committed=new(0,""); _selection=null; _destination=null; _lastPasted=null; }
+            if(!_pipeline.IsBusy && status.State is (FlowState.Idle or FlowState.Error or FlowState.Pasted or FlowState.Copied)) { _nearby=null; _committed=new(0,""); _selection=null; _destination=null; _lastPasted=null; }
             _tick.Stop();
             _partial?.Cancel();
             PartialText = "";
@@ -234,7 +234,9 @@ public sealed partial class FlowController
     {
         try{
             while(!token.IsCancellationRequested){
-                await Task.Delay(_mode is "Edit" or "Write" or "Writing" ? 1600 : 3000, token);
+                // One decode at a time. Leave headroom on battery and cancel immediately on release.
+                bool show = _mode is "Edit" or "Write" or "Writing" ? _settings.FlowWritingPreview : _settings.FlowPartial;
+                await Task.Delay(!show ? 3000 : Economy ? 1100 : 480, token);
                 if(_recorder.Paused || !Engine.IsModelInstalled || (Economy && SpeechDevice.Saver)) continue;
                 if (!Economy)
                 {
@@ -248,15 +250,24 @@ public sealed partial class FlowController
                         var words=await Task.Run(()=>Engine.TranscribeAsync(clip,Vocabulary(),token,_settings.FlowExpressive,
                             hint:ContextTail(prior.Text),maxThreads:4),token);
                         if (words.Length>0 && !FlowTextCleaner.IsLikelyHallucination(words,new FlowRecording(clip,0).VoicedSeconds) && !SpeechSignal.Loop(words) && !token.IsCancellationRequested)
-                            Interlocked.CompareExchange(ref _committed,new Prefix(prior.Offset+cut,SpeechSignal.Join(prior.Text,words)),prior);
+                        {
+                            var next = new Prefix(prior.Offset+cut,SpeechSignal.Join(prior.Text,words));
+                            Interlocked.CompareExchange(ref _committed,next,prior);
+                            if (show && PartialText.Length == 0) PartialText = words;
+                        }
                         continue;
                     }
                 }
-                if (!(_mode is "Edit" or "Write" or "Writing" ? _settings.FlowWritingPreview : _settings.FlowPartial)) continue;
+                if (!show) continue;
                 var audio=_recorder.RecentAudio();
-                if(audio.Length<16000) continue;
+                if(audio.Length < 12000 || new FlowRecording(audio,0).VoicedSeconds < .18) continue;
                 var preview=await Task.Run(()=>Engine.TranscribeAsync(audio,Vocabulary(),token,maxThreads:2),token);
-                if(!token.IsCancellationRequested) PartialText = preview;
+                if(!token.IsCancellationRequested && !_recorder.Paused && preview.Length > 0 &&
+                    !SpeechSignal.Loop(preview) && !FlowTextCleaner.IsLikelyHallucination(preview,new FlowRecording(audio,0).VoicedSeconds))
+                {
+                    PartialText = preview;
+                    PresentationChanged?.Invoke();
+                }
             }
         }catch(Exception){ /* Final transcription runs independently. */ }
     }

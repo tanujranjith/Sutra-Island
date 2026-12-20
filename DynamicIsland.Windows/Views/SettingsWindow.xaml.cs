@@ -658,6 +658,7 @@ public partial class SettingsWindow : Window
         ActivitiesPage.Visibility = key == "activities" ? Visibility.Visible : Visibility.Collapsed;
         PollingPage.Visibility = key == "polling" ? Visibility.Visible : Visibility.Collapsed;
         QPage.Visibility = key == "q" ? Visibility.Visible : Visibility.Collapsed;
+        PreferencesPane.Background = key == "flow" ? System.Windows.Media.Brushes.Black : null;
         FlowPage.Visibility = key == "flow" ? Visibility.Visible : Visibility.Collapsed;
         if (key == "flow") (FlowPage.DataContext as FlowSettingsViewModel)?.Refresh();
         KeyboardPage.Visibility = key == "keyboard" ? Visibility.Visible : Visibility.Collapsed;

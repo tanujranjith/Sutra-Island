@@ -18,7 +18,7 @@
     <Product>Sutra Island</Product>
     <Company>Sutra Island</Company>
     <Description>A live desktop island for Windows</Description>
-    <Version>1.8.5</Version>
+    <Version>1.9.1</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -30,6 +30,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WpfMath" Version="2.1.0" />
+    <EmbeddedResource Include="Assets\twemoji.zip" LogicalName="Sutra.Emoji.Images" />
+    <EmbeddedResource Include="Assets\ThirdParty\Twemoji-LICENSE.txt" />
+    <EmbeddedResource Include="Assets\emoji.tsv" LogicalName="Sutra.Emoji" />
+    <EmbeddedResource Include="Assets\ThirdParty\Unicode-LICENSE.txt" />
     <EmbeddedResource Include="Assets\ThirdParty\WpfMath-LICENSE.txt" />
     <EmbeddedResource Include="Assets\ThirdParty\WpfMath-FONT-LICENSES.txt" />
     <ProjectReference Include="..\DynamicIsland.Q.Core\DynamicIsland.Q.Core.csproj" />

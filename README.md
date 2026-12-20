@@ -2,7 +2,7 @@
 
 Sutra Island is a Windows desktop companion: a compact, always-on-top island that expands into media controls, system information, timers, and other live activities. It also includes Sutra Assistant and a searchable command palette.
 
-Built with C#, WPF, and .NET 10. The current source version is **1.8.5**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
+Built with C#, WPF, and .NET 10. The current source version is **1.9.1**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
 
 ![Current graphite island with fixture media](media/graphite-island.png)
 
@@ -38,6 +38,12 @@ Use `open settings` for Windows Settings, `open Bluetooth settings`, `open displ
 ## Keyboard shortcuts
 
 Open **Settings → Keyboard shortcuts** to search actions and keys, change a binding or restore defaults. Choose a keycap and press a combination. Esc cancels recording. Windows may reserve a shortcut for another app. You can add shortcuts for chat, the screenshot toolbar, timers and widget navigation while keeping their standard controls. Plain labels describe fixed keys and gestures.
+
+### Emoji picker
+
+Press **Ctrl+Alt+J** in a text field or select the smiley in the expanded Island. Type to search locally, use the arrow keys to select, then press Enter to insert or Esc to close. Pin the picker to insert several emoji. The picker copies the emoji when it cannot verify the original field. The last 36 choices are stored locally in `recent-emoji.txt`.
+
+The picker uses [Unicode emoji data](https://unicode.org/Public/emoji/15.1/emoji-test.txt) and [CLDR English annotations](https://github.com/unicode-org/cldr-json) under the Unicode License. [Twemoji graphics](https://github.com/jdecked/twemoji/tree/v15.1.0) by Twitter, Inc. and other contributors are bundled as unmodified PNGs under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Inserted emoji use the destination app’s font.
 
 ## Sutra Flow dictation
 
