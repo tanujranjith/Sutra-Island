@@ -1,7 +1,14 @@
 # Sutra Island v1.9.3
 
+## Improvements
+
+- Open chat from the Island, tray or the **chat** command to use the same black panel as Ask and Ask Screen. Regular chat opens without taking a screenshot.
+- **Ask Screen** captures the current screen again on every follow-up. The header identifies screen mode. Close it and open **Ask** for a screen-free conversation.
+- Screenshot copy confirmation now appears centered in the preview header, clear of the close button.
+
 ## Bug Fixes
 
+- Removed the separate screenshot confirmation window and guarded against capture controls closing during dismissal.
 - Scroll through Assistant replies with the mouse wheel, including over tables, code blocks and the gaps between paragraphs. This applies to Ask, Ask Screen and the expanded Island.
 
 ---

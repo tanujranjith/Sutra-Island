@@ -35,6 +35,12 @@ public partial class CaptureToolbarWindow : Window
     public CaptureToolbarWindow()
     {
         InitializeComponent();
+        Closed += (_,_) =>
+        {
+            ++_generation;
+            _pendingDismiss?.TrySetResult();
+            _pendingDismiss=null;
+        };
         SyncMode(_mode);
     }
 
@@ -193,18 +199,14 @@ public partial class CaptureToolbarWindow : Window
     public Task DismissAsync()
     {
         if (_pendingDismiss is not null) return _pendingDismiss.Task;
-        if (!IsVisible)
-        {
-            Hide();
-            return Task.CompletedTask;
-        }
+        if (!IsVisible) return Task.CompletedTask;
 
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _pendingDismiss = completion;
 
         void Complete()
         {
-            Hide();
+            if (IsVisible) Hide();
             completion.TrySetResult();
             if (ReferenceEquals(_pendingDismiss, completion)) _pendingDismiss = null;
         }

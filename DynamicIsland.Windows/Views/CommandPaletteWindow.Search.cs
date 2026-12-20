@@ -58,6 +58,12 @@ public partial class CommandPaletteWindow
     private void GoogleMode_Click(object sender, RoutedEventArgs e) => OpenSearch(SearchMode.Google);
     private void AiMode_Click(object sender, RoutedEventArgs e) => OpenSearch(SearchMode.Assistant);
 
+    internal void OpenStandardChat()
+    {
+        _screenQuestion=false;
+        OpenSearch(SearchMode.Assistant, "");
+    }
+
     internal async Task<bool> TryOpenSearchCommandAsync()
     {
         if (_viewModel.SelectedSuggestion is { IsCalculation: true }) return false;
@@ -65,7 +71,7 @@ public partial class CommandPaletteWindow
         var mode = match?.Command.Id switch
         {
             PaletteCommand.GoogleSearch when _searchAssistant?.Settings.GoogleSearchEnabled == true => SearchMode.Google,
-            PaletteCommand.Ask or PaletteCommand.AskScreen when _searchAssistant?.Settings.QEnabled == true => SearchMode.Assistant,
+            PaletteCommand.Chat or PaletteCommand.Ask or PaletteCommand.AskScreen when _searchAssistant?.Settings.QEnabled == true => SearchMode.Assistant,
             _ => (SearchMode?)null
         };
         if (mode is null || match is null) return false;
@@ -170,8 +176,8 @@ public partial class CommandPaletteWindow
             return;
         }
 
+        // Keep screen context explicit for every turn until this chat is dismissed.
         _readingScreens=_screenQuestion;
-        _screenQuestion=false;
         _commandHistory.Remember((_readingScreens?"ask screen ":"ask ")+query);
         if (_readingScreens)
         {
@@ -273,7 +279,10 @@ public partial class CommandPaletteWindow
         SearchModeIcon.Visibility = VisibleWhen(!answer);
         SendSearchFollowUp.Visibility = VisibleWhen(answer);
         SearchModeIcon.Text = google ? "\uE721" : "\uE945";
-        SearchPlaceholder.Text = google ? "Search Google" : answer ? "Ask a follow-up" : _screenQuestion ? "Ask about your screen" : "Ask Sutra a question";
+        SearchHeading.Text = _screenQuestion ? "Ask Screen" : "Sutra Assistant";
+        SearchPlaceholder.Text = google ? "Search Google" : _screenQuestion
+            ? (answer ? "Ask about your screen again" : "Ask about your screen")
+            : answer ? "Ask a follow-up" : "Ask Sutra a question";
         AutomationProperties.SetName(SearchBox, SearchPlaceholder.Text);
         SearchGoogleMode.FontWeight = google ? FontWeights.Bold : FontWeights.Normal;
         SearchAiMode.FontWeight = google ? FontWeights.Normal : FontWeights.Bold;

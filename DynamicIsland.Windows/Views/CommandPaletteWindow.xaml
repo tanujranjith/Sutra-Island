@@ -352,8 +352,8 @@
             <SolidColorBrush x:Key="QText" Color="#F4F2F4" />
             <SolidColorBrush x:Key="QMuted" Color="#C5C0D0" />
             <SolidColorBrush x:Key="QAccent" Color="#C4B8FA" />
-            <SolidColorBrush x:Key="QCard" Color="#292832" />
-            <SolidColorBrush x:Key="QBorder" Color="#514A60" />
+            <SolidColorBrush x:Key="QCard" Color="#141417" />
+            <SolidColorBrush x:Key="QBorder" Color="#36363C" />
         </StackPanel.Resources>
         <StackPanel.RenderTransform>
             <TransformGroup>
@@ -362,7 +362,7 @@
             </TransformGroup>
         </StackPanel.RenderTransform>
         <Border x:Name="SearchCard" CornerRadius="19" BorderThickness="1" BorderBrush="{DynamicResource QBorder}"
-                Background="{StaticResource PaletteBackground}" Padding="21,16">
+                Background="#000000" Padding="22,18">
             <StackPanel>
                 <DockPanel x:Name="SearchAssistantHeader" Margin="0,0,0,15" Visibility="Collapsed">
                     <Button DockPanel.Dock="Right" x:Name="CloseSearchAssistant" Style="{StaticResource SearchCloseButton}" Click="CloseSearch_Click" />
@@ -379,7 +379,7 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="SearchAssistantMark" Width="22" Height="22" CornerRadius="6"
                                 Background="{StaticResource SutraAssistantBrandBrush}" Margin="0,0,9,0" />
-                        <TextBlock Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QAccent}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="SearchHeading" Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QAccent}" VerticalAlignment="Center" />
                     </StackPanel>
                 </DockPanel>
                 <StackPanel x:Name="ScreenReading" Visibility="Collapsed">
@@ -400,7 +400,7 @@
                         <StackPanel Margin="0,0,5,0">
                             <views:AssistantActionView Feedback="{Binding QActionFeedback}" ReducedMotion="{Binding IsReducedMotion}"
                                                        Visibility="{Binding QHasActionFeedback, Converter={StaticResource PaletteBooleanToVisibility}}" />
-                            <views:AssistantReplyView x:Name="SearchReply" BodyFontSize="17" BodyLineHeight="25" LeadFontSize="18" SourcesBelowAnswer="True"
+                            <views:AssistantReplyView x:Name="SearchReply" BodyFontSize="16" BodyLineHeight="25" LeadFontSize="20" SourcesBelowAnswer="True"
                                                       Searching="{Binding QIsSearching}" SearchUsed="{Binding QSearchUsed}" Sources="{Binding QWebSources}"
                                                       SearchNotice="{Binding QSearchNotice}" SuggestionsHtml="{Binding QSearchSuggestions}"
                                                       RawText="{Binding QResponse}" Active="{Binding QShowInlineThinking}" Status="{Binding QInlineStatusText}"
@@ -410,14 +410,15 @@
                     </ScrollViewer>
                 </StackPanel>
                 <Border x:Name="SearchComposerDivider" Visibility="Collapsed" Height="1" Margin="0,11,0,0" Background="{DynamicResource QBorder}" />
-                <Border x:Name="SearchComposer" CornerRadius="12">
+                <Border x:Name="SearchComposer" CornerRadius="14">
                     <Border.RenderTransform><TranslateTransform x:Name="SearchComposerOffset" /></Border.RenderTransform>
                     <Border.Style>
                         <Style TargetType="Border">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Visibility, ElementName=SearchAnswer}" Value="Visible">
                                     <Setter Property="Margin" Value="0,11,0,0" />
-                                    <Setter Property="Padding" Value="11,5,5,5" />
+                                    <Setter Property="Background" Value="{DynamicResource QCard}" />
+                                    <Setter Property="Padding" Value="13,7,7,7" />
                                     <Setter Property="BorderThickness" Value="1" />
                                     <Setter Property="BorderBrush" Value="{DynamicResource QBorder}" />
                                 </DataTrigger>

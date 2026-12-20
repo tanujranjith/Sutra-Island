@@ -104,11 +104,13 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
                     _overlay = null;
                     if (toolbar is not null)
                     {
-                        await toolbar.DismissAsync();
-                        toolbar.Close();
+                        if (!_disposed && !overlay.IsDisposed && toolbar.IsVisible)
+                            await toolbar.DismissAsync();
+                        if (toolbar.IsLoaded) toolbar.Close();
                         if (ReferenceEquals(_toolbar, toolbar)) _toolbar = null;
+                        toolbar=null;
                     }
-                    overlay.Hide();
+                    if (!overlay.IsDisposed) overlay.Hide();
                 }
                 if (_disposed) return;
                 if (selection is not { } request)
@@ -133,6 +135,8 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
             preview.SetImage(bitmap);
             preview.SetMode(mode);
             var copied = await preview.CopyAsync();
+            if (_disposed || !ReferenceEquals(preview,_preview)) return;
+            preview.BeginSurfaceRestore();
             preview.Present(anchor, workArea, reduced());
             if (copied) preview.ShowCopiedToast();
         }
@@ -141,7 +145,7 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
             if (!_disposed)
             {
                 var preview = Preview();
-                preview.SetStatus(ex is InvalidOperationException
+                preview.SetStatus(ex is InvalidOperationException && ex is not ObjectDisposedException && !ex.Message.Contains("HwndSource")
                     ? ex.Message
                     : "Capture failed. Try again or choose a smaller region.");
                 preview.Present(anchor, workArea, reduced());
@@ -262,8 +266,16 @@ internal sealed class ScreenshotPreview : Window
     private readonly WrapPanel _actions;
     private readonly System.Windows.Threading.DispatcherTimer _autoClose = new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly System.Windows.Threading.DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromMilliseconds(2600) };
-    private Rect _presentationArea;
-    private Window? _copyToast;
+    internal Border CopyNotice { get; } = new()
+    {
+        Visibility=Visibility.Collapsed, HorizontalAlignment=System.Windows.HorizontalAlignment.Center,
+        VerticalAlignment=VerticalAlignment.Center, IsHitTestVisible=false, Margin=new Thickness(42,0,42,0),
+        Child=new Viewbox { StretchDirection=StretchDirection.DownOnly, Child=new TextBlock
+        {
+            Text="✓  Screenshot copied to clipboard", Foreground=new SolidColorBrush(Color.FromRgb(202,184,255)),
+            FontSize=14, FontWeight=FontWeights.SemiBold
+        }}
+    };
     public ScreenshotPreview(Action<BitmapSource> pin,Action<BitmapSource>? copy=null,Action<BitmapSource>? copied=null)
     {
         _copy=copy??CopyLocal;
@@ -273,7 +285,11 @@ internal sealed class ScreenshotPreview : Window
         AllowsTransparency=true;Background=Brushes.Transparent;Topmost=true;ShowInTaskbar=false;
         var content=new StackPanel { Margin=new Thickness(16) };
         var header=new DockPanel();var close=Button("Close",()=>Close());close.Content=new TextBlock {Text="\uE711",FontFamily=new FontFamily("Segoe Fluent Icons"),FontSize=12};close.Width=36;close.MinHeight=36;close.Padding=new Thickness(8);close.Background=Brushes.Transparent;close.BorderBrush=Brushes.Transparent;close.ToolTip="Close screenshot · Esc";DockPanel.SetDock(close,Dock.Right);header.Children.Add(close);
-        header.Children.Add(_title);content.Children.Add(header);
+        header.Children.Add(_title);
+        var heading=new Grid { Height=44 };
+        heading.Children.Add(header);
+        heading.Children.Add(CopyNotice);
+        content.Children.Add(heading);
         var view=new Viewbox { Stretch=Stretch.Uniform,MaxHeight=280,MaxWidth=510,Margin=new Thickness(4,12,4,4),Child=_ink,Visibility=Visibility.Collapsed };_imageView=view;content.Children.Add(view);
         _ink.DefaultDrawingAttributes=new DrawingAttributes { Color=Colors.OrangeRed,Width=5,Height=5,FitToCurve=true };
         var actions=new WrapPanel {Visibility=Visibility.Collapsed};_actions=actions;
@@ -281,7 +297,7 @@ internal sealed class ScreenshotPreview : Window
         Action("Copy",()=>{_ = CopyAsync();});Action("Save PNG",Save);Action("Draw",()=>{_ink.EditingMode=_ink.EditingMode==InkCanvasEditingMode.Ink?InkCanvasEditingMode.None:InkCanvasEditingMode.Ink;if(_drawButton is not null)_drawButton.Tag=_ink.EditingMode==InkCanvasEditingMode.Ink?"active":null;SetStatus(_ink.EditingMode==InkCanvasEditingMode.Ink?"Draw enabled · Copy, Save, or Pin to use your annotations.":"Drawing off.");});
         Action("Undo",()=>{if(_ink.Strokes.Count>0)_ink.Strokes.RemoveAt(_ink.Strokes.Count-1);});Action("Pin",()=>{_suppressDismiss=true;try{pin(RenderImage());}catch(Exception){SetStatus("Could not pin this image. Try a smaller region.");}finally{Dispatcher.BeginInvoke(()=>_suppressDismiss=false,System.Windows.Threading.DispatcherPriority.Background);}});content.Children.Add(actions);
         content.Children.Add(_status);SetStatus("No capture yet.");
-        var card=new Border { Background=new SolidColorBrush(Color.FromRgb(25,26,32)),CornerRadius=new CornerRadius(20),Child=content };
+        var card=new Border { Background=Brushes.Black,CornerRadius=new CornerRadius(20),Child=content };
         _morph.Children.Add(new ScrollViewer { Content=card,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });Content=_morph;
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)Close();};
         _autoClose.Tick+=(_,_)=>Close();
@@ -340,6 +356,7 @@ internal sealed class ScreenshotPreview : Window
     internal void BeginSurfaceRestore() => _suppressDismiss = true;
     internal void EndSurfaceRestore()
     {
+        if(!IsVisible)return;
         Activate();
         Dispatcher.BeginInvoke(() => _suppressDismiss = false, System.Windows.Threading.DispatcherPriority.Background);
     }
@@ -359,29 +376,16 @@ internal sealed class ScreenshotPreview : Window
     }
     internal void ShowCopiedToast()
     {
-        CloseCopiedToast();
-        var label=new TextBlock { Text="Screenshot copied to clipboard",Foreground=Brushes.White,FontSize=12.5,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center };
-        var icon=new Border { Width=24,Height=24,CornerRadius=new CornerRadius(12),Background=new SolidColorBrush(Color.FromRgb(185,165,253)),Child=new TextBlock { Text="\uE73E",FontFamily=new FontFamily("Segoe Fluent Icons"),Foreground=new SolidColorBrush(Color.FromRgb(35,30,49)),FontSize=14,FontWeight=FontWeights.Bold,HorizontalAlignment=System.Windows.HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Center } };
-        var toast=new Window { Owner=this,Title="Screenshot copied",WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,ShowInTaskbar=false,ShowActivated=false,Focusable=false,IsHitTestVisible=false,SizeToContent=SizeToContent.WidthAndHeight,Topmost=true,Content=new Border { Background=new SolidColorBrush(Color.FromRgb(35,36,43)),BorderBrush=new SolidColorBrush(Color.FromRgb(72,70,83)),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(15),Padding=new Thickness(14,10,16,10),Child=new StackPanel { Orientation=System.Windows.Controls.Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center,Children={icon,new Border { Width=10,Background=Brushes.Transparent },label} } } };
-        toast.Loaded+=(_,_)=>
-        {
-            var left=Left+ActualWidth-toast.ActualWidth-56;
-            var top=Top+8;
-            // Keep the toast in the preview header beside the title. On narrow
-            // cards, use the footer so it does not cover the close button or image.
-            if(left<Left+170){left=Left+12;top=Top+ActualHeight-toast.ActualHeight-8;}
-            toast.Left=Math.Clamp(left,_presentationArea.Left,Math.Max(_presentationArea.Left,_presentationArea.Right-toast.ActualWidth));
-            toast.Top=Math.Clamp(top,_presentationArea.Top,Math.Max(_presentationArea.Top,_presentationArea.Bottom-toast.ActualHeight));
-        };
-        _copyToast=toast;
-        toast.Show();
+        if(!IsVisible)return;
+        _title.Visibility=Visibility.Hidden;
+        CopyNotice.Visibility=Visibility.Visible;
         _toastTimer.Stop();_toastTimer.Start();
     }
     private void CloseCopiedToast()
     {
         _toastTimer.Stop();
-        var toast=_copyToast;_copyToast=null;
-        if(toast is not null)toast.Close();
+        CopyNotice.Visibility=Visibility.Collapsed;
+        _title.Visibility=Visibility.Visible;
     }
     private async void Save()
     {
@@ -392,7 +396,6 @@ internal sealed class ScreenshotPreview : Window
     }
     public void Present(Rect anchor,Rect area,bool reduced)
     {
-        _presentationArea=area;
         Width=Math.Min(580,Math.Max(280,area.Width-16));MaxHeight=Math.Max(240,area.Height-16);
         Left=Math.Clamp(anchor.Left+anchor.Width/2-Width/2,area.Left,Math.Max(area.Left,area.Right-Width));Top=area.Top;
         _morph.BeginAnimation(NotificationMorphHost.RevealProgressProperty,null);_morph.RevealProgress=reduced?1:0;

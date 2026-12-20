@@ -67,6 +67,7 @@ public partial class IslandWindow : Window
     private const double LiveTimerExtraHeight = 86d;
 
     public event EventHandler? OpenSettingsRequested;
+    public event EventHandler? ChatRequested;
     public event EventHandler? ScreenshotRequested;
     public void RequestScreenshot() => ScreenshotRequested?.Invoke(this,EventArgs.Empty);
     internal void SetCaptureHidden(bool hidden)
@@ -347,7 +348,7 @@ public partial class IslandWindow : Window
         _lastQPalette = palette;
         var values = new Dictionary<string, string>
         {
-            ["QPopupSurface"] = palette.Control, ["QSurface"] = palette.Surface, ["QCard"] = palette.Card, ["QControl"] = palette.Control,
+            ["QPopupSurface"] = palette.Control, ["QSurface"] = palette.IsDark && _viewModel.Settings.Theme != DynamicIsland.Windows.Models.ThemeMode.Custom ? "#000000" : palette.Surface, ["QCard"] = palette.Card, ["QControl"] = palette.Control,
             ["QHover"] = palette.Hover, ["QBorder"] = palette.Border, ["QText"] = palette.Text,
             ["QMuted"] = palette.Muted, ["QAccent"] = palette.Accent, ["QSelected"] = palette.Selected,
             ["QUserBubbleBrush"] = _viewModel.Settings.Theme == DynamicIsland.Windows.Models.ThemeMode.Custom ? palette.Selected : palette.IsDark ? "#302B3D" : "#EEE9F8",
@@ -2385,8 +2386,8 @@ public partial class IslandWindow : Window
 
     private void QButton_Click(object sender, RoutedEventArgs e)
     {
-        _viewModel.FollowLatestAnswer = true;
-        _ = _viewModel.StartChatAsync();
+        if (ChatRequested != null) ChatRequested.Invoke(this, EventArgs.Empty);
+        else _ = _viewModel.StartChatAsync();
         e.Handled = true;
     }
 

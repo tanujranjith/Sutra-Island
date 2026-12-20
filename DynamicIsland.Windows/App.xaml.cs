@@ -185,7 +185,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             () =>
             {
                 if (_islandViewModel is not null && _qScreen is not null)
-                    _ = _islandViewModel.StartChatAsync();
+                    OpenStandardChat();
             },
             Recenter, SaveAndApplyAsync, ShutdownApplication, ToggleFocus,
             () => _settings?.FocusModeEnabled ?? false);
@@ -252,6 +252,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _islandWindow.OpenSettingsRequested += (_, _) => ShowSettings();
         _islandWindow.OpenAppUpdatesRequested += (_, _) => PresentSettings(window => window.OpenAppUpdates());
         _screenshots=new ScreenshotTool(_islandWindow,_qScreen,()=>_islandViewModel.IsReducedMotion,_clipboard.RememberScreenshot);
+        _islandWindow.ChatRequested+=(_,_)=>OpenStandardChat();
         _islandWindow.ScreenshotRequested+=(_,_)=>_screenshots.Open();
         _islandWindow.OpenQSettingsRequested += (_, _) => PresentSettings(window => window.OpenQSettings());
         _islandWindow.OpenClipboardRequested += (_, _) => _ = ShowClipboardAsync();
@@ -591,12 +592,27 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         }));
         _paletteViewModel ??= new CommandPaletteViewModel(_paletteRunner, _settings, () => _settingsService!.SaveAsync(_settings!));
         _paletteWindow = new CommandPaletteWindow(_paletteViewModel, () => _settings?.ShowIslandInScreenshots ?? false, _islandViewModel);
+        _paletteWindow.Deactivated += (_,_) => Dispatcher.BeginInvoke(() =>
+        {
+            if (_paletteWindow is { IsVisible:true, IsActive:false }) _qScreen?.RememberForeground(nint.Zero);
+        });
         new System.Windows.Interop.WindowInteropHelper(_paletteWindow).EnsureHandle();
         _paletteWindow.Measure(new System.Windows.Size(_paletteWindow.Width, double.PositiveInfinity));
         _paletteWindow.WarmLayout();
         _paletteWindow.StartPresentationMaintenance();
     }
-    private async Task OpenCommandPaletteAsync(string? initialQuery = null)
+    private async void OpenStandardChat()
+    {
+        if (_isShuttingDown || _islandViewModel?.Settings.QEnabled != true) return;
+        try
+        {
+            if (!_islandViewModel.PinExpanded) _islandViewModel.IsExpanded=false;
+            await OpenCommandPaletteAsync(assistant:true);
+        }
+        catch(Exception ex) { _log?.Error("Could not open Assistant chat",ex); }
+    }
+
+    private async Task OpenCommandPaletteAsync(string? initialQuery = null, bool assistant = false)
     {
         // Remember the user's display before the palette takes foreground focus.
         _qScreen?.RememberForeground(nint.Zero);
@@ -614,7 +630,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         window.PrepareForShow();
         window.PresentFromIsland(_islandWindow.PaletteAnchorBounds, _islandWindow.PaletteWorkArea, _islandViewModel.IsReducedMotion);
         window.Activate();
-        window.FocusQuery();
+        if (assistant) window.OpenStandardChat();
+        else window.FocusQuery();
         if (initialQuery is not null) { _paletteViewModel!.Query = initialQuery; await _paletteViewModel.ExecuteAsync(); }
         _ = Dispatcher.BeginInvoke(() => _log?.Debug($"Palette presented: elapsedMs={watch.Elapsed.TotalMilliseconds:0}."), System.Windows.Threading.DispatcherPriority.Render);
     }

@@ -45,8 +45,9 @@ internal static partial class UpgradeVerification
         IQSecretStore secrets = providersOnly ? new DpapiSecretStore(log) : new FakeSecrets();
         var history = new NotificationHistoryService(log); using var q = new QSessionController(registry);
         var screen = new ScreenContextService(log);
+        var fakeDisplay = new FakeScreen();
         using var vm = new IslandViewModel(settings, media, audio, battery, clock, timers, theme, weather, monitor, spectrum, stocks,
-            calendar, notifications, privacy, history, q, new FakeScreen(), new FakeSpeech(), secrets, qProviders: registry);
+            calendar, notifications, privacy, history, q, fakeDisplay, new FakeSpeech(), secrets, qProviders: registry);
         using var timerVm = new TimerAlarmViewModel(timers, false);
         var position = new WindowPositionService();
         var window = new IslandWindow(vm, timerVm, position, settingsService, log, screen)
@@ -183,6 +184,48 @@ internal static partial class UpgradeVerification
                 window.ToggleEmoji();
                 await Task.Delay(340);
                 Check(host.Visibility==Visibility.Collapsed,"Picker closes after transition");
+                for(int attempt=0;attempt<2;attempt++)
+                {
+                    var preview=new ScreenshotPreview(_=>{},_=>{}) {Opacity=0,ShowActivated=false};
+                    preview.SetImage(BitmapSource.Create(96,64,96,96,PixelFormats.Bgra32,null,new byte[96*64*4],96*4));
+                    preview.Present(new Rect(200,0,180,40),new Rect(0,0,attempt==0?1200:380,800),true);
+                    preview.ShowCopiedToast();
+                    preview.UpdateLayout();
+                    var notice=preview.CopyNotice;
+                    var center=notice.TranslatePoint(new System.Windows.Point(notice.ActualWidth/2,0),preview);
+                    Check(notice.IsVisible && Math.Abs(center.X-preview.ActualWidth/2)<2 && preview.OwnedWindows.Count==0,
+                        "Screenshot confirmation centered inside the preview");
+                    preview.Close();
+                }
+                var runner=new CommandPalette.CommandRunner(vm,media,new PaletteAudioFixture(),timers,timerVm,new SutraPaletteHost(vm,window));
+                var chatVm=new CommandPaletteViewModel(runner,settings);
+                var chat=new CommandPaletteWindow(chatVm,()=>true,vm){Opacity=0,ShowActivated=false};
+                settings.QEnabled=true;
+                chat.PrepareForShow();
+                chat.PresentFromIsland(new Rect(250,0,180,40),new Rect(0,0,900,800),true);
+                chat.OpenStandardChat();
+                chat.UpdateLayout();
+                Check(chat.SearchCard.IsVisible && chat.SearchBox.IsVisible && !chat.ScreenReading.IsVisible &&
+                    chat.SearchCard.Background is SolidColorBrush brush && brush.Color==Colors.Black,"Chat opens black Ask composer without screen capture");
+                async Task FollowUp(string prompt)
+                {
+                    await WaitForSutraAsync(()=>!vm.QCanStop && chat.SearchComposer.IsVisible);
+                    chat.SearchBox.Text=prompt;
+                    chat.SendSearchFollowUp.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    await WaitForSutraAsync(()=>vm.QState==QRunState.Complete && chat.SearchComposer.IsVisible && vm.QPromptText==prompt);
+                }
+                await FollowUp("Hello");
+                Check(fakeDisplay.Captures==0,"Regular chat stays screen-free");
+                chat.Dismiss();
+                chat.PrepareForShow();
+                chat.PresentFromIsland(new Rect(250,0,180,40),new Rect(0,0,900,800),true);
+                chatVm.Query="ask screen Describe this display";
+                Check(await chat.TryOpenSearchCommandAsync() && fakeDisplay.Captures==1,"Ask Screen captures once on first question");
+                await WaitForSutraAsync(()=>vm.QState==QRunState.Complete && vm.QPromptText=="Describe this display");
+                await FollowUp("What changed?");
+                Check(fakeDisplay.Captures==2 && chat.SearchHeading.Text=="Ask Screen",$"Ask Screen captures again on follow-up ({fakeDisplay.Captures}, {chat.SearchHeading.Text})");
+                chat.Dismiss();
+                chat.Close();
                 timers.StartTimer(TimeSpan.FromMinutes(25),"Deep work");
                 var id=timers.State.Timer.Id;
                 timers.AddMinute();
@@ -500,7 +543,8 @@ internal static partial class UpgradeVerification
     private sealed class FakeScreen : IQScreenContextService
     {
         public async Task<QScreenContext?> CaptureAsync(nint window, DynamicIsland.Q.Core.QCaptureMode mode, CancellationToken token)
-        { await Task.Delay(25, token).ConfigureAwait(false); return null; }
+        { Captures++; await Task.Delay(25, token).ConfigureAwait(false); return null; }
+        public int Captures { get; private set; }
     }
     private sealed class FakeSpeech : IQSpeechInputService { public bool IsAvailable => false; public Task<string?> DictateAsync(CancellationToken token) => Task.FromResult<string?>(null); }
     private static async Task VerifyProvidersAsync(AppSettings settings, SettingsService persistence, LoggingService log,
