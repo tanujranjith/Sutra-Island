@@ -1,3 +1,15 @@
+# Sutra Island v1.8.5
+
+## Improvements
+
+- Corrects the version number for the keyboard shortcuts and Flow editing update. If you already installed v1.9.0, you have the same features and can keep using it.
+
+## Known Limitations
+
+- The automatic updater skips lower versions. Moving from v1.9.0 to v1.8.5 requires a manual install.
+
+---
+
 # Sutra Island v1.9.0
 
 ## What's New
