@@ -90,6 +90,15 @@ internal static partial class UpgradeVerification
             Check(((Border)window.FindName("FlowOverlay")).Background.ToString()=="#FF000000","Flow uses solid black");
             Present(Services.Flow.FlowState.Released, "Hands-free");
             await Snapshot("finishing");
+            var dots = (FlowDotMatrixView)window.FindName("FlowDots");
+            var finishingLabel = (FrameworkElement)window.FindName("FlowFinishing");
+            Check(dots.IsVisible && !finishingLabel.IsVisible, "Hands-free release keeps the dot grid visible");
+            Present(Services.Flow.FlowState.Polishing, "Hands-free");
+            await Snapshot("hands-free-polishing");
+            Check(dots.IsVisible && dots.IsRendering && !finishingLabel.IsVisible, "Hands-free processing animates the dot grid without a label");
+            dots.ReducedMotion = true;
+            Check(!dots.IsRendering, "Reduced motion stops the hands-free processing pulse");
+            dots.ReducedMotion = false;
             typeof(Services.Flow.FlowController).GetMethod("Publish", flags)!.Invoke(flow,
                 [new Services.Flow.FlowStatus(Services.Flow.FlowState.Copied,"Focus changed. Item was copied to your clipboard")]);
             await Snapshot("clipboard");
@@ -130,10 +139,19 @@ internal static partial class UpgradeVerification
             if(Environment.GetEnvironmentVariable("ISLAND_VERIFY_BOARD")=="1")
             {
                 window.ToggleEmoji();
+                var picker=(Border)window.FindName("EmojiHost");
+                Check(vm.IsReducedMotion || picker.HasAnimatedProperties,"Picker opening transition");
                 await Snapshot("emoji");
                 var host=(Border)window.FindName("EmojiHost");
                 var board=(EmojiBoard)host.Child;
                 Check(board.Results.Children.Count>=2,"Emoji catalog loaded");
+                board.Query.Text="a";
+                await Task.Delay(100);
+                var count=board.Results.Children.Count;
+                Check(count<110 && board.Scroll.ScrollableHeight>1000,"Broad search renders only visible rows");
+                board.Scroll.ScrollToBottom();
+                await Task.Delay(120);
+                Check(board.Scroll.VerticalOffset>1000 && board.Results.Children.Count<110,"Recycled rows after scrolling");
                 board.Query.Text="heart eyes";
                 await Snapshot("emoji-search");
                 Check(board.Sample.Content is System.Windows.Controls.Image,"Offline emoji keyword search");
@@ -146,6 +164,7 @@ internal static partial class UpgradeVerification
                 host.Child=board;
                 window.ToggleEmoji();
                 await Task.Delay(340);
+                Check(host.Visibility==Visibility.Collapsed,"Picker closes after transition");
                 timers.StartTimer(TimeSpan.FromMinutes(25),"Deep work");
                 var id=timers.State.Timer.Id;
                 timers.AddMinute();

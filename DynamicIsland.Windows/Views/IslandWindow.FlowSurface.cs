@@ -95,7 +95,8 @@ public partial class IslandWindow
         FlowCopiedNotice.Visibility = Visible(copied);
         CopiedMessage.Text = copied ? flow.Status.Detail : "";
         CopiedMessage.MaxWidth=Math.Max(150, Math.Min(350, AvailableWorkArea.Width-100));
-        bool finishing=processing && !showMode && review==null && (settings.FlowPartial || settings.FlowBar || mode=="Hands-free");
+        // Hands-free keeps the dot matrix visible through release and polishing.
+        bool finishing = processing && mode == "Hold" && review == null && (settings.FlowPartial || settings.FlowBar);
         FlowFinishing.Visibility=Visible(finishing);
         FlowListening.Visibility = Visible(review == null && !copied && !finishing);
         FlowReview.Visibility = Visible(review != null);

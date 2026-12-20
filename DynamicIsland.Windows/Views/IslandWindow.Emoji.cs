@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Size = System.Windows.Size;
 using System.Windows.Interop;
 using DynamicIsland.Windows.Interop;
@@ -18,7 +20,8 @@ public partial class IslandWindow
     }
     FlowTextInjector? _emojiInput;
     bool _insertingEmoji;
-    bool EmojiOpen => EmojiHost.Visibility == Visibility.Visible;
+    bool EmojiOpen { get; set; }
+    int _emojiGeneration;
     Size? OverlaySize => _flowSize ?? (EmojiOpen ? new Size(510, 466) : null);
 
     internal async void ToggleEmoji()
@@ -36,20 +39,52 @@ public partial class IslandWindow
             Deactivated += (_,_)=> { if (EmojiOpen && !_insertingEmoji) HideEmoji(); };
         }
         _collapseTimer.Stop(); _idleTimer.Stop(); SetDimmed(false);
-        EmojiHost.Visibility=Visibility.Visible;
-        _viewModel.IsExpanded=true;
-        ApplyLayout(true);
-        if (_emojiTarget?.ElementAtPress is { } id) await Task.WhenAny(id,Task.Delay(80));
-        if(!EmojiOpen)return;
-        if (!Infrastructure.AppDataPaths.IsPreview) Activate();
+        SetEmojiVisible(true);
+        int generation=_emojiGeneration;
         _emoji.Open();
+        if (_emojiTarget?.ElementAtPress is { } id) await Task.WhenAny(id,Task.Delay(80));
+        if(!EmojiOpen || generation!=_emojiGeneration)return;
+        if (!Infrastructure.AppDataPaths.IsPreview) Activate();
+        _emoji.Query.Focus();
     }
 
-    void HideEmoji()
+    void HideEmoji()=>SetEmojiVisible(false);
+
+    void SetEmojiVisible(bool show)
     {
-        EmojiHost.Visibility=Visibility.Collapsed;
-        _viewModel.IsExpanded=false;
-        ApplyLayout(true);
+        if(EmojiOpen==show)return;
+        EmojiOpen=show;
+        int generation=++_emojiGeneration;
+        bool hidden=EmojiHost.Visibility!=Visibility.Visible;
+        EmojiHost.Visibility=Visibility.Visible;
+        EmojiHost.IsHitTestVisible=show;
+        if(_viewModel.IsExpanded!=show)_viewModel.IsExpanded=show;
+        else if(show)ApplyLayout(true);
+
+        var slide=EmojiHost.RenderTransform as TranslateTransform ?? new TranslateTransform();
+        EmojiHost.RenderTransform=slide;
+        double opacity=hidden?0:EmojiHost.Opacity;
+        double offset=hidden?-12:slide.Y;
+        EmojiHost.Opacity=show?1:0;
+        slide.Y=show?0:-8;
+        if(_viewModel.IsReducedMotion)
+        {
+            EmojiHost.BeginAnimation(OpacityProperty,null);
+            slide.BeginAnimation(TranslateTransform.YProperty,null);
+            if(!show)EmojiHost.Visibility=Visibility.Collapsed;
+            return;
+        }
+        DoubleAnimation Motion(double from,double to)=>new(from,to,TimeSpan.FromMilliseconds(show?175:120))
+        {
+            EasingFunction=new CubicEase{EasingMode=show?EasingMode.EaseOut:EasingMode.EaseIn},
+            FillBehavior=FillBehavior.Stop
+        };
+        var fade=Motion(opacity,show?1:0);
+        if(!show)fade.Completed+=(_,_)=>{
+            if(generation==_emojiGeneration)EmojiHost.Visibility=Visibility.Collapsed;
+        };
+        slide.BeginAnimation(TranslateTransform.YProperty,Motion(offset,show?0:-8));
+        EmojiHost.BeginAnimation(OpacityProperty,fade);
     }
 
     async void InsertEmoji(string? glyph,bool keep)
@@ -82,7 +117,7 @@ public partial class IslandWindow
             if(glyph!=null)
             {
                 keep=true;
-                EmojiHost.Visibility=Visibility.Visible; _viewModel.IsExpanded=true; ApplyLayout(true);
+                SetEmojiVisible(true);
                 _emoji.ActionHint.Text=_emojiInput.CopyForUser(glyph)?"Copied · Ctrl+V":"Clipboard busy";
             }
         }

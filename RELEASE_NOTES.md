@@ -1,3 +1,20 @@
+# Sutra Island v1.9.2
+
+## Improvements
+
+- Hands-free Flow brings back the pulsing dot grid while it finishes your transcript.
+- The emoji picker (**Ctrl+Alt+J**) slides and fades in and out. Reduced motion skips these transitions.
+
+## Bug Fixes
+
+- Reduced stutter when opening the emoji picker, scrolling and searching by reusing visible rows and decoding images in the background.
+
+## Known Limitations
+
+- Picker performance varies by device. The first time you see an emoji, its Windows glyph may appear briefly while the artwork loads.
+
+---
+
 # Sutra Island v1.9.1
 
 ## What's New

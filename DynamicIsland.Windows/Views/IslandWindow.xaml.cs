@@ -387,7 +387,7 @@ public partial class IslandWindow : Window
         }
         else if (e.PropertyName == nameof(IslandViewModel.IsExpanded))
         {
-            if (!_viewModel.IsExpanded && EmojiOpen) EmojiHost.Visibility=Visibility.Collapsed;
+            if (!_viewModel.IsExpanded && EmojiOpen) SetEmojiVisible(false);
             if (_suppressExpandedAnimation) return;
             _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
             // Dynamic rows (AirPods, timers, quotes) can appear while the island is compact.
