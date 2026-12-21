@@ -333,6 +333,7 @@
 
             <!-- Row visuals live in the item container template; empty template keeps ItemTemplate present. -->
             <ListBox x:Name="SuggestionList" BorderThickness="0" Background="Transparent"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.CanContentScroll="False"
                      Visibility="{Binding ShowSuggestions, Converter={StaticResource PaletteBooleanToVisibility}}"
                      Focusable="False" IsSynchronizedWithCurrentItem="False"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"

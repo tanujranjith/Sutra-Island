@@ -642,7 +642,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         if (_isShuttingDown) return;
         window.GptSelection = selectionTask?.IsCompletedSuccessfully == true ? selectionTask.Result : null;
         window.PrepareForShow();
-        window.PresentFromIsland(_islandWindow.PaletteAnchorBounds, _islandWindow.PaletteWorkArea, _islandViewModel.IsReducedMotion);
+        window.PresentFromIsland(_islandWindow.PaletteAnchorBounds, _islandWindow.PaletteWorkArea, _islandViewModel.IsReducedMotion, VisualTreeHelper.GetDpi(_islandWindow).DpiScaleX);
         window.Activate();
         if (assistant) window.OpenStandardChat();
         else window.FocusQuery();

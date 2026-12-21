@@ -100,6 +100,27 @@ internal static partial class UpgradeVerification
                 }
 
                 ShowSearchPalette();
+                // Simulate a cached narrow native width being applied on restore.
+                searchWindow.Width = 494;
+                searchWindow.UpdateLayout();
+                await searchWindow.Dispatcher.InvokeAsync(searchWindow.UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                check(Math.Abs(searchWindow.ActualWidth - 640) < 1 &&
+                    Math.Abs(searchWindow.Left + searchWindow.ActualWidth/2 - 720) < 1,
+                    "Palette restores normal width and recenters after a late resize");
+                searchWindow.Hide();
+                searchWindow.PrepareForShow();
+                searchWindow.PresentFromIsland(new Rect(160,0,180,44),new Rect(0,0,500,850),true,
+                    System.Windows.Media.VisualTreeHelper.GetDpi(searchWindow).DpiScaleX);
+                searchWindow.UpdateLayout();
+                check(Math.Abs(searchWindow.ActualWidth - 484) < 1 && Math.Abs(searchWindow.Left-8) < 1,
+                    "Palette fits a narrow work area without losing its center");
+                var list = (System.Windows.Controls.ListBox)searchWindow.FindName("SuggestionList");
+                if (list.ItemContainerGenerator.ContainerFromIndex(0) is FrameworkElement row)
+                    check(row.ActualWidth <= list.ActualWidth && row.ActualWidth > 0, "Suggestion row fits the narrow palette");
+                searchWindow.Hide();
+                ShowSearchPalette();
+                check(Math.Abs(searchWindow.ActualWidth - 640) < 1 && Math.Abs(searchWindow.Left - 400) < 1,
+                    "Reopening on a wider display restores full palette width and centering");
                 searchVm.Query = "C# & C++";
                 Click("OpenGoogleSearch");
                 var searchBox = (System.Windows.Controls.TextBox)searchWindow.FindName("SearchBox");

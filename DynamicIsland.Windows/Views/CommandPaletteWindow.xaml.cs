@@ -38,6 +38,7 @@ public partial class CommandPaletteWindow : Window
         };
         SourceInitialized += (_, _) => ApplyCaptureAffinity();
         SizeChanged += (_, _) => { if (IsVisible && !IsPriming && _paletteWorkArea is not null) KeepOnScreen(); };
+        DpiChanged += (_, _) => QueuePalettePlacement();
         Loaded += (_, _) =>
         {
             // Handle can be created after Loaded in some layered-window paths.
@@ -166,9 +167,9 @@ public partial class CommandPaletteWindow : Window
         Dispatcher.BeginInvoke(() =>
         {
             if (!IsVisible) return;
-            var center = Left + ActualWidth / 2;
-            Width = _viewModel.PreferredPanelWidth;
-            UpdateLayout(); Left = center - ActualWidth / 2;
+            if (_searchMode != null) return;
+            Width = FitPaletteWidth(_viewModel.PreferredPanelWidth);
+            UpdateLayout();
             FocusActiveControl(); KeepOnScreen();
         });
     }
@@ -183,8 +184,13 @@ public partial class CommandPaletteWindow : Window
     private void KeepOnScreen()
     {
         var area = _paletteWorkArea ?? SystemParameters.WorkArea;
-        if (_searchMode is not null && _paletteAnchor is { } anchor)
+        if (_paletteAnchor is { } anchor)
         {
+            if (_searchMode is null && !_viewModel.HasPanel && !IsDismissing)
+            {
+                var normal = FitPaletteWidth(640);
+                if (Math.Abs(Width - normal) > .5) Width = normal;
+            }
             Top = anchor.Bottom - 2;
             Left = anchor.Left + (anchor.Width - ActualWidth) / 2;
         }

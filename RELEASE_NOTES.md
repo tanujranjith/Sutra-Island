@@ -1,3 +1,11 @@
+# Sutra Island v1.10.1
+
+## Bug Fixes
+
+- The command palette now restores its full width and centers under the Island when reopened or moved between displays. Shortcut labels stay within the list on narrower screens.
+
+---
+
 # Sutra Island v1.10.0
 
 ## What's New
