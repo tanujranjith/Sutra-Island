@@ -6,6 +6,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../DynamicIsland.Windows/Infrastructure/CommandPalette/AskGpt.cs" Link="AskGpt.cs" />
     <Compile Include="../DynamicIsland.Windows/Models/WorkspaceItems.cs" Link="WorkspaceItems.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Core/WorkspaceTransferService.cs" Link="WorkspaceTransferService.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/MathReplyMarkup.cs" Link="MathReplyMarkup.cs" />

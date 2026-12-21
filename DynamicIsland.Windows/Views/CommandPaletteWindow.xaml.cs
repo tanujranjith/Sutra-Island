@@ -10,6 +10,8 @@ public partial class CommandPaletteWindow : Window
     private readonly CommandPaletteViewModel _viewModel;
     private readonly Func<bool>? _showInScreenshots;
     private readonly Infrastructure.CommandPalette.PaletteCommandHistory _commandHistory=new();
+    internal Func<string,string?,CancellationToken,Task>? OpenGpt { get; set; }
+    internal string? GptSelection { get; set; }
     private bool _applyingHistory;
     private bool _syncingSelection;
     private Task? _primeTask;
@@ -117,8 +119,18 @@ public partial class CommandPaletteWindow : Window
         finally { _applyingHistory=false; }
     }
 
-    private async System.Threading.Tasks.Task ExecuteAsync()
+    private async System.Threading.Tasks.Task ExecuteAsync(bool clicked = false)
     {
+        if (!_viewModel.HasPanel && OpenGpt is { } open &&
+            (Infrastructure.CommandPalette.AskGpt.TryParse(_viewModel.Query,false,out var question) ||
+             clicked && _viewModel.SelectedSuggestion?.Command?.Id == Infrastructure.CommandPalette.PaletteCommand.AskGpt))
+        {
+            var selection = GptSelection;
+            GptSelection = null;
+            SafeClose();
+            await open(question,selection,CancellationToken.None);
+            return;
+        }
         if(!_viewModel.HasPanel) _commandHistory.Remember(_viewModel.Query);
         if (!_viewModel.HasPanel && await TryOpenSearchCommandAsync()) return;
         if (_viewModel.SelectedSuggestion is { IsCalculation: true, CalculationValue: { } value })
@@ -205,7 +217,7 @@ public partial class CommandPaletteWindow : Window
         _syncingSelection = true;
         _viewModel.SelectedIndex = index;
         _syncingSelection = false;
-        _ = ExecuteAsync();
+        _ = ExecuteAsync(clicked: true);
     }
 
     public void PrepareForShow()

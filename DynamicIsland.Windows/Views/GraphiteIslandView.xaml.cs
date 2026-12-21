@@ -9,6 +9,24 @@ public partial class GraphiteIslandView : System.Windows.Controls.UserControl
     public event RoutedEventHandler? SettingsRequested, TimerRequested, AssistantRequested, RecenterRequested, OutputRequested, MenuOpened, MenuClosed;
     public GraphiteIslandView() => InitializeComponent();
 
+    private int _wheelDelta;
+    private long _wheelAt;
+    private void VolumeTile_Wheel(object sender, MouseWheelEventArgs e)
+    {
+        if (DataContext is not IslandViewModel vm || !vm.Settings.ShowVolume || e.Delta == 0) return;
+        var now = Environment.TickCount64;
+        if (now - _wheelAt > 600 || Math.Sign(_wheelDelta) != Math.Sign(e.Delta)) _wheelDelta = 0;
+        _wheelAt = now;
+        _wheelDelta += e.Delta;
+        var steps = _wheelDelta / Mouse.MouseWheelDeltaForOneLine;
+        _wheelDelta %= Mouse.MouseWheelDeltaForOneLine;
+        e.Handled = true;
+        if (steps == 0) return;
+        var button = steps > 0 ? GraphiteVolumeUpButton : GraphiteVolumeDownButton;
+        var delta = (steps * 2).ToString();
+        if (button.Command?.CanExecute(delta) == true) button.Command.Execute(delta);
+    }
+
     private double _layoutWidth;
     internal void FitWidth(double width)
     {

@@ -55,6 +55,31 @@ internal static partial class UpgradeVerification
         check(ReferenceEquals(down.Command, vm.AdjustVolumeCommand) && (string)down.CommandParameter == "-2"
             && ReferenceEquals(up.Command, vm.AdjustVolumeCommand) && (string)up.CommandParameter == "2",
             "Volume buttons use the existing system volume command with opposite two-percent steps");
+        // Exercise routed input over both the tile and its children without altering system audio.
+        var changes = new List<string?>();
+        var capture = new RelayCommand<string>(changes.Add);
+        up.SetCurrentValue(Button.CommandProperty, capture);
+        down.SetCurrentValue(Button.CommandProperty, capture);
+        try
+        {
+            void Wheel(FrameworkElement source, int delta)
+            {
+                var e = new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, delta)
+                    { RoutedEvent = System.Windows.Input.Mouse.PreviewMouseWheelEvent };
+                source.RaiseEvent(e);
+                check(e.Handled, "Volume tile consumes wheel input at " + source.Name);
+            }
+            Wheel(tile, 60);
+            Wheel(outputButton, 60);
+            Wheel(up, -120);
+            Wheel(down, 240);
+            check(changes.SequenceEqual(new[] { "2", "-2", "4" }), "Precision and wheel scrolling adjust volume by two percent per notch");
+        }
+        finally
+        {
+            up.SetCurrentValue(Button.CommandProperty, vm.AdjustVolumeCommand);
+            down.SetCurrentValue(Button.CommandProperty, vm.AdjustVolumeCommand);
+        }
         foreach (var size in new[] { IslandSize.Compact, IslandSize.Normal, IslandSize.Large })
         {
             vm.Settings.IslandSize = size; await Layout();

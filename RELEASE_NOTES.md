@@ -1,3 +1,22 @@
+# Sutra Island v1.10.0
+
+## What's New
+
+- Highlight text and start a Flow dictation or Assistant voice request with “Ask GPT” to open ChatGPT in your default browser. You can also ask a question without selecting anything.
+- Press Ctrl + Alt + K and type `ask gpt`, `ask chatgpt` or `gpt` followed by your question.
+- Review the draft before sending, or enable **Send automatically to ChatGPT** in Settings → Sutra Flow → Cleanup. You can also turn off the spoken shortcut there.
+
+## Improvements
+
+- Scroll anywhere over the expanded Island’s volume row to adjust the system volume by 2% per notch. Precision scrolling works too.
+
+## Known Limitations
+
+- Selection and draft insertion depend on Windows accessibility support. If Island can’t verify the ChatGPT input, it copies the prompt to your clipboard for manual pasting. This replaces the previous clipboard contents.
+- Sign-in, browser differences or changes to ChatGPT can prevent insertion or automatic sending. Check the draft before sending manually.
+
+---
+
 # Sutra Island v1.9.4
 
 ## Improvements

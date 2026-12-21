@@ -251,6 +251,8 @@ public sealed class AppSettings
     public Dictionary<string,int> FlowCorrectionCounts { get; set; } = new();
     public bool FlowAskBeforeEdit { get; set; }
     public Dictionary<string,string> KeyboardBindings { get; set; } = new();
+    public bool FlowAskGpt { get; set; } = true;
+    public bool AskGptAutoSend { get; set; }
     public bool FlowCompare { get; set; }
     public string FlowBackend { get; set; } = "CPU";
     public string FlowCalibrated { get; set; } = "";

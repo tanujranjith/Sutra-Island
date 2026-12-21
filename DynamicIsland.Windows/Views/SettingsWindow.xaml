@@ -1095,6 +1095,20 @@
 <Border Style="{StaticResource InsetGroup}"><StackPanel>
     <Border Style="{StaticResource PreferenceRow}">
         <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Ask GPT by voice" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding VoiceGpt}"/>
+            <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Ask GPT by voice"/>
+            <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Start with “Ask GPT” in Flow or Assistant voice to open ChatGPT in your browser. Your question and highlighted text go into the draft. If the field is unavailable, the prompt replaces your clipboard."/></StackPanel>
+        </DockPanel>
+    </Border>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Send automatically to ChatGPT" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoSendGpt}"/>
+            <StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Send automatically to ChatGPT"/>
+            <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="For voice and palette commands, submit the question and selected text without review when Island can verify the new chat and its contents."/></StackPanel>
+        </DockPanel>
+    </Border>
+    <Border Style="{StaticResource PreferenceRow}">
+        <DockPanel>
             <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Review changes" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Compare}"/>
             <StackPanel>
                 <TextBlock Style="{StaticResource RowTitle}" Text="Review changes"/>

@@ -299,8 +299,34 @@ public sealed partial class FlowController
         }
     }
 
+    internal Task<string?> ReadGptSelectionAsync()
+    {
+        var target = _injector.CaptureTarget();
+        if (target == null) return Task.FromResult<string?>(null);
+        try
+        {
+            GetWindowThreadProcessId(target.AtPress.Window, out var pid);
+            using var app = System.Diagnostics.Process.GetProcessById((int)pid);
+            if (pid == Environment.ProcessId || FlowWriting.Excluded(_settings, app.ProcessName))
+                return Task.FromResult<string?>(null);
+            return FlowTextInjector.ReadSelectionAsync(target);
+        }
+        catch { return Task.FromResult<string?>(null); }
+    }
+
+    internal Func<string,string?,CancellationToken,Task>? OpenGpt { get; set; }
+
     async Task<string> ComposeAsync(string raw,CancellationToken token)
     {
+        if (_settings.FlowAskGpt && _mode is ("Hold" or "Hands-free" or "Action") &&
+            OpenGpt is { } open && Infrastructure.CommandPalette.AskGpt.TryParse(raw,true,out var question))
+        {
+            var highlight = _destination is { } source && !FlowWriting.Excluded(_settings,_targetApp)
+                ? await FlowTextInjector.ReadSelectionAsync(source) : null;
+            token.ThrowIfCancellationRequested();
+            await _ui.InvokeAsync(() => open(question,highlight,token)).Task.Unwrap();
+            throw new OperationCanceledException();
+        }
         if(_mode=="Action"){
             if(IslandAction==null) throw new FlowException("Island controls unavailable.");
             await _ui.InvokeAsync(()=>IslandAction(raw,token)).Task.Unwrap();
