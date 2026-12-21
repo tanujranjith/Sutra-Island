@@ -5,6 +5,19 @@ namespace DynamicIsland.Windows.Tests;
 
 public sealed class AskGptTests
 {
+    [Fact]
+    public void RecognizesEdgeComposerWithoutDomIds()
+    {
+        Assert.True(AskGpt.IsComposer("", "Ask ChatGPT", "ProseMirror ProseMirror-focused"));
+        Assert.True(AskGpt.IsComposer("prompt-textarea", "", ""));
+        Assert.False(AskGpt.IsComposer("", "Search", "ProseMirror"));
+        Assert.False(AskGpt.IsComposer("", "Ask ChatGPT", "OtherProseMirror"));
+        Assert.True(AskGpt.IsSendButton("", "Send", "size-token-button-composer bg-composer-primary"));
+        Assert.True(AskGpt.IsSendButton("composer-submit-button", "Send prompt", ""));
+        Assert.False(AskGpt.IsSendButton("", "Send", ""));
+        Assert.False(AskGpt.IsSendButton("", "Stop", "size-token-button-composer"));
+    }
+
     [Theory]
     [InlineData("Ask GPT, explain this.", "explain this.")]
     [InlineData("Ask ChatGPT: what is 5 + 2?", "what is 5 + 2?")]

@@ -1,3 +1,15 @@
+# Sutra Island v1.10.2
+
+## Bug Fixes
+
+- Fixed an issue where Ask GPT opened an empty ChatGPT tab in Microsoft Edge and copied your question to the clipboard. Island now fills the verified editor directly when supported, including highlighted text.
+
+## Known Limitations
+
+- If Island cannot verify the ChatGPT editor, it still copies the prompt for manual pasting. Automatic sending remains optional and depends on browser support.
+
+---
+
 # Sutra Island v1.10.1
 
 ## Bug Fixes

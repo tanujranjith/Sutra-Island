@@ -34,13 +34,18 @@ internal sealed class ChatGptHandoff(FlowTextInjector injector, Action<string> n
                     .WaitAsync(TimeSpan.FromSeconds(2), token);
                 if (field == null) continue;
                 if (window != GetForegroundWindow()) break;
-                var target = injector.CaptureTarget();
-                if (target == null || target.AtPress.Window != window) break;
-                injector.PinTarget(target);
-                if (target.ElementAtPress == null || await target.ElementAtPress.WaitAsync(TimeSpan.FromSeconds(1), token) != field) break;
-                var result = await injector.PasteAsync(prompt, target, token);
-                if (result.Outcome != FlowPasteOutcome.Pasted) break;
+                if (!await Task.Run(() => SetDraft(window, destination, field, prompt, token), token))
+                {
+                    if (await Task.Run(() => FindComposer(window, destination), token) != field) break;
+                    var target = injector.CaptureTarget();
+                    if (target == null || target.AtPress.Window != window) break;
+                    injector.PinTarget(target);
+                    if (target.ElementAtPress == null || await target.ElementAtPress.WaitAsync(TimeSpan.FromSeconds(1), token) != field) break;
+                    var result = await injector.PasteAsync(prompt, target, token);
+                    if (result.Outcome != FlowPasteOutcome.Pasted) break;
+                }
                 inserted = true;
+                await Task.Delay(300, token);
                 if (!await Task.Run(() => VerifyDraft(window, destination, field, prompt), token)
                     .WaitAsync(TimeSpan.FromSeconds(2), token))
                 {
@@ -68,18 +73,35 @@ internal sealed class ChatGptHandoff(FlowTextInjector injector, Action<string> n
 
     // Match the focused edit in the newly opened document, never a title or an
     // address inferred from page text. No focus stealing, tab switching or blind Enter.
-    private static string? FindComposer(nint window, Uri destination)
+    private static AutomationElement? EmptyComposer(nint window, Uri destination)
     {
         try
         {
             var field = AutomationElement.FocusedElement;
-            if (field == null || field.Current.AutomationId != "prompt-textarea" ||
-                field.Current.IsPassword || !field.Current.HasKeyboardFocus ||
+            if (field == null || field.Current.ControlType != ControlType.Edit ||
+                !AskGpt.IsComposer(field.Current.AutomationId, field.Current.Name, field.Current.ClassName) ||
+                field.Current.IsPassword || !field.Current.HasKeyboardFocus || field.Current.IsOffscreen || !field.Current.IsEnabled ||
                 Read(field) is not { } text || !string.IsNullOrWhiteSpace(text) ||
                 Document(field, window, destination) == null) return null;
-            return string.Join(".", field.GetRuntimeId());
+            return field;
         }
         catch (Exception) { return null; }
+    }
+
+    private static string? FindComposer(nint window, Uri destination) =>
+        EmptyComposer(window, destination) is { } field ? string.Join(".", field.GetRuntimeId()) : null;
+
+    private static bool SetDraft(nint window, Uri destination, string id, string prompt, CancellationToken token)
+    {
+        var field = EmptyComposer(window, destination);
+        if (field == null || string.Join(".", field.GetRuntimeId()) != id ||
+            !field.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ||
+            pattern is not ValuePattern value || value.Current.IsReadOnly ||
+            !string.IsNullOrWhiteSpace(value.Current.Value) || !field.Current.HasKeyboardFocus ||
+            window != GetForegroundWindow()) return false;
+        token.ThrowIfCancellationRequested();
+        try { value.SetValue(prompt); return true; }
+        catch (InvalidOperationException) { return false; }
     }
 
     private static AutomationElement? Document(AutomationElement field, nint window, Uri destination)
@@ -122,11 +144,13 @@ internal sealed class ChatGptHandoff(FlowTextInjector injector, Action<string> n
             Document(field,window,destination) is not { } doc) return false;
         var button = doc.FindFirst(TreeScope.Descendants, new AndCondition(
             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
-            new PropertyCondition(AutomationElement.AutomationIdProperty,"composer-submit-button")));
+            new OrCondition(new PropertyCondition(AutomationElement.NameProperty, "Send"),
+                new PropertyCondition(AutomationElement.NameProperty, "Send prompt"),
+                new PropertyCondition(AutomationElement.NameProperty, "Send message"))));
         if (button == null || button.Current.IsOffscreen || !button.Current.IsEnabled ||
-            button.Current.Name is not ("Send prompt" or "Send message" or "Send") ||
+            !AskGpt.IsSendButton(button.Current.AutomationId, button.Current.Name, button.Current.ClassName) ||
             !button.TryGetCurrentPattern(InvokePattern.Pattern, out var invoke) ||
-            !field.Current.HasKeyboardFocus || !AskGpt.MatchesDraft(Read(field), prompt) ||
+            !VerifyDraft(window, destination, id, prompt) ||
             window != GetForegroundWindow() || token.IsCancellationRequested) return false;
         ((InvokePattern)invoke).Invoke();
         return true;

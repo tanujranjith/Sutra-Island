@@ -34,6 +34,15 @@ internal static class AskGpt
         actual.UserInfo.Length == 0 && actual.AbsolutePath == "/" && actual.Query.Length == 0 &&
         actual.Fragment == expected.Fragment && actual.Fragment.Length > 1;
 
+    internal static bool IsComposer(string id, string name, string classes) =>
+        id == "prompt-textarea" ||
+        (id == "" && name == "Ask ChatGPT" && classes.Split(' ').Contains("ProseMirror"));
+
+    internal static bool IsSendButton(string id, string name, string classes) =>
+        name is ("Send" or "Send prompt" or "Send message") &&
+        (id == "composer-submit-button" ||
+         (id == "" && classes.Split(' ').Contains("size-token-button-composer")));
+
     internal static bool MatchesDraft(string? draft, string prompt) =>
         !string.IsNullOrWhiteSpace(prompt) && draft != null &&
         draft.ReplaceLineEndings("\n").Trim() == prompt.ReplaceLineEndings("\n").Trim();
