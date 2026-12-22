@@ -41,11 +41,29 @@ internal static class ScreenshotVerification
             preview.UpdateLayout();
             Check(preview.RevealProgress==1,"Screenshot preview uses the notification morph and settles fully");
             Check(ReferenceEquals(image,preview.RenderImage()),"Unannotated copying reuses frozen original pixels without an extra bitmap");
+            preview.SelectTool(false);
             preview.AnnotationCanvas.Strokes.Add(new Stroke(new StylusPointCollection(new[]{new StylusPoint(10,20),new StylusPoint(80,20)}),new DrawingAttributes {Color=Colors.Red,Width=6,Height=6}));
+            Check(!preview.PreviewTimeoutArmed,"Draw disarms the preview timer");
+            // Exercise a tick already queued before the tool was selected.
+            preview.OnPreviewTimeout();
+            Check(preview.IsVisible && preview.AnnotationCanvas.Strokes.Count==1,"Drawing survives a pending preview timeout");
+            preview.SuspendForCapture();
+            Check(!preview.IsVisible,"A new capture hides the open editor");
+            preview.ResumeAfterCapture();
+            preview.EndSurfaceRestore();
+            Check(preview.IsVisible && preview.AnnotationCanvas.Strokes.Count==1,"Cancelling another capture restores the edited preview");
             var annotated=preview.RenderImage();
             Check(annotated.PixelWidth==96&&annotated.PixelHeight==64&&annotated.IsFrozen,"Annotations preserve full pixel dimensions and produce a frozen image");
             var sample=new byte[4];annotated.CopyPixels(new Int32Rect(40,20,1,1),sample,4,0);
             Check(sample[2]>200&&sample[1]<100,"Annotations are flattened into copied and saved image pixels");
+            preview.ToggleEditor();
+            await Task.Delay(250);
+            preview.SetZoom(3);
+            preview.UpdateLayout();
+            Check(preview.ActualWidth>1000 && preview.AnnotationCanvas.Strokes.Count==1,$"Expanding and zooming keep the drawing ({preview.ActualWidth} wide, {preview.AnnotationCanvas.Strokes.Count} stroke)");
+            preview.ToggleEditor();
+            await Task.Delay(250);
+            Check(Math.Abs(preview.ActualWidth-580)<2 && preview.AnnotationCanvas.Strokes.Count==1,$"Returning to compact view preserves edits ({preview.ActualWidth} wide)");
             await preview.CopyAsync();Check(attempts==3&&copied is not null,"Busy clipboard writes retry and complete without recapturing");
             Check(remembered==1,"Only a successful screenshot copy enters Island history, after clipboard retries finish");
             var history=await clipboardHistory.ReadPaletteAsync(30);
@@ -77,6 +95,18 @@ internal static class ScreenshotVerification
             Check(preview.RevealProgress==1,"Reduced motion shows the usable screenshot preview immediately");
             preview.Hide();preview.Present(new Rect(-400,10,180,40),new Rect(-600,0,600,700),true);
             Check(preview.Left>=-600&&preview.Left+preview.Width<=0,"Preview placement supports a negative-coordinate monitor");
+            for(var i=0;i<pixels.Length;i+=8)pixels[i]=pixels[i+1]=pixels[i+2]=0;
+            var stripes=BitmapSource.Create(96,64,96,96,PixelFormats.Bgra32,null,pixels,96*4);
+            stripes.Freeze();
+            preview.SetImage(stripes);
+            preview.Blur(new Rect(10,10,60,40));
+            var blurred=preview.RenderImage();
+            blurred.CopyPixels(new Int32Rect(40,20,1,1),sample,4,0);
+            Check(sample[0] is > 30 and < 225,"Blur mixes fine details inside the selected region");
+            blurred.CopyPixels(new Int32Rect(4,20,1,1),sample,4,0);
+            Check(sample[0]==0,"Blur leaves pixels outside the selection unchanged");
+            preview.Undo();
+            Check(ReferenceEquals(stripes,preview.RenderImage()),"Undo restores the original screenshot");
         }
         finally{preview.Close();}
         var toolbar=new CaptureToolbarWindow {Opacity=0,ShowActivated=false,Topmost=false};
@@ -142,7 +172,15 @@ internal static class ScreenshotVerification
             actual.SetImage(image);
             check(await actual.CopyAsync(), "The production clipboard writer successfully copies a screenshot to Windows");
             actual.Close();
-            var pasted = System.Windows.Clipboard.GetImage();
+            // Another clipboard listener may briefly hold OLE after the write.
+            // Retry only the read, never rewrite the image under test.
+            BitmapSource? pasted = null;
+            for (var attempt=0; attempt<6 && pasted is null; attempt++)
+            {
+                if(attempt>0)await Task.Delay(60);
+                try { pasted=System.Windows.Clipboard.GetImage(); }
+                catch(System.Runtime.InteropServices.COMException) when(attempt<5) { }
+            }
             check(pasted is not null && pasted.PixelWidth == image.PixelWidth && pasted.PixelHeight == image.PixelHeight,
                 "Screenshot pixels remain pasteable from the system clipboard after its preview closes");
             var data = System.Windows.Clipboard.GetDataObject();
@@ -195,6 +233,12 @@ internal static class ScreenshotVerification
         using(var overlay=new CaptureOverlay(bounds,background,windows){Opacity=0,TopMost=false})
         {
             var result=overlay.SelectAsync();
+            check(overlay.ClientSize==bounds.Size,$"Overlay matches the frozen desktop ({overlay.ClientSize})");
+            typeof(Forms.Form).GetMethod("OnMouseDown",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!
+                .Invoke(overlay,[new Forms.MouseEventArgs(Forms.MouseButtons.Left,1,80,80,0)]);
+            overlay.SetMode(CaptureOverlay.WindowMode);
+            check(!overlay.Capture,"Switching modes during a drag releases pointer capture");
+            overlay.SetMode(CaptureOverlay.RegionMode);
             var dirty=new List<Drawing.Rectangle>();
             overlay.Invalidated+=(_,args)=>dirty.Add(Drawing.Rectangle.Intersect(args.InvalidRect,overlay.ClientRectangle));
             using var incremental=new Drawing.Bitmap(width,height,Drawing.Imaging.PixelFormat.Format32bppArgb);
@@ -217,7 +261,7 @@ internal static class ScreenshotVerification
                 }
                 check(equal,label+" matches a fresh full render without stale shade, outlines, or labels");
                 if(partial)check(regions.Length>0&&regions.All(rect=>(long)rect.Width*rect.Height<width*height/2),
-                    "Small selection movement repaints bounded dirty regions instead of the full desktop");
+                    $"Small selection movement repaints bounded dirty regions instead of the full desktop ({string.Join(", ",regions)})");
             }
 
             Mouse("OnMouseDown",430,310);Mouse("OnMouseMove",800,620);

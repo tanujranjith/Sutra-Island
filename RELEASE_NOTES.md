@@ -1,3 +1,26 @@
+# Sutra Island v1.10.4
+
+## What's New
+
+- Choose Expand in the screenshot preview to zoom up to 8×, scroll through the image, or use Fit to see the whole capture.
+- Choose Blur and drag over text or other details. Undo works for both blur and drawing.
+- Use Ctrl+Z to undo, Ctrl+C to copy, and Ctrl+S to save a PNG in the editor.
+
+## Improvements
+
+- Hovering pauses the preview timer. Switching between compact and expanded views keeps your edits.
+
+## Bug Fixes
+
+- The preview stays open while you draw or blur, even if you switch windows. Cancelling a new capture restores the previous editor.
+- Fixed clipped selections and missed repaints on desktops larger than the primary display. Switching capture modes during a drag now releases the pointer.
+
+## Known Limitations
+
+- The original screenshot is copied before editing and may remain in clipboard history. Copy again to paste your edits. Blur is not secure redaction.
+
+---
+
 # Sutra Island v1.10.3
 
 ## Improvements

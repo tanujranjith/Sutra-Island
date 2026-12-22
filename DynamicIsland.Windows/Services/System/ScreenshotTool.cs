@@ -51,10 +51,11 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
         // same neck point used by notifications and the command palette.
         var anchor = island.PaletteAnchorBounds;
         var workArea = island.PaletteWorkArea;
-        _preview?.Close();
+        var previousPreview = _preview;
         CaptureToolbarWindow? toolbar = null;
         try
         {
+            previousPreview?.SuspendForCapture();
             screen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(island).Handle);
             fallbackFocus = screen.LastForegroundTarget;
             // Hide our own surfaces before acquiring pixels. The overlay is created from
@@ -116,7 +117,7 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
                 if (selection is not { } request)
                 {
                     // Escape, right-click, or closing the overlay: save and copy nothing.
-                    restoreFocus = true;
+                    restoreFocus = previousPreview is null;
                     return;
                 }
 
@@ -131,6 +132,7 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
             }
 
             if (bitmap is null || _disposed) return;
+            previousPreview?.Close();
             var preview = Preview();
             preview.SetImage(bitmap);
             preview.SetMode(mode);
@@ -148,7 +150,7 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
                 preview.SetStatus(ex is InvalidOperationException && ex is not ObjectDisposedException && !ex.Message.Contains("HwndSource")
                     ? ex.Message
                     : "Capture failed. Try again or choose a smaller region.");
-                preview.Present(anchor, workArea, reduced());
+                if (preview != previousPreview) preview.Present(anchor, workArea, reduced());
             }
         }
         finally
@@ -162,6 +164,8 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
             if (!_disposed)
             {
                 island.SetCaptureHidden(false);
+                if (previousPreview != null && previousPreview == _preview)
+                    previousPreview.ResumeAfterCapture();
                 var preview = _preview;
                 if (preview is { IsVisible: true }) preview.BeginSurfaceRestore();
                 if (wasVisible) island.Show();
@@ -276,6 +280,138 @@ internal sealed class ScreenshotPreview : Window
             FontSize=14, FontWeight=FontWeights.SemiBold
         }}
     };
+    private readonly ScrollViewer _viewport = new()
+    {
+        HorizontalScrollBarVisibility=ScrollBarVisibility.Auto, VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
+        HorizontalContentAlignment=System.Windows.HorizontalAlignment.Center, VerticalContentAlignment=VerticalAlignment.Center,
+        Margin=new Thickness(4,12,4,4), Visibility=Visibility.Collapsed
+    };
+    private readonly Canvas _selection = new() { Background=Brushes.Transparent, Visibility=Visibility.Collapsed };
+    private readonly Border _outline = new() { BorderBrush=Brushes.MediumPurple, BorderThickness=new Thickness(2), Visibility=Visibility.Collapsed };
+    private readonly Stack<(int Strokes, Int32Rect Area, BitmapSource Patch)> _blurs = new();
+    private readonly StackPanel _zoomBar = new() { Orientation=System.Windows.Controls.Orientation.Horizontal, Visibility=Visibility.Collapsed };
+    private readonly Button _expand;
+    private Button? _blurButton;
+    private Rect _area, _compact;
+    private bool _expanded, _editing;
+    private double _zoom=1;
+    private System.Windows.Point _start;
+
+    private void BeginEditing()
+    {
+        _editing=true;
+        _autoClose.Stop();
+        CloseCopiedToast();
+    }
+
+    internal void ToggleEditor()
+    {
+        BeginEditing();
+        if(!_expanded) _compact=new Rect(Left,Top,Width,ActualHeight);
+        _expanded=!_expanded;
+        var bounds=_expanded ? Rect.Inflate(_area,-8,-8) : _compact;
+        Left=bounds.Left;
+        Top=bounds.Top;
+        MinWidth=MaxWidth=Width=bounds.Width;
+        UpdateLayout();
+        _expand.Content=_expanded ? "Compact" : "Expand";
+        _expand.ToolTip=_expanded ? "Return to preview" : "Open larger editor";
+        System.Windows.Automation.AutomationProperties.SetName(_expand,(string)_expand.Content);
+        _zoomBar.Visibility=_expanded ? Visibility.Visible : Visibility.Collapsed;
+        SetZoom(1);
+    }
+
+    internal void SetZoom(double zoom)
+    {
+        if(_image is null)return;
+        var centerX=(_viewport.HorizontalOffset+_viewport.ViewportWidth/2)/Math.Max(1,_viewport.ExtentWidth);
+        var centerY=(_viewport.VerticalOffset+_viewport.ViewportHeight/2)/Math.Max(1,_viewport.ExtentHeight);
+        var width=Math.Max(100,Width-70);
+        var height=_expanded ? Math.Max(100,_area.Height-240) : 280;
+        _viewport.Height=_expanded ? height : double.NaN;
+        _zoom=Math.Clamp(zoom,1,8);
+        var scale=Math.Min(width/_ink.Width,height/_ink.Height)*_zoom;
+        _imageView.Width=_ink.Width*scale;
+        _imageView.Height=_ink.Height*scale;
+        _viewport.UpdateLayout();
+        _viewport.ScrollToHorizontalOffset(centerX*_viewport.ExtentWidth-_viewport.ViewportWidth/2);
+        _viewport.ScrollToVerticalOffset(centerY*_viewport.ExtentHeight-_viewport.ViewportHeight/2);
+    }
+
+    internal void SuspendForCapture()
+    {
+        _suppressDismiss=true;
+        _autoClose.Stop();
+        CloseCopiedToast();
+        Hide();
+    }
+
+    internal void ResumeAfterCapture()
+    {
+        Show();
+        if(!_editing&&!IsMouseOver)_autoClose.Start();
+    }
+
+    internal void SelectTool(bool blur)
+    {
+        BeginEditing();
+        var draw=!blur && _ink.EditingMode!=InkCanvasEditingMode.Ink;
+        blur=blur && !_selection.IsVisible;
+        _ink.EditingMode=draw ? InkCanvasEditingMode.Ink : InkCanvasEditingMode.None;
+        _selection.Visibility=blur ? Visibility.Visible : Visibility.Collapsed;
+        _drawButton!.Tag=draw ? "active" : null;
+        _blurButton!.Tag=blur ? "active" : null;
+        SetStatus(blur ? "Drag over text to blur it. Copy again to use the edited image." :
+            draw ? "Draw on the screenshot. Copy again to use your edits." : "Tools off. Copy, save or pin your edits.");
+    }
+
+    private Rect SelectionBounds(System.Windows.Input.MouseEventArgs e)
+    {
+        var rect=new Rect(_start,e.GetPosition(_selection));
+        rect.Intersect(new Rect(0,0,_ink.Width,_ink.Height));
+        return rect;
+    }
+
+    internal void Blur(Rect rect)
+    {
+        if(_image is null || rect.Width<1 || rect.Height<1)return;
+        var x=(int)rect.Left;
+        var y=(int)rect.Top;
+        var region=new Int32Rect(x,y,(int)Math.Ceiling(rect.Right)-x,(int)Math.Ceiling(rect.Bottom)-y);
+        // Average blocks of source pixels, then interpolate them back to the selected size.
+        var crop=new CroppedBitmap(_image,region);
+        var visual=new DrawingVisual();
+        RenderOptions.SetBitmapScalingMode(visual,BitmapScalingMode.HighQuality);
+        var patch=new RenderTargetBitmap(Math.Max(1,region.Width/20),Math.Max(1,region.Height/20),96,96,PixelFormats.Pbgra32);
+        using(var dc=visual.RenderOpen())dc.DrawImage(crop,new Rect(0,0,patch.PixelWidth,patch.PixelHeight));
+        patch.Render(visual);
+        patch.Freeze();
+        _blurs.Push((_ink.Strokes.Count,region,patch));
+        UpdateBackground();
+    }
+
+    private void UpdateBackground()
+    {
+        var drawing=new DrawingGroup();
+        using(var dc=drawing.Open())
+        {
+            dc.DrawImage(_image,new Rect(0,0,_ink.Width,_ink.Height));
+            foreach(var (_,r,patch) in _blurs.Reverse())
+                dc.DrawImage(patch,new Rect(r.X,r.Y,r.Width,r.Height));
+        }
+        drawing.Freeze();
+        _ink.Background=new DrawingBrush(drawing);
+    }
+
+    internal void Undo()
+    {
+        if(_blurs.TryPeek(out var last) && last.Strokes==_ink.Strokes.Count)
+        {
+            _blurs.Pop();
+            UpdateBackground();
+        }
+        else if(_ink.Strokes.Count>0)_ink.Strokes.RemoveAt(_ink.Strokes.Count-1);
+    }
     public ScreenshotPreview(Action<BitmapSource> pin,Action<BitmapSource>? copy=null,Action<BitmapSource>? copied=null)
     {
         _copy=copy??CopyLocal;
@@ -285,26 +421,86 @@ internal sealed class ScreenshotPreview : Window
         AllowsTransparency=true;Background=Brushes.Transparent;Topmost=true;ShowInTaskbar=false;
         var content=new StackPanel { Margin=new Thickness(16) };
         var header=new DockPanel();var close=Button("Close",()=>Close());close.Content=new TextBlock {Text="\uE711",FontFamily=new FontFamily("Segoe Fluent Icons"),FontSize=12};close.Width=36;close.MinHeight=36;close.Padding=new Thickness(8);close.Background=Brushes.Transparent;close.BorderBrush=Brushes.Transparent;close.ToolTip="Close screenshot · Esc";DockPanel.SetDock(close,Dock.Right);header.Children.Add(close);
+        _expand=Button("Expand",ToggleEditor);
+        _expand.Visibility=Visibility.Collapsed;
+        DockPanel.SetDock(_expand,Dock.Right);
+        header.Children.Add(_expand);
+        _zoomBar.Children.Add(Button("−",()=>SetZoom(_zoom/1.5)));
+        _zoomBar.Children.Add(Button("Fit",()=>SetZoom(1)));
+        _zoomBar.Children.Add(Button("+",()=>SetZoom(_zoom*1.5)));
+        DockPanel.SetDock(_zoomBar,Dock.Right);
+        header.Children.Add(_zoomBar);
         header.Children.Add(_title);
-        var heading=new Grid { Height=44 };
+        var heading=new Grid { Height=48 };
         heading.Children.Add(header);
         heading.Children.Add(CopyNotice);
         content.Children.Add(heading);
-        var view=new Viewbox { Stretch=Stretch.Uniform,MaxHeight=280,MaxWidth=510,Margin=new Thickness(4,12,4,4),Child=_ink,Visibility=Visibility.Collapsed };_imageView=view;content.Children.Add(view);
+        var layers=new Grid();
+        layers.Children.Add(_ink);
+        layers.Children.Add(_selection);
+        _selection.Children.Add(_outline);
+        _selection.Cursor=System.Windows.Input.Cursors.Cross;
+        _selection.MouseLeftButtonDown+=(_,e)=>{
+            _start=e.GetPosition(_selection);
+            _selection.CaptureMouse();
+            e.Handled=true;
+        };
+        _selection.MouseMove+=(_,e)=>{
+            if(!_selection.IsMouseCaptured)return;
+            var r=SelectionBounds(e);
+            Canvas.SetLeft(_outline,r.Left);
+            Canvas.SetTop(_outline,r.Top);
+            _outline.Width=r.Width;
+            _outline.Height=r.Height;
+            _outline.Visibility=Visibility.Visible;
+        };
+        _selection.LostMouseCapture+=(_,_)=>_outline.Visibility=Visibility.Collapsed;
+        _selection.MouseLeftButtonUp+=(_,e)=>{
+            if(!_selection.IsMouseCaptured)return;
+            var r=SelectionBounds(e);
+            _selection.ReleaseMouseCapture();
+            Blur(r);
+        };
+        _imageView=new Viewbox { Child=layers };
+        _viewport.Content=_imageView;
+        content.Children.Add(_viewport);
         _ink.DefaultDrawingAttributes=new DrawingAttributes { Color=Colors.OrangeRed,Width=5,Height=5,FitToCurve=true };
         var actions=new WrapPanel {Visibility=Visibility.Collapsed};_actions=actions;
-        void Action(string title,Action action){var button=Button(title,action);button.IsEnabled=false;if(title=="Copy")button.Tag="primary";if(title=="Draw")_drawButton=button;_imageButtons.Add(button);actions.Children.Add(button);}
-        Action("Copy",()=>{_ = CopyAsync();});Action("Save PNG",Save);Action("Draw",()=>{_ink.EditingMode=_ink.EditingMode==InkCanvasEditingMode.Ink?InkCanvasEditingMode.None:InkCanvasEditingMode.Ink;if(_drawButton is not null)_drawButton.Tag=_ink.EditingMode==InkCanvasEditingMode.Ink?"active":null;SetStatus(_ink.EditingMode==InkCanvasEditingMode.Ink?"Draw enabled · Copy, Save, or Pin to use your annotations.":"Drawing off.");});
-        Action("Undo",()=>{if(_ink.Strokes.Count>0)_ink.Strokes.RemoveAt(_ink.Strokes.Count-1);});Action("Pin",()=>{_suppressDismiss=true;try{pin(RenderImage());}catch(Exception){SetStatus("Could not pin this image. Try a smaller region.");}finally{Dispatcher.BeginInvoke(()=>_suppressDismiss=false,System.Windows.Threading.DispatcherPriority.Background);}});content.Children.Add(actions);
+        void Action(string title,Action action){var button=Button(title,action);button.IsEnabled=false;if(title=="Copy")button.Tag="primary";button.Padding=new Thickness(8,9,8,9);if(title=="Blur")_blurButton=button;if(title=="Draw")_drawButton=button;_imageButtons.Add(button);actions.Children.Add(button);}
+        Action("Copy",()=>{_ = CopyAsync();});Action("Save PNG",Save);Action("Draw",()=>SelectTool(false));
+        Action("Blur",()=>SelectTool(true));
+        Action("Undo",Undo);Action("Pin",()=>{_suppressDismiss=true;try{pin(RenderImage());}catch(Exception){SetStatus("Could not pin this image. Try a smaller region.");}finally{Dispatcher.BeginInvoke(()=>_suppressDismiss=false,System.Windows.Threading.DispatcherPriority.Background);}});content.Children.Add(actions);
         content.Children.Add(_status);SetStatus("No capture yet.");
         var card=new Border { Background=Brushes.Black,CornerRadius=new CornerRadius(20),Child=content };
         _morph.Children.Add(new ScrollViewer { Content=card,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });Content=_morph;
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)Close();};
-        _autoClose.Tick+=(_,_)=>Close();
+        PreviewKeyDown+=(_,e)=>
+        {
+            if(e.Key==Key.Escape){Close();return;}
+            if(_image is null || Keyboard.Modifiers!=ModifierKeys.Control)return;
+            switch(e.Key)
+            {
+                case Key.Z: Undo(); break;
+                case Key.C: _=CopyAsync(); break;
+                case Key.S: Save(); break;
+                default: return;
+            }
+            e.Handled=true;
+        };
+        MouseEnter+=(_,_)=>_autoClose.Stop();
+        MouseLeave+=(_,_)=>{if(IsVisible&&!_editing&&!_suppressDismiss)_autoClose.Start();};
+        _autoClose.Tick+=(_,_)=>OnPreviewTimeout();
         _toastTimer.Tick+=(_,_)=>CloseCopiedToast();
-        Deactivated+=(_,_)=>{if(!_suppressDismiss)Close();};
+        Deactivated+=(_,_)=>{if(!_suppressDismiss&&!_editing)Close();};
         Closed+=(_,_)=>{_autoClose.Stop();CloseCopiedToast();_morph.BeginAnimation(NotificationMorphHost.RevealProgressProperty,null);_ink.Strokes.Clear();_ink.Background=null;_image=null;};
     }
+    internal bool PreviewTimeoutArmed => _autoClose.IsEnabled;
+
+    internal void OnPreviewTimeout()
+    {
+        _autoClose.Stop();
+        if(!_editing && !_suppressDismiss && !IsMouseOver)Close();
+    }
+
     private Button Button(string text,Action click)
     {
         var content=new StackPanel {Orientation=System.Windows.Controls.Orientation.Horizontal};
@@ -347,7 +543,9 @@ internal sealed class ScreenshotPreview : Window
     public void SetImage(BitmapSource image)
     {
         _image=image;_ink.Strokes.Clear();_ink.EditingMode=InkCanvasEditingMode.None;_ink.Width=image.PixelWidth;_ink.Height=image.PixelHeight;_ink.Background=new ImageBrush(image) { Stretch=Stretch.Fill };
-        _imageView.Visibility=Visibility.Visible;_actions.Visibility=Visibility.Visible;
+        _blurs.Clear();
+        _viewport.Visibility=_expand.Visibility=Visibility.Visible;
+        SetZoom(1);_actions.Visibility=Visibility.Visible;
         foreach(var button in _imageButtons)button.IsEnabled=true;
         if(_drawButton is not null)_drawButton.Tag=null;
     }
@@ -363,8 +561,8 @@ internal sealed class ScreenshotPreview : Window
     internal BitmapSource RenderImage()
     {
         if(_image is null)throw new InvalidOperationException("Capture an image first.");
-        if(_ink.Strokes.Count==0)return _image;
-        var visual=new DrawingVisual();using(var dc=visual.RenderOpen()){dc.DrawImage(_image,new Rect(0,0,_image.PixelWidth,_image.PixelHeight));_ink.Strokes.Draw(dc);}
+        if(_ink.Strokes.Count==0 && _blurs.Count==0)return _image;
+        var visual=new DrawingVisual();using(var dc=visual.RenderOpen()){dc.DrawRectangle(_ink.Background,null,new Rect(0,0,_image.PixelWidth,_image.PixelHeight));_ink.Strokes.Draw(dc);}
         var image=new RenderTargetBitmap(_image.PixelWidth,_image.PixelHeight,96,96,PixelFormats.Pbgra32);image.Render(visual);image.Freeze();return image;
     }
     public async Task<bool> CopyAsync()
@@ -392,15 +590,18 @@ internal sealed class ScreenshotPreview : Window
         _suppressDismiss=true;_autoClose.Stop();
         try{var dialog=new Microsoft.Win32.SaveFileDialog { Filter="PNG image|*.png",FileName="Sutra screenshot "+DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss")+".png" };if(dialog.ShowDialog(this)!=true)return;var image=RenderImage();await Task.Run(()=>{var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));using var file=File.Create(dialog.FileName);encoder.Save(file);});SetStatus("Saved locally.");}
         catch(Exception){SetStatus("Could not save that file. Choose another location and try again.");}
-        finally{_suppressDismiss=false;if(IsVisible)_autoClose.Start();}
+        finally{_suppressDismiss=false;if(IsVisible&&!_editing&&!IsMouseOver)_autoClose.Start();}
     }
     public void Present(Rect anchor,Rect area,bool reduced)
     {
+        _area=area;
+        MinWidth=0;
+        MaxWidth=double.PositiveInfinity;
         Width=Math.Min(580,Math.Max(280,area.Width-16));MaxHeight=Math.Max(240,area.Height-16);
         Left=Math.Clamp(anchor.Left+anchor.Width/2-Width/2,area.Left,Math.Max(area.Left,area.Right-Width));Top=area.Top;
         _morph.BeginAnimation(NotificationMorphHost.RevealProgressProperty,null);_morph.RevealProgress=reduced?1:0;
         Show();UpdateLayout();Top=Math.Clamp(anchor.Bottom-2,area.Top,Math.Max(area.Top,area.Bottom-ActualHeight));
-        _autoClose.Stop();_autoClose.Start();
+        _autoClose.Stop();if(!_editing&&!IsMouseOver)_autoClose.Start();
         if(!reduced){var animation=new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(380));animation.Completed+=(_,_)=>{_morph.BeginAnimation(NotificationMorphHost.RevealProgressProperty,null);_morph.RevealProgress=1;};_morph.BeginAnimation(NotificationMorphHost.RevealProgressProperty,animation);}
     }
 }

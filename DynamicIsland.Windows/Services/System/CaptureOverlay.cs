@@ -58,6 +58,9 @@ internal sealed class CaptureOverlay : Forms.Form
         AutoScaleMode = Forms.AutoScaleMode.None;
         FormBorderStyle = Forms.FormBorderStyle.None;
         StartPosition = Forms.FormStartPosition.Manual;
+        // A frozen virtual desktop can exceed the primary monitor's tracking
+        // limits. Keep input, invalidation and the bitmap in the same coordinates.
+        MinimumSize = MaximumSize = bounds.Size;
         Bounds = bounds;
         TopMost = true;
         ShowInTaskbar = false;
@@ -96,6 +99,7 @@ internal sealed class CaptureOverlay : Forms.Form
     public void SetMode(string mode)
     {
         if (_finished || mode == _mode) return;
+        Capture = false;
         _mode = mode;
         _start = null;
         _selection = Drawing.Rectangle.Empty;
