@@ -1,3 +1,12 @@
+# Sutra Island v1.10.3
+
+## Improvements
+
+- Removed Ask GPT from Sutra Flow, Assistant voice commands, the command palette and Settings. Saying “Ask GPT” during dictation no longer opens a browser tab or copies a prompt to your clipboard.
+- The command palette no longer reads selected text when it opens. Ask and Ask Screen still work in Sutra Assistant.
+
+---
+
 # Sutra Island v1.10.2
 
 ## Bug Fixes

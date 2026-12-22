@@ -9,30 +9,6 @@ namespace DynamicIsland.Windows.Views;
 public partial class IslandWindow
 {
     private FlowController? _flow;
-    private System.Windows.Controls.Primitives.Popup? _gptNotice;
-    internal async void ShowGptNotice(string message)
-    {
-        if (_gptNotice != null) _gptNotice.IsOpen = false;
-        if (!IsVisible) return;
-        var card = new System.Windows.Controls.Border
-        {
-            Background = System.Windows.Media.Brushes.Black, CornerRadius = new CornerRadius(20),
-            BorderBrush = System.Windows.Media.Brushes.DimGray, BorderThickness = new Thickness(1),
-            Padding = new Thickness(18,10,18,10),
-            Child = new System.Windows.Controls.TextBlock { Text = message, FontSize = 14,
-                Foreground = System.Windows.Media.Brushes.White }
-        };
-        var popup = _gptNotice = new System.Windows.Controls.Primitives.Popup
-        {
-            PlacementTarget = GlassShell, Placement = System.Windows.Controls.Primitives.PlacementMode.Center,
-            VerticalOffset = GlassShell.VisibleSize.Height/2 + 32, AllowsTransparency = true,
-            IsHitTestVisible = false, Child = card, IsOpen = true
-        };
-        if (!_viewModel.IsReducedMotion) SurfaceMotion.Enter(card,_viewModel.Settings.AnimationIntensity);
-        await Task.Delay(3200);
-        popup.IsOpen = false;
-        if (_gptNotice == popup) _gptNotice = null;
-    }
 
     public void AttachFlow(FlowController flow)
     {

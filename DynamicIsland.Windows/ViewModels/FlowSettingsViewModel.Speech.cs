@@ -61,8 +61,6 @@ public sealed partial class FlowSettingsViewModel
     public bool Denoise { get=>_settings.FlowDenoise; set { _settings.FlowDenoise=value; Save(); } }
     public bool Context { get=>_settings.FlowContext; set { _settings.FlowContext=value; Save(); } }
     public bool AskBeforeEdit { get=>_settings.FlowAskBeforeEdit; set { _settings.FlowAskBeforeEdit=value; Save(); } }
-    public bool VoiceGpt { get=>_settings.FlowAskGpt; set { _settings.FlowAskGpt=value; Save(); } }
-    public bool AutoSendGpt { get=>_settings.AskGptAutoSend; set { _settings.AskGptAutoSend=value; Save(); } }
     public bool Compare { get=>_settings.FlowCompare; set { _settings.FlowCompare=value; Save(); } }
 
     void UpdateSpeech()

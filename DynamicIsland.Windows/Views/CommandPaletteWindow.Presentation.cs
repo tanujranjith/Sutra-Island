@@ -105,7 +105,6 @@ public partial class CommandPaletteWindow
     public void Dismiss()
     {
         if (IsPriming || !IsVisible || IsDismissing) return;
-        GptSelection = null;
         if (!_presentationMotionEnabled) { Hide(); return; }
         var generation = ++_presentationGeneration;
         IsDismissing = true;

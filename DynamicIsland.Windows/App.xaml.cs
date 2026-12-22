@@ -307,14 +307,6 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
             else
                 _tray?.ShowNotification("Sutra Flow", status.Detail);
         };
-        var gpt = new Services.Flow.ChatGptHandoff(new Services.Flow.FlowTextInjector(_log, Dispatcher),
-            message => _islandWindow?.ShowGptNotice(message));
-        _flow.OpenGpt = (question, selection, token) => gpt.OpenAsync(question, selection, _settings.AskGptAutoSend, token);
-        _islandViewModel.VoiceGpt = async (question, token) =>
-        {
-            var selection = await _flow.ReadGptSelectionAsync();
-            await _flow.OpenGpt(question, selection, token);
-        };
         _flow.IslandAction = async (speech, token) =>
         {
             PrepareCommandPalette();
@@ -629,18 +621,12 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         var watch = System.Diagnostics.Stopwatch.StartNew();
         PrepareCommandPalette();
         var window = _paletteWindow!;
-        window.OpenGpt = _flow?.OpenGpt;
-        var selectionTask = !assistant && initialQuery == null && _flow != null
-            ? _flow.ReadGptSelectionAsync() : null;
         if (window.IsPriming)
         {
             try { await window.PrimePresentationAsync(); }
             catch (Exception ex) { _log?.Error("Command palette warm-up failed while opening", ex); }
         }
         if (_isShuttingDown) return;
-        if (selectionTask != null) await Task.WhenAny(selectionTask, Task.Delay(100));
-        if (_isShuttingDown) return;
-        window.GptSelection = selectionTask?.IsCompletedSuccessfully == true ? selectionTask.Result : null;
         window.PrepareForShow();
         window.PresentFromIsland(_islandWindow.PaletteAnchorBounds, _islandWindow.PaletteWorkArea, _islandViewModel.IsReducedMotion, VisualTreeHelper.GetDpi(_islandWindow).DpiScaleX);
         window.Activate();

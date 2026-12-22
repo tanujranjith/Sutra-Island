@@ -221,7 +221,6 @@ public sealed partial class IslandViewModel
         RaiseQProperties();
         if (!string.IsNullOrWhiteSpace(prompt)) await SubmitQAsync(prompt, cancellationToken);
     }
-    internal Func<string,CancellationToken,Task>? VoiceGpt { get; set; }
     public async Task<string> SubmitVoiceTurnAsync(string prompt, CancellationToken cancellationToken)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -229,12 +228,6 @@ public sealed partial class IslandViewModel
             return await dispatcher.InvokeAsync(() => SubmitVoiceTurnAsync(prompt, cancellationToken)).Task.Unwrap();
         cancellationToken.ThrowIfCancellationRequested();
         if (!Settings.QDisclosureAccepted) throw new InvalidOperationException("Allow the assistant provider disclosure before using voice.");
-        if (Settings.FlowAskGpt && VoiceGpt is { } open &&
-            Infrastructure.CommandPalette.AskGpt.TryParse(prompt,true,out var question))
-        {
-            await open(question,cancellationToken);
-            return "";
-        }
         _compactVoice.OnPrompt(prompt);
         await StartChatAsync(useScreen: QUseScreenNext, expand: CompactVoicePolicy.ExpandPanelForVoice(CompactVoiceActive, Settings.QAutoExpandIsland));
         using var registration = cancellationToken.Register(() => OnUi(CancelQ));

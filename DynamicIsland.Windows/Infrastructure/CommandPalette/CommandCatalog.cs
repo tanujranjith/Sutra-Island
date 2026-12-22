@@ -10,7 +10,7 @@ public enum PaletteCommand
     FocusOn, FocusOff, Expand, Collapse, OpenSettings,
     Help, Convert, Volume, OpenMedia, Recenter, Clipboard, NotificationHistory, NotificationsOn, NotificationsOff, RetryNotifications, DismissBanner, Chat, VoiceInput, StopAssistant, ReadReply, WakeOn, WakeOff, AskScreen, SearchSettings,
     Stopwatch, Focus, AudioOutput, Screenshot, GoogleSearch, OpenApp, OpenWindowsSettings, ListApps,
-    DropTray, Transfers, PinWidget, QuickCapture, AskGpt
+    DropTray, Transfers, PinWidget, QuickCapture
 }
 
 public sealed record CommandDefinition(
@@ -23,7 +23,7 @@ public sealed record CommandDefinition(
     public string Category => Id switch
     {
         PaletteCommand.Volume or PaletteCommand.OpenMedia or PaletteCommand.Play or PaletteCommand.Pause or PaletteCommand.Next or PaletteCommand.Previous or PaletteCommand.Seek or PaletteCommand.Mute or PaletteCommand.Unmute => "Audio",
-        PaletteCommand.AskGpt or PaletteCommand.Ask or PaletteCommand.Say or PaletteCommand.Compare or PaletteCommand.Chat or PaletteCommand.VoiceInput or PaletteCommand.StopAssistant or PaletteCommand.ReadReply or PaletteCommand.WakeOn or PaletteCommand.WakeOff or PaletteCommand.AskScreen => "Assistant",
+        PaletteCommand.Ask or PaletteCommand.Say or PaletteCommand.Compare or PaletteCommand.Chat or PaletteCommand.VoiceInput or PaletteCommand.StopAssistant or PaletteCommand.ReadReply or PaletteCommand.WakeOn or PaletteCommand.WakeOff or PaletteCommand.AskScreen => "Assistant",
         PaletteCommand.NotificationsOn or PaletteCommand.NotificationsOff or PaletteCommand.RetryNotifications or PaletteCommand.DismissBanner or PaletteCommand.NotificationHistory => "Notifications",
         PaletteCommand.SearchSettings or PaletteCommand.OpenSettings or PaletteCommand.OpenWindowsSettings => "Settings",
         PaletteCommand.OpenApp or PaletteCommand.ListApps => "Apps",
@@ -48,7 +48,6 @@ public static class CommandCatalog
         new(PaletteCommand.Seek, "seek", ["forward", "fwd", "back", "backward", "rewind"], "Scrub through the current track", "Enter to scrub · or forward 30 seconds"),
         new(PaletteCommand.Mute, "mute", [], "Mute system audio", "mute"),
         new(PaletteCommand.Unmute, "unmute", [], "Unmute system audio", "unmute"),
-        new(PaletteCommand.AskGpt, "ask gpt", ["ask chatgpt", "gpt"], "Open ChatGPT with your question and selected text", "ask gpt explain this"),
         new(PaletteCommand.Ask, "ask", [], "Ask Sutra a question, or open chat", "ask: why is the sky blue"),
         new(PaletteCommand.Say, "say", [], "Suggest wording for what to say next", "say"),
         new(PaletteCommand.Compare, "compare", [], "Compare two options in Sutra", "compare train or drive"),
