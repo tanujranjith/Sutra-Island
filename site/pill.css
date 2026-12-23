@@ -1,0 +1,3 @@
+/* Show only the floating panel inside the 640 × 448 native capture. */
+.editPill{display:block;width:min(100%,550px);aspect-ratio:550/194;margin-inline:auto;overflow:hidden;border-radius:5% / 14%;background:black}
+.editPill img{display:block;width:116.364%;max-width:none;height:auto;transform:translate(-7.03125%,-1.786%)}

@@ -2,24 +2,7 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
-    <script>
-      if (location.origin === "https://tanujranjith.github.io" &&
-          (location.pathname === "/Sutra-Island/site/" || location.pathname === "/Sutra-Island/site/index.html")) {
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { window.dataLayer.push(arguments); }
-        gtag("js", new Date());
-        gtag("config", "G-859VEG68NC", {
-          allow_google_signals: false,
-          allow_ad_personalization_signals: false,
-          page_title: "Sutra Island: a free, open-source Dynamic Island for Windows",
-          page_location: "https://tanujranjith.github.io/Sutra-Island/site/"
-        });
-        var analyticsScript = document.createElement("script");
-        analyticsScript.async = true;
-        analyticsScript.src = "https://www.googletagmanager.com/gtag/js?id=G-859VEG68NC";
-        document.head.appendChild(analyticsScript);
-      }
-    </script>
+    <script src="consent.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sutra Island: a free, open-source Dynamic Island for Windows</title>
     <link rel="icon" type="image/png" href="sutra-logo.png" />
@@ -469,144 +452,6 @@
       .x-thread--over path { stroke: url(#x-grad-2); }
       @keyframes x-draw { to { stroke-dashoffset: 0; } }
 
-      /* sections */
-      .x-body { position: relative; }
-      .x-spine {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: max(10px, calc((100vw - var(--x-max)) / 2 - 36px));
-        width: 40px;
-        height: 100%;
-        pointer-events: none;
-        opacity: 0.5;
-      }
-      .x-spine path { fill: none; stroke: url(#x-spine-grad); stroke-width: 1; vector-effect: non-scaling-stroke; }
-      .x-wrap {
-        max-width: var(--x-max);
-        margin: 0 auto;
-        padding-inline: var(--x-gutter);
-      }
-      .x-sec { padding-block: clamp(80px, 12vw, 160px); }
-      .x-sec + .x-sec { padding-top: 0; }
-      .x-row {
-        display: grid;
-        grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
-        gap: clamp(40px, 6vw, 96px);
-        align-items: center;
-      }
-      .x-row--flip { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); }
-      .x-row--flip .x-copy { order: 2; }
-      .x-copy h2 { font-size: clamp(36px, 4vw, 56px); }
-      .x-copy > p { margin-top: 20px; font-size: 18px; max-width: 48ch; }
-      .x-shot { margin: 0; justify-self: center; }
-      .x-shot img {
-        width: 100%;
-        height: auto;
-        border-radius: 14px;
-        box-shadow: 0 1px 2px rgba(26, 27, 58, 0.08), 0 24px 56px -22px rgba(26, 27, 58, 0.38);
-      }
-      /* assistant: screenshot fills its column, never past its native 920px */
-      #assistant { padding-bottom: clamp(56px, 8vw, 112px); }
-      .x-row--wideshot { max-width: 1480px; gap: clamp(32px, 4vw, 56px); }
-      .x-shot--fill { width: 100%; max-width: 920px; justify-self: stretch; }
-      .x-shot--fill img { display: block; width: 100%; max-width: 920px; }
-      .x-shot figcaption { margin-top: 14px; font-size: 14px; color: var(--x-slate); }
-
-      /* feature list */
-      .x-feats {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 30px 36px;
-        margin: 44px 0 0;
-        padding: 0;
-        list-style: none;
-      }
-      .x-feats li { padding-top: 16px; border-top: 1px solid rgba(26, 27, 58, 0.12); }
-      .x-feats h3 { font-size: 17px; letter-spacing: -0.015em; line-height: 1.3; }
-      .x-feats p { margin-top: 6px; font-size: 15px; line-height: 1.55; }
-
-      /* keycaps and examples */
-      .x-site kbd {
-        display: inline-block;
-        min-width: 1.5em;
-        padding: 0.06em 0.32em 0.1em;
-        margin: 0 0.04em;
-        border-radius: 0.2em;
-        background: linear-gradient(180deg, #fff, #f1f4f7);
-        border: 1px solid rgba(26, 27, 58, 0.16);
-        box-shadow: 0 0.07em 0 rgba(26, 27, 58, 0.18);
-        color: var(--x-ink);
-        font: 500 0.78em/1.15 var(--x-mono);
-        letter-spacing: -0.02em;
-        text-align: center;
-        vertical-align: 0.08em;
-      }
-      .x-site kbd.x-kbd-sm { font-size: 13px; }
-      .x-plus { font-weight: 400; color: var(--x-slate); font-size: 0.6em; vertical-align: 0.2em; }
-      .x-examples { margin: 36px 0 0; padding: 0; max-width: 520px; }
-      .x-examples div {
-        display: grid;
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-        gap: 20px;
-        padding: 12px 0;
-        border-top: 1px solid rgba(26, 27, 58, 0.12);
-      }
-      .x-examples div:last-child { border-bottom: 1px solid rgba(26, 27, 58, 0.12); }
-      .x-examples dt { font: 400 14px/1.5 var(--x-mono); color: var(--x-ink); }
-      .x-examples dd { margin: 0; font-size: 15px; line-height: 1.5; }
-
-      .x-wide { margin-top: clamp(40px, 5vw, 64px); }
-      .x-wide .x-shot { max-width: 1260px; }
-
-      /* closing */
-      .x-close {
-        position: relative;
-        margin-top: clamp(40px, 6vw, 80px);
-        padding-block: clamp(96px, 12vw, 168px);
-        text-align: center;
-        background: radial-gradient(70% 90% at 50% 100%, rgba(198, 212, 221, 0.95), rgba(198, 212, 221, 0) 75%),
-          linear-gradient(180deg, var(--x-mist-hi), #d6e0e7);
-      }
-      .x-close__loop { display: block; width: 120px; height: 72px; margin: 0 auto 28px; overflow: visible; }
-      .x-close__loop path {
-        fill: none;
-        stroke: url(#x-loop-grad);
-        stroke-width: 2;
-        stroke-linecap: round;
-        filter: drop-shadow(0 0 3px rgba(74, 123, 255, 0.3));
-      }
-      .x-close h2 { font-size: clamp(40px, 5vw, 72px); }
-      .x-close p { margin: 22px auto 0; max-width: 54ch; font-size: 18px; }
-      .x-close .x-actions { justify-content: center; margin-top: 36px; }
-
-      /* footer */
-      .x-foot { background: #d6e0e7; padding: 36px 0 44px; }
-      .x-foot__row {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px 32px;
-        padding-top: 28px;
-        border-top: 1px solid rgba(26, 27, 58, 0.12);
-      }
-      .x-foot .x-brand { font-size: 15px; font-weight: 500; }
-      .x-foot__links { display: flex; flex-wrap: wrap; gap: 4px 8px; list-style: none; margin: 0; padding: 0; }
-      .x-foot__links a {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0 10px;
-        color: var(--x-ink);
-        font-size: 15px;
-        text-decoration: underline;
-        text-decoration-color: transparent;
-        text-underline-offset: 5px;
-      }
-      .x-foot__links a:hover { text-decoration-color: currentColor; }
-      .x-foot__by { margin-top: 10px; font-size: 13px; color: #3e4a5c; }
-
       /* tablet */
       @media (max-width: 1024px) {
         .x-nav { grid-template-columns: auto 1fr auto; }
@@ -665,36 +510,10 @@
         .x-isl-prog { animation: none; }
       }
 
-      /* Sutra Flow: island in its listening state */
-      .x-flow-demo { margin: 0; justify-self: center; width: 100%; max-width: 560px; }
-      .x-flow-stage {
-        display: grid; place-items: center; gap: 22px; padding: 56px 24px;
-        border-radius: 22px; background: #e9eef2; border: 1px solid rgba(26, 27, 58, 0.08);
-      }
-      .x-flow-pill {
-        display: flex; align-items: center; gap: 18px; padding: 14px 26px;
-        border-radius: 999px; background: #101114; box-shadow: 0 18px 40px -18px rgba(16, 17, 20, 0.55);
-      }
-      .x-flow-dots { display: grid; grid-template-columns: repeat(13, 6px); gap: 4px; align-items: end; height: 34px; }
-      .x-flow-dots span {
-        display: grid; gap: 4px; align-content: end; height: 100%;
-      }
-      .x-flow-dots span i { display: block; width: 6px; height: 6px; border-radius: 50%; background: #f3efe7; opacity: 0.92; }
-      .x-flow-dots span i.off { opacity: 0.14; }
-      .x-flow-label { font: 500 12px/1 var(--x-mono); color: rgba(243, 239, 231, 0.72); letter-spacing: 0.02em; white-space: nowrap; }
-      .x-flow-hint { font-size: 14px; color: var(--x-slate); }
-      .x-flow-hint kbd { font: 500 12px var(--x-mono); padding: 2px 7px; border-radius: 6px; background: #fff; border: 1px solid rgba(26, 27, 58, 0.14); }
-      @media (prefers-reduced-motion: no-preference) {
-        .x-ribbon-still { display: none; }
-        .x-flow-dots span { animation: x-flow-bob 1.6s ease-in-out infinite; transform-origin: bottom; }
-        .x-flow-dots span:nth-child(2n) { animation-delay: -0.4s; }
-        .x-flow-dots span:nth-child(3n) { animation-delay: -0.9s; }
-        @keyframes x-flow-bob { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.72); } }
-      }
-      @media (max-width: 520px) { .x-flow-label { display: none; } }
-    </style>
-    <link rel="stylesheet" href="news/news.css" />
-  </head>
+      @media (prefers-reduced-motion: no-preference) { .x-ribbon-still { display:none; } }    </style>
+    <link rel="stylesheet" href="tour.css?v=preview3" />
+  <link rel="stylesheet" href="pill.css">
+<link rel="stylesheet" href="play.css"><link rel="stylesheet" href="activities.css"><link rel="stylesheet" href="examples.css"><link rel="stylesheet" href="consent.css"><link rel="stylesheet" href="footer.css"></head>
   <body>
     <div class="x-site" id="top">
       <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
@@ -943,180 +762,172 @@
             <path id="thread-path-over" pathLength="1" clip-path="url(#x-front-clip)" d="" />
           </svg>
 
-          <p class="x-hero__meta">v1.3.7 · Windows 10 and 11 · MIT licensed</p>
+          <p class="x-hero__meta">Windows 10 and 11 · MIT licensed</p>
         </section>
 
-        <div class="x-body">
-          <svg class="x-spine" viewBox="0 0 40 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path d="M28 0 C 28 80, 10 140, 14 240 S 32 380, 24 500 S 8 640, 16 760 S 30 900, 26 1000" />
-          </svg>
-
-          <section class="x-sec" id="features" aria-labelledby="features-title">
-            <div class="x-wrap x-row">
-              <div class="x-copy">
-                <h2 id="features-title">Lives at the top of your screen.</h2>
-                <p>Sutra Island stays compact until you need it, then expands into whatever is happening now.</p>
-                <ul class="x-feats">
-                  <li>
-                    <h3>Media and audio</h3>
-                    <p>Album art, playback controls, seek, ±30-second skips, volume, output switching and a live equalizer.</p>
-                  </li>
-                  <li>
-                    <h3>At a glance</h3>
-                    <p>Clock, date, battery, memory, network, weather, and AirPods or compatible Beats battery.</p>
-                  </li>
-                  <li>
-                    <h3>Timers and alarms</h3>
-                    <p>Named timers, alarms, a stopwatch, and a compact timer activity.</p>
-                  </li>
-                  <li>
-                    <h3>Screenshot tool</h3>
-                    <p><kbd class="x-kbd-sm">Ctrl+Alt+S</kbd> opens region, window or full-screen capture. Copy, save PNG, draw, undo or pin.</p>
-                  </li>
-                  <li>
-                    <h3>Sutra Flow</h3>
-                    <p>Hold Right Ctrl and talk. Your words are typed into any app, transcribed on your PC.</p>
-                  </li>
-                  <li>
-                    <h3>Sutra Assistant</h3>
-                    <p>Typed chat, "Hey Sutra" voice, and screen help only when you ask for it.</p>
-                  </li>
-                  <li>
-                    <h3>Yours to tune</h3>
-                    <p>Choose activities, appearance, position, shortcuts and reduced motion.</p>
-                  </li>
-                </ul>
+        <div class="tour">
+          <section id="features" class="moments" aria-labelledby="moment-title">
+            <div class="frame">
+              <div class="spread">
+                <h2 id="moment-title">Keep your place.</h2>
+                <p>Your song ends. The timer goes off. You need the right emoji. Take care of it at the top of your screen and get back to the sentence you were writing.</p>
               </div>
-              <figure class="x-shot" style="max-width: 620px">
-                <img src="graphite-timer.png" width="930" height="619" alt="Sutra Island Timers view with named timers, quick presets and a custom duration field." loading="lazy" />
-                <figcaption>Named timers, presets and custom durations.</figcaption>
-              </figure>
-            </div>
-          </section>
-
-          <section class="x-sec" id="flow" aria-labelledby="flow-title">
-            <div class="x-wrap x-row">
-              <div class="x-copy">
-                <h2 id="flow-title">Hold a key. Talk. Let go.</h2>
-                <p>Sutra Flow types what you say into whatever app you're in. Hold Right Ctrl, speak, release, and clean text lands where your cursor is.</p>
-                <ul class="x-feats">
-                  <li>
-                    <h3>Runs on your PC</h3>
-                    <p>Speech recognition uses Whisper on your own machine. Your audio never leaves it.</p>
-                  </li>
-                  <li>
-                    <h3>Cleans up as you go</h3>
-                    <p>Drops um and uh, stutters, and spoken punctuation like "comma" and "new line". Add your own AI key and it also catches "Monday, no wait, Tuesday" and formats lists.</p>
-                  </li>
-                  <li>
-                    <h3>Turns your music down</h3>
-                    <p>Other apps drop the moment you press the key and come back when you let go. Set how far, from mute to 100%.</p>
-                  </li>
-                  <li>
-                    <h3>Pastes safely</h3>
-                    <p>Text only goes into the field you started in, and your clipboard is put back exactly as it was.</p>
-                  </li>
-                  <li>
-                    <h3>Learns your words</h3>
-                    <p>Add names to a vocabulary, or fix a word once after it pastes and Flow remembers it.</p>
-                  </li>
-                  <li>
-                    <h3>Speaks code</h3>
-                    <p>Say "camel case get user by id" in VS Code, Cursor or Windsurf, or "at index dot tsx" to tag a file in chat.</p>
-                  </li>
-                </ul>
-              </div>
-              <figure class="x-flow-demo">
-                <div class="x-flow-stage">
-                  <div class="x-flow-pill" role="img" aria-label="The island in its listening state, a dot-matrix level meter beside the word Listening.">
-                    <div class="x-flow-dots" aria-hidden="true"><span><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i></i></span><span><i class="off"></i><i class="off"></i><i class="off"></i><i></i><i></i></span><span><i class="off"></i><i class="off"></i><i></i><i></i><i></i></span><span><i class="off"></i><i></i><i></i><i></i><i></i></span><span><i class="off"></i><i class="off"></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i class="off"></i><i></i><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i></i><i></i></span><span><i class="off"></i><i class="off"></i><i></i><i></i><i></i></span><span><i class="off"></i><i></i><i></i><i></i><i></i></span><span><i class="off"></i><i class="off"></i><i class="off"></i><i></i><i></i></span><span><i class="off"></i><i class="off"></i><i class="off"></i><i></i><i></i></span><span><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i></i></span></div>
-                    <span class="x-flow-label">Listening</span>
-                  </div>
-                  <p class="x-flow-hint">Hold <kbd>Right Ctrl</kbd> and speak</p>
+              <div class="landscape" data-switch>
+                <div class="choices" role="group" aria-label="Preview Island activities">
+                  <button aria-pressed="true" aria-controls="now">Music</button>
+                  <button aria-pressed="false" aria-controls="time">Timers</button>
+                  <button aria-pressed="false" aria-controls="emotes">Emoji</button>
                 </div>
-                <figcaption style="margin-top:14px;font-size:14px;color:var(--x-slate)">The island turns into a voice meter while you talk.</figcaption>
-              </figure>
-            </div>
-          </section>
-          <section class="x-sec" id="assistant" aria-labelledby="assistant-title">
-            <div class="x-wrap x-row x-row--flip x-row--wideshot">
-              <div class="x-copy">
-                <img class="x-mark" src="sutra-assistant-logo.png" width="40" height="40" alt="Sutra Assistant" />
-                <h2 id="assistant-title">An assistant that waits to be asked.</h2>
-                <p>Pick your provider and model in Settings. Ordinary chat never captures your screen; choose Use screen for the next question, or call screen help on purpose.</p>
-                <p>Or just say "Hey Sutra." The wake word and voice input now run on the same local Whisper engine as Flow, with adjustable wake sensitivity, and your music steps aside while you talk.</p>
-              </div>
-              <figure class="x-shot x-shot--fill">
-                <img src="graphite-assistant.png" width="920" height="621" alt="Sutra Assistant chat panel in the island, with a message field and a Use screen option." loading="lazy" />
-              </figure>
-            </div>
-          </section>
-
-          <section class="x-sec" id="palette" aria-labelledby="palette-title">
-            <div class="x-wrap x-row">
-              <div class="x-copy">
-                <h2 id="palette-title">Press <kbd>Ctrl</kbd><span class="x-plus">+</span><kbd>Alt</kbd><span class="x-plus">+</span><kbd>K</kbd>.</h2>
-                <p>Search commands and settings, control media and timers, calculate, convert units and solve linear equations. Press <kbd class="x-kbd-sm">Enter</kbd> to copy a result.</p>
-                <dl class="x-examples" aria-label="Examples">
-                  <div><dt>5% of 1000</dt><dd>50</dd></div>
-                  <div><dt>12 in to ft</dt><dd>1 ft</dd></div>
-                  <div><dt>2(x+3)=14</dt><dd>x = 4</dd></div>
-                  <div><dt>back 30 seconds</dt><dd>Seeks back in the active media app</dd></div>
-                  <div><dt>screenshot</dt><dd>Opens screenshot controls</dd></div>
-                </dl>
-              </div>
-              <figure class="x-shot" style="max-width: 560px">
-                <img src="graphite-command-palette.png" width="640" height="500" alt="Sutra Island command palette with a search field and matching commands and settings." loading="lazy" />
-              </figure>
-            </div>
-          </section>
-
-          <section class="x-sec" id="settings" aria-labelledby="settings-title">
-            <div class="x-wrap">
-              <div class="x-copy">
-                <h2 id="settings-title">Make it yours.</h2>
-                <p>Turn activities on or off and watch the live preview update as you go.</p>
-              </div>
-              <div class="x-wide">
-                <figure class="x-shot">
-                  <img src="graphite-settings.png" width="1260" height="740" alt="Sutra Island Settings with activity toggles beside a live preview of the island." loading="lazy" />
+                <figure id="now"><div class="deck activity"></div>
+                  <figcaption>Skip ahead 30 seconds, change tracks or collapse the Island. This playback demo is silent.</figcaption>
+                </figure>
+                <figure id="time" hidden><div class="timers activity"></div>
+                  <figcaption>Start a second timer, add a minute or switch to the stopwatch. These examples run in this tab.</figcaption>
+                </figure>
+                <figure id="emotes" hidden><div class="emojiTrial"><div class="board activity"></div><div class="draftLine"><span aria-live="polite">Looks good!</span><button aria-label="Clear reactions">↺</button></div></div>
+                  <figcaption>Search for “heart” and press Enter. Pin the picker to add more. In Windows, open it with Ctrl + Alt + J.</figcaption>
                 </figure>
               </div>
             </div>
           </section>
-        </div>
-
-        <section class="x-close" id="download" aria-labelledby="download-title">
-          <div class="x-wrap">
-            <svg class="x-close__loop" viewBox="0 0 120 72" aria-hidden="true" focusable="false">
-              <path d="M4 66 C 30 66, 52 58, 62 40 C 72 22, 64 6, 52 8 C 38 10, 40 34, 60 40 C 80 46, 100 40, 116 30" />
-            </svg>
-            <h2 id="download-title">Everything on one thread.</h2>
-            <p>Free for Windows 10 (1809+) and 11, x64. Self-contained, no .NET install needed. Every release ships SHA-256 checksums.</p>
-            <div class="x-actions">
-              <a class="x-btn" href="https://github.com/tanujranjith/Sutra-Island/releases/latest" target="_blank" rel="noopener">Download for Windows</a>
-              <a class="x-textlink" href="https://github.com/tanujranjith/Sutra-Island" target="_blank" rel="noopener">View on GitHub</a>
+          <section id="flow" class="flow" aria-labelledby="flow-heading">
+            <div class="frame">
+              <div class="eyebrow">Sutra Flow</div>
+              <h2 id="flow-heading">Say it while it’s fresh.</h2>
+              <p class="lede">Hold Right Ctrl and speak. Watch the words take shape, then release to put them where your cursor is.</p>
+              <div class="voice" data-switch>
+                <div class="wave" aria-hidden="true"></div>
+                <div class="voiceStage" aria-live="polite">
+                  <div id="dictate"><div class="listening"><img src="sutra-assistant-logo.png" width="26" height="26" alt="">Listening <span class="levels" aria-hidden="true"></span> 0:04</div><p>Let’s meet by the lake at six.<i></i></p></div>
+                  <div id="revise" hidden><span>“Send me the slides by Friday.”</span><p>Could you send me the slides by Friday? Thanks!</p></div>
+                  <div id="draft" hidden><span>“Write a quick invitation for a walk.”</span><p>Free for a walk after work? I’ll be by the lake at six.</p></div>
+                </div>
+                <div class="choices" role="group" aria-label="Preview Flow modes">
+                  <button aria-pressed="true" aria-controls="dictate">Dictate</button>
+                  <button aria-pressed="false" aria-controls="revise">Edit</button>
+                  <button aria-pressed="false" aria-controls="draft">Write</button>
+                </div>
+              </div>
+              <div class="notes">
+                <div><h3>Go hands-free</h3><p>Double-tap Right Ctrl to start dictation and again to finish. Pause when you need a moment, or press Esc to cancel.</p></div>
+                <div><h3>Edit or draft by voice</h3><p>Select text to edit or start in a blank field. Hold Right Ctrl. When the dots appear, tap Space and keep holding Right Ctrl as you speak. Release to review.</p></div>
+                <div><h3>Switched windows?</h3><p>Check your clipboard. Flow copies your words there if you switch fields. If it can’t verify where to paste, you have two minutes to recover your text.</p></div>
+              </div>
+              <details><summary>What stays on my PC?</summary><dl><div><dt>Dictation</dt><dd>Download a Whisper model once. After that, you can dictate offline. Your audio stays on your PC.</dd></div>
+<div><dt>History</dt><dd>If you turn on recent dictation history, Flow keeps it in memory.</dd></div>
+<div><dt>AI features</dt><dd>Edit, Write and Polished send text to your chosen provider. Edit also sends the selected passage. Turn on confirmation in Flow settings to review each request first.</dd></div></dl></details>
+<details><summary>How much should Flow change my words?</summary><dl><div><dt>Verbatim</dt><dd>Keep the words as you spoke them.</dd></div>
+<div><dt>Clean</dt><dd>Tidy up your dictation on your PC.</dd></div>
+<div><dt>Polished</dt><dd>Ask your AI provider to refine the wording.</dd></div></dl></details>
+<details><summary>How can I personalize Flow?</summary><dl><div><dt>Writing</dt><dd>Add names to your vocabulary, save a signature as a snippet or set a style for each app. You can also let Flow learn from corrections.</dd></div>
+<div><dt>Recording</dt><dd>Show live words, lower other audio or stop recording after a pause. You can set a time limit, too.</dd></div>
+<div><dt>Performance</dt><dd>Run the speed test in Flow settings to compare Whisper models on your PC. Try a compact Q5 model or switch between CPU and supported GPU acceleration.</dd></div></dl></details>
+</div>
+          </section>
+          <section id="assistant" class="ask" aria-labelledby="ask-heading">
+            <div class="frame pair">
+              <div>
+                <div class="eyebrow">Sutra Assistant</div>
+                <h2 id="ask-heading">Ask Screen</h2>
+<p>Ask a question about what’s on your screen. Say you spent $374 on a trip, but your spreadsheet shows $350. Sutra Assistant can spot the row your formula missed.</p>
+<p>Fix the formula and ask again. <strong>Ask Screen</strong> checks the updated sheet. For questions that don’t need your screen, use <strong>Chat</strong>.</p>
+<details><summary>What can Ask Screen see?</summary><dl><div><dt>By default</dt><dd>It checks all your displays and gives priority to the active one.</dd></div>
+<div><dt>Your choice</dt><dd>In Assistant settings, limit capture to the active display or window. Your provider receives screen text and can receive images if enabled and supported. Chat skips screen capture.</dd></div></dl></details>
+<details><summary>Can I compare answers or check sources?</summary><dl><div><dt>Models</dt><dd>Choose a provider and model, or compare replies side by side.</dd></div>
+<div><dt>Sources</dt><dd>Turn on web search with a supported model to get links you can check.</dd></div></dl></details>
+<details><summary>Can I ask out loud?</summary><dl><div><dt>“Hey Sutra”</dt><dd>Record five examples on your PC to teach Assistant your wake phrase. The mascot shows when it’s listening.</dd></div></dl></details>
+</div>
+              <div class="sheetDemo">
+  <div class="sheet">
+    <div class="fileName"><i>▦</i> Weekend trip.xlsx</div>
+    <div class="formula"><b>B6</b><i>ƒx</i><code>=SUM(B2:B4)</code></div>
+    <table aria-label="Weekend trip expenses"><thead><tr><th></th><th>A</th><th>B</th></tr></thead>
+    <tbody><tr><th>1</th><td>Expense</td><td>Cost</td></tr>
+    <tr><th>2</th><td>Train tickets</td><td>$84</td></tr>
+    <tr><th>3</th><td>Hotel</td><td>$210</td></tr>
+    <tr><th>4</th><td>Meals</td><td>$56</td></tr>
+    <tr><th>5</th><td>Airport shuttle</td><td>$24</td></tr>
+    <tr><th>6</th><td>Total</td><td>$350</td></tr></tbody></table>
+  </div>
+  <div class="askWindow">
+    <div class="askBar"><img src="sutra-assistant-logo.png" alt=""> Sutra Assistant <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M12 18v3m-5 0h10"/></svg>Ask Screen</span></div>
+    <div class="chatTurn" aria-live="polite"><div class="askBubble">I spent $374. Why does this say $350?</div>
+    <div class="askReply"><img src="sutra-assistant-logo.png" alt=""><div>Your formula stops at B4. The $24 shuttle is in B5. Use <code>=SUM(B2:B5)</code> to include it.</div></div></div>
+    <button class="sheetAction">Change B4 to B5 in the formula <span>→</span></button>
+  </div>
+  <small>Interactive example · No access to your screen</small>
+</div></div></section>
+          <section id="palette" aria-labelledby="palette-heading" class="quick">
+            <div class="frame">
+              <div class="eyebrow">Command palette</div>
+              <div class="paletteGrid"><div><h2 id="palette-heading">What do you need to do?</h2><p>Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> anywhere in Windows to open the command palette.</p><p>Try <button class="query">60 / 12</button>, <button class="query">5 km to mi</button> or <button class="query">timer 1 minute</button>. Use ↑ and ↓ to choose, then Enter to run a demo.</p></div><div class="consoleDemo"><div class="finder">
+                <label for="find"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></label>
+                <input id="find" type="search" aria-label="Search command examples" placeholder="Search commands and shortcuts" autocomplete="off">
+                <output for="find" aria-live="polite"></output>
+              </div>
+              <span id="keyStatus" role="status"></span><div id="previewResult" hidden></div><div id="command-list">
+                <div><h3>Take a screenshot</h3><p>Capture a region, zoom in and blur private details.</p><code>Ctrl + Alt + S</code></div>
+                <div><h3>Ask about your screen</h3><p>Ask a question about what you see.</p><code>ask screen</code></div>
+                <div><h3>Start a focus timer</h3><p>Keep a countdown visible while you work.</p><code>timer 25 minutes</code></div>
+                <div><h3>Look something up</h3><p>Switch between Google and Ask AI without losing your query.</p><code>google train times</code></div>
+                <div><h3>Do the math</h3><p>Solve a linear equation, convert units or calculate a tip. Press Enter to copy the result.</p><code>3x + 4 = 19</code></div>
+                <div><h3>Get back to a file</h3><p>Hold files, folders, screenshots and links until you’re ready to drag them into another app.</p><code>drop tray</code></div>
+                <div><h3>Check a download</h3><p>Track downloads and file copies, cancel a transfer or open its destination.</p><code>transfers</code></div>
+                <div><h3>Find a shortcut</h3><p>Look up an action, record a new combination or resolve a conflict in Settings.</p><code>keyboard shortcuts</code></div>
+                <div><h3>Write a quick note</h3><p>Save an idea before it slips away.</p><code>quick note</code></div>
+                <div><h3>Update Island</h3><p>Follow the download and restart when ready.</p><code>app updates</code></div>
+              </div>
+              <p hidden id="none">No matches. Try “timer”, “screen” or “file”.</p>
+              <button type="button" id="expand-list" hidden aria-expanded="false" aria-controls="command-list">Show all commands ↓</button></div></div>
             </div>
-          </div>
-        </section>
-      </main>
-
-      <footer class="x-foot">
-        <div class="x-wrap">
-          <div class="x-foot__row">
-            <a class="x-brand" href="#top"><picture><source media="(prefers-reduced-motion: no-preference)" srcset="sutra-logo-animation.gif" /><img src="sutra-logo.png" alt="" width="28" height="28" /></picture><span>Sutra Island · part of Sutra</span></a>
-            <ul class="x-foot__links">
-              <li><a href="./news/">News</a></li>
-              <li><a href="https://github.com/tanujranjith/Sutra-Island" target="_blank" rel="noopener">GitHub</a></li>
-              <li><a href="https://github.com/tanujranjith/Sutra-Island/releases" target="_blank" rel="noopener">Release notes</a></li>
-              <li><a href="https://github.com/tanujranjith/Sutra-Island/blob/main/LICENSE" target="_blank" rel="noopener">License</a></li>
-            </ul>
-          </div>
-          <p class="x-foot__by">Built by Tanuj Ranjith. Sutra Flow builds on ideas from <a href="https://github.com/Blueturboguy07/WhimprFlow" target="_blank" rel="noopener">WhimprFlow</a> (MIT).</p>
+          </section>
+          <section id="settings" class="personal" aria-labelledby="settings-heading"><div class="frame pair">
+            <div class="setupDemo">
+  <div class="previewDesk"><div class="previewIsland">
+    <i class="setupCover"></i><div class="songInfo">Low Tide<small>Apple Music</small></div>
+    <div class="miniBars" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="setupClock"><time>10:19</time><small><i></i>96%</small></div>
+  </div></div>
+  <div class="prefWindow">
+    <div class="prefHead"><img src="sutra-logo.png" alt="">Appearance<button>Reset</button></div>
+    <div class="prefLabel">Shape presets</div>
+    <div class="shapes"></div>
+    <label>Width<input type="range" min="72" max="360" value="230"><span>230px</span></label>
+    <label>Height<input type="range" min="38" max="90" value="44"><span>44px</span></label>
+    <div class="tints"><span>Accent color</span></div>
+    <label>Top notch<input type="checkbox" role="switch"></label>
+    <label>Equalizer in compact view<input type="checkbox" role="switch"></label>
+    <label>Pure black<input type="checkbox" role="switch"></label>
+  </div>
+</div>
+            <div><div class="eyebrow">Your setup</div><h2 id="settings-heading">Make it feel like yours.</h2>
+            <p>Choose a shape, then fine-tune the width and height. Try <strong>Roomy</strong> for a larger cover, or switch on the compact equalizer to see the beat beside your music.</p>
+            <p>Change the accent, turn on pure black for an OLED display or dock the Island at the top of your screen.</p>
+            <p>Use <kbd>Ctrl</kbd> + <kbd>F</kbd> in Settings to jump straight to a control.</p>
+            </div>
+          </div></section>
+          <aside class="storyline"><a class="frame" href="./news/introducing-sutra-island/"><span class="eyebrow">Product launch</span><span>Introducing Sutra Island</span><span aria-hidden="true">↗</span></a></aside>
+          <section id="download" class="get">
+            <div class="frame">
+              <img src="sutra-logo.png" alt="" width="64" height="64" loading="lazy">
+              <h2>Bring Island to Windows.</h2>
+              <p>Free and open source for 64-bit Windows 10 (1809+) and 11.</p>
+              <div class="x-actions"><a class="x-btn" href="https://github.com/tanujranjith/Sutra-Island/releases/latest">Download for Windows</a><a class="x-textlink" href="https://github.com/tanujranjith/Sutra-Island/releases">Release notes ↗</a></div>
+            </div>
+          </section>
         </div>
-      </footer>
+      </main>
+      <footer class="end" id="footer"><div class="frame">
+<div class="footer-grid">
+<section class="footer-brand"><a href="#top" class="x-brand"><img src="sutra-logo.png" alt="" width="28" height="28">sutra island</a><p>Free and open source for Windows.</p></section>
+<section><h3>Product</h3><a href="#features">Features</a><a href="#flow">Sutra Flow</a><a href="#assistant">Sutra Assistant</a><a href="#download">Download</a></section>
+<section><h3>Resources</h3><a href="./news/">News</a><a href="https://github.com/tanujranjith/Sutra-Island">GitHub ?</a><a href="https://github.com/tanujranjith/Sutra-Island/releases">Release notes ?</a><a href="https://github.com/tanujranjith/Sutra-Island/issues">Report an issue ?</a><a href="security/">Security</a><a href="accessibility/">Accessibility</a></section>
+<section><h3>Legal</h3><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="cookies/">Cookies</a><button type="button" onclick="sutraConsent()">Cookie preferences</button><a href="https://github.com/tanujranjith/Sutra-Island/blob/main/LICENSE">MIT License ?</a><a href="notices/">Third-party notices</a></section></div>
+<div class="footer-credit"><p>&copy; 2026 Tanuj Ranjith.</p><p>Sutra Flow builds heavily on ideas from <a href="https://github.com/Blueturboguy07/WhimprFlow">WhimprFlow</a> (MIT).</p><p>Twemoji by Twitter and contributors &middot; <a href="reactions/Twemoji-LICENSE.txt">CC BY 4.0</a> &middot; <a href="reactions/Unicode-LICENSE.txt">Unicode License</a></p></div>
+</div></footer>
     </div>
-    <script src="script.js"></script>
+    <script src="tour.js?v=preview3"></script>
+
     <script>
       (function () {
         var nav = document.querySelector(".x-nav");
@@ -1233,5 +1044,5 @@
         run();
       })();
     </script>
-  </body>
+  <script src="play.js"></script><script src="activities.js"></script><script src="examples.js"></script></body>
 </html>
