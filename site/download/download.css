@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+html{min-height:100%;background:#e6eef3}
+body{min-height:100vh;margin:0;display:flex;flex-direction:column;color:#191d3d;font:18px/1.5 "Inter Tight","Segoe UI",sans-serif;background:linear-gradient(180deg,#d5e4ec 0%,#f5f8fa 72%);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:4px}
+a:focus-visible{outline:3px solid #5776cf;outline-offset:5px}
+.skip{position:absolute;top:-100px}.skip:focus{top:8px;background:white;padding:8px;z-index:3}
+.nav,footer{width:min(89%,1160px);margin:auto;display:flex;align-items:center;gap:30px;font-size:15px}
+.nav{padding:23px 0}.nav a,footer a{text-decoration:none}.nav a:hover,footer a:hover{text-decoration:underline}
+.brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:600;font-size:18px}
+.brand img{width:30px;height:30px}
+main{flex:1;display:grid;place-items:center;padding:52px 20px 85px}
+.content{width:min(100%,700px);text-align:center}
+.mark{width:78px;height:78px;margin:0 auto 32px;border-radius:22px;background:#fff9;display:grid;place-items:center;box-shadow:0 18px 45px #61738a20}
+.mark img{width:54px;height:54px}
+.eyebrow{text-transform:uppercase;font:500 12px/1.4 "JetBrains Mono",monospace;letter-spacing:.12em;color:#60718e}
+h1{margin:18px 0;font-size:clamp(46px,6vw,76px);font-weight:500;letter-spacing:-.06em;line-height:1.02;text-wrap:balance}
+.lead{font-size:clamp(18px,2vw,21px);color:#4a5872;max-width:34em;margin:0 auto 28px;text-wrap:balance}
+.primary{display:inline-block;background:#1a2037;color:white;border-radius:50px;text-decoration:none;padding:14px 25px;font-weight:600;font-size:16px;transition:background .2s}
+.primary:hover{background:#394766}
+.compatibility{color:#64718a;font-size:14px;margin:16px 0 0}
+.divider{height:1px;width:min(100%,460px);background:#c7d3dd;margin:50px auto 30px}
+.alternatives{display:flex;align-items:center;justify-content:center;gap:14px 28px;flex-wrap:wrap;font-size:15px}
+.alternatives p{width:100%;margin:0;color:#65738b}
+.alternatives a{font-weight:600;text-decoration:none}.alternatives a:hover{text-decoration:underline}
+footer{margin:0 auto;padding:25px 0 35px;border-top:1px solid #cad5df;color:#53617a}footer a:first-child{margin-right:auto}
+@media(max-width:520px){.nav{gap:20px}.nav a:last-child{display:none}main{padding:45px 20px 65px}.mark{margin-bottom:26px}.divider{margin:38px auto 25px}footer{flex-wrap:wrap;gap:15px 22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
