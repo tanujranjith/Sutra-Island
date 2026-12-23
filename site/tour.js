@@ -52,10 +52,6 @@ function animateFlow(wave) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'waveControl';
-  wave.parentElement.append(toggle);
   let playing = !reduced.matches;
   let visible = false, frame = 0, last = 0, phase = 0;
   let light = false, slowFrames = 0;
@@ -139,7 +135,6 @@ function animateFlow(wave) {
   function sync() {
     cancelAnimationFrame(frame);
     last = 0;
-    toggle.textContent = playing ? 'Ⅱ  Pause waves' : '▷  Play waves';
     wave.classList.toggle('moving', playing || phase > 0);
     if (visible && !document.hidden && playing) frame = requestAnimationFrame(tick);
   }
@@ -149,7 +144,6 @@ function animateFlow(wave) {
     visible = entry.isIntersecting;
     sync();
   }).observe(wave);
-  toggle.onclick = () => { playing = !playing; sync(); };
   reduced.addEventListener('change', () => {
     playing = !reduced.matches;
     phase = 0;

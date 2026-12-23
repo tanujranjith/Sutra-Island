@@ -35,8 +35,6 @@
 .wave canvas{display:none;width:100%;height:100%}
 .wave.moving{background:none;mask-image:none;contain:strict}
 .wave.moving canvas{display:block}
-.tour .waveControl{display:block;font-size:14px;margin:14px auto 0;color:#c2c4d9;padding:6px 12px;border-radius:20px}
-.tour .waveControl:hover{background:#24232e;color:white}
 .voiceStage #revise{background:transparent;box-shadow:none}
 .wave{position:absolute;left:50%;translate:-50% -50%;width:100vw;height:clamp(225px,24vw,380px);top:42%;background:url(sound.svg) center/100% 100%;z-index:-1;mask-image:linear-gradient(90deg,black 20%,transparent 39%,transparent 61%,black 80%)}
 .voiceStage{height:clamp(230px,20vw,320px);display:grid;place-items:center;color:white}
