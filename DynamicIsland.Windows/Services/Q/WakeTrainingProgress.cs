@@ -2,22 +2,95 @@ namespace DynamicIsland.Windows.Services.Q;
 
 public enum WakeTrainingStage { Idle, Preparing, Listening, Checking, Accepted, Retry, Saving, Complete, Canceled, Failed }
 
-/// <summary>Only the current input level crosses the audio thread boundary. Each prompt gets a fresh meter.</summary>
+/// <summary>One bounded history of normalized meter events per prompt. Never accepts audio samples.</summary>
 internal sealed class WakeTrainingMeter : IDisposable
 {
-    private volatile float _level;
-    private volatile bool _closed;
+    internal const int Bars = 24;
+    private readonly float[] _levels = new float[128];
+    private readonly float[] _live = new float[Bars];
+    private int _next, _count;
+    private bool _closed;
 
-    public void Update(float level) => _level = float.IsFinite(level) ? Math.Clamp(level, 0f, 1f) : 0f;
-    public float Read(bool reducedMotion) => _closed || reducedMotion ? 0f : _level;
+    public void Update(float level)
+    {
+        lock (_levels)
+        {
+            if (_closed) return;
+            _levels[_next] = float.IsFinite(level) ? Math.Clamp(level, 0f, 1f) : 0f;
+            _next = (_next + 1) % _levels.Length;
+            _count = Math.Min(_count + 1, _levels.Length);
+        }
+    }
 
-    // Queued driver callbacks may still write a final frame. A closed meter always reads zero.
-    public void Dispose() => _closed = true;
+    public float Read(bool reducedMotion)
+    {
+        lock (_levels)
+            return _closed || reducedMotion || _count == 0 ? 0 : _levels[(_next + _levels.Length - 1) % _levels.Length];
+    }
+
+    // Show recent input while speaking. When accepted, compress the phrase into 24 peak levels.
+    public float[] Trace(bool live)
+    {
+        lock (_levels)
+        {
+            if (_count == 0 || (_closed && live)) return [];
+            float At(int i) => _levels[(_next + _levels.Length - _count + i) % _levels.Length];
+            int first = live ? Math.Max(0, _count - Bars) : 0, end = _count;
+            if (!live)
+            {
+                while (first < end && At(first) < .025f) first++;
+                while (end > first && At(end - 1) < .025f) end--;
+            }
+            if (first == end) return [];
+            var bars = live ? _live : new float[Bars];
+            if (live) Array.Clear(bars);
+            for (var i = first; i < end; i++)
+            {
+                int index = live ? Bars - end + i : (i - first) * Bars / (end - first);
+                bars[index] = Math.Max(bars[index], At(i));
+            }
+            return bars;
+        }
+    }
+
+    public void Stop()
+    {
+        lock (_levels)
+        {
+            _closed = true;
+            Array.Clear(_live);
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_levels)
+        {
+            _closed = true;
+            Array.Clear(_live);
+            Array.Clear(_levels);
+            _count = 0;
+        }
+    }
 }
 
 internal sealed record WakeTrainingProgress(WakeTrainingStage Stage, int AcceptedCount, string Message,
     WakeTrainingMeter? Meter = null)
 {
+    internal float[][] SelectedTraces { get; init; } = [];
+
+    public static float[][] DisplayTraces(WakeTrainingProgress? progress, bool reducedMotion)
+    {
+        var rows = new float[WakeDetectionPolicy.RequiredSamples][];
+        Array.Fill(rows, Array.Empty<float>());
+        if (progress is null) return rows;
+        Array.Copy(progress.SelectedTraces, rows, progress.SelectedTraces.Length);
+        if (!reducedMotion && progress is { Stage: WakeTrainingStage.Listening, Meter: { } meter }
+            && progress.AcceptedCount < rows.Length)
+            rows[progress.AcceptedCount] = meter.Trace(live: true);
+        return rows;
+    }
+
     public static WakeTrainingProgress Listening(int count, WakeTrainingMeter meter) =>
         new(WakeTrainingStage.Listening, count, $"Example {count + 1} of 5 — say “Hey Sutra”, then pause.", meter);
 

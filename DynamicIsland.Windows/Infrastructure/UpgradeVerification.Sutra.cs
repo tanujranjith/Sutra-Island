@@ -102,7 +102,11 @@ internal static partial class UpgradeVerification
                 }
                 settings.AnimationIntensity = AnimationIntensity.Normal;
                 vm.ApplySettings();
-                await VerifyWelcomeAsync(settings, vm, window, Check, output);
+                using var welcomeCodex = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
+                var welcomeSettings = new SettingsViewModel(settings, persistence, new StartupService(log), vm.ApplySettings,
+                    () => { }, () => { }, new FakeSecrets(), registry, new CodexAccountCoordinator(welcomeCodex.Client, log));
+                welcomeSettings.AttachWakeTraining(vm);
+                await VerifyWelcomeAsync(settings, vm, window, welcomeSettings, Check, output);
                 bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
                 bindingLog.Close(); bindingClosed = true;
                 Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"), "Welcome has no WPF binding errors");
@@ -540,24 +544,39 @@ internal static partial class UpgradeVerification
             await Task.Delay(20);
         }
     }
-    private static async Task VerifyWelcomeAsync(AppSettings settings, IslandViewModel vm, IslandWindow island, Action<bool, string> check, string output)
+    private static async Task VerifyWelcomeAsync(AppSettings settings, IslandViewModel vm, IslandWindow island,
+        SettingsViewModel editor, Action<bool, string> check, string output)
     {
-        var guide = new WelcomeWindow(settings, vm, island, null) { ShowInTaskbar = false };
+        var originalVoice = settings.VoiceName;
+        var guide = new WelcomeWindow(settings, vm, island, null, editor) { ShowInTaskbar = false };
         async Task Idle() => await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-        void Click(string name) => ((System.Windows.Controls.Button)guide.FindName(name)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        void Click(string name)
+        {
+            var button = (System.Windows.Controls.Button)guide.FindName(name);
+            check(button.IsVisible && button.IsEnabled, $"{name} is available in setup");
+            button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        }
+        async Task Step(int number)
+        {
+            await Idle();
+            var progress = (TextBlock)guide.FindName("ProgressLabel");
+            check(progress.IsVisible && progress.Text == $"Step {number} of 6", $"Setup identifies step {number} of 6");
+            check(!guide.Completed && !settings.WakeListeningEnabled && settings.WakeVoiceProfile is null
+                && settings.VoiceName == originalVoice, $"Step {number} leaves saved voice and wake preferences unchanged");
+        }
         guide.Show();
         try
         {
-            await Idle(); await CaptureSutraAsync(guide, output, "welcome-intro");
-            Click("NextButton"); await Idle();
+            await Step(1); await CaptureSutraAsync(guide, output, "welcome-intro");
+            Click("NextButton"); await Step(2);
             var expanded = vm.IsExpanded;
             Click("ToggleIslandButton"); await Idle();
             check(vm.IsExpanded != expanded, "Guide controls the real island expansion");
             await CaptureSutraAsync(guide, output, "welcome-live-island");
-            Click("NextButton"); await Idle();
+            Click("NextButton"); await Step(3);
             check(((System.Windows.Controls.TextBox)guide.FindName("PracticeText")).IsEnabled, "Dictation practice field is available");
             await CaptureSutraAsync(guide, output, "welcome-flow");
-            Click("NextButton"); await Idle();
+            Click("NextButton"); await Step(4);
             var combo = (System.Windows.Controls.ComboBox)guide.FindName("VoiceChoice");
             check(combo.Items.Count >= 2 && combo.SelectedItem is string, "Voice choices and default are available");
             await CaptureSutraAsync(guide, output, "welcome-voice");
@@ -570,9 +589,66 @@ internal static partial class UpgradeVerification
             using (var file = File.Create(Path.Combine(output, "welcome-voice-dropdown.png"))) encoder.Save(file);
             combo.IsDropDownOpen = false;
             combo.SelectedIndex = 1;
-            Click("NextButton"); await Idle();
+            var wake = (System.Windows.Controls.CheckBox)guide.FindName("WakeChoice");
+            check(wake.IsVisible && wake.IsChecked == false, "Wake listening starts unchecked on the voice step");
+            Click("NextButton"); await Step(5);
+            var panel = (WelcomeTrainingView)guide.FindName("TrainingPanel");
+            var next = (System.Windows.Controls.Button)guide.FindName("NextButton");
+            var start = (System.Windows.Controls.Button)guide.FindName("StartTrainingButton");
+            var samples = (FrameworkElement)guide.FindName("SampleDetailsButton");
+            check(panel.IsVisible && !panel.WakeRequested && !panel.ShowSamples && !samples.IsVisible
+                && start.IsVisible && start.IsEnabled && next.Content?.ToString()?.StartsWith("Skip for now", StringComparison.Ordinal) == true,
+                "Optional training offers Start and Skip without opening sample details");
+            check(editor.WakeTrainingStage == WakeTrainingStage.Idle && !editor.IsWakeTraining && !editor.WakeTrainingListening,
+                "Opening training leaves the microphone idle");
+            await CaptureSutraAsync(guide, output, "welcome-training");
+
+            // Simulate reopening with an existing on-device profile, without opening a microphone.
+            using (var training = new WakeTrainingSession())
+            {
+                var example = Enumerable.Range(0, 192).Select(i => Math.Sin(i * .21)).ToArray();
+                for (int i = 0; i < WakeDetectionPolicy.RequiredSamples; ++i) training.Add(example, 1);
+                check(training.TryCreateProfile(out var profile), "A synthetic setup profile is available");
+                settings.WakeVoiceProfile = profile;
+                editor.RefreshRuntimePreferences(); await Idle();
+                var optIn = (System.Windows.Controls.CheckBox)panel.FindName("WakeSwitch");
+                check(editor.WakeTrainingComplete && !panel.ShowSamples && optIn.IsVisible && !panel.WakeRequested
+                    && !settings.WakeListeningEnabled && start.Content?.ToString() == "Train again",
+                    "Existing profile shows retraining and separate wake consent");
+                optIn.IsChecked = true;
+                check(panel.WakeRequested && !settings.WakeListeningEnabled,
+                    "The setup switch does not apply its pending choice immediately");
+                optIn.IsChecked = false;
+                await CaptureSutraAsync(guide, output, "welcome-trained");
+                settings.WakeVoiceProfile = null;
+                editor.RefreshRuntimePreferences(); await Idle();
+            }
+            Click("NextButton"); await Step(6);
+            check(!panel.IsVisible && editor.WakeTrainingStage == WakeTrainingStage.Idle
+                && next.Content?.ToString()?.StartsWith("Finish", StringComparison.Ordinal) == true,
+                "Skipping training reaches Ready without starting enrollment");
+            await CaptureSutraAsync(guide, output, "welcome-ready");
+            Click("BackButton"); await Step(5);
+            check(panel.IsVisible && editor.WakeTrainingStage == WakeTrainingStage.Idle,
+                "Returning from Ready waits for an explicit training request");
+            Click("BackButton"); await Step(4);
+            check(!panel.IsVisible && combo.SelectedIndex == 1 && wake.IsChecked == false,
+                "Going back restores the pending voice choice without changing wake consent");
+            wake.IsChecked = true;
+            Click("NextButton"); await Step(5);
+            check(panel.WakeRequested && editor.WakeTrainingStage == WakeTrainingStage.Idle,
+                "Requesting wake listening does not start training");
+
+            // FakeSpeech reaches the unavailable-provider branch before any microphone call.
+            Click("StartTrainingButton"); await Idle();
+            check(editor.WakeTrainingStage == WakeTrainingStage.Failed && !editor.IsWakeTraining
+                && !editor.WakeTrainingListening && editor.WakeTrainingAcceptedCount == 0 && !settings.WakeListeningEnabled,
+                "Start handles unavailable speech input without recording or enabling wake listening");
+            Click("NextButton"); await Step(6);
             Click("NextButton");
-            check(guide.Completed && settings.VoiceName == LocalSpeechOutput.Voices[1], "Finishing saves the chosen local voice");
+            check(guide.Completed && settings.VoiceName == LocalSpeechOutput.Voices[1]
+                && settings.WakeListeningEnabled && settings.WakeVoiceProfile is null,
+                "Finish applies the chosen local voice and explicit wake preference without a training profile");
         }
         finally { if (guide.IsVisible) guide.Close(); }
     }

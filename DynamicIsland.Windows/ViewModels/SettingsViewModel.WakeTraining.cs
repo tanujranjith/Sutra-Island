@@ -13,6 +13,8 @@ public sealed partial class SettingsViewModel
     private WakeTrainingProgress? _wakeTrainingProgress;
     private readonly DispatcherTimer _wakeTrainingTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private double _wakeTrainingLevel;
+    private float[][] _wakeTrainingTraces = WakeTrainingProgress.DisplayTraces(null, false);
+    public float[][] WakeTrainingTraces { get => _wakeTrainingTraces; private set => SetProperty(ref _wakeTrainingTraces, value); }
     private bool _wakeTrainingCanceledByUser;
     public double WakeConfidenceThreshold
     {
@@ -78,6 +80,8 @@ public sealed partial class SettingsViewModel
         var meter = WakeTrainingListening ? _wakeTrainingProgress?.Meter : null;
         _wakeTrainingTimer.IsEnabled = meter is not null && !reduced;
         WakeTrainingLevel = meter?.Read(reduced) ?? 0;
+        var progress = _wakeTrainingCancellation?.IsCancellationRequested == false ? _wakeTrainingProgress : null;
+        WakeTrainingTraces = WakeTrainingProgress.DisplayTraces(progress, reduced);
     }
     private void RefreshWakeTraining()
     {

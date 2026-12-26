@@ -419,9 +419,9 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
 
     public async Task ShowWelcomeAsync(Window? owner = null)
     {
-        if (_settings is null || _settingsService is null || _islandViewModel is null || _islandWindow is null) return;
+        if (_settingsViewModel is null || _settings is null || _settingsService is null || _islandViewModel is null || _islandWindow is null) return;
         if (_welcomeWindow is { IsVisible: true }) { _welcomeWindow.Activate(); return; }
-        var welcome = new WelcomeWindow(_settings, _islandViewModel, _islandWindow, _flow);
+        var welcome = new WelcomeWindow(_settings, _islandViewModel, _islandWindow, _flow, _settingsViewModel);
         _welcomeWindow = welcome;
         if (owner is { IsVisible: true }) { welcome.Owner = owner; welcome.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

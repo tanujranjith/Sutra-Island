@@ -179,11 +179,12 @@ public sealed class WhisperVoiceInput : IDisposable
         lock (_gate) _stash = null;
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         var token = lifetime.Token;
-        var training = new WakeTrainingSession();
+        using var training = new WakeTrainingSession();
         for (var attempt = 0; !training.IsComplete && attempt < 15; attempt++)
         {
             token.ThrowIfCancellationRequested();
             if (FlowRecorder.IsRecording) throw new InvalidOperationException("Finish Sutra Flow dictation before training the wake phrase.");
+            using var meter = new WakeTrainingMeter();
             float[]? audio;
             string text = "";
             var timedOut = false;
@@ -192,14 +193,12 @@ public sealed class WhisperVoiceInput : IDisposable
                 limit.CancelAfter(TimeSpan.FromSeconds(20));
                 try
                 {
-                    using (var meter = new WakeTrainingMeter())
-                    {
-                        progress?.Report(WakeTrainingProgress.Listening(training.AcceptedCount, meter));
-                        audio = await CaptureTrainingUtteranceAsync(meter, limit.Token).ConfigureAwait(false);
-                    }
+                    audio = await CaptureTrainingUtteranceAsync(meter,
+                        () => training.Report(progress, WakeTrainingProgress.Listening(training.AcceptedCount, meter)),
+                        limit.Token).ConfigureAwait(false);
                     if (audio is not null)
                     {
-                        progress?.Report(WakeTrainingProgress.Checking(training.AcceptedCount));
+                        training.Report(progress, WakeTrainingProgress.Checking(training.AcceptedCount));
                         text = await _engine.TranscribeAsync(audio, [], limit.Token).ConfigureAwait(false);
                     }
                 }
@@ -209,14 +208,14 @@ public sealed class WhisperVoiceInput : IDisposable
             if (audio is null || !WhisperWakePolicy.TryTrainingSample(text, audio, Rate, out var features, out var duration))
             {
                 _log.Info($"Wake voice training: engine=Whisper; attempt={attempt + 1}; acceptedCount={training.AcceptedCount}; result={(timedOut ? "timeout" : "phrase-or-audio-retry")}.");
-                progress?.Report(WakeTrainingProgress.Retry(training.AcceptedCount, "That was not a clear “Hey Sutra” on its own. Wait for the next prompt and try again."));
+                training.Report(progress, WakeTrainingProgress.Retry(training.AcceptedCount, "That was not a clear “Hey Sutra” on its own. Wait for the next prompt and try again."));
                 await Task.Delay(1400, token).ConfigureAwait(false);
                 continue;
             }
             var previousCount = training.AcceptedCount;
-            var update = training.Add(features, duration);
+            var update = training.Add(features, duration, meter);
             _log.Info($"Wake voice training: engine=Whisper; attempt={attempt + 1}; acceptedCount={update.AcceptedCount}; result={(update.SampleAccepted ? "sample-kept" : "replacement-needed")}.");
-            progress?.Report(WakeTrainingProgress.AfterExample(previousCount, update));
+            training.Report(progress, WakeTrainingProgress.AfterExample(previousCount, update));
             await Task.Delay(900, token).ConfigureAwait(false);
         }
         if (training.TryCreateProfile(out var profile))
@@ -228,7 +227,7 @@ public sealed class WhisperVoiceInput : IDisposable
         throw new InvalidOperationException($"Training kept {training.AcceptedCount} matching examples during retries but could not reach five. Move closer to the microphone and try again.");
     }
 
-    private async Task<float[]?> CaptureTrainingUtteranceAsync(WakeTrainingMeter meter, CancellationToken token)
+    private async Task<float[]?> CaptureTrainingUtteranceAsync(WakeTrainingMeter meter, Action listening, CancellationToken token)
     {
         var segmenter = new VoiceSegmenter(Rate, TimeSpan.FromMilliseconds(450), TimeSpan.FromSeconds(4), TimeSpan.FromMilliseconds(300))
         { ThresholdDb = WakePhrase.SensitivityThreshold(_settings.AssistantWakeSensitivity) };
@@ -238,19 +237,25 @@ public sealed class WhisperVoiceInput : IDisposable
         var mic = OpenMic(frame =>
         {
             if (done.Task.IsCompleted) return;
-            meter.Update(_level);
             if (FlowRecorder.IsRecording)
             {
                 done.TrySetException(new InvalidOperationException("Sutra Flow is dictating. Finish it before training the wake phrase."));
                 return;
             }
+            meter.Update(_level);
             var utterance = segmenter.Push(frame);
             if (utterance is not null) done.TrySetResult(utterance);
             else if (!segmenter.InSpeech && segmenter.Elapsed > 8) done.TrySetResult(null);
         });
-        try { return await done.Task.ConfigureAwait(false); }
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            listening();
+            return await done.Task.ConfigureAwait(false);
+        }
         finally
         {
+            meter.Stop();
             try { mic.StopRecording(); } catch { }
             mic.Dispose();
             _level = 0;

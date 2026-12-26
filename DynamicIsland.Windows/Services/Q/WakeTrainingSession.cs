@@ -5,16 +5,22 @@ namespace DynamicIsland.Windows.Services.Q;
 public sealed record WakeTrainingUpdate(int AcceptedCount, bool SampleAccepted, bool IsComplete);
 
 /// <summary>Retains a coherent set of spoken examples while asking for outlier replacements.</summary>
-public sealed class WakeTrainingSession
+public sealed class WakeTrainingSession : IDisposable
 {
     private const int MaximumCandidates = 15;
-    private sealed record Example(double[] Features, double DurationSeconds);
+    private sealed record Example(double[] Features, double DurationSeconds, float[] Trace);
     private readonly List<Example> _candidates = [];
     private List<Example> _selected = [];
     public int AcceptedCount => _selected.Count;
     public bool IsComplete => AcceptedCount == WakeDetectionPolicy.RequiredSamples;
 
-    public WakeTrainingUpdate Add(double[] features, double durationSeconds)
+    // Selection may change after an outlier, even when the count stays the same.
+    internal void Report(IProgress<WakeTrainingProgress>? observer, WakeTrainingProgress progress) =>
+        observer?.Report(progress with { SelectedTraces = _selected.Select(x => x.Trace).ToArray() });
+
+    public WakeTrainingUpdate Add(double[] features, double durationSeconds) => Add(features, durationSeconds, null);
+
+    internal WakeTrainingUpdate Add(double[] features, double durationSeconds, WakeTrainingMeter? meter)
     {
         if (IsComplete || !WakeDetectionPolicy.ValidTrainingSample(features, durationSeconds))
             return new(AcceptedCount, false, IsComplete);
@@ -23,12 +29,24 @@ public sealed class WakeTrainingSession
             // Keep the strongest existing examples. In particular, a poor first
             // capture must not become an anchor that every later capture must match.
             var discarded = _candidates.FindIndex(x => !_selected.Contains(x));
-            if (discarded >= 0) _candidates.RemoveAt(discarded);
+            if (discarded >= 0)
+            {
+                Array.Clear(_candidates[discarded].Trace);
+                _candidates.RemoveAt(discarded);
+            }
         }
-        var candidate = new Example(features.ToArray(), durationSeconds);
+        var candidate = new Example(features.ToArray(), durationSeconds, meter?.Trace(live: false) ?? []);
         _candidates.Add(candidate);
         SelectCoherentExamples();
         return new(AcceptedCount, _selected.Contains(candidate), IsComplete);
+    }
+
+    public void Dispose()
+    {
+        // Also clear traces already referenced by queued UI updates.
+        foreach (var candidate in _candidates) Array.Clear(candidate.Trace);
+        _candidates.Clear();
+        _selected.Clear();
     }
 
     public bool TryCreateProfile(out WakeVoiceProfile? profile)
