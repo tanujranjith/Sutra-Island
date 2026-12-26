@@ -1,4 +1,6 @@
-# Sutra Island v1.11.0
+# Sutra Island v1.11.1
+
+This is the first published 1.11 build. It includes the updated Kokoro voice model from the [upstream audio fix](https://github.com/k2-fsa/sherpa-onnx/pull/4603).
 
 ## Media
 
