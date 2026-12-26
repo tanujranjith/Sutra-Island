@@ -573,8 +573,8 @@
                         <Border.Background><ImageBrush ImageSource="{Binding AlbumWash}" Stretch="Fill"/></Border.Background>
                         <Border.OpacityMask>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25">
-                                <GradientStop Color="#64FFFFFF" Offset="0"/>
-                                <GradientStop Color="#44FFFFFF" Offset="0.34"/>
+                                <GradientStop Color="#76FFFFFF" Offset="0"/>
+                                <GradientStop Color="#43FFFFFF" Offset="0.34"/>
                                 <GradientStop Color="#12FFFFFF" Offset="0.78"/>
                                 <GradientStop Color="#08FFFFFF" Offset="1"/>
                             </LinearGradientBrush>
