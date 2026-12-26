@@ -893,17 +893,57 @@
                             <Border Background="#000000" BorderBrush="#393052" BorderThickness="0,0,0,1" Padding="24,20,24,24">
                                 <StackPanel HorizontalAlignment="Center" MaxWidth="490">
                                     <views:SutraMascotView x:Name="WakeTrainingMascot" Width="180" Height="180" HorizontalAlignment="Center" ReducedMotion="{Binding DataContext.IsReducedMotion, ElementName=PreviewIslandData, Mode=OneWay}" AutomationProperties.Name="Sutra Assistant mascot" />
-                                    <TextBlock HorizontalAlignment="Center" TextAlignment="Center" FontSize="25" FontWeight="SemiBold" Foreground="#F6F3FF" Margin="0,2,0,5">
-                                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="Set up Hey Sutra"/><Style.Triggers><DataTrigger Binding="{Binding IsWakeTraining}" Value="True"><Setter Property="Text" Value="Say “Hey Sutra”"/></DataTrigger><DataTrigger Binding="{Binding WakeTrainingComplete}" Value="True"><Setter Property="Text" Value="You’re all set"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                    <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="25" FontWeight="SemiBold" Foreground="#F8F9FC" Margin="0,2,0,5">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Set up Hey Sutra"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsWakeTraining}" Value="True"><Setter Property="Text" Value="Voice training"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding WakeTrainingListening}" Value="True"><Setter Property="Text" Value="Say “Hey Sutra”"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding WakeTrainingRetry}" Value="True"><Setter Property="Text" Value="Try that one again"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding WakeTrainingComplete}" Value="True"><Setter Property="Text" Value="Voice profile ready"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBlock Text="Teach Sutra to recognize your voice." Foreground="#CAC5DD" FontSize="14" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,14" />
-                                    <TextBlock Text="{Binding WakeTrainingStatus}" Foreground="#C6BDD9" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                                    <views:WakeTrainingSteps x:Name="TrainingSteps" Width="180" Height="26" Margin="0,7,0,5" HorizontalAlignment="Center"
+                                        AcceptedCount="{Binding WakeTrainingAcceptedCount}" Listening="{Binding WakeTrainingListening}"
+                                        Retry="{Binding WakeTrainingRetry}" Level="{Binding WakeTrainingLevel}" />
+                                    <TextBlock Text="{Binding WakeTrainingAcceptedCount, StringFormat={}{0} of 5 matched}" Foreground="#99D6FF"
+                                               FontSize="13" TextAlignment="Center" Margin="0,0,0,8" />
+                                    <TextBlock Text="{Binding WakeTrainingStatus}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="#BFC5CE"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding WakeTrainingRetry}" Value="True"><Setter Property="Foreground" Value="#FFB452"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Grid Margin="0,14,0,0" Visibility="{Binding WakeTrainingComplete, Converter={StaticResource BoolToVisibility}}">
+                                        <Button x:Name="EnableTrainedWake" Content="Enable wake listening" Click="EnableTrainedWake_Click"
+                                                HorizontalAlignment="Center" Foreground="#99D6FF" BorderBrush="#99D6FF"
+                                                AutomationProperties.HelpText="Listen for Hey Sutra on this PC. You can turn this off in Wake listening.">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource WakeTrainingButton}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding WakeListeningEnabled}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <TextBlock Text="Wake listening is on" Foreground="#62EDBA" HorizontalAlignment="Center"
+                                                   Visibility="{Binding WakeListeningEnabled, Converter={StaticResource BoolToVisibility}}"
+                                                   AutomationProperties.LiveSetting="Polite" />
+                                    </Grid>
                                     <WrapPanel HorizontalAlignment="Center" Margin="0,16,0,0">
                                         <Button Content="Start training" Command="{Binding TrainWakeCommand}" Style="{StaticResource WakeTrainingButton}" Margin="0,0,8,6" />
                                         <Button Content="Cancel" Command="{Binding CancelWakeTrainingCommand}" Style="{StaticResource WakeTrainingButton}" Margin="0,0,8,6" />
                                         <Button Content="Reset training" Command="{Binding ResetWakeTrainingCommand}" Style="{StaticResource WakeTrainingButton}" Margin="0,0,0,6" />
                                     </WrapPanel>
-                                    <TextBlock Text="Five examples · Voice profile stays on this PC · Recordings aren’t saved" Foreground="#9189A6" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                    <TextBlock Text="Your voice profile stays on this PC. Recordings aren’t saved." Foreground="#AFB4BF" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource PreferenceRow}"><StackPanel>

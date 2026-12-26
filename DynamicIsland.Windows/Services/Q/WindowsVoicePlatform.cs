@@ -109,7 +109,10 @@ public class WindowsVoicePlatform(LoggingService log) : IQSpeechInputService, IW
         result.Audio.WriteToAudioStream(audio);
         return WakeDetectionPolicy.ExtractFeatures(audio.ToArray(), format.SamplesPerSecond, format.BitsPerSample, format.ChannelCount);
     }
-    public async Task<WakeVoiceProfile> TrainWakeAsync(IProgress<string>? progress, CancellationToken cancellationToken)
+    public Task<WakeVoiceProfile> TrainWakeAsync(IProgress<string>? progress, CancellationToken cancellationToken) =>
+        TrainWakeWithProgressAsync(progress is null ? null : new WakeTrainingProgress.Messages(progress), cancellationToken);
+
+    internal async Task<WakeVoiceProfile> TrainWakeWithProgressAsync(IProgress<WakeTrainingProgress>? progress, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -124,21 +127,28 @@ public class WindowsVoicePlatform(LoggingService log) : IQSpeechInputService, IW
             for (var attempt = 0; !training.IsComplete && attempt < 15; attempt++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report($"Example {training.AcceptedCount + 1} of 5 — say “Hey Sutra”, then pause.");
                 RecognitionResult? result;
                 var timedOut = false;
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
                 {
                     timeout.CancelAfter(TimeSpan.FromSeconds(12));
-                    try { result = await RecognizeOneAsync(engine, timeout.Token).ConfigureAwait(false); }
+                    using var meter = new WakeTrainingMeter();
+                    void LevelChanged(object? _, AudioLevelUpdatedEventArgs args) => meter.Update(args.AudioLevel / 100f);
+                    engine.AudioLevelUpdated += LevelChanged;
+                    try
+                    {
+                        progress?.Report(WakeTrainingProgress.Listening(training.AcceptedCount, meter));
+                        result = await RecognizeOneAsync(engine, timeout.Token).ConfigureAwait(false);
+                    }
                     catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { result = null; timedOut = true; }
+                    finally { engine.AudioLevelUpdated -= LevelChanged; }
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 if (result is null || !WakeDetectionPolicy.IsPhrase(result.Text, result.Confidence,
                     result.Words.Select(x => (double)x.Confidence).ToArray(), result.Audio.Duration.TotalSeconds, minimumConfidence: .82))
                 {
                     log.Info($"Wake voice training: engine=Windows; attempt={attempt + 1}; acceptedCount={training.AcceptedCount}; result={(timedOut ? "timeout" : "phrase-retry")}.");
-                    progress?.Report("That was not a clear “Hey Sutra”. Try again after the next prompt.");
+                    progress?.Report(WakeTrainingProgress.Retry(training.AcceptedCount, "That was not a clear “Hey Sutra”. Try again after the next prompt."));
                     await Task.Delay(1300, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
@@ -146,16 +156,14 @@ public class WindowsVoicePlatform(LoggingService log) : IQSpeechInputService, IW
                 if (features is null)
                 {
                     log.Info($"Wake voice training: engine=Windows; attempt={attempt + 1}; acceptedCount={training.AcceptedCount}; result=audio-retry.");
-                    progress?.Report("The microphone was too quiet or distorted. Adjust its position and try again.");
+                    progress?.Report(WakeTrainingProgress.Retry(training.AcceptedCount, "The microphone was too quiet or distorted. Adjust its position and try again."));
                     await Task.Delay(1600, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
                 var previousCount = training.AcceptedCount;
                 var update = training.Add(features, result.Audio.Duration.TotalSeconds);
                 log.Info($"Wake voice training: engine=Windows; attempt={attempt + 1}; acceptedCount={update.AcceptedCount}; result={(update.SampleAccepted ? "sample-kept" : "replacement-needed")}.");
-                progress?.Report(update.AcceptedCount > previousCount
-                    ? $"Example {update.AcceptedCount} of 5 captured."
-                    : $"Keeping {update.AcceptedCount} of 5 matching examples. Repeat “Hey Sutra” after the next prompt.");
+                progress?.Report(WakeTrainingProgress.AfterExample(previousCount, update));
                 await Task.Delay(900, cancellationToken).ConfigureAwait(false);
             }
             if (training.TryCreateProfile(out var profile))

@@ -424,6 +424,12 @@ public partial class SettingsWindow : Window
     private void FlowProviderKeys_Click(object sender, RoutedEventArgs e) =>
         OpenSearch(nameof(SettingsViewModel.QApiKey));
 
+    private void EnableTrainedWake_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel { WakeTrainingComplete: true, WakeListeningEnabled: false } settings)
+            settings.WakeListeningEnabled = true;
+    }
+
     private void ChangeKeyProvider_Click(object sender, RoutedEventArgs e) =>
         OpenSearch(nameof(SettingsViewModel.QSelectedProvider));
 

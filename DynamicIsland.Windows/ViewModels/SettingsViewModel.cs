@@ -235,7 +235,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     public System.Windows.CornerRadius PreviewExpandedCorner => new(ClampedIslandRadius * 0.23);
     public System.Windows.CornerRadius PreviewMiniCorner => new(ClampedIslandRadius * 0.5);
     public bool ScrollLongTitles { get => _settings.ScrollLongTitles; set => Set(v => _settings.ScrollLongTitles = v, value); }
-    public AnimationIntensity AnimationIntensity { get => _settings.AnimationIntensity; set => Set(v => _settings.AnimationIntensity = v, value); }
+    public AnimationIntensity AnimationIntensity
+    {
+        get => _settings.AnimationIntensity;
+        set { Set(v => _settings.AnimationIntensity = v, value); RefreshWakeTrainingMeter(); }
+    }
     public int IslandOpeningSpeedPercent
     {
         get => _settings.IslandOpeningSpeedPercent;
@@ -1040,7 +1044,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private void RefreshAllAndApply()
     {
-        _wakeTrainingStatus = "";
+        ResetWakeTrainingProgress();
         RefreshWakeTraining();
         RebuildModuleOrder();
         RebuildQuickLaunch();
@@ -1069,7 +1073,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (choice != System.Windows.MessageBoxResult.OK) return;
 
         _settings.ResetToDefaults();
-        _wakeTrainingStatus = "";
+        ResetWakeTrainingProgress();
         RefreshWakeTraining();
         RebuildModuleOrder();
         RebuildQuickLaunch();
