@@ -326,6 +326,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ===== Colours & font =====
     public bool UseCustomColors { get => _settings.UseCustomColors; set => Set(v => _settings.UseCustomColors = v, value); }
     public bool AdaptiveAccent { get => _settings.AdaptiveAccent; set => Set(v => _settings.AdaptiveAccent = v, value); }
+    public bool AlbumBackdrop { get => _settings.AlbumBackdrop; set => Set(v => _settings.AlbumBackdrop = v, value); }
     public string AccentColorHex
     {
         get => _settings.AccentColorHex;

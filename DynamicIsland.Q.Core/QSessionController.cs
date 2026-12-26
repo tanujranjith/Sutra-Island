@@ -28,7 +28,7 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
             Context = context,
             ProviderId = providerId,
             Model = model,
-            Action = null,
+            Action = null, EarlierActions = null,
             IsSearching = false, SearchUsed = false, Sources = null, SearchNotice = null, SearchSuggestionsHtml = null
         });
         return Task.CompletedTask;
@@ -50,15 +50,21 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
             Changed?.Invoke(value);
         }
         var token = linked.Token;
+        var finished = new List<AssistantActionFeedback>();
         AssistantActionFeedback StartAction(AssistantControlRequest? action)
         {
             var feedback = new AssistantActionFeedback(Interlocked.Increment(ref _actionSequence), action?.Command ?? "Island", action?.Argument ?? "", AssistantActionPhase.Working);
-            Emit(Snapshot with { State = QRunState.Thinking, Prompt = prompt, Response = "", Error = null, Context = null, Status = "Using island controls…", Action = feedback });
+            Emit(Snapshot with { State = QRunState.Thinking, Prompt = prompt, Response = "", Error = null, Context = null, Status = "Using island controls…", Action = feedback, EarlierActions = finished.ToArray() });
             return feedback;
         }
         void FinishAction(AssistantActionFeedback feedback, AssistantControlResult result)
-            => Emit(Snapshot with { Action = feedback with { Phase = result.Success ? AssistantActionPhase.Succeeded : AssistantActionPhase.Failed, Message = result.Message, Level = result.Level } });
-        void Complete(string answer, QScreenContext? context)
+        {
+            var receipt = feedback with { Phase = result.Success ? AssistantActionPhase.Succeeded : AssistantActionPhase.Failed,
+                Message = result.Message, Level = result.Level };
+            finished.Add(receipt);
+            Emit(Snapshot with { Action = receipt });
+        }
+        void Complete(string answer, QScreenContext? context, string status = "Complete")
         {
             lock (_gate)
             {
@@ -67,18 +73,45 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
                 while (_history.Count > 8) _history.RemoveAt(0);
             }
             Emit(Snapshot with { State = QRunState.Complete, Prompt = prompt, Mode = mode, Context = context,
-                ProviderId = providerId, Model = model, Response = answer, IsSearching = false, Status = "Complete", Error = null });
+                ProviderId = providerId, Model = model, Response = answer, IsSearching = false, Status = status, Error = null });
         }
         try
         {
-            Emit(Snapshot with { Action = null, IsSearching = false, SearchUsed = false, Sources = null, SearchNotice = null, SearchSuggestionsHtml = null });
+            Emit(Snapshot with { Action = null, EarlierActions = null, IsSearching = false, SearchUsed = false, Sources = null, SearchNotice = null, SearchSuggestionsHtml = null });
             var controls = mode == QMode.Ask && contextPolicy == QContextPolicy.None ? _controls : null;
-            if (controls is not null && controls.CanHandleDirect(prompt))
+            var steps = controls is null ? [prompt] : AssistantControlProtocol.SplitSteps(prompt);
+            async Task RunStepsAsync(IAssistantControls executor, AssistantControlRequest[]? proposed)
             {
-                var feedback = StartAction(controls.DescribeDirect(prompt));
-                token.ThrowIfCancellationRequested();
-                var local = await controls.TryExecuteDirectAsync(prompt, token).ConfigureAwait(false);
-                if (local is not null) { FinishAction(feedback, local); Complete(local.Message, null); return; }
+                var messages = new List<string>();
+                for (var i = 0; i < steps.Length; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var step = steps[i];
+                    var local = executor.CanHandleDirect(step);
+                    var action = local ? executor.DescribeDirect(step) : proposed![i];
+                    var feedback = StartAction(action);
+                    token.ThrowIfCancellationRequested();
+                    var result = local
+                        ? await executor.TryExecuteDirectAsync(step, token).ConfigureAwait(false)
+                        : await executor.ExecuteAsync(action!, token).ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    result ??= new(false, "This action is unavailable.");
+                    FinishAction(feedback, result);
+                    messages.Add(result.Success || steps.Length == 1 ? result.Message : $"Failed at “{step}”. {result.Message}");
+                    if (!result.Success)
+                    {
+                        if (i + 1 < steps.Length)
+                            messages.Add("Skipped “" + string.Join("”, “", steps.Skip(i + 1)) + "”.");
+                        break;
+                    }
+                }
+                Complete(string.Join(" ", messages), null,
+                    finished[^1].Phase == AssistantActionPhase.Failed ? "Action failed" : "Complete");
+            }
+            if (controls is not null && steps.Length <= AssistantControlProtocol.MaxSteps && steps.All(controls.CanHandleDirect))
+            {
+                await RunStepsAsync(controls, null).ConfigureAwait(false);
+                return;
             }
             var provider = providers.Find(providerId);
             if (provider is null) throw new InvalidOperationException($"Provider '{providerId}' is not available.");
@@ -149,14 +182,13 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
             if (controls is not null && AssistantControlProtocol.MustBuffer(answer))
             {
                 token.ThrowIfCancellationRequested();
-                if (!AssistantControlProtocol.TryParse(answer, out var action))
-                    throw new InvalidOperationException("The requested island action was not understood. Please restate it.");
-                if (action.Command is not ("Status" or "GetSetting" or "ListOutputs") && !AssistantControlProtocol.AllowsMutation(prompt))
+                if (!AssistantControlProtocol.TryParseSteps(answer, steps.Length, out var actions))
+                    throw new InvalidOperationException("I couldn't match every step to an island control. Nothing ran. Try shorter requests separated by ‘then’.");
+                if (steps.Any(step => !AssistantControlProtocol.AllowsMutation(step) || string.IsNullOrWhiteSpace(step))
+                    && (steps.Length > 1 || actions[0].Command is not ("Status" or "GetSetting" or "ListOutputs")))
                 { Complete("No island control was changed. Ask for the action directly when you want me to run it.", context); return; }
-                var feedback = StartAction(action);
-                var outcome = await controls.ExecuteAsync(action, token).ConfigureAwait(false);
-                FinishAction(feedback, outcome);
-                answer = outcome.Message;
+                await RunStepsAsync(controls, actions).ConfigureAwait(false);
+                return;
             }
             Complete(answer, context);
         }

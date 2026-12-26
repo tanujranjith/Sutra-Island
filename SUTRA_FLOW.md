@@ -122,7 +122,7 @@ Logs are in `%LOCALAPPDATA%\DynamicIsland.Windows\logs`, with lines starting `Su
 ```
 Right Ctrl held ─► FlowHotkeyHook ─► FlowRecorder (16 kHz mono, NAudio WinMM)
 Right Ctrl up   ─► WhisperEngine (whisper.cpp) ─► FlowTextCleaner (Basic)
-                ─► FlowAiCleaner (optional, Q provider) ─► FlowTextInjector (clipboard + Ctrl+V)
+                ─► FlowAiCleaner (optional, Sutra Assistant provider) ─► FlowTextInjector (clipboard + Ctrl+V)
 FlowPipeline runs one dictation at a time and publishes FlowStatus ─► IslandWindow.Flow / FlowDotMatrixView
 ```
 

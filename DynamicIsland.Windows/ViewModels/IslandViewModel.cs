@@ -244,6 +244,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public AppSettings Settings { get; }
     public QRunState QState => QCompareEnabled && _qComparison.Snapshot.State != QRunState.Idle ? _qComparison.Snapshot.State : _qSnapshot.State;
     public AssistantActionFeedback? QActionFeedback => QCompareEnabled ? null : _qSnapshot.Action;
+    public IReadOnlyList<AssistantActionFeedback>? QEarlierActions => QCompareEnabled ? null : _qSnapshot.EarlierActions;
     public bool QHasActionFeedback => QActionFeedback is not null;
     public QMode QCurrentMode => _qSnapshot.Mode;
     public bool QShowThinkingBulb => !QIsSearching;
@@ -482,6 +483,15 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush PanelBrush => IsDarkTheme ? FrozenBrush("#16FFFFFF") : FrozenBrush("#B8FFFFFF");
     public MediaBrush PanelBorderBrush => IsDarkTheme ? FrozenBrush("#28FFFFFF") : FrozenBrush("#280C213B");
     public ImageSource? Artwork => _artwork;
+    public ImageSource? AlbumWash { get; private set; }
+    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && ShowMedia;
+    public bool InlineWorldClock => ShowWorldClocks && WorldClocks.Count == 1 && !ShowWeather;
+    public bool ShowMediaFooter => ShowVolume || ShowConnectivity || ShowWeather || InlineWorldClock;
+    public string MediaSourceLabel => !string.IsNullOrWhiteSpace(Media.SourceAppName) && Media.HasSession
+        ? Media.SourceAppName : PlaybackLabel;
+    public string MediaByline => Media.HasSession ? Media.Artist : MediaArtist;
+    public bool HasMediaByline => !string.IsNullOrWhiteSpace(MediaByline);
+
     public bool HasArtwork => _artwork is not null;
     public bool ShowCompactArt => Settings.ShowAlbumArtInCompact && HasArtwork && PrimaryActivity == IslandActivity.Media;
     public double AlbumScale => Math.Clamp(Settings.AlbumArtScale, 70, 130) / 100.0;
@@ -835,7 +845,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     public bool ShowClipboard => Settings.ShowClipboard;
     // True when any of the grouped live-activity widgets is enabled (so the panel can be shown/hidden cleanly).
-    public bool ShowGraphiteWidgets => !FocusModeEnabled && (ShowStocks || ShowCountdown || ShowNextMeeting || ShowWorldClocks || ShowBatteryTime);
+    public bool ShowGraphiteWidgets => !FocusModeEnabled && (ShowStocks || ShowCountdown || ShowNextMeeting || (ShowWorldClocks && !InlineWorldClock) || ShowBatteryTime);
     public bool ShowGraphiteAccessories => ShowAirPodsCard || ShowGraphiteWidgets;
     public bool ShowWidgetsPanel => !FocusModeEnabled && (ShowWeather || ShowStocks || ShowCountdown || ShowNextMeeting
         || ShowWorldClocks || ShowBatteryTime || ShowConnectivity);
@@ -1415,7 +1425,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         if (QCompareEnabled) { await SubmitComparisonAsync(prompt); QUseScreenNext = false; return; }
         var captureScreen = _qScreenSession || QUseScreenNext;
         QUseScreenNext = false;
-        var localControl = !captureScreen && _qSnapshot.Mode == QMode.Ask && _assistantControls?.CanHandleDirect(prompt) == true;
+        var localControl = !captureScreen && _qSnapshot.Mode == QMode.Ask && _assistantControls is { } controls && AssistantControlProtocol.CanRunLocally(controls, prompt);
         if (!localControl) await RefreshCodexModelsAsync().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var baseUrl = string.Equals(Settings.QSelectedProvider, "ollama", StringComparison.OrdinalIgnoreCase) ? Settings.QOllamaBaseUrl : null;
@@ -1592,7 +1602,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private void RaiseQProperties()
     {
         SyncVisualizerTicker();
-        RaiseMany(nameof(QActionFeedback), nameof(QHasActionFeedback));
+        RaiseMany(nameof(QEarlierActions), nameof(QActionFeedback), nameof(QHasActionFeedback));
         RaiseComparisonProperties();
         RaisePropertyChanged(nameof(QCanChangeProvider));
         UpdateQAutoCloseTimer();
@@ -1823,6 +1833,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             nameof(CanSeek), nameof(SeekBackTooltip), nameof(SeekForwardTooltip),
             nameof(PrimaryActivity), nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText),
             nameof(ShowCompactArt), nameof(ShowCompactMediaRing), nameof(ShowExpandedMediaRing), nameof(ShowCompactRingTrack),
+            nameof(MediaSourceLabel), nameof(MediaByline), nameof(HasMediaByline),
             nameof(Artwork), nameof(HasArtwork), nameof(ShowMedia), nameof(ScrollTitles));
         // Adaptive accent may have changed via UpdateArtwork; ensure brushes update in place.
         if (Settings.AdaptiveAccent)
@@ -1843,7 +1854,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     {
         SyncVisualizerTicker();
         RaiseMany(nameof(VolumeText), nameof(VolumeGlyph), nameof(OutputDeviceText), nameof(AudioStatusText),
-            nameof(IsMuted), nameof(IsAudioActive), nameof(ShowAudioStatusText), nameof(ShowVolume),
+            nameof(IsMuted), nameof(IsAudioActive), nameof(ShowAudioStatusText), nameof(ShowVolume), nameof(ShowMediaFooter),
             nameof(ShowMedia), nameof(PrimaryActivity), nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText),
             nameof(ShowCompactArt), nameof(ShowCompactMediaRing), nameof(ShowCompactRingTrack),
             nameof(UseRealSpectrum), nameof(ShowAnimatedWave), nameof(ShowMusicVisualizer), nameof(ShowCompactEqualizer));
@@ -1887,7 +1898,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     {
         RaiseMany(nameof(FocusModeEnabled), nameof(FocusModeText),
             nameof(ShowWeather), nameof(ShowSystemMonitor), nameof(ShowCountdown), nameof(ShowStocks), nameof(ShowWorldClocks),
-            nameof(ShowNextMeeting), nameof(ShowQuickLaunch), nameof(ShowBatteryTime), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel),
+            nameof(ShowNextMeeting), nameof(ShowQuickLaunch), nameof(ShowBatteryTime), nameof(InlineWorldClock), nameof(ShowMediaFooter), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel),
             nameof(LiveWidgetRailWidth), nameof(ShowStatusExtras),
             nameof(ShowNotification), nameof(ShowBanner), nameof(IsAirPodsBannerActive),
             nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody), nameof(ShowAirPods), nameof(ShowAirPodsCard));
@@ -1977,6 +1988,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         // Recompute from the current artwork when AdaptiveAccent is toggled live; otherwise
         // enabling it after startup would wait until the next track change to take effect.
         SampleArtworkAccent();
+        RaisePropertyChanged(nameof(AlbumBackdropEnabled));
         RaiseLayoutProperties();
         RaiseThemeProperties();
         RaiseMediaPresentationChanged();
@@ -1997,7 +2009,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             nameof(ShowBatteryTime), nameof(BatteryTimeText), nameof(ShowQuickLaunch), nameof(LaunchItems),
             nameof(ShowNotification), nameof(ShowBanner), nameof(IsAirPodsBannerActive),
             nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody),
-            nameof(ShowClipboard), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel), nameof(LiveWidgetRailWidth), nameof(ShowStatusExtras),
+            nameof(ShowClipboard), nameof(InlineWorldClock), nameof(ShowMediaFooter), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel), nameof(LiveWidgetRailWidth), nameof(ShowStatusExtras),
             nameof(UseRealSpectrum), nameof(ShowAnimatedWave), nameof(ShowMusicVisualizer), nameof(ShowCompactEqualizer), nameof(ShowConnectivity), nameof(PinExpanded), nameof(ScrollTitles));
         RaiseLiveWidgetLayoutProperties();
         RaiseMediaCommandsCanExecute();
@@ -2139,6 +2151,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         SampleArtworkAccent();
         var accentChanged = !string.Equals(oldAdaptive, _adaptiveAccent, StringComparison.OrdinalIgnoreCase);
         _artwork = null;
+        AlbumWash = null;
         if (bytes is not null)
         {
             try
@@ -2152,9 +2165,16 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
                 image.EndInit();
                 image.Freeze();
                 _artwork = image;
+                // Sample once per cover. Upscaling this tiny frozen bitmap softly
+                // blends the colors without a live blur on the animated shell.
+                var wash = new TransformedBitmap(image, new ScaleTransform(
+                    7d / image.PixelWidth, 5d / image.PixelHeight));
+                wash.Freeze();
+                AlbumWash = wash;
             }
             catch { }
         }
+        RaisePropertyChanged(nameof(AlbumWash));
         RaisePropertyChanged(nameof(Artwork));
         RaisePropertyChanged(nameof(HasArtwork));
         // In-place artwork update must not trigger structural layout transitions.

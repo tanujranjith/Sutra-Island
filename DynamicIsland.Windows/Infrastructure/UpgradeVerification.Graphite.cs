@@ -44,6 +44,28 @@ internal static partial class UpgradeVerification
             && viewport.ScrollableWidth < 1, "Graphite fills its available width without hiding controls offscreen");
         Capture((FrameworkElement)window.FindName("GlassShell"), "graphite-island");
         var mediaDeck=(GraphiteIslandView)deck;
+        check(!mediaDeck.MediaArtwork.IsVisible, "A missing cover leaves the full width for playback");
+        var track = vm.Media;
+        using (var artwork = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/settings-preview-backdrop.png"))!.Stream)
+        using (var bytes = new MemoryStream())
+        {
+            artwork.CopyTo(bytes);
+            typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
+                [null, track with { Artwork = bytes.ToArray() }]);
+        }
+        await Layout();
+        check(mediaDeck.MediaArtwork.IsVisible && vm.AlbumWash is BitmapSource { IsFrozen: true, PixelWidth: 7, PixelHeight: 5 }
+            && window.MediaBackdrop.IsVisible, "A cover supplies both the foreground and a cached backdrop");
+        Capture(shellForTooltip, "graphite-album");
+        vm.Settings.AlbumBackdrop = false;
+        vm.ApplySettings();
+        await Layout();
+        check(!window.MediaBackdrop.IsVisible && mediaDeck.MediaArtwork.IsVisible, "Backdrop can be disabled independently");
+        vm.Settings.AlbumBackdrop = true;
+        typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [null, track]);
+        vm.ApplySettings();
+        await Layout();
+        check(vm.AlbumWash is null && !mediaDeck.MediaArtwork.IsVisible, "Changing to a track without artwork clears the previous cover");
         var equalizer=(FrameworkElement)mediaDeck.FindName("GraphiteEqualizer");
         vm.Settings.ShowMusicVisualizer=true;vm.ApplySettings();
         typeof(IslandViewModel).GetMethod("OnAudioChanged",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(vm,

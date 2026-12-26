@@ -12,7 +12,7 @@ Important behavior:
 
 - Signing out in Sutra Island also signs out official Codex apps for this Windows user.
 - Prompts are sent to OpenAI through Codex. Screen context is used for the selected next question or an explicitly started screen-help session, including its follow-ups; image inclusion also depends on settings.
-- Q requests read-only/no-approval operation, declines tool approvals, and deletes
+- Sutra Assistant requests read-only/no-approval operation, declines tool approvals, and deletes
   only the Codex threads it created after each request.
 - ChatGPT subscription access applies only to the Codex service and its limits. It
   is not an OpenAI API key and does not provide general API credits.

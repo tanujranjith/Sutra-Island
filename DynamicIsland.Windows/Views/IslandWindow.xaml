@@ -543,6 +543,45 @@
             <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
                 <Border x:Name="BackgroundLayer" Background="Transparent" CornerRadius="{Binding IslandInnerCornerRadius}" IsHitTestVisible="False" />
 
+                <Grid x:Name="MediaBackdrop" IsHitTestVisible="False">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding AlbumBackdropEnabled}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding ShowQSurface}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding CompactVoiceVisible}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsCompact}" Value="True"/>
+                                        <Condition Binding="{Binding ShowCompactArt}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Border CornerRadius="{Binding IslandInnerCornerRadius}">
+                        <Border.Background>
+                            <RadialGradientBrush Center="0.24,0.35" GradientOrigin="0.24,0.35" RadiusX="0.8" RadiusY="1.2">
+                                <GradientStop Color="#515F5D9C" Offset="0"/>
+                                <GradientStop Color="#20242642" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Border CornerRadius="{Binding IslandInnerCornerRadius}" RenderOptions.BitmapScalingMode="Linear"
+                            Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}">
+                        <Border.Background><ImageBrush ImageSource="{Binding AlbumWash}" Stretch="Fill"/></Border.Background>
+                        <Border.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25">
+                                <GradientStop Color="#64FFFFFF" Offset="0"/>
+                                <GradientStop Color="#44FFFFFF" Offset="0.34"/>
+                                <GradientStop Color="#12FFFFFF" Offset="0.78"/>
+                                <GradientStop Color="#08FFFFFF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.OpacityMask>
+                    </Border>
+                </Grid>
+
                 <!-- Compact: one calm, glanceable status strip — media, RAM, and time. -->
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
@@ -924,7 +963,15 @@
                                 </StackPanel>
                             </Border>
 
-                            <ItemsControl ItemsSource="{Binding WorldClocks}" Visibility="{Binding ShowWorldClocks, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl ItemsSource="{Binding WorldClocks}">
+                                <ItemsControl.Style>
+                                    <Style TargetType="ItemsControl">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ShowWorldClocks}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding InlineWorldClock}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ItemsControl.Style>
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -1143,6 +1190,13 @@
                                             <views:SutraMascotView x:Name="QResponseMascot" AccentMotion="True" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" ShowThinkingBulb="{Binding QShowThinkingBulb}" State="{Binding AssistantMascotState}" Speaking="{Binding AssistantSpeaking}" ReducedMotion="{Binding IsReducedMotion}" ClipToBounds="False"/>
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Sutra" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource QMuted}" Margin="0,0,0,9"/>
+                                                <ItemsControl ItemsSource="{Binding QEarlierActions}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <views:AssistantActionView Feedback="{Binding}" Margin="0,0,0,8" ReducedMotion="True"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
                                                 <views:AssistantActionView x:Name="QDeviceAction" Feedback="{Binding QActionFeedback}" ReducedMotion="{Binding IsReducedMotion}" Margin="0,0,0,10" Visibility="{Binding QHasActionFeedback, Converter={StaticResource BoolToVisibility}}"/>
                                                 <views:AssistantReplyView x:Name="QReply" BodyFontSize="15" BodyLineHeight="23" LeadFontSize="19" Searching="{Binding QIsSearching}" SearchUsed="{Binding QSearchUsed}" Sources="{Binding QWebSources}" SearchNotice="{Binding QSearchNotice}" SuggestionsHtml="{Binding QSearchSuggestions}" RawText="{Binding QResponse}" Active="{Binding QShowInlineThinking}" Status="{Binding QInlineStatusText}" Text="{Binding QResponseDisplay}" TypingState="{Binding QState}" ReducedMotion="{Binding IsReducedMotion}"/>
                                                 <StackPanel x:Name="QReplyActions" Orientation="Horizontal" Margin="0,14,0,0">
