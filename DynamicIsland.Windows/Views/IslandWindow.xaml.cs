@@ -1754,7 +1754,7 @@ public partial class IslandWindow : Window
     {
         var target = dim ? Math.Clamp(_viewModel.Settings.IdleOpacityPercent / 100.0, 0.2, 1.0) : 1.0;
         // Dimming the translucent shell also fades its protective material; keep it readable.
-        if(_viewModel.Settings.Theme == DynamicIsland.Windows.Models.ThemeMode.Graphite) target=1;
+        if (_viewModel.Settings.Theme is DynamicIsland.Windows.Models.ThemeMode.Graphite or DynamicIsland.Windows.Models.ThemeMode.OLED) target = 1;
         if (_dimmed == dim && Math.Abs(GlassShell.Opacity - target) < 0.01) return;
         _dimmed = dim;
         if (_viewModel.IsReducedMotion)

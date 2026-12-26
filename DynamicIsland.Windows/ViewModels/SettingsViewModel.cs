@@ -169,8 +169,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ThemeMode Theme
     {
         get => _settings.Theme;
-        set { Set(v => _settings.Theme = v, value); RaisePropertyChanged(nameof(IsCustomTheme)); }
+        set { Set(v => _settings.Theme = v, value); RaisePropertyChanged(nameof(IsCustomTheme)); RaisePropertyChanged(nameof(CanUseAlbumBackdrop)); }
     }
+    public bool CanUseAlbumBackdrop => Theme != ThemeMode.OLED;
     public bool IsCustomTheme => Theme == ThemeMode.Custom;
     public string CustomThemeColorHex
     {

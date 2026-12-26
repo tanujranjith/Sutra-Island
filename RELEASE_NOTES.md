@@ -2,7 +2,8 @@
 
 ## Media
 
-- Album colors now blend into the Island behind the cover. To keep a plain background, turn off **Album backdrop** under **Settings → Appearance → Colors**.
+- Choose **Settings → Appearance → Theme → OLED** for a pure black Island. The cover stays visible.
+- On other themes, turn on **Album backdrop** under **Appearance → Colors** to blend artwork into the background. This is off by default.
 - Videos and songs without artwork get more room for the title and playback controls. The clock and system readings sit together, and a single world clock shares the bottom bar when weather is off.
 
 ## Sutra Assistant

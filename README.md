@@ -12,7 +12,7 @@ The screenshots show the native interface with illustrative verification data. S
 
 The floating island starts as a 230 × 44 pill. To change shape, open **Settings → Appearance → Shape presets**. **Balanced** restores the taller 230 × 62 layout. Upgrades preserve custom dimensions and Mac notch mode.
 
-When a player shares a cover, its colors blend into the Island. Turn off **Settings → Appearance → Colors → Album backdrop** to keep the cover on a plain background. If the player has no artwork, the title and controls use the full media column.
+Choose **Settings → Appearance → Theme → OLED** for a pure black Island. To blend cover colors into another theme, turn on **Album backdrop** under **Appearance → Colors**. If the player has no artwork, the title and controls use the full media column.
 
 In Sutra Assistant chat without screen capture, try “Increase volume to 6% and then unpause.” You can chain up to five controls. If a step fails, the reply shows what ran and what was skipped.
 
