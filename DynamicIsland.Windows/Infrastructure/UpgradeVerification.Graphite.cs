@@ -52,7 +52,7 @@ internal static partial class UpgradeVerification
         var mediaDeck=(GraphiteIslandView)deck;
         check(!mediaDeck.MediaArtwork.IsVisible, "A missing cover leaves the full width for playback");
         var track = vm.Media;
-        check(!vm.Settings.AlbumBackdrop && !window.MediaBackdrop.IsVisible, "Album colors are opt-in");
+        check(vm.Settings.AlbumBackdrop && !window.MediaBackdrop.IsVisible, "Default album blur requires artwork");
         vm.Settings.AlbumBackdrop = true;
         vm.ApplySettings();
         using (var artwork = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/settings-preview-backdrop.png"))!.Stream)
@@ -63,21 +63,61 @@ internal static partial class UpgradeVerification
                 [null, track with { Title = "Slow Tide", Artist = "Nova Lane", SourceAppName = "Spotify", CanNext = true, CanPrevious = true, Artwork = bytes.ToArray() }]);
         }
         await Layout();
-        check(mediaDeck.MediaArtwork.IsVisible && !window.MediaBackdrop.IsVisible &&
-            vm.IslandBaseSurfaceBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 } &&
-            vm.MediaPanelBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 },
-            "OLED keeps the cover and uses pure black even when the backdrop preference is on");
+        var slowTide = vm.Media;
+        var wash = vm.AlbumWash;
+        var layer = VisualDescendants(window.MediaBackdrop).OfType<AlbumLayer>().Single();
+        check(mediaDeck.MediaArtwork.IsVisible && window.MediaBackdrop.IsVisible && window.MediaBackdrop.Opacity == 1 &&
+            wash is BitmapSource { IsFrozen: true, PixelWidth: AlbumBlur.Size, PixelHeight: AlbumBlur.Size } &&
+            ReferenceEquals(layer.Source, wash) && layer.Background is null,
+            "Expanded OLED displays a cached blur and a sharp cover with reduced motion");
         Capture(shellForTooltip, "oled-album");
-        vm.Settings.Theme = ThemeMode.Graphite;
-        vm.ApplySettings();
+        vm.KeepExpanded = false;
+        vm.IsExpanded = false;
         await Layout();
-        check(mediaDeck.MediaArtwork.IsVisible && vm.AlbumWash is BitmapSource { IsFrozen: true, PixelWidth: 7, PixelHeight: 5 }
-            && window.MediaBackdrop.IsVisible, "A cover supplies both the foreground and a cached backdrop");
-        Capture(shellForTooltip, "graphite-album");
+        check(!window.MediaBackdrop.IsVisible && vm.ShowCompactArt &&
+            vm.IslandBaseSurfaceBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 },
+            "Compact OLED stays black and keeps the current cover");
+        Capture(shellForTooltip, "oled-compact");
+        vm.KeepExpanded = true;
         vm.Settings.AlbumBackdrop = false;
         vm.ApplySettings();
         await Layout();
-        check(!window.MediaBackdrop.IsVisible && mediaDeck.MediaArtwork.IsVisible, "Backdrop can be disabled independently");
+        check(!window.MediaBackdrop.IsVisible && mediaDeck.MediaArtwork.IsVisible &&
+            vm.MediaPanelBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 },
+            "Disabling album blur restores solid OLED black without hiding artwork");
+        vm.Settings.Theme = ThemeMode.Graphite;
+        vm.Settings.AlbumBackdrop = true;
+        vm.Settings.AnimationIntensity = AnimationIntensity.Normal;
+        vm.ApplySettings();
+        await Layout();
+        check(ReferenceEquals(wash, vm.AlbumWash) && window.MediaBackdrop.IsVisible,
+            "Theme changes reuse the cached artwork");
+
+        void ChangeTrack(MediaInfo info) => typeof(IslandViewModel)
+            .GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [null, info]);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgr32, null,
+            new byte[] { 30, 48, 255, 255, 10, 18, 38, 255, 40, 90, 255, 255, 32, 180, 255, 255 }, 8)));
+        using var cover = new MemoryStream();
+        encoder.Save(cover);
+        ChangeTrack(slowTide with { Title = "Solar", Artist = "Vela", Artwork = cover.ToArray() });
+        await Layout();
+        check(layer.Background is ImageBrush previous && ReferenceEquals(previous.ImageSource, wash)
+            && !ReferenceEquals(wash, layer.Source), "Changing covers crossfades from the previous blur");
+        await WaitForSutraAsync(() => layer.Background is null);
+        Capture(shellForTooltip, "graphite-album");
+        vm.Settings.AnimationIntensity = AnimationIntensity.Reduced;
+        vm.ApplySettings();
+        await Layout();
+        ChangeTrack(slowTide);
+        await Layout();
+        check(layer.Background is null && ReferenceEquals(layer.Source, vm.AlbumWash),
+            "Reduced motion replaces the cover without a fade");
+        ChangeTrack(slowTide with { Artwork = [1, 2, 3] });
+        await Layout();
+        check(!vm.HasArtwork && vm.AlbumWash is null && !window.MediaBackdrop.IsVisible,
+            "Invalid artwork clears both images");
+        ChangeTrack(slowTide);
         vm.Settings.ShowWorldClocks = false;
         vm.Settings.AlbumBackdrop = true;
         typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [null, track]);

@@ -37,4 +37,5 @@ jobs:
             ${{ runner.temp }}/media-profile/captures/graphite-island.png
             ${{ runner.temp }}/media-profile/captures/graphite-album.png
             ${{ runner.temp }}/media-profile/captures/oled-album.png
+            ${{ runner.temp }}/media-profile/captures/oled-compact.png
             ${{ runner.temp }}/media-profile/captures/sutra-bindings.log

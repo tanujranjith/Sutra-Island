@@ -109,7 +109,7 @@ public static class SettingsSearchIndex
         new("FontFamilyName", "Font", "Open this island preference"),
         new("IslandFontSizePercent", "Island font size", "Adjust the size of island text for any font"),
         new("AdaptiveAccent", "Adaptive accent", "Pull the accent colour from current album art."),
-        new("AlbumBackdrop", "Album backdrop", "Blend cover colors into the Island outside OLED mode."),
+        new("AlbumBackdrop", "Album backdrop", "Blur album colors behind the expanded player. Compact stays untinted."),
         new("UseCustomColors", "Use custom colours", "Open this island preference"),
         new("AccentColorHex", "Accent colour", "Open this island preference"),
         new("TextColorHex", "Text colour", "Open this island preference"),

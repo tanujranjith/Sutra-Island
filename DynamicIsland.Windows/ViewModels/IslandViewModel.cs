@@ -484,18 +484,17 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush PanelBorderBrush => IsDarkTheme ? FrozenBrush("#28FFFFFF") : FrozenBrush("#280C213B");
     public ImageSource? Artwork => _artwork;
     public ImageSource? AlbumWash { get; private set; }
-    public bool AlbumBackdropEnabled => Settings.Theme != ThemeMode.OLED && Settings.AlbumBackdrop && ShowMedia && HasArtwork;
-    public MediaBrush MediaPanelBrush => Settings.Theme == ThemeMode.OLED
-        ? System.Windows.Media.Brushes.Black : ShellControlHoverBrush;
+    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && ShowMedia && AlbumWash is not null;
+    public double AlbumWashOpacity => IsCustomTheme || CustomTextBrush is not null ? .14 : IsDarkTheme ? 1 : .18;
+    public MediaBrush MediaPanelBrush => AlbumBackdropEnabled ? System.Windows.Media.Brushes.Transparent
+        : Settings.Theme == ThemeMode.OLED ? System.Windows.Media.Brushes.Black : ShellControlHoverBrush;
     public MediaBrush MediaDetailBrush => AlbumBackdropEnabled && !IsCustomTheme && CustomTextBrush is null
-        ? FrozenBrush(IsDarkTheme ? "#D4D2DE" : "#303344") : SecondaryTextBrush;
+        ? FrozenBrush(IsDarkTheme ? "#E5E5EA" : "#303344") : SecondaryTextBrush;
+    public MediaBrush MediaControlBrush => AlbumBackdropEnabled ? PrimaryTextBrush : AccentBrush;
+    public MediaBrush MediaTrackBrush => AlbumBackdropEnabled
+        ? FrozenBrush(IsDarkTheme ? "#52FFFFFF" : "#44000000") : ProgressTrackBrush;
     public bool InlineWorldClock => ShowWorldClocks && WorldClocks.Count == 1 && !ShowWeather;
     public bool ShowMediaFooter => ShowVolume || ShowConnectivity || ShowWeather || InlineWorldClock;
-    public string MediaSourceLabel => !string.IsNullOrWhiteSpace(Media.SourceAppName) && Media.HasSession
-        ? Media.SourceAppName : PlaybackLabel;
-    public string MediaByline => Media.HasSession ? Media.Artist : MediaArtist;
-    public bool HasMediaByline => !string.IsNullOrWhiteSpace(MediaByline);
-
     public bool HasArtwork => _artwork is not null;
     public bool ShowCompactArt => Settings.ShowAlbumArtInCompact && HasArtwork && PrimaryActivity == IslandActivity.Media;
     public double AlbumScale => Math.Clamp(Settings.AlbumArtScale, 70, 130) / 100.0;
@@ -1837,7 +1836,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             nameof(CanSeek), nameof(SeekBackTooltip), nameof(SeekForwardTooltip),
             nameof(PrimaryActivity), nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText),
             nameof(ShowCompactArt), nameof(ShowCompactMediaRing), nameof(ShowExpandedMediaRing), nameof(ShowCompactRingTrack),
-            nameof(MediaSourceLabel), nameof(MediaByline), nameof(HasMediaByline), nameof(AlbumBackdropEnabled), nameof(MediaDetailBrush),
+            nameof(AlbumBackdropEnabled), nameof(MediaDetailBrush),
+            nameof(MediaPanelBrush), nameof(MediaControlBrush), nameof(MediaTrackBrush),
             nameof(Artwork), nameof(HasArtwork), nameof(ShowMedia), nameof(ScrollTitles));
         // Adaptive accent may have changed via UpdateArtwork; ensure brushes update in place.
         if (Settings.AdaptiveAccent)
@@ -1877,7 +1877,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     private void RaiseThemeProperties()
     {
-        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(MediaDetailBrush), nameof(MediaPanelBrush), nameof(AccentTextBrush), nameof(PanelBrush),
+        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(MediaDetailBrush), nameof(MediaPanelBrush), nameof(AlbumWashOpacity),
+            nameof(MediaControlBrush), nameof(MediaTrackBrush), nameof(AccentTextBrush), nameof(PanelBrush),
             nameof(PanelBorderBrush), nameof(AccentBrush), nameof(AccentSoftBrush), nameof(IslandSurfaceBrush), nameof(IslandCardBrush), nameof(IslandDividerBrush),
             nameof(ShellControlBrush), nameof(ShellControlHoverBrush), nameof(ProgressFillBrush), nameof(ProgressTrackBrush), nameof(UiFontFamily), nameof(QThemePalette), nameof(IslandBaseSurfaceBrush));
     }
@@ -2164,14 +2165,19 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
                 image.BeginInit();
                 image.CacheOption = BitmapCacheOption.OnLoad;
                 image.StreamSource = stream;
-                image.DecodePixelWidth = 128;
+                image.DecodePixelWidth = 256;
                 image.EndInit();
                 image.Freeze();
                 _artwork = image;
-                // Sample once per cover. Upscaling this tiny frozen bitmap softly
-                // blends the colors without a live blur on the animated shell.
-                var wash = new TransformedBitmap(image, new ScaleTransform(
-                    7d / image.PixelWidth, 5d / image.PixelHeight));
+                // Only the backdrop is downsampled. Reuse it for every frame and layout change.
+                const int size = AlbumBlur.Size;
+                var scaled = new TransformedBitmap(image, new ScaleTransform(
+                    (double)size / image.PixelWidth, (double)size / image.PixelHeight));
+                var samples = new FormatConvertedBitmap(scaled, PixelFormats.Pbgra32, null, 0);
+                var pixels = new byte[size * size * 4];
+                samples.CopyPixels(pixels, size * 4, 0);
+                AlbumBlur.Apply(pixels);
+                var wash = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgr32, null, pixels, size * 4);
                 wash.Freeze();
                 AlbumWash = wash;
             }

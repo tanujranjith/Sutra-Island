@@ -14,7 +14,7 @@ public sealed class LocalSpeechOutput : ISpeechOutput, IDisposable
     private CancellationTokenSource? _speaking;
     private OfflineTts? _engine;
     private bool _disposed;
-    private const string ModelHash = "72C347230107EF8A31098EC4D468A605244BEEF5F1ED00DB97EFA13518800653";
+    private const string ModelHash = "986F8279096A8FEEBA7DEBBB229C9D878CB52CAED46AD53279B2A0557BF121D7";
     private const string ModelUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2";
 
     public async Task SpeakAsync(string text, string voice, CancellationToken cancellationToken)

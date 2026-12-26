@@ -107,7 +107,7 @@ public sealed class FlowPipelineTests
         Assert.Equal(1, rig.Paster.Pins); // the focused field is recorded again at key-up
         Assert.Empty(rig.Held);
         Assert.Equal(2, rig.Words);
-        Assert.Contains(rig.Statuses, s => s.State == FlowState.Pasted);
+        lock (rig.Statuses) Assert.Contains(rig.Statuses, s => s.State == FlowState.Pasted);
         Assert.False(rig.Pipeline.IsBusy);
     }
 
@@ -233,7 +233,7 @@ public sealed class FlowPipelineTests
         Assert.Equal(paragraph, Assert.Single(rig.Paster.Pastes).Text);
         Assert.Empty(rig.Held);
         Assert.Equal(0, rig.Words);
-        Assert.Contains(rig.Statuses, s => s.State == FlowState.Copied && s.Detail == "Focus changed. Item was copied to your clipboard");
+        lock (rig.Statuses) Assert.Contains(rig.Statuses, s => s.State == FlowState.Copied && s.Detail == "Focus changed. Item was copied to your clipboard");
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class FlowPipelineTests
         rig.Paster.Outcome = outcome;
         rig.Pipeline.Press();
         await rig.Pipeline.Release();
-        Assert.DoesNotContain(rig.Statuses, s => s.State == FlowState.Pasted);
+        lock (rig.Statuses) Assert.DoesNotContain(rig.Statuses, s => s.State == FlowState.Pasted);
         Assert.Contains(reason, rig.LastDetail);
         Assert.Equal(0, rig.Words);
         Assert.Equal(["hello world"], rig.Held); // handed back for the user to copy, not put on the clipboard
@@ -310,7 +310,7 @@ public sealed class FlowPipelineTests
         rig.Paster.Outcome = new FlowPasteResult(FlowPasteOutcome.PartlyTyped, " world");
         rig.Pipeline.Press();
         await rig.Pipeline.Release();
-        Assert.DoesNotContain(rig.Statuses, s => s.State == FlowState.Pasted);
+        lock (rig.Statuses) Assert.DoesNotContain(rig.Statuses, s => s.State == FlowState.Pasted);
         Assert.Contains("partway", rig.LastDetail);
         Assert.Equal([" world"], rig.Held); // copying it can't duplicate "hello", already in the field
     }
