@@ -9,6 +9,7 @@
     <Compile Include="../DynamicIsland.Windows/Models/WorkspaceItems.cs" Link="WorkspaceItems.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/ObservableObject.cs" Link="ObservableObject.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/WorkspaceNotes.cs" Link="WorkspaceNotes.cs" />
+    <Compile Include="../DynamicIsland.Windows/Infrastructure/SettingsPreviewLayout.cs" Link="SettingsPreviewLayout.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Core/WorkspaceTransferService.cs" Link="WorkspaceTransferService.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/AlbumBlur.cs" Link="AlbumBlur.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/MathReplyMarkup.cs" Link="MathReplyMarkup.cs" />

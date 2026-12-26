@@ -117,7 +117,7 @@ internal static partial class UpgradeVerification
                 "Settings opens directly on its destination without a whole-window or page fade");
             await Idle();
             check(editor.GraphiteSettingsShell.Clip is RectangleGeometry clip && clip.Rect.Size == editor.GraphiteSettingsShell.RenderSize
-                && (editor.ActualWidth >= 1060 || editor.PreviewColumn.Width.Value == 0),
+                && (editor.ActualWidth >= 1000 || editor.PreviewColumn.ActualWidth < 1),
                 "Reopening Settings keeps its rounded outline and fitted columns");
             if (i < 2)
             {

@@ -240,7 +240,8 @@ internal static partial class UpgradeVerification
                     await CaptureSutraAsync(fixtureEditor, output, "settings-search");
                     fixtureEditor.OpenSearch(nameof(SettingsViewModel.ShowRamInCompact)); await Idle();
                     var ramToggle = FeatureLogicalDescendants(fixtureEditor).OfType<System.Windows.Controls.CheckBox>()
-                        .Single(x => x.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)?.ParentBinding.Path?.Path == nameof(SettingsViewModel.ShowRamInCompact));
+                        .Single(x => x.IsVisible && x.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)
+                            ?.ParentBinding.Path?.Path == nameof(SettingsViewModel.ShowRamInCompact));
                     var click = typeof(System.Windows.Controls.Primitives.ToggleButton).GetMethod("OnClick", BindingFlags.NonPublic | BindingFlags.Instance)!;
                     var updates = fullUpdates;
                     click.Invoke(ramToggle, null);
@@ -268,45 +269,13 @@ internal static partial class UpgradeVerification
                         "Manual dimensions clear the shape selection");
                     fixtureEditorVm.ApplyIslandPresetCommand.Execute("Pill"); await Idle();
                     Check(pillOption.IsChecked == true && fixtureEditorVm.ActiveIslandPreset == "Pill", "The active shape is marked in Settings");
-                    Check(fullUpdates == shapeUpdates && vm.ShowCompactStatusContent &&
-                        ((FrameworkElement)fixtureEditor.FindName("PreviewPill")).Width == shell.Width,
-                        "Layout edits update the island and preview without reconfiguring unrelated services");
+                    Check(fullUpdates == shapeUpdates && vm.ShowCompactStatusContent,
+                        "Layout edits update the island without reconfiguring unrelated services");
                     Check(shell.ActualWidth == 230 && shell.ActualHeight == 44 && shell.CornerRadius.TopLeft == 22 &&
                         fixtureEditorVm.SelectedSectionKey == "appearance", "Pill preset restores the stock shape from custom dimensions");
                     await Task.Delay(245);
                     await CaptureSutraAsync(fixtureEditor, output, "pill-settings");
-                    void Preview(string name) => ((System.Windows.Controls.Button)fixtureEditor.FindName(name))
-                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-                    var settingsScroll = (ScrollViewer)fixtureEditor.FindName("SettingsContentScroller");
-                    var priorOffset = settingsScroll.VerticalOffset;
-                    var showPreview = (FrameworkElement)fixtureEditor.FindName("ShowPreviewButton");
-                    if (showPreview.IsVisible) Preview("ShowPreviewButton");
-                    await Idle();
-                    var preview = (FrameworkElement)fixtureEditor.FindName("PreviewPill");
-                    Check(preview.IsVisible, "The live preview is accessible at the available screen width");
-                    var compactPreview = (FrameworkElement)fixtureEditor.FindName("CompactPreviewContent");
-                    var expandedPreview = (FrameworkElement)fixtureEditor.FindName("ExpandedPreviewContent");
-                    Preview("ExpandedPreviewButton");
-                    await Task.Delay(45);
-                    Preview("CompactPreviewButton");
-                    await Task.Delay(300);
-                    Check(compactPreview.IsVisible && compactPreview.Opacity == 1 && !expandedPreview.IsVisible &&
-                        Math.Abs(preview.Width - 230) < .01, "Preview reversal restores the compact size and foreground");
-                    settings.AnimationIntensity = AnimationIntensity.Reduced;
-                    vm.ApplySettings(); window.ApplySettings();
-                    Preview("ExpandedPreviewButton");
-                    Check(expandedPreview.IsVisible && expandedPreview.Opacity == 1 && !compactPreview.IsVisible,
-                        "Reduced motion switches the preview immediately");
-                    Preview("CompactPreviewButton");
-                    if (!pillOption.IsVisible)
-                    {
-                        await CaptureSutraAsync(fixtureEditor, output, "small-preview");
-                        Preview("CollapsePreviewButton"); await Idle();
-                        Check(pillOption.IsVisible && showPreview.IsVisible && Math.Abs(priorOffset - settingsScroll.VerticalOffset) < 1,
-                            "Leaving inline preview returns to the selected settings page and position");
-                    }
-                    settings.AnimationIntensity = AnimationIntensity.Normal;
-                    vm.ApplySettings(); window.ApplySettings();
+                    await VerifySettingsPreviewAsync(fixtureEditor, fixtureEditorVm, vm, window, Check, output);
                 }
                 finally { fixtureEditor.Close(); }
                 vm.IsExpanded = true;

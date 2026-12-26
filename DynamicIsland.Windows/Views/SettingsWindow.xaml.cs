@@ -27,8 +27,6 @@ public partial class SettingsWindow : Window
     }
     private readonly IslandViewModel _islandViewModel;
     private readonly IslandWindow _islandWindow;
-    private bool _previewExpanded;
-    private int _previewGeneration;
     private string? _currentSection;
     private bool _previewPaneCollapsed;
     private readonly Dictionary<string, (string Section, FrameworkElement Control)> _settingTargets = new(StringComparer.OrdinalIgnoreCase);
@@ -63,11 +61,6 @@ public partial class SettingsWindow : Window
             new RectangleGeometry(new Rect(0, 0, GraphiteSettingsShell.ActualWidth, GraphiteSettingsShell.ActualHeight), 25, 25);
         _islandViewModel = islandViewModel;
         _islandWindow = islandWindow;
-        PreviewDashboard.SizeChanged += (_, args) =>
-        {
-            if (_previewExpanded && Math.Abs(args.NewSize.Height + 2 - (double)PreviewPill.GetAnimationBaseValue(HeightProperty)) > .5)
-                UpdatePreviewSize();
-        };
         Deactivated += (_,_) => StopRecordingKey();
         DataContext = settingsViewModel;
         settingsViewModel.PropertyChanged += SettingsOnPropertyChanged;
@@ -86,11 +79,10 @@ public partial class SettingsWindow : Window
             QApiKeyBox.Clear();
             settingsViewModel.CancelWakeTraining();
         };
-        PreviewIslandData.DataContext = islandViewModel;
+        InitializePreview();
         _islandViewModel.PropertyChanged += IslandPreviewOnPropertyChanged;
         Closed += (_, _) => _islandViewModel.PropertyChanged -= IslandPreviewOnPropertyChanged;
         FlowPage.DataContext = (System.Windows.Application.Current as App)?.FlowSettings;
-        SetPreviewExpanded(false, animate: false);
         ShowSection("content");
         UpdateNavigationFilter(string.Empty);
     }
@@ -235,149 +227,9 @@ public partial class SettingsWindow : Window
         var shortWindow = height < 650;
         FlowPerformanceWave.Width = compact ? 76 : 148;
         FlowModelHeading.FontSize = compact ? 19 : 24;
-        NavigationColumn.Width = new GridLength(compact ? 185 : 232);
-        NavigationLayout.Margin = shortWindow ? new Thickness(10) : new Thickness(13, 23, 13, 16);
         SearchField.Margin = shortWindow ? new Thickness(0, 10, 0, 6) : new Thickness(0, 22, 0, 16);
-        var inset = compact ? 14 : 38;
-        SettingsContentScroller.Padding = new Thickness(inset, shortWindow ? 12 : 22, inset, 30);
         WakeTrainingMascot.Width = WakeTrainingMascot.Height = shortWindow ? 90 : 180;
-        UpdatePreviewHeight(height);
-        UpdatePreviewPane();
-    }
-
-    private void UpdatePreviewPane()
-    {
-        var available = _currentSection is "overview" or "content" or "appearance" or "position";
-        PreviewPane.Visibility = available && !_previewPaneCollapsed ? Visibility.Visible : Visibility.Collapsed;
-        ShowPreviewButton.Visibility = available && _previewPaneCollapsed ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void TogglePreviewPane_Click(object sender, RoutedEventArgs e)
-    {
-        _previewPaneCollapsed = !_previewPaneCollapsed;
-        UpdatePreviewPane();
-        if (_previewPaneCollapsed) ShowPreviewButton.Focus();
-        else
-        {
-            SurfaceMotion.Enter(PreviewPane, _islandViewModel.Settings.AnimationIntensity, 9, 0);
-            CollapsePreviewButton.Focus();
-        }
-    }
-
-    private void CompactPreview_Click(object sender, RoutedEventArgs e)
-    {
-        SetPreviewExpanded(false, animate: true);
-    }
-
-    private void ExpandedPreview_Click(object sender, RoutedEventArgs e)
-    {
-        SetPreviewExpanded(true, animate: true);
-    }
-
-    private void SetPreviewExpanded(bool expanded, bool animate)
-    {
-        if (_previewExpanded == expanded && animate) return;
-        _previewExpanded = expanded;
-        UpdatePreviewHeight(ActualHeight > 0 ? ActualHeight : Height);
-        var generation = ++_previewGeneration;
-        animate &= !_islandViewModel.IsReducedMotion && IsVisible;
-
-        CompactPreviewButton.Background = expanded ? System.Windows.Media.Brushes.Transparent : BrushFrom("#503C62");
-        ExpandedPreviewButton.Background = expanded ? BrushFrom("#503C62") : System.Windows.Media.Brushes.Transparent;
-        CompactPreviewButton.Foreground = expanded ? BrushFrom("#98989D") : System.Windows.Media.Brushes.White;
-        ExpandedPreviewButton.Foreground = expanded ? System.Windows.Media.Brushes.White : BrushFrom("#98989D");
-
-        if (!animate)
-        {
-            var (width, height) = PreviewSize(expanded);
-            PreviewPill.BeginAnimation(WidthProperty, null);
-            PreviewPill.BeginAnimation(HeightProperty, null);
-            PreviewPill.Width = width;
-            PreviewPill.Height = height;
-            CompactPreviewContent.BeginAnimation(OpacityProperty, null);
-            ExpandedPreviewContent.BeginAnimation(OpacityProperty, null);
-            CompactPreviewContent.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
-            ExpandedPreviewContent.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-            CompactPreviewContent.Opacity = expanded ? 0 : 1;
-            ExpandedPreviewContent.Opacity = expanded ? 1 : 0;
-            return;
-        }
-
-        var (targetWidth, targetHeight) = PreviewSize(expanded);
-        var oppositeWidth = expanded ? _islandViewModel.PreviewIslandWidth : PreviewDashboard.Width + 2;
-        var duration = Infrastructure.IslandMotion.Retarget(_islandWindow.MainIslandMorphDuration(expanded),
-            Math.Abs(targetWidth - PreviewPill.Width), Math.Abs(targetWidth - oppositeWidth));
-        var ease = IslandWindow.IslandMorphEase(expanded);
-        void Resize(DependencyProperty property, double target)
-        {
-            var current = (double)PreviewPill.GetValue(property);
-            PreviewPill.SetCurrentValue(property, target);
-            PreviewPill.BeginAnimation(property, new DoubleAnimation(current, target, duration)
-                { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
-        }
-        Resize(WidthProperty, targetWidth);
-        Resize(HeightProperty, targetHeight);
-
-        var showing = expanded ? ExpandedPreviewContent : CompactPreviewContent;
-        var hiding = expanded ? CompactPreviewContent : ExpandedPreviewContent;
-        var fromShowing = showing.Opacity;
-        var fromHiding = hiding.Opacity;
-        showing.Visibility = Visibility.Visible;
-        showing.Opacity = 1;
-        hiding.Opacity = 0;
-        var fadeOut = new DoubleAnimation(fromHiding, 0, duration * .45)
-            { EasingFunction = ease, FillBehavior = FillBehavior.Stop };
-        fadeOut.Completed += (_, _) => { if (generation == _previewGeneration) hiding.Visibility = Visibility.Collapsed; };
-        hiding.BeginAnimation(OpacityProperty, fadeOut);
-        showing.BeginAnimation(OpacityProperty, new DoubleAnimation(fromShowing, 1, duration * .9)
-            { EasingFunction = IslandWindow.IslandMorphEase(false), FillBehavior = FillBehavior.Stop });
-    }
-
-    private (double Width, double Height) PreviewSize(bool expanded)
-    {
-        if (!expanded)
-            return (_islandViewModel.PreviewIslandWidth, _islandViewModel.PreviewIslandHeight);
-
-        // The dashboard has its own natural height, including any accessory rows.
-        // The outer Viewbox scales the complete panel to the preview area.
-        var width = Math.Max(620, _islandWindow.Metrics().eW);
-        PreviewDashboard.Width = width - 2;
-        PreviewDashboard.FitWidth(width - 2);
-        PreviewDashboard.Measure(new System.Windows.Size(width - 2, double.PositiveInfinity));
-        return (width, PreviewDashboard.DesiredSize.Height + 2);
-    }
-
-    private void UpdatePreviewHeight(double height)
-    {
-        PreviewIslandData.Height = PreviewBackdrop.Height = _previewExpanded
-            ? Math.Clamp(height * .39, 160, 390)
-            : Math.Clamp(height * .235, 104, 235);
-    }
-
-    private void UpdatePreviewSize()
-    {
-        var (width, height) = PreviewSize(_previewExpanded);
-        PreviewPill.BeginAnimation(WidthProperty, null);
-        PreviewPill.BeginAnimation(HeightProperty, null);
-        PreviewPill.Width = width;
-        PreviewPill.Height = height;
-    }
-
-    private void SettlePresentation()
-    {
-        SurfaceMotion.Settle(SectionSurface);
-        SurfaceMotion.Settle(PreviewPane);
-        if (PreviewPill.HasAnimatedProperties || CompactPreviewContent.HasAnimatedProperties || ExpandedPreviewContent.HasAnimatedProperties)
-            SetPreviewExpanded(_previewExpanded, false);
-    }
-
-    private void IslandPreviewOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(IslandViewModel.IsReducedMotion) && _islandViewModel.IsReducedMotion)
-            SettlePresentation();
-        if (e.PropertyName is not (nameof(IslandViewModel.PreviewIslandWidth)
-            or nameof(IslandViewModel.PreviewIslandHeight))) return;
-        UpdatePreviewSize();
+        UpdatePreviewPane(width, height);
     }
 
     private void OpenTimer_Click(object sender, RoutedEventArgs e) => OpenTimerRequested?.Invoke(this, EventArgs.Empty);
@@ -389,8 +241,7 @@ public partial class SettingsWindow : Window
         var actionKey=Infrastructure.IslandKeys.ActionKey("Settings and widgets",e);
         if (Infrastructure.IslandKeys.Is("find",e))
             {
-                SettingsSearchBox.Focus();
-                SettingsSearchBox.SelectAll();
+                FocusSearch();
                 e.Handled = true;
             }
             else if (SettingsSearchBox.IsKeyboardFocusWithin && actionKey == Key.Enter && SettingsMatches.Items.Count > 0)
@@ -401,7 +252,8 @@ public partial class SettingsWindow : Window
             else if (actionKey == Key.Escape && (SettingsSearchBox.IsKeyboardFocusWithin || SettingsMatches.IsKeyboardFocusWithin))
             {
                 SettingsSearchBox.Clear();
-                SettingsSearchBox.Focus();
+                if (_previewLayout.UsesRail) CloseNavigation();
+                else SettingsSearchBox.Focus();
                 e.Handled = true;
             }
     }
@@ -598,6 +450,7 @@ public partial class SettingsWindow : Window
     {
         if (DataContext is SettingsViewModel settings) settings.SearchText = SettingsSearchBox.Text;
         var query = SettingsSearchBox.Text.Trim();
+        if (query.Length > 0) ShowNavigation();
         if (query.Length > 0) IndexSettingControls();
         var matches = SettingsSearchIndex.Search(query).Where(match => _settingTargets.ContainsKey(match.Property)).Take(4).ToArray();
         SettingsMatches.ItemsSource = matches;
@@ -642,8 +495,8 @@ public partial class SettingsWindow : Window
         ShortcutsTab.Visibility = Matches(ShortcutsTab, "shortcuts", "behavior", "command palette", "startup", "hotkey", "hover", "click-through", "always on top", "expand") ? Visibility.Visible : Visibility.Collapsed;
         AdvancedTab.Visibility = Matches(AdvancedTab, "advanced", "update", "check for updates", "version", "developer", "backup", "profiles", "warnings", "debug", "import", "export", "reset", "volume warning", "battery warning") ? Visibility.Visible : Visibility.Collapsed;
 
-        BehaviorNavLabel.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        var showIslandGroup = query.Length == 0;
+        BehaviorNavLabel.Visibility = query.Length == 0 && !RailVisible ? Visibility.Visible : Visibility.Collapsed;
+        var showIslandGroup = query.Length == 0 && !RailVisible;
         IslandNavLabel.Visibility = showIslandGroup ? Visibility.Visible : Visibility.Collapsed;
         SettingsSearchEmpty.Visibility = SettingsMatches.Visibility == Visibility.Visible || new System.Windows.Controls.Primitives.ToggleButton[] { OverviewTab, ContentTab, AppearanceTab, PositionTab, ActivitiesTab, PollingTab, QTab, FlowTab, KeyboardTab, ShortcutsTab, AdvancedTab }
             .Any(item => item.Visibility == Visibility.Visible) ? Visibility.Collapsed : Visibility.Visible;
@@ -653,7 +506,9 @@ public partial class SettingsWindow : Window
     {
         if (_currentSection != key && IsVisible)
             SurfaceMotion.Enter(SectionSurface, _islandViewModel.Settings.AnimationIntensity);
+        if (_currentSection != key) _savedPreviewOffset = 0;
         _currentSection = key;
+        _navigationOpen = false;
         UpdatePreviewPane();
         if (key == "q" && IsVisible && DataContext is SettingsViewModel editor)
             editor.RefreshAvailableModels();

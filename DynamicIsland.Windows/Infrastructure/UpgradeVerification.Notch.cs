@@ -71,7 +71,10 @@ internal static partial class UpgradeVerification
             }
             CheckAnchor("Compact notch touches the physical top edge and stays centered");
             check(shell.Clip.FillContains(new System.Windows.Point(shell.ActualWidth / 2, .1)) && !shell.Clip.FillContains(new System.Windows.Point(1, 9)) && !shell.Clip.FillContains(new System.Windows.Point(1, shell.ActualHeight - 1)), "Notch mask has a full top attachment, concave shoulders and rounded lower corners");
-            var preview = (NotchBorder)editor.FindName("PreviewPill");
+            if (editor.ShowPreviewButton.IsVisible) ClickPreviewControl(editor, "ShowPreviewButton");
+            ClickPreviewControl(editor, "CompactPreviewButton");
+            await Idle();
+            var preview = (NotchBorder)editor.CompactPlayer.FindName("PreviewPill");
             check(preview.IsNotch && preview.NotchProgress == 1 && !vm.NativeFrostActive, "Preview shares the notch mask and no rectangular backdrop leaks around it");
             SaveShell("notch-compact");
             vm.IsExpanded = true; island.ApplySettings(); await Idle();
