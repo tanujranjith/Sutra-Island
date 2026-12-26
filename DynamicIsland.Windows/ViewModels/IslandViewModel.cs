@@ -56,9 +56,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private IReadOnlyList<StockTile> _stockTiles = [];
     private IReadOnlyList<WorldClock> _worldClocks = [];
     private IReadOnlyList<LaunchEntry> _launchItems = [];
-    private QuoteItem[] _quotes = [];
-    private int _quoteIndex;
-    private readonly System.Windows.Threading.DispatcherTimer _quoteTimer = new();
     private readonly System.Windows.Threading.DispatcherTimer _visualizerTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly System.Windows.Threading.DispatcherTimer _connectivityTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private bool _wifiConnected, _wifiRefreshInProgress, _wifiRefreshRequested, _disposed;
@@ -182,7 +179,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _notificationTimer.Interval = TimeSpan.FromSeconds(1); _notificationTimer.Tick += (_, _) => PumpNotifications(); _notificationTimer.Start();
         _volumeWarningTimer.Tick += (_, _) => { _volumeWarningTimer.Stop(); _volumeWarningActive = false; RaiseMany(nameof(ShowBanner), nameof(IsAirPodsBannerActive), nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody)); };
         _airPodsBannerTimer.Tick += (_, _) => { _airPodsBannerTimer.Stop(); _airPodsBannerActive = false; RaiseMany(nameof(ShowBanner), nameof(IsAirPodsBannerActive), nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody)); };
-        _quoteTimer.Tick += (_, _) => OnUi(AdvanceQuote);
+        _quoteTimer.Tick += OnQuoteTimer;
         _visualizerTimer.Tick += (_, _) =>
         {
             if (!ShouldAnimateVisualizer)
@@ -438,7 +435,17 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaInfo Media { get => _media; private set { if (SetProperty(ref _media, value)) UpdateArtwork(value.Artwork); } }
     public AudioState Audio { get => _audio; private set => SetProperty(ref _audio, value); }
     public BatteryState Battery { get => _battery; private set => SetProperty(ref _battery, value); }
-    public bool IsExpanded { get => _isExpanded; set { if (SetProperty(ref _isExpanded, value)) { if (value) OnExpandedDuringCompactVoice(); if (value && Settings.QuoteRotation == QuoteRotation.EveryExpand) AdvanceQuote(); RaiseExpansionProperties(); } } }
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (!SetProperty(ref _isExpanded, value)) return;
+            if (value) OnExpandedDuringCompactVoice();
+            UpdateQuote(modeChanged: true);
+            RaiseExpansionProperties();
+        }
+    }
     private double _nativeFrostInset;
     public double NativeFrostInset { get=>_nativeFrostInset; set {if(SetProperty(ref _nativeFrostInset,value))RaiseMany(nameof(IslandSurfaceBrush), nameof(IslandBaseSurfaceBrush));} }
     private bool _nativeFrostActive;
@@ -559,7 +566,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public bool VisualizerSurfaceVisible
     {
         get => _visualizerSurfaceVisible;
-        set { if (_visualizerSurfaceVisible == value) return; _visualizerSurfaceVisible = value; SyncVisualizerTicker(); }
+        set { if (_visualizerSurfaceVisible == value) return; _visualizerSurfaceVisible = value; SyncVisualizerTicker(); UpdateQuote(); }
     }
     public bool IsAudioActive => Audio.Availability == AudioAvailability.Available && Audio.ActiveAudioOutput && !Audio.SystemMuted;
     public bool ShowAudioStatusText => !IsAudioActive;
@@ -774,47 +781,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             var days = (target.Date - _now.Date).Days;
             var label = string.IsNullOrWhiteSpace(Settings.CountdownLabel) ? "" : " · " + Settings.CountdownLabel;
             return days > 0 ? $"{days}d{label}" : days == 0 ? $"Today{label}" : $"{-days}d ago{label}";
-        }
-    }
-
-    // ===== Quotes =====
-    public bool ShowQuotes => Settings.QuotePlacement != QuotePlacement.Off && _quotes.Length > 0;
-    // Time-sensitive activities must stay visible even when compact quotes are enabled.
-    public bool ShowQuoteInCompact => ShowQuotes && PrimaryActivity is not (IslandActivity.Alarm or IslandActivity.Timer or IslandActivity.Q)
-        && Settings.QuotePlacement is (QuotePlacement.Compact or QuotePlacement.Both);
-    public bool ShowQuoteInExpanded => !IsQActive && ShowQuotes
-        && Settings.QuotePlacement is (QuotePlacement.Expanded or QuotePlacement.Both);
-    public string QuoteText => ShowQuotes ? _quotes[_quoteIndex % _quotes.Length].Text : string.Empty;
-    public string QuoteAuthor => ShowQuotes ? _quotes[_quoteIndex % _quotes.Length].Author : string.Empty;
-    public string QuoteAuthorDisplay => QuoteAuthor.Length > 0 ? "— " + QuoteAuthor : string.Empty;
-    public bool ShowQuoteAuthor => QuoteAuthor.Length > 0;
-    public double QuoteTextFontSize => Scaled(Settings.QuoteSize, 13);
-    public double QuoteAuthorFontSize => Scaled(Settings.QuoteSize, 10);
-
-    private void AdvanceQuote()
-    {
-        if (_quotes.Length == 0) return;
-        _quoteIndex = (_quoteIndex + 1) % _quotes.Length;
-        RaiseMany(nameof(QuoteText), nameof(QuoteAuthor), nameof(QuoteAuthorDisplay), nameof(ShowQuoteAuthor),
-            nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText));
-    }
-
-    private void ConfigureQuoteRotation()
-    {
-        _quoteTimer.Stop();
-        var interval = Settings.QuoteRotation switch
-        {
-            QuoteRotation.EveryMinute => TimeSpan.FromMinutes(1),
-            QuoteRotation.Every5Minutes => TimeSpan.FromMinutes(5),
-            QuoteRotation.Every15Minutes => TimeSpan.FromMinutes(15),
-            QuoteRotation.Every30Minutes => TimeSpan.FromMinutes(30),
-            QuoteRotation.EveryHour => TimeSpan.FromHours(1),
-            _ => TimeSpan.Zero
-        };
-        if (ShowQuotes && _quotes.Length > 1 && interval > TimeSpan.Zero)
-        {
-            _quoteTimer.Interval = interval;
-            _quoteTimer.Start();
         }
     }
 
@@ -1208,7 +1174,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _ => "No alarm"
     };
 
-    public string CompactGlyph => IsQActive ? "S" : ShowQuoteInCompact ? "\u201C"
+    public string CompactGlyph => IsQActive ? "S"
         : PrimaryActivity switch
         {
             IslandActivity.Alarm => "\uEA8F",
@@ -1222,8 +1188,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     public string CompactPrimaryText => IsQActive
         ? QCompactText
-        : ShowQuoteInCompact
-        ? QuoteText
         : PrimaryActivity switch
         {
             IslandActivity.Alarm => PrimaryAlarm.Phase == AlarmPhase.Ringing
@@ -1237,23 +1201,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             _ => ClockText
         };
 
-    public string CompactSecondaryText
-    {
-        get
-        {
-            var values = new List<string>();
-            if (ShowQuoteInCompact)
-            {
-                if (QuoteAuthor.Length > 0) values.Add(QuoteAuthor);
-                else if (Settings.ShowClock) values.Add(ClockText);
-            }
-            else
-            {
-                if (PrimaryActivity != IslandActivity.None && Settings.ShowClock) values.Add(ClockText);
-            }
-            return string.Join("  |  ", values);
-        }
-    }
+    public string CompactSecondaryText => PrimaryActivity != IslandActivity.None && Settings.ShowClock
+        ? ClockText : string.Empty;
 
     public IslandActivity PrimaryActivity => ActivityPolicy.Select(
         _timerAlarmService.State.Alarms.Any(a => a.Phase == AlarmPhase.Ringing),
@@ -2049,21 +1998,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (_expandedOrder.Length == 0) _expandedOrder = ["media", "volume", "status"];
 
-        var quotes = new List<QuoteItem>();
-        foreach (var line in (Settings.QuotesText ?? "")
-                     .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var parts = line.Split('|', 2);
-            var text = parts[0].Trim();
-            if (text.Length == 0) continue;
-            quotes.Add(new QuoteItem(text, parts.Length > 1 ? parts[1].Trim() : ""));
-        }
-        _quotes = quotes.ToArray();
-        _quoteIndex = _quoteIndex % Math.Max(1, _quotes.Length);
-        ConfigureQuoteRotation();
-        RaiseMany(nameof(ShowQuotes), nameof(ShowQuoteInCompact), nameof(ShowQuoteInExpanded),
-            nameof(QuoteText), nameof(QuoteAuthor), nameof(QuoteAuthorDisplay), nameof(ShowQuoteAuthor),
-            nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText));
+        ConfigureQuotes();
 
         var launchItems = new List<LaunchEntry>();
         foreach (var line in (Settings.QuickLaunchItems ?? "")
@@ -2233,6 +2168,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _volumeWarningTimer.Stop();
         _airPodsBannerTimer.Stop();
         _quoteTimer.Stop();
+        _quoteTimer.Tick -= OnQuoteTimer;
+        PropertyChanged -= OnQuoteActivityChanged;
         _visualizerTimer.Stop();
         _connectivityTimer.Stop();
         _qAutoCloseTimer.Stop();
@@ -2259,4 +2196,3 @@ public sealed record WorldClock(string Label, string Time);
 public sealed record LaunchEntry(string Name, string Path, string Glyph);
 public sealed record OutputDeviceItem(string Id, string Name, bool IsCurrent);
 public sealed record StockTile(string Symbol, string PriceText, string ChangeText, bool Up, System.Windows.Media.PointCollection Spark);
-public sealed record QuoteItem(string Text, string Author);

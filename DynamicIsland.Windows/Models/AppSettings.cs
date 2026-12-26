@@ -6,8 +6,6 @@ public enum IslandSize { Compact, Normal, Large }
 public enum IslandVisualMode { Apple, Stats }
 public enum AnimationIntensity { Reduced, Normal, Expressive }
 public enum PositionMode { TopCenter, TopLeft, TopRight, Manual, MiddleLeft, Center, MiddleRight, BottomLeft, BottomCenter, BottomRight }
-public enum QuotePlacement { Off, Compact, Expanded, Both }
-public enum QuoteRotation { Static, EveryExpand, EveryMinute, Every5Minutes, Every15Minutes, Every30Minutes, EveryHour }
 public enum QCaptureMode { ActiveWindow, ActiveMonitor }
 
 public sealed class AppSettings
@@ -156,9 +154,11 @@ public sealed class AppSettings
 
     // ===== Quotes =====
     public QuotePlacement QuotePlacement { get; set; } = QuotePlacement.Off;
-    public QuoteRotation QuoteRotation { get; set; } = QuoteRotation.Static;
+    // An explicit Static (zero) in an existing file still overrides this default.
+    public QuoteRotation QuoteRotation { get; set; } = QuoteRotation.EveryHour;
     public string QuotesText { get; set; } = ""; // one quote per line, optional "| author" suffix
     public int QuoteSize { get; set; } = 100;
+    public int QuoteDisplaySeconds { get; set; } // 0 = automatic reading time for timed quotes
 
     // ===== Stocks / crypto (csv of symbols, e.g. AAPL,MSFT,BTC-USD) =====
     public bool ShowStocks { get; set; }

@@ -811,6 +811,73 @@
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown label" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding CountdownLabel, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown date" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding CountdownDate, UpdateSourceTrigger=LostFocus}" ToolTip="yyyy-MM-dd" /></Grid></Border>
                         </StackPanel></Border>
+                        <TextBlock Text="Quotes" Style="{StaticResource GroupLabel}" />
+                        <Border Style="{StaticResource InsetGroup}">
+                            <StackPanel>
+                                <Border Style="{StaticResource PreferenceRow}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Placement" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="Choose where your quotes appear. Turning them off keeps your list." Style="{StaticResource RowDescription}"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" Width="174" Style="{StaticResource FieldCombo}" VerticalAlignment="Center"
+                                                  ItemsSource="{Binding QuotePlacementOptions}" SelectedItem="{Binding QuotePlacement, Mode=TwoWay}"
+                                                  AutomationProperties.Name="Quote placement"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource PreferenceRow}">
+                                    <StackPanel>
+                                        <TextBlock Text="Your quotes" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock x:Name="QuoteFormatHint" Style="{StaticResource RowDescription}" Margin="0,4,0,10"
+                                                   Text="Enter one quote per line. To include an author, use Quote text | Author."/>
+                                        <TextBox Style="{StaticResource FieldText}" Height="108" VerticalContentAlignment="Top" Padding="10,8"
+                                                 Text="{Binding QuotesText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                                 AutomationProperties.Name="Your quotes" AutomationProperties.HelpText="{Binding Text, ElementName=QuoteFormatHint}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource PreferenceRow}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Rotation" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock Text="Keep one quote, change it when the Island expands, or show quotes at intervals." Style="{StaticResource RowDescription}"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" Width="174" Style="{StaticResource FieldCombo}" VerticalAlignment="Center"
+                                                  ItemsSource="{Binding QuoteRotationOptions}" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding QuoteRotation, Mode=TwoWay}" AutomationProperties.Name="Quote rotation"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource PreferenceRow}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Reading time" Style="{StaticResource RowTitle}"/>
+                                            <TextBlock x:Name="QuoteTimingHint" Style="{StaticResource RowDescription}"
+                                                       Text="Applies only to timed intervals. Auto gives you more time for longer quotes."/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" Width="174" Style="{StaticResource FieldCombo}" VerticalAlignment="Center"
+                                                  ItemsSource="{Binding QuoteDurationOptions}" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding QuoteDisplaySeconds, Mode=TwoWay}" AutomationProperties.Name="Quote reading time"
+                                                  AutomationProperties.HelpText="{Binding Text, ElementName=QuoteTimingHint}"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource LastPreferenceRow}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Text size" Style="{StaticResource RowTitle}"/>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Slider Style="{StaticResource FieldSlider}" Minimum="60" Maximum="160" SmallChange="1" LargeChange="10"
+                                                    TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Quote text size in percent"
+                                                    Value="{Binding QuoteSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBlock Text="{Binding QuoteSize, StringFormat={}{0}%}" Width="48" Foreground="#99D6FF"
+                                                       TextAlignment="Right" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                     <StackPanel Tag="{Binding ElementName=WidgetsWindows}" Visibility="{Binding IsChecked, ElementName=WidgetsWindows, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="Windows integrations" Style="{StaticResource GroupLabel}" />

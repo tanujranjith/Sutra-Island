@@ -6,6 +6,11 @@ namespace DynamicIsland.Windows.Tests;
 public sealed class SettingsSearchIndexTests
 {
     [Theory]
+    [InlineData("quotes authors", "QuotesText")]
+    [InlineData("quotes compact", "QuotePlacement")]
+    [InlineData("quotes hourly", "QuoteRotation")]
+    [InlineData("quotes duration", "QuoteDisplaySeconds")]
+    [InlineData("quote font", "QuoteSize")]
     [InlineData("pill shape", "ApplyIslandPresetCommand")]
     [InlineData("Flow failed paste", "CopyHeldTextCommand")]
     [InlineData("Flow vocabulary", "Vocabulary")]

@@ -211,7 +211,9 @@ public sealed class SettingsService(LoggingService log)
             !settings.QShortcuts.Any(shortcut => string.Equals(shortcut.Name, settings.QHotkeyShortcut, StringComparison.OrdinalIgnoreCase)))
             settings.QHotkeyShortcut = "";
         if (!Enum.IsDefined(settings.QuotePlacement)) settings.QuotePlacement = QuotePlacement.Off;
-        if (!Enum.IsDefined(settings.QuoteRotation)) settings.QuoteRotation = QuoteRotation.Static;
+        if (!Enum.IsDefined(settings.QuoteRotation)) settings.QuoteRotation = QuoteRotation.EveryHour;
+        settings.QuotesText ??= "";
+        settings.QuoteDisplaySeconds = QuoteOptions.NormalizeDisplaySeconds(settings.QuoteDisplaySeconds);
         settings.QuoteSize = Math.Clamp(settings.QuoteSize, 60, 160);
     }
 

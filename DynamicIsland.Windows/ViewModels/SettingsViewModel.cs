@@ -452,11 +452,35 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ===== Quotes =====
     public Array QuotePlacementOptions => Enum.GetValues<QuotePlacement>();
-    public Array QuoteRotationOptions => Enum.GetValues<QuoteRotation>();
+    // FieldCombo displays SelectedItem.ToString(), while SelectedValue persists the original enum or integer.
+    public sealed record QuoteOption<T>(T Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
+    public IReadOnlyList<QuoteOption<QuoteRotation>> QuoteRotationOptions { get; } =
+    [
+        new(QuoteRotation.Static, "Static"),
+        new(QuoteRotation.EveryExpand, "On each expansion"),
+        new(QuoteRotation.EveryMinute, "Every minute"),
+        new(QuoteRotation.Every5Minutes, "Every 5 minutes"),
+        new(QuoteRotation.Every15Minutes, "Every 15 minutes"),
+        new(QuoteRotation.Every30Minutes, "Every 30 minutes"),
+        new(QuoteRotation.EveryHour, "Every hour")
+    ];
+    public IReadOnlyList<QuoteOption<int>> QuoteDurationOptions { get; } =
+    [
+        new(0, "Auto (5–10 seconds)"),
+        .. Enumerable.Range(5, 26).Select(s => new QuoteOption<int>(s, $"{s} seconds"))
+    ];
     public QuotePlacement QuotePlacement { get => _settings.QuotePlacement; set => Set(v => _settings.QuotePlacement = v, value); }
     public QuoteRotation QuoteRotation { get => _settings.QuoteRotation; set => Set(v => _settings.QuoteRotation = v, value); }
     public string QuotesText { get => _settings.QuotesText; set => Set(v => _settings.QuotesText = v ?? "", value); }
     public int QuoteSize { get => _settings.QuoteSize; set => SetSize(v => _settings.QuoteSize = v, value, 60, 160); }
+    public int QuoteDisplaySeconds
+    {
+        get => _settings.QuoteDisplaySeconds;
+        set => Set(v => _settings.QuoteDisplaySeconds = v, QuoteOptions.NormalizeDisplaySeconds(value));
+    }
     public bool ShowStocks { get => _settings.ShowStocks; set => Set(v => _settings.ShowStocks = v, value); }
     public string StockSymbols { get => _settings.StockSymbols; set => Set(v => _settings.StockSymbols = v ?? "", value); }
     public bool ShowWorldClocks { get => _settings.ShowWorldClocks; set => Set(v => _settings.ShowWorldClocks = v, value); }

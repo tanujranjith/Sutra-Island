@@ -522,6 +522,17 @@
         </Style>
 
 
+        <Style x:Key="QuoteProse" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Georgia, Cambria, Segoe UI"/>
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Setter Property="Foreground" Value="{Binding PrimaryTextBrush}"/>
+        </Style>
+        <Style x:Key="QuoteMark" TargetType="Path">
+            <Setter Property="Data" Value="M12,0 C5,3 0,7 0,14 C0,21 10,22 10,15 C10,11 7,10 5,10 Q6,6 13,3 Z M27,0 C20,3 15,7 15,14 C15,21 25,22 25,15 C25,11 22,10 20,10 Q21,6 28,3 Z"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Fill" Value="{Binding AccentBrush}"/>
+        </Style>
     </Window.Resources>
 
     <Grid Background="{x:Null}">
@@ -567,6 +578,7 @@
                                       Opacity="{Binding AlbumWashOpacity}" RenderOptions.BitmapScalingMode="Linear"/>
                 </Grid>
 
+                <Grid x:Name="CompactLane" ClipToBounds="True">
                 <!-- Compact: one calm, glanceable status strip — media, RAM, and time. -->
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
@@ -575,7 +587,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.ColumnSpan="3" Margin="-14,0,-16,0" Background="{DynamicResource QSurface}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" CornerRadius="34" IsHitTestVisible="False" Visibility="{Binding QShowCompactComparison, Converter={StaticResource BoolToVisibility}}" />
-                    <Grid Width="{Binding CompactAlbumSize}" Height="{Binding CompactAlbumSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactArtSurface, Converter={StaticResource BoolToVisibility}}">
+                    <Grid x:Name="CompactArtSlot" Width="{Binding CompactAlbumSize}" Height="{Binding CompactAlbumSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactArtSurface, Converter={StaticResource BoolToVisibility}}">
                         <Border CornerRadius="{Binding CompactIconCorner}" Background="{Binding IslandCardBrush}">
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CompactActivityMark}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                         </Border>
@@ -583,7 +595,7 @@
                                           ReducedMotion="{Binding IsReducedMotion}" RenderOptions.BitmapScalingMode="HighQuality"
                                           Visibility="{Binding ShowCompactArt, Converter={StaticResource BoolToVisibility}}"/>
                     </Grid>
-                    <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel x:Name="CompactMediaSlot" Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding CompactMediaSubtitle}" ToolTip="{Binding MediaArtist}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -607,7 +619,9 @@
                     </Grid>
                     <TextBlock Grid.ColumnSpan="3" Text="{Binding QCompactText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactPrimaryFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0" Visibility="{Binding ShowCompactHolePunchQOutput, Converter={StaticResource BoolToVisibility}}" />
                     <StackPanel x:Name="CompactStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
-                        <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                        <Grid x:Name="CompactWaveSlot">
+                            <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                        </Grid>
                         <Border Width="1" Height="26" Margin="{Binding CompactDividerMargin}" Background="{Binding IslandDividerBrush}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}" />
                         <StackPanel Margin="{Binding CompactRamMargin}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="RAM" FontFamily="{Binding UiFontFamily}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=8}" Foreground="{Binding SecondaryTextBrush}" HorizontalAlignment="Right" />
@@ -658,13 +672,15 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Visibility="{Binding ShowMedia, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel x:Name="StatsMediaSlot" VerticalAlignment="Center" Visibility="{Binding ShowMedia, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding CompactPrimaryText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactPrimaryFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding CompactSecondaryText}" Margin="0,2,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactSecondaryFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Border Grid.Column="1" Width="1" Height="30" Margin="10,0" Background="{Binding IslandDividerBrush}" />
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <views:CompactEqualizerView x:Name="StatsCompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                    <StackPanel x:Name="StatsStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Grid x:Name="StatsCompactWaveSlot">
+                            <views:CompactEqualizerView x:Name="StatsCompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                        </Grid>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
                         <TextBlock Text="{Binding ClockTimeText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactClockFontSize}" Visibility="{Binding ShowClock, Converter={StaticResource BoolToVisibility}}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" HorizontalAlignment="Right" /><TextBlock Text="{Binding CompactDateText}" ToolTip="{Binding DateToolTip}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" Foreground="{Binding SecondaryTextBrush}" HorizontalAlignment="Right" Visibility="{Binding ShowCompactDate, Converter={StaticResource BoolToVisibility}}" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding ShowCompactBattery, Converter={StaticResource BoolToVisibility}}">
@@ -672,6 +688,13 @@
                             <TextBlock Text="{Binding BatteryText}" Margin="4,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9.5}" Foreground="{Binding SecondaryTextBrush}" />
                         </StackPanel>
                     </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                    <StackPanel x:Name="QuoteRoll" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Margin="14,0,0,0" Visibility="Collapsed" Background="Transparent" Focusable="True" AutomationProperties.LiveSetting="Polite">
+                        <Path Style="{StaticResource QuoteMark}" Width="15" Height="12" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="QuoteRollText" Style="{StaticResource QuoteProse}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
 
@@ -1331,6 +1354,46 @@
                     </Popup>
 
                 </Grid></ScrollViewer>
+
+                <Grid x:Name="QuoteShelf" VerticalAlignment="Top" Background="Transparent" Visibility="Collapsed"
+                      MouseLeftButtonDown="QuoteShelf_MouseLeftButtonDown" Focusable="True" AutomationProperties.LiveSetting="Polite">
+                    <Border Height="1" VerticalAlignment="Top" Margin="18,0" Background="{Binding IslandDividerBrush}"/>
+                    <Grid x:Name="QuoteColumn" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Path Style="{StaticResource QuoteMark}" Width="18" Height="14" Margin="0,4,8,0" VerticalAlignment="Top"/>
+                        <ScrollViewer x:Name="QuoteScroller" Grid.Column="1" HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Disabled" CanContentScroll="False" Padding="0"
+                                      PanningMode="VerticalOnly" Focusable="False" AutomationProperties.Name="Quote">
+                            <TextBlock x:Name="QuoteProseText" Style="{StaticResource QuoteProse}" TextWrapping="Wrap"
+                                       LineStackingStrategy="BlockLineHeight" TextTrimming="WordEllipsis"/>
+                        </ScrollViewer>
+                        <Grid x:Name="QuoteFooter" Grid.Column="1" Grid.Row="1" Margin="0,5,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock x:Name="QuoteByline" VerticalAlignment="Center" Foreground="{Binding SecondaryTextBrush}"
+                                       FontFamily="{Binding UiFontFamily}" TextTrimming="CharacterEllipsis" Margin="0,0,5,0"/>
+                            <Button x:Name="QuoteToggle" Grid.Column="1" Click="QuoteToggle_Click" Padding="6,5" MinHeight="28"
+                                    FontSize="12" FontWeight="SemiBold" Cursor="Hand" Foreground="{Binding AccentBrush}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="LinkBorder" BorderThickness="1" BorderBrush="Transparent" CornerRadius="11"
+                                                Background="Transparent" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="LinkBorder" Property="Background" Value="{Binding IslandCardBrush}"/></Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="LinkBorder" Property="BorderBrush" Value="{Binding PrimaryTextBrush}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="QuoteToggleLabel"/>
+                                    <TextBlock x:Name="QuoteChevron" FontFamily="Segoe Fluent Icons" FontSize="10" VerticalAlignment="Center" Margin="7,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Grid>
 
                 <Border x:Name="WorkspaceGlanceOverlay" Panel.ZIndex="15" Background="{Binding IslandSurfaceBrush}"
                         CornerRadius="{Binding IslandInnerCornerRadius}" Visibility="Collapsed" IsHitTestVisible="False">

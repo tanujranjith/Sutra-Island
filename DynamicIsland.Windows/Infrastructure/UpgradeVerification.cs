@@ -56,6 +56,65 @@ internal static partial class UpgradeVerification
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
         void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_QUOTES") == "1")
+        {
+            // Use persistent presentation so snapshots never depend on wall-clock timing.
+            settings.ExpandOnHover = false;
+            settings.AutoHideFullscreen = false;
+            settings.ShowRamInCompact = true;
+            settings.Theme = ThemeMode.OLED;
+            settings.QuoteRotation = QuoteRotation.Static;
+            settings.QuotePlacement = QuotePlacement.Both;
+            settings.IslandWidth = 360;
+            settings.IslandHeight = 44;
+            settings.QuotesText = "Look up. | Ada";
+            vm.IsExpanded = false;
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Capture("quote-roll");
+            Check(window.QuoteRoll.IsVisible && !window.QuoteShelf.IsVisible && window.CompactStatusLane.IsVisible
+                && window.CompactMediaSlot.Opacity == 0 && window.QuoteRollText.Text == "Look up.",
+                "A fitting quote uses the left slot and leaves status visible");
+
+            settings.IslandWidth = 72;
+            settings.IslandHeight = 38;
+            settings.QuoteSize = 160;
+            settings.QuotesText = string.Concat(Enumerable.Repeat("Watch the last light before the street turns blue. ", 20)) + "| Ada";
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Capture("quote-shelf");
+            var preview = window.QuoteScroller.ActualHeight;
+            Check(!window.QuoteRoll.IsVisible && window.QuoteShelf.IsVisible && window.QuoteToggle.IsVisible
+                && window.QuoteByline.Text == "— Ada" && window.CompactMediaSlot.Opacity == 1
+                && preview > 0 && preview <= window.QuoteProseText.LineHeight * 4 + 1,
+                "Narrow Island opens a bounded preview with attribution");
+            window.QuoteToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Capture("quote-reading");
+            Check(window.QuoteScroller.ActualHeight > preview && window.QuoteScroller.ScrollableHeight > 0
+                && window.QuoteToggleLabel.Text == "Show less", "The entire quote can be read");
+            window.QuoteToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Capture("quote-folded");
+            Check(Math.Abs(window.QuoteScroller.ActualHeight - preview) < 1, "Show less restores the preview");
+
+            settings.IslandWidth = 230;
+            settings.QuoteSize = 100;
+            vm.IsExpanded = true;
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Capture("quote-dashboard");
+            Check(window.QuoteShelf.IsVisible && !window.QuoteRoll.IsVisible
+                && window.QuoteShelf.Margin.Top + 2 >= window.ExpandedViewport.ActualHeight,
+                "The expanded quote sits below the dashboard");
+            vm.SetQuoteObscured(true);
+            await Capture("quote-interrupted");
+            Check(!window.QuoteRoll.IsVisible && !window.QuoteShelf.IsVisible,
+                "An intervening activity clears both quote surfaces");
+            bindingLog.Flush();
+            File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
+            window.Close();
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_FLOW") == "1")
         {
             var oldFlowSettings = new AppSettings { SchemaVersion = 17, FlowDoubleTap = false, FlowEditKey = "Ctrl+Shift+W" };

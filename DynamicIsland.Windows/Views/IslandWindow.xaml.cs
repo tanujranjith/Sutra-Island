@@ -108,7 +108,7 @@ public partial class IslandWindow : Window
         _collapseTimer.Tick += (_, _) =>
         {
             _collapseTimer.Stop();
-            if (!EmojiOpen && !_viewModel.ShowQSurface && !_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
+            if (!QuoteShelf.IsKeyboardFocusWithin && !_quoteFull && !EmojiOpen && !_viewModel.ShowQSurface && !_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
                 && QMenuButton?.ContextMenu?.IsOpen != true
                 && QProviderSelector?.IsDropDownOpen != true && QModelSelector?.IsDropDownOpen != true
                 && QEffortSelector?.IsDropDownOpen != true
@@ -173,6 +173,7 @@ public partial class IslandWindow : Window
         InputManager.Current.PreProcessInput += OnOutputPickerInput;
         _viewModel.PropertyChanged += ViewModelOnPropertyChanged;
         InitializeCompactVoice();
+        InitializeQuotes();
         _viewModel.NotificationGroupOpenRequested += OnNotificationGroupOpen;
         _timerViewModel.PropertyChanged += TimerViewModelOnPropertyChanged;
         _timerViewModel.ShowAlarmTabRequested += TimerViewModel_ShowAlarmTabRequested;
@@ -366,6 +367,7 @@ public partial class IslandWindow : Window
     }
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        OnQuotePropertyChanged(e.PropertyName);
         if (e.PropertyName is nameof(IslandViewModel.QThemePalette) or nameof(IslandViewModel.IsDarkTheme)) ApplyQTheme();
         if (e.PropertyName is nameof(IslandViewModel.QCanStop) or nameof(IslandViewModel.QNeedsConsent) or nameof(IslandViewModel.QCanRetry))
             UpdateQPromptComposer();
@@ -800,7 +802,7 @@ public partial class IslandWindow : Window
     // HWND (and the area around the pill stays click-through). (pillCompact, pillExpanded, window)
     // Quotes add a footer only when enabled. Keep the original canvas otherwise, because a transparent
     // WPF window has to redraw its whole canvas while the island animates.
-    private const double CanvasW = 1200d, BaseCanvasH = 330d, QuoteFooterHeight = 56d;
+    private const double CanvasW = 1200d, BaseCanvasH = 330d;
     private const double QSurfaceExtraHeight = 220d;
     // The Stats dashboard is taller than the Apple activity deck (album art plus three
     // stacked tiles instead of one compact row). Reserve this space even when the user
@@ -810,7 +812,7 @@ public partial class IslandWindow : Window
         (double Width, double Height)? workArea = null)
     {
         var available = workArea ?? AvailableWorkArea;
-        var quoteSpace = _viewModel.ShowQuoteInExpanded ? QuoteFooterHeight : 0d;
+        var quoteSpace = ExpandedQuoteHeight;
         var timerSpace = _liveTimerVisible ? LiveTimerExtraHeight : 0d;
         var statsSpace = _viewModel.IsStatsStyle ? StatsDashboardExtraHeight : 0d;
         var qSpace = _viewModel.ShowQSurface ? QSurfaceExtraHeight : 0d;
@@ -874,7 +876,7 @@ public partial class IslandWindow : Window
             var w = _viewModel.Settings.AutoGrowPill
                 ? Math.Clamp(d.Width + 2, m.eW, Math.Max(m.eW, Math.Min(CanvasW - 24, available.Width - 24)))
                 : m.eW;
-            var h = WindowSizingPolicy.AntiClippingDimension(m.eH, d.Height + 2, m.winH - 12);
+            var h = WindowSizingPolicy.AntiClippingDimension(m.eH, d.Height + 2 + ExpandedQuoteHeight, m.winH - 12);
             return (WindowSizingPolicy.BoundedDimension(w, available.Width), WindowSizingPolicy.BoundedDimension(h, available.Height, 76));
         }
         catch { return (m.eW, m.eH); }
@@ -926,12 +928,18 @@ public partial class IslandWindow : Window
             _updateConfirmationCancellation.Cancel();
         var expanded = _viewModel.IsExpanded;
         var available = AvailableWorkArea;
+        LayoutQuote(available);
         var m = Metrics(available);
         ConfigureExpandedContent(m.eW, m.eH);
         if (!expanded && double.IsNaN(ExpandedViewport.Width))
             SizeExpandedViewport(m.eW, m.eH);
 
         var (targetPillWidth, targetPillHeight) = expanded ? ExpandedPillSize(m, available) : (m.cW, m.cH);
+        if (!expanded && _quoteShelfHeight > 0)
+        {
+            targetPillWidth = _quoteShelfWidth;
+            targetPillHeight += _quoteShelfHeight;
+        }
         if (OverlaySize is { } flowSize)
         {
             targetPillWidth = Math.Min(flowSize.Width, Math.Max(100, available.Width - 24));
@@ -944,14 +952,15 @@ public partial class IslandWindow : Window
                 EmojiHost.Height = targetPillHeight - GlassShell.BorderThickness.Top - GlassShell.BorderThickness.Bottom;
             }
         }
-        UpdateTimerOrbLayout(m.cW, m.cH);
-        UpdatePrivacyIndicatorLayout(targetPillWidth, targetPillHeight);
+        var headerHeight = !expanded && _quoteShelfHeight > 0 ? m.cH : targetPillHeight;
+        UpdateTimerOrbLayout(!expanded && _quoteShelfHeight > 0 ? targetPillWidth : m.cW, m.cH);
+        UpdatePrivacyIndicatorLayout(targetPillWidth, headerHeight);
         // The timer panel carries no drop shadow; keep just enough edge room for its 8px
         // top offset so the panel never clips at the HWND boundary.
         const double timerEdgePadding = 12d;
         var desiredWindowHeight = _timerPanelOpen ? Math.Max(m.winH, TimerPanelHeight + timerEdgePadding) : m.winH;
         var desiredWindowWidth = _timerPanelOpen ? Math.Max(m.winW, TimerPanelWidth + timerEdgePadding) : m.winW;
-        if (OverlaySize != null)
+        if (OverlaySize != null || _quoteShelfHeight > 0)
             desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + 20);
         // Keep the outgoing picker inside the native window until the mask closes.
         if (EmojiOnCanvas && !EmojiOpen)
@@ -1092,7 +1101,9 @@ public partial class IslandWindow : Window
     private void SizeExpandedViewport(double width, double height)
     {
         ExpandedViewport.Width = width;
-        ExpandedViewport.Height = height;
+        ExpandedViewport.Height = Math.Max(1, height - ExpandedQuoteHeight);
+        if (ExpandedQuoteHeight > 0)
+            QuoteShelf.Margin = new Thickness(0, Math.Max(0, ExpandedViewport.Height - 2), 0, 0);
     }
 
     // A WPF effect on the layered shell composites the whole changing subtree. Keep
@@ -1292,6 +1303,11 @@ public partial class IslandWindow : Window
             }
         }
 
+        if (!QuoteVisible || _viewModel.IsExpanded)
+        {
+            CompactLane.Height = double.NaN;
+            CompactLane.VerticalAlignment = VerticalAlignment.Stretch;
+        }
         var closedEmoji = EmojiOnCanvas && !EmojiOpen;
         if (EmojiOnCanvas) SettleEmoji();
         ApplyVisualMode();
@@ -1681,6 +1697,7 @@ public partial class IslandWindow : Window
         _idleTimer.Stop();
         SetDimmed(false);
         if (_flowOverlayActive || EmojiOpen) return;
+        if (QuoteShelf.IsMouseOver || QuoteRoll.IsMouseOver) return;
         RememberEmojiField();
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
         if (_viewModel.CompactVoiceVisible) { _viewModel.SetCompactVoiceHovered(true); return; }

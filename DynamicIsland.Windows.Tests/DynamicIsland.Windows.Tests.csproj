@@ -15,6 +15,8 @@
     <Compile Include="../DynamicIsland.Windows/Infrastructure/CommandPalette/WindowsLaunchCatalog.cs" Link="WindowsLaunchCatalog.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/OrderedBackgroundWork.cs" Link="OrderedBackgroundWork.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/CommandPalette/GoogleSearch.cs" Link="GoogleSearch.cs" />
+    <Compile Include="../DynamicIsland.Windows/Models/QuoteOptions.cs" Link="QuoteOptions.cs" />
+    <Compile Include="../DynamicIsland.Windows/ViewModels/QuotePresentation.cs" Link="QuotePresentation.cs" />
     <Compile Include="../DynamicIsland.Windows/Models/WakeVoiceProfile.cs" Link="WakeVoiceProfile.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Q/WakeDetectionPolicy.cs" Link="WakeDetectionPolicy.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Q/WakeTrainingSession.cs" Link="WakeTrainingSession.cs" />
