@@ -1,3 +1,14 @@
+# Sutra Island v1.12.0
+
+## Adaptive album blur
+
+- Expand the Island to see the colors of your current cover behind the player. The cover stays sharp, and the title and artist sit above full-width playback controls.
+- Colors crossfade when the artwork changes. Reduced motion switches covers immediately. Missing or unreadable artwork clears the background.
+- For a pure black compact Island, choose **Settings → Appearance → Theme → OLED**. Turn on **Appearance → Colors → Album backdrop** for color when expanded, or leave it off for black in both sizes.
+- New installs start with Album backdrop on. The update keeps your saved setting.
+
+---
+
 # Sutra Island v1.11.1
 
 This is the first published 1.11 build. It includes the updated Kokoro voice model from the [upstream audio fix](https://github.com/k2-fsa/sherpa-onnx/pull/4603).

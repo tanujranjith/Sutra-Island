@@ -108,7 +108,7 @@ public sealed class AppSettings
     public string AccentColorHex { get; set; } = "#5AA7FF";
     public string TextColorHex { get; set; } = "";   // empty = follow theme
     public bool AdaptiveAccent { get; set; } = true; // pull accent from album art
-    public bool AlbumBackdrop { get; set; }
+    public bool AlbumBackdrop { get; set; } = true;
     public string FontFamilyName { get; set; } = "Segoe UI Variable Text";
     public const int MinimumIslandFontSizePercent = 80;
     public const int MaximumIslandFontSizePercent = 140;

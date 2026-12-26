@@ -543,34 +543,28 @@
             <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
                 <Border x:Name="BackgroundLayer" Background="Transparent" CornerRadius="{Binding IslandInnerCornerRadius}" IsHitTestVisible="False" />
 
-                <Grid x:Name="MediaBackdrop" IsHitTestVisible="False">
+                <!-- Follow the existing expanded-content morph, including interrupted collapses. -->
+                <Grid x:Name="MediaBackdrop" IsHitTestVisible="False"
+                      Opacity="{Binding Opacity, ElementName=ExpandedContent}">
                     <Grid.Style>
                         <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding AlbumBackdropEnabled}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                <DataTrigger Binding="{Binding ShowQSurface}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                <DataTrigger Binding="{Binding CompactVoiceVisible}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding IsCompact}" Value="True"/>
-                                        <Condition Binding="{Binding ShowCompactArt}" Value="False"/>
+                                        <Condition Binding="{Binding AlbumBackdropEnabled}" Value="True"/>
+                                        <Condition Binding="{Binding ShowQSurface}" Value="False"/>
+                                        <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
+                                        <Condition Binding="{Binding Visibility, ElementName=ExpandedContent}" Value="Visible"/>
                                     </MultiDataTrigger.Conditions>
-                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Setter Property="Visibility" Value="Visible"/>
                                 </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Grid.Style>
-                    <Border CornerRadius="{Binding IslandInnerCornerRadius}" RenderOptions.BitmapScalingMode="Linear">
-                        <Border.Background><ImageBrush ImageSource="{Binding AlbumWash}" Stretch="Fill"/></Border.Background>
-                        <Border.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25">
-                                <GradientStop Color="#76FFFFFF" Offset="0"/>
-                                <GradientStop Color="#43FFFFFF" Offset="0.34"/>
-                                <GradientStop Color="#12FFFFFF" Offset="0.78"/>
-                                <GradientStop Color="#08FFFFFF" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.OpacityMask>
-                    </Border>
+                    <views:AlbumLayer CornerRadius="{Binding IslandInnerCornerRadius}" ImageStretch="Fill"
+                                      Source="{Binding AlbumWash}" ReducedMotion="{Binding IsReducedMotion}"
+                                      Opacity="{Binding AlbumWashOpacity}" RenderOptions.BitmapScalingMode="Linear"/>
                 </Grid>
 
                 <!-- Compact: one calm, glanceable status strip — media, RAM, and time. -->
@@ -585,9 +579,9 @@
                         <Border CornerRadius="{Binding CompactIconCorner}" Background="{Binding IslandCardBrush}">
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CompactActivityMark}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                         </Border>
-                        <Border CornerRadius="{Binding CompactIconCorner}" ClipToBounds="True" Visibility="{Binding ShowCompactArt, Converter={StaticResource BoolToVisibility}}">
-                            <Border.Background><ImageBrush ImageSource="{Binding Artwork}" Stretch="UniformToFill" /></Border.Background>
-                        </Border>
+                        <views:AlbumLayer CornerRadius="{Binding CompactIconCorner}" Source="{Binding Artwork}"
+                                          ReducedMotion="{Binding IsReducedMotion}" RenderOptions.BitmapScalingMode="HighQuality"
+                                          Visibility="{Binding ShowCompactArt, Converter={StaticResource BoolToVisibility}}"/>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
