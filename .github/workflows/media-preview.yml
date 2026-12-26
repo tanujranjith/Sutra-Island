@@ -1,0 +1,39 @@
+name: Verify media layout
+on:
+  push:
+    branches: [qa/island-media]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build DynamicIsland.Windows -c Release -r win-x64
+      - name: Render WPF fixtures in an isolated profile
+        shell: pwsh
+        run: |
+          $env:ISLAND_PREVIEW='1'
+          $env:ISLAND_PREVIEW_DATA=Join-Path $env:RUNNER_TEMP 'media-profile'
+          $exe = Get-ChildItem DynamicIsland.Windows/bin/Release -Filter DynamicIsland.Windows.exe -Recurse | Select-Object -First 1
+          $app = Start-Process $exe.FullName -ArgumentList '--verify-graphite' -Wait -PassThru
+          Get-Content "$env:ISLAND_PREVIEW_DATA/captures/sutra-checks.txt" -ErrorAction Continue
+          if ($app.ExitCode -ne 0) {
+            Get-Content "$env:ISLAND_PREVIEW_DATA/verification-error.txt" -ErrorAction Continue
+            exit 1
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: media-layout
+          retention-days: 1
+          path: |
+            ${{ runner.temp }}/media-profile/captures/graphite-island.png
+            ${{ runner.temp }}/media-profile/captures/graphite-album.png
+            ${{ runner.temp }}/media-profile/captures/sutra-bindings.log
