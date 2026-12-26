@@ -18,12 +18,14 @@ public partial class IslandWindow
     private double ExpandedQuoteHeight => _viewModel.IsExpanded ? _quoteShelfHeight : 0;
     private bool QuoteVisible => _quoteRolling || _quoteShelfHeight > 0;
 
+    private void SyncQuoteObscured() => _viewModel.SetQuoteObscured(WorkspaceMenuOpen ||
+        FlowOverlay.IsVisible || EmojiHost.IsVisible || WorkspaceGlanceOverlay.IsVisible || UpdateConfirmation.IsVisible);
+
     private void InitializeQuotes()
     {
         // A transient foreground surface owns the shell until its last frame clears.
         foreach (var overlay in new FrameworkElement[] { FlowOverlay, EmojiHost, WorkspaceGlanceOverlay, UpdateConfirmation })
-            overlay.IsVisibleChanged += (_, _) => _viewModel.SetQuoteObscured(
-                FlowOverlay.IsVisible || EmojiHost.IsVisible || WorkspaceGlanceOverlay.IsVisible || UpdateConfirmation.IsVisible);
+            overlay.IsVisibleChanged += (_, _) => SyncQuoteObscured();
 
         foreach (var surface in new FrameworkElement[] { QuoteRoll, QuoteShelf })
         {
@@ -33,7 +35,7 @@ public partial class IslandWindow
         }
         PreviewKeyDown += (_, e) =>
         {
-            if (!QuoteVisible || e.Key != Key.Escape || _openIslandMenus.Count > 0 || OutputDevicePopup.IsOpen) return;
+            if (WorkspaceMenuOpen || !QuoteVisible || e.Key != Key.Escape || _openIslandMenus.Count > 0 || OutputDevicePopup.IsOpen) return;
             e.Handled = true;
             _viewModel.DismissQuote();
         };
@@ -246,7 +248,7 @@ public partial class IslandWindow
         translate.Y = end;
         element.Opacity = target;
         var hide = !show && (element == QuoteRoll || element == QuoteShelf);
-        if (!IsLoaded || _viewModel.IsReducedMotion || _viewModel.CompactVoiceVisible || _flowOverlayActive || EmojiOpen
+        if (WorkspaceMenuOpen || !IsLoaded || _viewModel.IsReducedMotion || _viewModel.CompactVoiceVisible || _flowOverlayActive || EmojiOpen
             || _viewModel.HasUrgentAlert || _viewModel.IsAirPodsBannerActive || _viewModel.ShowQSurface)
         {
             if (hide) element.Visibility = Visibility.Collapsed;

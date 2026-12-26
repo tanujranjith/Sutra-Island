@@ -19,7 +19,14 @@ namespace DynamicIsland.Windows.Views;
 
 public partial class WorkspaceWindow : Window
 {
-    private sealed record PinOption(string Label, IslandGlance Value);
+    internal sealed record PinOption(string Label, IslandGlance Value);
+    internal static PinOption[] PinOptions { get; } =
+    [
+        new("Off", IslandGlance.None), new("Active timer", IslandGlance.Timer),
+        new("Stopwatch", IslandGlance.Stopwatch), new("CPU usage", IslandGlance.Cpu),
+        new("Memory usage", IslandGlance.Memory), new("Battery", IslandGlance.Battery),
+        new("Clock", IslandGlance.Clock)
+    ];
     private readonly IslandWindow _island;
     private Point _dragStart;
     private TrayItem? _dragItem;
@@ -32,13 +39,8 @@ public partial class WorkspaceWindow : Window
         TrayList.ItemsSource = island.WorkspaceTray;
         NotesList.ItemsSource = island.WorkspaceNotes;
         TransferList.ItemsSource = island.WorkspaceTransfers;
-        PinChoice.ItemsSource = new PinOption[]
-        {
-            new("Off", IslandGlance.None), new("Active timer", IslandGlance.Timer),
-            new("Stopwatch", IslandGlance.Stopwatch), new("CPU usage", IslandGlance.Cpu),
-            new("Memory usage", IslandGlance.Memory), new("Battery", IslandGlance.Battery),
-            new("Clock", IslandGlance.Clock)
-        };
+        PinChoice.ItemsSource = PinOptions;
+        island.BindWorkspaceDraft(NoteInput);
         PinChoice.SelectedValue = island.WorkspacePin;
         _ready = true;
     }
@@ -79,7 +81,7 @@ public partial class WorkspaceWindow : Window
     private void ShowAdded(int count) => Feedback.Text = count == 0 ? "No new files, images or web links found." :
         count == 1 ? "Item added." : $"{count} items added.";
 
-    private static DataObject? DragData(TrayItem item)
+    internal static DataObject? DragData(TrayItem item)
     {
         if (item.Kind == TrayItemKind.Link) return new DataObject(DataFormats.UnicodeText, item.Value);
         if (!File.Exists(item.Value) && !Directory.Exists(item.Value)) return null;
@@ -199,11 +201,12 @@ public partial class WorkspaceWindow : Window
 
     private async Task SaveNoteAsync()
     {
-        var text = NoteInput.Text;
-        if (string.IsNullOrWhiteSpace(text)) { Feedback.Text = "Write a note first."; return; }
-        NoteInput.Clear();
-        await _island.SaveWorkspaceNoteAsync(text);
-        Feedback.Text = "Note saved.";
+        if (_island.WorkspaceDraft.IsSaving) return;
+        try
+        {
+            if (await _island.SaveWorkspaceDraftAsync()) Feedback.Text = "Note saved.";
+        }
+        catch (Exception ex) { Feedback.Text = ex.Message; }
         NoteInput.Focus();
     }
 
@@ -217,8 +220,11 @@ public partial class WorkspaceWindow : Window
     private async void RemoveNote_Click(object sender, RoutedEventArgs e)
     {
         if (NotesList.SelectedItem is not CapturedNote note) return;
-        _island.WorkspaceNotes.Remove(note);
-        await _island.SaveWorkspaceNotesAsync();
-        Feedback.Text = "Note removed.";
+        try
+        {
+            await _island.RemoveWorkspaceNoteAsync(note);
+            Feedback.Text = "Note removed.";
+        }
+        catch (Exception ex) { Feedback.Text = ex.Message; }
     }
 }

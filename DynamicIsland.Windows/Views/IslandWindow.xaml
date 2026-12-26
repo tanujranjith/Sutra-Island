@@ -533,9 +533,54 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Fill" Value="{Binding AccentBrush}"/>
         </Style>
+        <Style x:Key="WorkspaceBubbleStyle" TargetType="views:WorkspaceBubble">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="views:WorkspaceBubble">
+                        <Grid Background="Transparent">
+                            <StackPanel x:Name="Motion" VerticalAlignment="Top">
+                                <Border Background="Black" Width="54" Height="54" CornerRadius="27" Padding="4">
+                                    <Border x:Name="Face" CornerRadius="23">
+                                        <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons"
+                                                   FontSize="21" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Border>
+                                <Border x:Name="Caption" Background="#ED07090D" CornerRadius="11" Margin="0,6,0,0"
+                                        HorizontalAlignment="Center" Padding="7,3">
+                                    <ContentPresenter TextElement.Foreground="#F9FAFE" TextElement.FontSize="12" TextElement.FontWeight="SemiBold"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="#99D6FF"/>
+                                <Setter TargetName="Icon" Property="Foreground" Value="#071527"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="#99D6FF"/>
+                                <Setter TargetName="Icon" Property="Foreground" Value="#071527"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="#DDF2FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid Background="{x:Null}">
+        <UniformGrid x:Name="WorkspaceBubbles" Visibility="Collapsed" Panel.ZIndex="9" Rows="1" Columns="4"
+                     Height="112" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True"
+                     Focusable="True" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Workspace tools">
+            <views:WorkspaceBubble x:Name="WorkspaceTrayBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Drop Tray" Tag="&#xE7B8;"/>
+            <views:WorkspaceBubble x:Name="WorkspaceTransfersBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Transfers" Tag="&#xE896;"/>
+            <views:WorkspaceBubble x:Name="WorkspacePinnedBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Pinned item" Tag="&#xE718;"/>
+            <views:WorkspaceBubble x:Name="WorkspaceCaptureBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Quick Capture" Tag="&#xE70F;"/>
+        </UniformGrid>
         <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="44" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
                            AllowDrop="True" PreviewDragOver="WorkspaceShell_DragOver" PreviewDrop="WorkspaceShell_Drop">
                 <views:NotchBorder.ContextMenu>
@@ -1395,6 +1440,22 @@
                     </Grid>
                 </Grid>
 
+                <Border x:Name="WorkspacePanelHost" Panel.ZIndex="16" Visibility="Collapsed" VerticalAlignment="Top"
+                        BorderBrush="{Binding IslandDividerBrush}" BorderThickness="0,1,0,0" Background="Transparent"
+                        KeyboardNavigation.TabNavigation="Cycle">
+                    <Grid>
+                        <views:WorkspacePanel x:Name="WorkspacePanel" Visibility="Collapsed"/>
+                        <StackPanel x:Name="WorkspaceSaved" Visibility="Collapsed" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                            <Border Width="22" Height="22" CornerRadius="11" Background="#62EDBA">
+                                <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons" FontSize="13" Foreground="#071527"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="9,0,0,0" Text="Note saved" VerticalAlignment="Center" FontWeight="SemiBold"
+                                       FontSize="15" Foreground="{Binding PrimaryTextBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <Border x:Name="WorkspaceGlanceOverlay" Panel.ZIndex="15" Background="{Binding IslandSurfaceBrush}"
                         CornerRadius="{Binding IslandInnerCornerRadius}" Visibility="Collapsed" IsHitTestVisible="False">
                     <TextBlock x:Name="WorkspaceGlanceLabel" Margin="10,0" FontSize="12" FontWeight="SemiBold"

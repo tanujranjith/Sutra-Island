@@ -50,5 +50,43 @@ internal static partial class UpgradeVerification
         await copy;
         check(island.WorkspaceTransfers[0].CanOpenFolder && File.ReadAllText(copiedPath) == File.ReadAllText(path),
             "A copy completes after the panel closes and offers its destination folder");
+
+        // The verification host uses reduced motion. Exercise the same selection,
+        // focus and persistence paths as the animated menu, without frame delays.
+        var integrated = island.WorkspacePanel;
+        async Task OpenTool(WorkspaceTab tab)
+        {
+            check(island.OpenWorkspaceMenu(keyboard: true) && island.WorkspaceBubbles.IsVisible,
+                $"The Island opens its four workspace actions for {tab}");
+            island.SelectWorkspaceTool(tab);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            check(island.WorkspaceMenuOpen && integrated.IsVisible && !island.WorkspaceBubbles.IsVisible,
+                $"The {tab} panel replaces the bubbles inside the Island");
+        }
+        await OpenTool(WorkspaceTab.Tray);
+        check(integrated.TrayList.IsVisible && integrated.TrayList.Items.Count == 3, "The embedded tray shares the saved workspace");
+        island.CloseWorkspaceMenu();
+        await OpenTool(WorkspaceTab.Transfers);
+        check(integrated.TransferList.IsVisible && integrated.TransferList.Items.Count == 1, "The embedded transfer list shares the completed copy");
+        island.CloseWorkspaceMenu();
+        await OpenTool(WorkspaceTab.Pinned);
+        check(integrated.Pins.IsVisible && integrated.Pins.SelectedValue is IslandGlance.Stopwatch, "The embedded picker preserves the current pin");
+        island.CloseWorkspaceMenu();
+
+        const string draft = "Keep this draft when the editor is dismissed.";
+        await OpenTool(WorkspaceTab.Capture);
+        integrated.NoteInput.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, draft);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        island.CloseWorkspaceMenu();
+        await OpenTool(WorkspaceTab.Capture);
+        check(integrated.NoteInput.Text == draft && integrated.SaveNote.IsEnabled, "Returning to Quick Capture keeps the unsaved draft");
+        integrated.SaveNote.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        await settings.FlushAsync();
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        check(island.WorkspaceSaved.IsVisible && island.WorkspaceDraft.Text.Length == 0 &&
+              (await settings.LoadAsync()).CapturedNotes.Count(n => n.Text == draft) == 1,
+              "The workspace acknowledges one persisted note and clears its submitted draft");
+        await Task.Delay(1400);
+        check(!island.WorkspaceMenuOpen && glance.IsVisible, "After saving, the previous pin returns");
     }
 }

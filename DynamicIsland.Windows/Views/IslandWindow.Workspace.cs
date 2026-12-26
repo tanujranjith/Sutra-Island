@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using System.Windows.Data;
 using System.Windows.Threading;
 using DynamicIsland.Windows.Infrastructure;
 using DynamicIsland.Windows.Models;
@@ -22,6 +23,8 @@ public partial class IslandWindow
     private static readonly HttpClient TransferClient = new();
     private readonly DispatcherTimer _workspaceMessageTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private WorkspaceWindow? _workspaceWindow;
+    private readonly SemaphoreSlim _noteChanges = new(1, 1);
+    internal WorkspaceNoteDraft WorkspaceDraft { get; } = new();
     private string? _workspaceMessage;
     internal event Action? WorkspacePinChanged;
     internal ObservableCollection<TrayItem> WorkspaceTray { get; } = [];
@@ -53,6 +56,7 @@ public partial class IslandWindow
 
     internal void ShowWorkspace(WorkspaceTab tab = WorkspaceTab.Tray)
     {
+        SyncWorkspaceNotes();
         if (_workspaceWindow is null)
         {
             _workspaceWindow = new WorkspaceWindow(this) { Owner = this };
@@ -75,20 +79,52 @@ public partial class IslandWindow
         await _settingsService.SaveAsync(_viewModel.Settings);
     }
 
-    internal async Task SaveWorkspaceNoteAsync(string text)
+    internal void BindWorkspaceDraft(System.Windows.Controls.TextBox input)
     {
-        text = text.Trim();
-        if (text.Length == 0) return;
-        if (text.Length > 4000) throw new ArgumentException("A quick note can contain up to 4,000 characters.");
-        WorkspaceNotes.Insert(0, new CapturedNote(text, DateTimeOffset.Now));
-        await SaveWorkspaceNotesAsync();
-        ShowWorkspaceMessage("Note saved");
+        SyncWorkspaceNotes();
+        input.SetBinding(System.Windows.Controls.TextBox.TextProperty, new System.Windows.Data.Binding(nameof(WorkspaceNoteDraft.Text))
+        {
+            Source = WorkspaceDraft, Mode = BindingMode.TwoWay,
+            UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+        });
     }
 
-    internal Task SaveWorkspaceNotesAsync()
+    internal Task<bool> SaveWorkspaceDraftAsync() => WorkspaceDraft.SaveAsync(SaveWorkspaceNoteAsync);
+
+    private void SyncWorkspaceNotes()
     {
-        _viewModel.Settings.CapturedNotes = [.. WorkspaceNotes];
-        return _settingsService.SaveAsync(_viewModel.Settings);
+        // Settings may have been imported or reset since this window was created.
+        var saved = _viewModel.Settings.CapturedNotes ?? [];
+        if (WorkspaceNotes.SequenceEqual(saved)) return;
+        WorkspaceNotes.Clear();
+        foreach (var note in saved) WorkspaceNotes.Add(note);
+    }
+
+    internal async Task SaveWorkspaceNoteAsync(string text)
+    {
+        var note = WorkspaceNoteDraft.Capture(text);
+        await _noteChanges.WaitAsync();
+        try
+        {
+            SyncWorkspaceNotes();
+            await _settingsService.SaveWorkspaceNotesAsync(_viewModel.Settings, [note, .. WorkspaceNotes]);
+            if (!WorkspaceNotes.Contains(note)) WorkspaceNotes.Insert(0, note);
+        }
+        finally { _noteChanges.Release(); }
+    }
+
+    internal async Task RemoveWorkspaceNoteAsync(CapturedNote note)
+    {
+        await _noteChanges.WaitAsync();
+        try
+        {
+            SyncWorkspaceNotes();
+            var notes = WorkspaceNotes.ToList();
+            if (!notes.Remove(note)) return;
+            await _settingsService.SaveWorkspaceNotesAsync(_viewModel.Settings, notes);
+            WorkspaceNotes.Remove(note);
+        }
+        finally { _noteChanges.Release(); }
     }
 
     internal Task SaveWorkspaceTrayAsync()
@@ -159,14 +195,19 @@ public partial class IslandWindow
         return true;
     }
 
+    private bool IsWorkspacePanelDrop(DragEventArgs e) => WorkspacePanel.IsVisible &&
+        new Rect(new System.Windows.Point(), WorkspacePanel.RenderSize).Contains(e.GetPosition(WorkspacePanel));
+
     private void WorkspaceShell_DragOver(object sender, DragEventArgs e)
     {
+        if (IsWorkspacePanelDrop(e)) return;
         e.Effects = SupportsWorkspaceDrop(e.Data) && (e.AllowedEffects & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     private async void WorkspaceShell_Drop(object sender, DragEventArgs e)
     {
+        if (IsWorkspacePanelDrop(e)) return;
         WorkspaceShell_DragOver(sender, e);
         if (e.Effects == DragDropEffects.None) return;
         try { await AddWorkspaceDropAsync(e.Data); }
@@ -228,6 +269,7 @@ public partial class IslandWindow
 
     private void ShowWorkspaceMessage(string text)
     {
+        if (WorkspaceMenuOpen) return;
         _workspaceMessage = text;
         _workspaceMessageTimer.Stop();
         _workspaceMessageTimer.Start();
@@ -236,6 +278,13 @@ public partial class IslandWindow
 
     private void RefreshWorkspaceGlance()
     {
+        if (WorkspaceMenuOpen)
+        {
+            _workspaceMessageTimer.Stop();
+            _workspaceMessage = null;
+            WorkspaceGlanceOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
         var active = WorkspaceTransfers.FirstOrDefault(t => t.IsBusy);
         var text = active is not null ? (active.IsIndeterminate ? "Transferring…" : $"Transfer {active.Percent}%") :
             _workspaceMessage ?? (WorkspacePin switch

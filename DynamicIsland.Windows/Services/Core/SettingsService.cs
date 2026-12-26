@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DynamicIsland.Windows.Models;
+using DynamicIsland.Windows.Infrastructure;
 
 namespace DynamicIsland.Windows.Services;
 
@@ -12,6 +13,7 @@ public sealed class SettingsService(LoggingService log)
     };
 
     private static readonly Infrastructure.OrderedBackgroundWork _writes = new();
+    private static WorkspaceNoteCommit? _pendingNotes;
     private readonly string _directory = DynamicIsland.Windows.Infrastructure.AppDataPaths.Root;
 
     public string SettingsPath => Path.Combine(_directory, "settings.json");
@@ -70,8 +72,19 @@ public sealed class SettingsService(LoggingService log)
         // Capture mutable UI-owned preferences before scheduling file work.
         try
         {
-            var snapshot = JsonSerializer.SerializeToUtf8Bytes(settings, JsonOptions);
-            return _writes.Enqueue(() => SaveSnapshotAsync(snapshot));
+            lock (_writes)
+            {
+                var snapshot = JsonSerializer.SerializeToUtf8Bytes(settings, JsonOptions);
+                if (_pendingNotes is not { } pending || !pending.AppliesTo(settings.CapturedNotes))
+                    return _writes.Enqueue(() => SaveSnapshotAsync(snapshot));
+
+                // A preference changed while a note was being saved. Keep that preference either
+                // way, but include the staged notes list only if the preceding write succeeds.
+                var staged = settings.Clone();
+                staged.CapturedNotes = pending.Proposed;
+                var alternate = JsonSerializer.SerializeToUtf8Bytes(staged, JsonOptions);
+                return _writes.Enqueue(() => SaveSnapshotAsync(pending.ChooseSnapshot(snapshot, alternate)));
+            }
         }
         catch (Exception ex)
         {
@@ -82,18 +95,47 @@ public sealed class SettingsService(LoggingService log)
 
     public Task FlushAsync() => _writes.FlushAsync();
 
-    private async Task SaveSnapshotAsync(byte[] snapshot)
+    internal async Task SaveWorkspaceNotesAsync(AppSettings settings, List<CapturedNote> notes)
+    {
+        WorkspaceNoteCommit pending;
+        Task write;
+        lock (_writes)
+        {
+            if (_pendingNotes is not null) throw new InvalidOperationException("A note is still saving. Try again shortly.");
+            var staged = settings.Clone();
+            staged.CapturedNotes = notes;
+            Normalize(staged);
+            var snapshot = JsonSerializer.SerializeToUtf8Bytes(staged, JsonOptions);
+            pending = new WorkspaceNoteCommit(settings.CapturedNotes, notes);
+            write = _writes.Enqueue(() => pending.WriteAsync(() => SaveSnapshotAsync(snapshot, confirm: true)));
+            _pendingNotes = pending;
+        }
+        await write;
+        lock (_writes)
+        {
+            _pendingNotes = null;
+            settings.CapturedNotes = pending.Confirm(settings.CapturedNotes);
+        }
+    }
+
+    private async Task SaveSnapshotAsync(byte[] snapshot, bool confirm = false)
     {
         try
         {
             Directory.CreateDirectory(_directory);
             var temporary = SettingsPath + ".tmp";
+            if (confirm)
+            {
+                await WorkspaceNoteCommit.ReplaceFileAsync(SettingsPath, snapshot).ConfigureAwait(false);
+                return;
+            }
             await File.WriteAllBytesAsync(temporary, snapshot).ConfigureAwait(false);
             File.Move(temporary, SettingsPath, true);
         }
         catch (Exception ex)
         {
             log.Error("Unable to save settings", ex);
+            if (confirm) throw;
         }
     }
 

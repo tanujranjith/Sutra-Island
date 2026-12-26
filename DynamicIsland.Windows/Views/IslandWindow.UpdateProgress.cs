@@ -16,6 +16,7 @@ public partial class IslandWindow
     internal void BeginUpdateProgress(Version version)
     {
         _installingUpdate = true;
+        CloseWorkspaceMenu();
         ClearUpdateAvailability();
         _updateConfirmationCancellation?.Cancel();
         _idleTimer.Stop();
@@ -80,7 +81,7 @@ public partial class IslandWindow
         SyncUpdateAvailablePopup();
     }
 
-    private bool CanShowUpdatePopup() => IsLoaded && IsVisible && !_expandAnimating &&
+    private bool CanShowUpdatePopup() => IsLoaded && IsVisible && !_expandAnimating && !WorkspaceMenuOpen &&
         !_timerPanelOpen && NotifBanner.Visibility != Visibility.Visible && UrgentAlertStrip.Visibility != Visibility.Visible;
 
     private static CustomPopupPlacement[] PlaceUpdateProgressCard(Size popup, Size target, Point offset)
