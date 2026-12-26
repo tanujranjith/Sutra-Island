@@ -25,24 +25,38 @@ public static class AssistantControlProtocol
     }
     public const int MaxSteps = 5;
 
-    // A plain "and" also joins durations, device names and timer labels. Only
-    // split it before another command, never in quoted or named text.
+    // Plain "and" also joins durations and device names. Require a
+    // command after it, and use explicit "then" for named timers.
+    private const string CommandStart =
+        @"(?:please\s+)?(?:set|turn|change|adjust|increase|decrease|raise|lower|mute|unmute|volume|" +
+        @"play|pause|resume|unpause|skip|next|previous|rewind|seek|start|stop|end|reset|cancel|" +
+        @"create|open|launch|show|hide|enable|disable|switch|expand|collapse|recenter|dismiss|snooze|go|focus|timer|alarm)\b";
+    private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private static readonly Regex StepSeparator = new(
-        @"(?:,?\s+\b(?:and\s+)?then\s+|;\s*|(?:\s*,\s*|\s+and\s+)(?=(?:please\s+)?(?:set|turn|change|adjust|increase|decrease|raise|lower|mute|unmute|volume|play|pause|resume|unpause|skip|next|previous|rewind|seek|start|stop|end|reset|cancel|create|open|show|hide|enable|disable|switch|expand|collapse|recenter|dismiss|snooze|go|focus|timer|alarm)\b))",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        @"(?:,?\s+(?:and\s+)?then\s+|(?:,\s*(?:and\s+)?|\s+and\s+)(?=" + CommandStart + "))",
+        Options, TimeSpan.FromMilliseconds(100));
 
     public static string[] SplitSteps(string prompt)
     {
         if (prompt.Length > 2000 || prompt.IndexOfAny(['"', '“', '”']) >= 0) return [prompt];
-        var steps = StepSeparator.Split(prompt.Trim(), MaxSteps + 1);
-        return steps;
+        var steps = new List<string>();
+        var start = 0;
+        foreach (Match separator in StepSeparator.Matches(prompt))
+        {
+            var step = prompt[start..separator.Index].Trim();
+            if (!separator.Value.Contains("then", StringComparison.OrdinalIgnoreCase)
+                && Regex.IsMatch(step, @"\b(?:named|called|labelled)\s+", Options)) continue;
+            steps.Add(step);
+            start = separator.Index + separator.Length;
+            if (steps.Count == MaxSteps) break;
+        }
+        steps.Add(prompt[start..].Trim());
+        return steps.ToArray();
     }
 
-    public static bool CanRunLocally(IAssistantControls controls, string prompt)
-    {
-        var steps = SplitSteps(prompt);
-        return steps.Length <= MaxSteps && steps.All(controls.CanHandleDirect);
-    }
+    public static bool CanRunLocally(IAssistantControls controls, IReadOnlyList<string> steps)
+        => steps.Count is > 0 and <= MaxSteps && steps.All(step =>
+            (steps.Count == 1 || AllowsMutation(step)) && controls.CanHandleDirect(step));
 
     public static bool TryParseSteps(string text, int count, out AssistantControlRequest[] actions)
     {

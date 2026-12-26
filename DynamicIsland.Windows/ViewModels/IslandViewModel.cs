@@ -263,7 +263,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         QRunState.Listening => "Listening…",
         QRunState.Thinking => "Thinking…",
         QRunState.Streaming => "Responding…",
-        QRunState.Complete => "Complete",
+        QRunState.Complete => QActionFeedback?.Phase == AssistantActionPhase.Failed ? "Action failed" : "Complete",
         QRunState.Cancelled => "Cancelled",
         QRunState.Error => "Needs attention",
         _ => "Ready"
@@ -1425,7 +1425,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         if (QCompareEnabled) { await SubmitComparisonAsync(prompt); QUseScreenNext = false; return; }
         var captureScreen = _qScreenSession || QUseScreenNext;
         QUseScreenNext = false;
-        var localControl = !captureScreen && _qSnapshot.Mode == QMode.Ask && _assistantControls is { } controls && AssistantControlProtocol.CanRunLocally(controls, prompt);
+        var localControl = !captureScreen && _qSnapshot.Mode == QMode.Ask && _assistantControls is { } controls && AssistantControlProtocol.CanRunLocally(controls, AssistantControlProtocol.SplitSteps(prompt));
         if (!localControl) await RefreshCodexModelsAsync().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var baseUrl = string.Equals(Settings.QSelectedProvider, "ollama", StringComparison.OrdinalIgnoreCase) ? Settings.QOllamaBaseUrl : null;

@@ -87,13 +87,21 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
                 {
                     token.ThrowIfCancellationRequested();
                     var step = steps[i];
-                    var local = executor.CanHandleDirect(step);
+                    var local = proposed is null || executor.CanHandleDirect(step);
                     var action = local ? executor.DescribeDirect(step) : proposed![i];
                     var feedback = StartAction(action);
                     token.ThrowIfCancellationRequested();
-                    var result = local
-                        ? await executor.TryExecuteDirectAsync(step, token).ConfigureAwait(false)
-                        : await executor.ExecuteAsync(action!, token).ConfigureAwait(false);
+                    AssistantControlResult? result;
+                    try
+                    {
+                        result = local
+                            ? await executor.TryExecuteDirectAsync(step, token).ConfigureAwait(false)
+                            : await executor.ExecuteAsync(action!, token).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException && steps.Length > 1)
+                    {
+                        result = new(false, "The control did not confirm this action.");
+                    }
                     token.ThrowIfCancellationRequested();
                     result ??= new(false, "This action is unavailable.");
                     FinishAction(feedback, result);
@@ -108,7 +116,7 @@ public sealed class QSessionController(IQProviderRegistry providers) : IQSession
                 Complete(string.Join(" ", messages), null,
                     finished[^1].Phase == AssistantActionPhase.Failed ? "Action failed" : "Complete");
             }
-            if (controls is not null && steps.Length <= AssistantControlProtocol.MaxSteps && steps.All(controls.CanHandleDirect))
+            if (controls is not null && AssistantControlProtocol.CanRunLocally(controls, steps))
             {
                 await RunStepsAsync(controls, null).ConfigureAwait(false);
                 return;
