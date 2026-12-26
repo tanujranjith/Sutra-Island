@@ -484,7 +484,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush PanelBorderBrush => IsDarkTheme ? FrozenBrush("#28FFFFFF") : FrozenBrush("#280C213B");
     public ImageSource? Artwork => _artwork;
     public ImageSource? AlbumWash { get; private set; }
-    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && ShowMedia && Media.HasSession;
+    public bool AlbumBackdropEnabled => Settings.Theme != ThemeMode.OLED && Settings.AlbumBackdrop && ShowMedia && HasArtwork;
+    public MediaBrush MediaPanelBrush => Settings.Theme == ThemeMode.OLED
+        ? System.Windows.Media.Brushes.Black : ShellControlHoverBrush;
     public MediaBrush MediaDetailBrush => AlbumBackdropEnabled && !IsCustomTheme && CustomTextBrush is null
         ? FrozenBrush(IsDarkTheme ? "#D4D2DE" : "#303344") : SecondaryTextBrush;
     public bool InlineWorldClock => ShowWorldClocks && WorldClocks.Count == 1 && !ShowWeather;
@@ -1875,7 +1877,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     private void RaiseThemeProperties()
     {
-        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(MediaDetailBrush), nameof(AccentTextBrush), nameof(PanelBrush),
+        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(MediaDetailBrush), nameof(MediaPanelBrush), nameof(AccentTextBrush), nameof(PanelBrush),
             nameof(PanelBorderBrush), nameof(AccentBrush), nameof(AccentSoftBrush), nameof(IslandSurfaceBrush), nameof(IslandCardBrush), nameof(IslandDividerBrush),
             nameof(ShellControlBrush), nameof(ShellControlHoverBrush), nameof(ProgressFillBrush), nameof(ProgressTrackBrush), nameof(UiFontFamily), nameof(QThemePalette), nameof(IslandBaseSurfaceBrush));
     }

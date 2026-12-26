@@ -560,16 +560,7 @@
                             </Style.Triggers>
                         </Style>
                     </Grid.Style>
-                    <Border CornerRadius="{Binding IslandInnerCornerRadius}">
-                        <Border.Background>
-                            <RadialGradientBrush Center="0.24,0.35" GradientOrigin="0.24,0.35" RadiusX="0.8" RadiusY="1.2">
-                                <GradientStop Color="#515F5D9C" Offset="0"/>
-                                <GradientStop Color="#20242642" Offset="1"/>
-                            </RadialGradientBrush>
-                        </Border.Background>
-                    </Border>
-                    <Border CornerRadius="{Binding IslandInnerCornerRadius}" RenderOptions.BitmapScalingMode="Linear"
-                            Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}">
+                    <Border CornerRadius="{Binding IslandInnerCornerRadius}" RenderOptions.BitmapScalingMode="Linear">
                         <Border.Background><ImageBrush ImageSource="{Binding AlbumWash}" Stretch="Fill"/></Border.Background>
                         <Border.OpacityMask>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.25">

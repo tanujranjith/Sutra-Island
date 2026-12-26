@@ -26,7 +26,7 @@ internal static partial class UpgradeVerification
             var drawing = new DrawingVisual(); using (var context = drawing.RenderOpen()) context.DrawRectangle(new VisualBrush(element) { Stretch=Stretch.Fill }, null, new Rect(0,0,element.ActualWidth,element.ActualHeight)); bitmap.Render(drawing); var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using var file = File.Create(Path.Combine(output, name + ".png")); encoder.Save(file);
         }
-        vm.Settings.Theme = ThemeMode.Graphite; vm.Settings.AnimationIntensity = AnimationIntensity.Reduced;
+        vm.Settings.Theme = ThemeMode.OLED; vm.Settings.AnimationIntensity = AnimationIntensity.Reduced;
         vm.Settings.ShowConnectivity = true; vm.Settings.ShowSystemMonitor = true; vm.Settings.ShowClock = true; vm.Settings.ShowDate = true;
         vm.Settings.QuotePlacement = QuotePlacement.Off; vm.Settings.IslandSize = IslandSize.Normal; vm.Settings.IslandWidth = 188; vm.Settings.IslandHeight = 38;
         vm.Settings.ShowWorldClocks = true;
@@ -52,6 +52,9 @@ internal static partial class UpgradeVerification
         var mediaDeck=(GraphiteIslandView)deck;
         check(!mediaDeck.MediaArtwork.IsVisible, "A missing cover leaves the full width for playback");
         var track = vm.Media;
+        check(!vm.Settings.AlbumBackdrop && !window.MediaBackdrop.IsVisible, "Album colors are opt-in");
+        vm.Settings.AlbumBackdrop = true;
+        vm.ApplySettings();
         using (var artwork = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/settings-preview-backdrop.png"))!.Stream)
         using (var bytes = new MemoryStream())
         {
@@ -59,6 +62,14 @@ internal static partial class UpgradeVerification
             typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
                 [null, track with { Title = "Slow Tide", Artist = "Nova Lane", SourceAppName = "Spotify", CanNext = true, CanPrevious = true, Artwork = bytes.ToArray() }]);
         }
+        await Layout();
+        check(mediaDeck.MediaArtwork.IsVisible && !window.MediaBackdrop.IsVisible &&
+            vm.IslandBaseSurfaceBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 } &&
+            vm.MediaPanelBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 },
+            "OLED keeps the cover and uses pure black even when the backdrop preference is on");
+        Capture(shellForTooltip, "oled-album");
+        vm.Settings.Theme = ThemeMode.Graphite;
+        vm.ApplySettings();
         await Layout();
         check(mediaDeck.MediaArtwork.IsVisible && vm.AlbumWash is BitmapSource { IsFrozen: true, PixelWidth: 7, PixelHeight: 5 }
             && window.MediaBackdrop.IsVisible, "A cover supplies both the foreground and a cached backdrop");
@@ -72,7 +83,7 @@ internal static partial class UpgradeVerification
         typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [null, track]);
         vm.ApplySettings();
         await Layout();
-        check(vm.AlbumWash is null && !mediaDeck.MediaArtwork.IsVisible, "Changing to a track without artwork clears the previous cover");
+        check(vm.AlbumWash is null && !window.MediaBackdrop.IsVisible && !mediaDeck.MediaArtwork.IsVisible, "Changing to a track without artwork clears the previous cover");
         var equalizer=(FrameworkElement)mediaDeck.FindName("GraphiteEqualizer");
         vm.Settings.ShowMusicVisualizer=true;vm.ApplySettings();
         typeof(IslandViewModel).GetMethod("OnAudioChanged",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(vm,

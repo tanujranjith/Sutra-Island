@@ -47,8 +47,8 @@ internal static partial class UpgradeVerification
         try
         {
             palette.PresentFromIsland(new Rect(300,0,188,38),new Rect(0,0,1920,1080),reducedMotion:true); await Task.Delay(80); palette.UpdateLayout();var surface=(Border)palette.FindName("PaletteSurface");
-            check(surface.Background is LinearGradientBrush gradient && gradient.GradientStops.All(stop=>stop.Color.A ==255)
-                && surface.CornerRadius.TopLeft==25,"Command palette shares opaque glass fallback and rounded shell");
+            check(surface.Background is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 }
+                && surface.CornerRadius.TopLeft==25,"Command palette uses an opaque black background and rounded shell");
             check(Capture((FrameworkElement)palette.Content,"graphite-glass-palette-alpha") ==255,"Settled palette fallback does not expose sharp background text");
             Capture((FrameworkElement)palette.Content,"graphite-glass-palette-light",Color.FromRgb(247,247,250));Capture((FrameworkElement)palette.Content,"graphite-glass-palette-dark",Color.FromRgb(30,27,42));
             palette.Hide();

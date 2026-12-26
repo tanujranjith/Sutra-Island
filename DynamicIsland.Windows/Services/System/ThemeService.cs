@@ -35,7 +35,7 @@ public sealed class ThemeService : IDisposable
 
     public bool IsDark(ThemeMode mode) => mode switch
     {
-        ThemeMode.Dark => true,
+        ThemeMode.Dark or ThemeMode.OLED => true,
         ThemeMode.Graphite => true,
         ThemeMode.Light => false,
         _ => IsSystemDark()
