@@ -36,11 +36,11 @@ public partial class GraphiteIslandView : System.Windows.Controls.UserControl
         var gutter = narrow ? 15 : 26;
         var gap = narrow ? 12 : 18;
         MediaPane.Margin = new Thickness(0, 6, gutter, 2);
-        SystemPane.Padding = new Thickness(gutter, 5, 0, 0);
+        SystemPane.Padding = new Thickness(narrow ? 12 : 20, 12, narrow ? 12 : 20, 12);
         MediaArtwork.Margin = new Thickness(0, 0, gap, 0);
         // Reserve room for all five playback controls before sizing the optional art.
         var mediaWidth = Math.Max(0, width - 50) * 1.65 / 2.65;
-        MediaArtwork.MaxWidth = MediaArtwork.MaxHeight = Math.Max(48, mediaWidth - gutter - gap - 238);
+        MediaArtwork.MaxWidth = MediaArtwork.MaxHeight = Math.Max(48, mediaWidth - gutter - gap - 250);
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(sender, e);

@@ -142,6 +142,98 @@ public sealed class AssistantControlTests
         await session.SubmitAsync("volume 10",QMode.Ask,"fixture","test",null,null,false,contextPolicy:QContextPolicy.None);Assert.NotNull(session.Snapshot.Action);
         controls.Direct=false;await session.SubmitAsync("hello",QMode.Ask,"fixture","test",null,null,false,contextPolicy:QContextPolicy.None);Assert.Null(session.Snapshot.Action);
     }
+    [Theory]
+    [InlineData("Increase volume to 6% and then unpause.")]
+    [InlineData("Volume 6, then resume playback")]
+    [InlineData("Set volume to six percent and play music")]
+    public async Task LocalSequenceRunsInOrderWithoutAProvider(string prompt)
+    {
+        var controls = new SequenceControls();
+        Assert.True(AssistantControlProtocol.CanRunLocally(controls, AssistantControlProtocol.SplitSteps(prompt)));
+        using var session = new QSessionController(new QProviderRegistry([]));
+        session.AttachControls(controls);
+        await session.SubmitAsync(prompt, QMode.Ask, "missing", "test", null, null, false, contextPolicy: QContextPolicy.None);
+        Assert.Equal(["Volume", "Play"], controls.Executed.Select(a => a.Command));
+        Assert.Equal("6", controls.Executed[0].Argument);
+        Assert.Equal("Volume 6. Play.", session.Snapshot.Response);
+        Assert.Equal("Volume", Assert.Single(session.Snapshot.EarlierActions!).Command);
+        Assert.Equal("Play", session.Snapshot.Action!.Command);
+        await session.BeginAsync(QMode.Ask, "missing", "test", null);
+        Assert.Null(session.Snapshot.EarlierActions);
+    }
+
+    [Fact]
+    public async Task FailureReportsCompletedAndSkippedSteps()
+    {
+        var controls = new SequenceControls { FailAt = 2 };
+        using var session = new QSessionController(new QProviderRegistry([]));
+        session.AttachControls(controls);
+        await session.SubmitAsync("mute then pause music then volume 5", QMode.Ask, "missing", "test", null, null, false, contextPolicy: QContextPolicy.None);
+        Assert.Equal(2, controls.Executed.Count);
+        Assert.Equal("Action failed", session.Snapshot.Status);
+        Assert.Contains("Mute. Failed at “pause music”. Unavailable. Skipped “volume 5”.", session.Snapshot.Response);
+        Assert.Equal(AssistantActionPhase.Failed, session.Snapshot.Action!.Phase);
+    }
+
+    [Fact]
+    public async Task CancellingAfterFirstReceiptStopsSequence()
+    {
+        var controls = new SequenceControls();
+        using var session = new QSessionController(new QProviderRegistry([]));
+        session.AttachControls(controls);
+        session.Changed += s => { if (s.State == QRunState.Thinking && s.Action?.Phase == AssistantActionPhase.Succeeded) session.Cancel(); };
+        await session.SubmitAsync("mute then pause music", QMode.Ask, "missing", "test", null, null, false, contextPolicy: QContextPolicy.None);
+        Assert.Single(controls.Executed);
+        Assert.Equal(QRunState.Cancelled, session.Snapshot.State);
+    }
+
+    [Theory]
+    [InlineData("set a timer for one hour and twenty five minutes")]
+    [InlineData("set a timer for 15 minutes called tea and toast")]
+    [InlineData("set a timer for 15 minutes called stop and play")]
+    [InlineData("open Movies and TV")]
+    [InlineData("repeat \"mute then pause\"")]
+    public void ConjunctionsDoNotAlwaysStartCommands(string prompt) =>
+        Assert.Single(AssistantControlProtocol.SplitSteps(prompt));
+
+    [Theory]
+    [InlineData("make it quieter then get my music going", 2, 2)]
+    [InlineData("make it quieter then get my music going", 1, 0)]
+    [InlineData("make it quieter then don't play music", 2, 0)]
+    [InlineData("make it quieter", 2, 0)]
+    [InlineData("How do I mute then pause?", 2, 0)]
+    [InlineData("mute then mute then mute then mute then mute then mute", 6, 0)]
+    public async Task OnlyCompleteBoundedProviderPlansRun(string prompt, int tags, int expected)
+    {
+        var provider = new PlannerProvider();
+        provider.Reply += string.Concat(Enumerable.Repeat("\n<sutra-action>{\"command\":\"Play\"}</sutra-action>", tags - 1));
+        var controls = new SequenceControls();
+        using var session = new QSessionController(new QProviderRegistry([provider]));
+        session.AttachControls(controls);
+        session.Changed += s => Assert.DoesNotContain("sutra-action", s.Response);
+        await session.SubmitAsync(prompt, QMode.Ask, "fixture", "test", null, null, false, contextPolicy: QContextPolicy.None);
+        Assert.Equal(expected, controls.Executed.Count);
+        if (expected > 0) Assert.Equal("Volume 10. Play.", session.Snapshot.Response);
+    }
+
+    private sealed class SequenceControls : IAssistantControls
+    {
+        public string Instructions => "LOCAL_CONTROLS";
+        public int FailAt { get; init; }
+        public List<AssistantControlRequest> Executed { get; } = [];
+        public bool CanHandleDirect(string prompt) => AssistantControlIntent.TryResolve(prompt, out _);
+        public AssistantControlRequest? DescribeDirect(string prompt) => AssistantControlIntent.TryResolve(prompt, out var action) ? action : null;
+        public async Task<AssistantControlResult?> TryExecuteDirectAsync(string prompt, CancellationToken token)
+            => await ExecuteAsync(DescribeDirect(prompt)!, token);
+        public Task<AssistantControlResult> ExecuteAsync(AssistantControlRequest action, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Executed.Add(action);
+            return Task.FromResult(Executed.Count == FailAt ? new AssistantControlResult(false, "Unavailable.")
+                : new AssistantControlResult(true, $"{action.Command} {action.Argument}".Trim() + "."));
+        }
+    }
+
     private sealed class FakeControls : IAssistantControls
     {
         public string Instructions=>"LOCAL_CONTROLS";public bool Direct;public int Calls;public AssistantControlRequest? Last;

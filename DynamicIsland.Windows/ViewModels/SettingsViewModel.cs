@@ -169,8 +169,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ThemeMode Theme
     {
         get => _settings.Theme;
-        set { Set(v => _settings.Theme = v, value); RaisePropertyChanged(nameof(IsCustomTheme)); }
+        set { Set(v => _settings.Theme = v, value); RaisePropertyChanged(nameof(IsCustomTheme)); RaisePropertyChanged(nameof(CanUseAlbumBackdrop)); }
     }
+    public bool CanUseAlbumBackdrop => Theme != ThemeMode.OLED;
     public bool IsCustomTheme => Theme == ThemeMode.Custom;
     public string CustomThemeColorHex
     {
@@ -326,6 +327,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ===== Colours & font =====
     public bool UseCustomColors { get => _settings.UseCustomColors; set => Set(v => _settings.UseCustomColors = v, value); }
     public bool AdaptiveAccent { get => _settings.AdaptiveAccent; set => Set(v => _settings.AdaptiveAccent = v, value); }
+    public bool AlbumBackdrop { get => _settings.AlbumBackdrop; set => Set(v => _settings.AlbumBackdrop = v, value); }
     public string AccentColorHex
     {
         get => _settings.AccentColorHex;

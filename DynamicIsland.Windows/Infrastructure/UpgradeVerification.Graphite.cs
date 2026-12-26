@@ -26,12 +26,16 @@ internal static partial class UpgradeVerification
             var drawing = new DrawingVisual(); using (var context = drawing.RenderOpen()) context.DrawRectangle(new VisualBrush(element) { Stretch=Stretch.Fill }, null, new Rect(0,0,element.ActualWidth,element.ActualHeight)); bitmap.Render(drawing); var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using var file = File.Create(Path.Combine(output, name + ".png")); encoder.Save(file);
         }
-        vm.Settings.Theme = ThemeMode.Graphite; vm.Settings.AnimationIntensity = AnimationIntensity.Reduced;
+        vm.Settings.Theme = ThemeMode.OLED; vm.Settings.AnimationIntensity = AnimationIntensity.Reduced;
         vm.Settings.ShowConnectivity = true; vm.Settings.ShowSystemMonitor = true; vm.Settings.ShowClock = true; vm.Settings.ShowDate = true;
         vm.Settings.QuotePlacement = QuotePlacement.Off; vm.Settings.IslandSize = IslandSize.Normal; vm.Settings.IslandWidth = 188; vm.Settings.IslandHeight = 38;
+        vm.Settings.ShowWorldClocks = true;
+        vm.Settings.WorldClockZones = "Eastern Standard Time";
+        typeof(IslandViewModel).GetMethod("OnAudioChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
+            [null, new AudioState { Availability = AudioAvailability.Available, MasterVolumePercent = 80, OutputDeviceName = "Speakers (Realtek Audio)" }]);
         vm.ApplySettings(); vm.ClearQ(); vm.IsExpanded = true; vm.KeepExpanded = true;
         typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(vm,
-            [null, new MediaInfo { Title="GREECE (feat. Drake)", Artist="DJ Khaled, Drake", SourceAppName="Spotify", CanSeek=true, Duration=TimeSpan.FromMinutes(3), Position=TimeSpan.FromMinutes(1), PlaybackState=MediaPlaybackState.Paused }]);
+            [null, new MediaInfo { Title="Watch The Accountant 2 | Prime Video", SourceAppName="Microsoft Edge", CanPlayPause=true, CanSeek=true, Duration=TimeSpan.FromMinutes(3), Position=TimeSpan.FromMinutes(1), PlaybackState=MediaPlaybackState.Paused }]);
         window.Show(); window.ApplySettings(); await Layout();
         var shellForTooltip=(FrameworkElement)window.FindName("GlassShell");
         var compactForTooltip=(FrameworkElement)window.FindName("CompactContent");
@@ -42,8 +46,44 @@ internal static partial class UpgradeVerification
         check(deck.IsVisible && deck.ActualWidth >= Math.Min(800, viewport.ViewportWidth - 2)
             && deck.ActualWidth <= viewport.ViewportWidth + 1 && deck.ActualHeight >= 300
             && viewport.ScrollableWidth < 1, "Graphite fills its available width without hiding controls offscreen");
+        check(vm.InlineWorldClock && !window.LiveWidgetsStrip.IsVisible && window.GraphiteDeck.GraphiteVolumeTile.IsVisible,
+            "One clock shares the volume bar without an extra row");
         Capture((FrameworkElement)window.FindName("GlassShell"), "graphite-island");
         var mediaDeck=(GraphiteIslandView)deck;
+        check(!mediaDeck.MediaArtwork.IsVisible, "A missing cover leaves the full width for playback");
+        var track = vm.Media;
+        check(!vm.Settings.AlbumBackdrop && !window.MediaBackdrop.IsVisible, "Album colors are opt-in");
+        vm.Settings.AlbumBackdrop = true;
+        vm.ApplySettings();
+        using (var artwork = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/settings-preview-backdrop.png"))!.Stream)
+        using (var bytes = new MemoryStream())
+        {
+            artwork.CopyTo(bytes);
+            typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
+                [null, track with { Title = "Slow Tide", Artist = "Nova Lane", SourceAppName = "Spotify", CanNext = true, CanPrevious = true, Artwork = bytes.ToArray() }]);
+        }
+        await Layout();
+        check(mediaDeck.MediaArtwork.IsVisible && !window.MediaBackdrop.IsVisible &&
+            vm.IslandBaseSurfaceBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 } &&
+            vm.MediaPanelBrush is SolidColorBrush { Color.A: 255, Color.R: 0, Color.G: 0, Color.B: 0 },
+            "OLED keeps the cover and uses pure black even when the backdrop preference is on");
+        Capture(shellForTooltip, "oled-album");
+        vm.Settings.Theme = ThemeMode.Graphite;
+        vm.ApplySettings();
+        await Layout();
+        check(mediaDeck.MediaArtwork.IsVisible && vm.AlbumWash is BitmapSource { IsFrozen: true, PixelWidth: 7, PixelHeight: 5 }
+            && window.MediaBackdrop.IsVisible, "A cover supplies both the foreground and a cached backdrop");
+        Capture(shellForTooltip, "graphite-album");
+        vm.Settings.AlbumBackdrop = false;
+        vm.ApplySettings();
+        await Layout();
+        check(!window.MediaBackdrop.IsVisible && mediaDeck.MediaArtwork.IsVisible, "Backdrop can be disabled independently");
+        vm.Settings.ShowWorldClocks = false;
+        vm.Settings.AlbumBackdrop = true;
+        typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [null, track]);
+        vm.ApplySettings();
+        await Layout();
+        check(vm.AlbumWash is null && !window.MediaBackdrop.IsVisible && !mediaDeck.MediaArtwork.IsVisible, "Changing to a track without artwork clears the previous cover");
         var equalizer=(FrameworkElement)mediaDeck.FindName("GraphiteEqualizer");
         vm.Settings.ShowMusicVisualizer=true;vm.ApplySettings();
         typeof(IslandViewModel).GetMethod("OnAudioChanged",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(vm,

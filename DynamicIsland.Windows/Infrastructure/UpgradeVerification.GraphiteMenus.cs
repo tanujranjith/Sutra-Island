@@ -37,7 +37,8 @@ internal static partial class UpgradeVerification
         try
         {
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); await Layout(); menu.ApplyTemplate();
-            check(menu.IsOpen && menu.Template.FindName("GraphiteMenuChrome",menu) is Border { CornerRadius.TopLeft:13, Background:SolidColorBrush { Color.R:29, Color.G:31, Color.B:37 } },
+            check(menu.IsOpen && menu.Template.FindName("GraphiteMenuChrome",menu) is Border { CornerRadius.TopLeft:13, Background:SolidColorBrush surface }
+                && surface.Color == ((SolidColorBrush)menu.FindResource("GraphiteMenuSurface")).Color,
                 assistant?"Assistant options uses the graphite menu surface":"Island options uses the shared graphite menu surface");
             if(!assistant)
             {

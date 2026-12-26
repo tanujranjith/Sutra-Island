@@ -25,6 +25,8 @@ Typed chat and Hey Sutra share the island's existing controls. Clear requests ru
 - Start/end focus sessions, enable/disable notification mirroring, dismiss banners, open/clear island notification history, open clipboard history, recenter/expand/collapse the island, and open command panels or settings.
 - Change standard preferences through their setting names: compact date, clock/battery visibility, dimensions, theme, colours, layout, polling, and other scalar island settings. Audio output selection uses device names and checks the selected endpoint.
 
+Chain up to five explicit commands with “then”, for example “Increase volume to 6% and then unpause.” Sutra Assistant runs the steps in order and shows a receipt for each one. If a step fails, later steps are skipped. Earlier changes stay in effect. **Retry** repeats the whole request.
+
 Say mode and screen help do not run controls. Clipboard contents are not sent to the provider by the clipboard-open action. Provider credentials and system prompts cannot be rewritten by an island action.
 
 
@@ -33,7 +35,7 @@ Sutra Assistant supports ordinary chat, screen help, and local Windows voice. Op
 Sutra Assistant is Sutra Island’s on-demand assistant. Use the configured screen-help
 shortcut (`Ctrl+Alt+Q` by default) from another application to explicitly capture
 context and ask a question. By default, Sutra Assistant expands the Island automatically. Disable
-**Auto-expand island for Q** in **Settings → Sutra Assistant** if you want Q to stay
+**Auto-expand island for Sutra Assistant** in **Settings → Sutra Assistant** if you want Sutra Assistant to stay
 compact when it is invoked.
 
 ## Voice
@@ -64,11 +66,11 @@ configured AI provider. Screen content is included only when explicitly requeste
    extracted from the capture for context.
 5. Choose **Reasoning effort**. **Auto** uses the provider/model default; explicit
    values are sent when supported by the selected model.
-6. Use **Test connection**, then invoke Q with the selected **Q activation
+6. Use **Test connection**, then invoke Sutra Assistant with the selected **Sutra Assistant activation
    shortcut**.
 
-In **Settings → Sutra Assistant**, enable **Auto-close Q after response** if you want
-completed Q sessions to close automatically. **Q auto-close delay** controls the
+In **Settings → Sutra Assistant**, enable **Auto-close Sutra Assistant after response** if you want
+completed Sutra Assistant sessions to close automatically. **Sutra Assistant auto-close delay** controls the
 wait before closing, from 1 to 300 seconds; it is off by default.
 
 ### ChatGPT / Codex sign-in
@@ -81,7 +83,7 @@ the latest release, extract the whole folder, and run the included app executabl
 The standalone executable remains available for users
 who already have a supported official Codex installation.
 
-In Q settings, choose **Codex · Sign in**, select **Sign in with ChatGPT**, and
+In Sutra Assistant settings, choose **Codex · Sign in**, select **Sign in with ChatGPT**, and
 enter the displayed device code at the official verification URL. The app-server
 owns the OAuth login and token-refresh lifecycle; Sutra Island receives account
 status but never reads, copies, logs, or stores the OAuth token.
@@ -102,7 +104,7 @@ remains a separate provider for Platform API billing.
 The signed-in account is shared with official Codex apps on the same Windows user
 profile. Signing out from Sutra Island therefore signs that shared Codex profile
 out everywhere; the UI warns before doing so. Model and effort choices come from
-`model/list`, and Q passes the exact selected model and supported effort into each
+`model/list`, and Sutra Assistant passes the exact selected model and supported effort into each
 turn. The displayed usage percentage and reset time come from Codex rate-limit
 status. Access is subject to the account's eligible Codex subscription limits and
 may vary by plan, model, region, rollout, and OpenAI policy.
@@ -122,9 +124,9 @@ API key.
   has an Ask/Say toggle; `say` remains available in the command palette.
 - Enter `ask <question>` in the command palette to submit without screen capture.
   Use `ask screen <question>` for explicit screen help. Bare `ask` opens chat for typing.
-- Use **Stop**, **Copy**, **Retry**, **New question**, and **Close Q** as the session
+- Use **Stop**, **Copy**, **Retry**, **New question**, and **Close Sutra Assistant** as the session
   state allows.
-- Under **Q activation shortcuts**, enable any combination of `Ctrl+Alt+Q`,
+- Under **Sutra Assistant activation shortcuts**, enable any combination of `Ctrl+Alt+Q`,
   `Shift+A`, `Shift+comma`, `Shift+period`, and typing lowercase `var`.
   Changes are saved and apply immediately. Existing single-shortcut selections
   are preserved; new installations default to Ctrl+Alt+Q only.
@@ -132,10 +134,10 @@ API key.
   seconds total. Uppercase or mixed-case input, other keys, and switching windows
   break the sequence. The typed letters remain in the text field. The listener
   tracks sequence progress only and does not record typed text.
-- Disable **Enable Q** or uncheck a shortcut to release its keyboard registration.
-- Create one-click prompt buttons under **Quick shortcuts** in Q settings. The
+- Disable **Enable Sutra Assistant** or uncheck a shortcut to release its keyboard registration.
+- Create one-click prompt buttons under **Quick shortcuts** in Sutra Assistant settings. The
   **Hotkey quick action** setting can optionally run one of those shortcuts after
-  the screen capture completes. Leave it as **None** to open Q without
+  the screen capture completes. Leave it as **None** to open Sutra Assistant without
   auto-submitting.
 
 ## Providers
@@ -161,19 +163,19 @@ current contract instead of assuming that every API is interchangeable:
 - Ollama uses the native local [`/api/chat`](https://docs.ollama.com/api/chat) and
   `/api/tags` APIs, including NDJSON streaming, `think`, and base64 `images`.
 
-Use the **Inference provider** dropdown in the Q panel to switch providers for your next question. Each provider remembers its model and reasoning effort, including across restarts. Switching is disabled while Q is capturing, listening, or answering.
+Use the **Inference provider** dropdown in the Sutra Assistant panel to switch providers for your next question. Each provider remembers its model and reasoning effort, including across restarts. Switching is disabled while Sutra Assistant is capturing, listening, or answering.
 
 ### Compare two providers
 
-Open the Q header's **… → Compare two providers**, choose a different provider/model in each answer column, and use **Send to both**. Q captures the screen once per prompt and sends the same prompt and enabled screen context to both providers, using their separately saved credentials. Each provider uses its own API billing/account limits. Each answer streams independently; one provider failing does not discard the other answer. Follow-ups keep separate histories, never mixing the other provider's responses. Changing a provider/model resets comparison answers; **New question** clears both histories.
+Open the Sutra Assistant header's **… → Compare two providers**, choose a different provider/model in each answer column, and use **Send to both**. Sutra Assistant captures the screen once per prompt and sends the same prompt and enabled screen context to both providers, using their separately saved credentials. Each provider uses its own API billing/account limits. Each answer streams independently; one provider failing does not discard the other answer. Follow-ups keep separate histories, never mixing the other provider's responses. Changing a provider/model resets comparison answers; **New question** clears both histories.
 
 Expanded mode shows two independently scrollable answers with separate **Copy** and **Retry** actions. Small screens stack the answer panels in a scrollable area above the shared composer. **Stop both** cancels both requests. Retry affects only its answer and reuses that question's captured context while honoring the current image-sharing setting.
 
 Collapsed comparison shows `Gemini: answer` and `OAI: answer` (labels follow the selected providers). Long answers are ellipsized; hovering a line shows its full text, and opening the island shows both full answers. Comparison temporarily reserves a wider 480-DIP compact island with two readable rows; turning Compare off restores the ordinary configured size. Compare mode and the second provider/model persist across restarts.
 
-Choose **… → Q settings and API keys** in Q (or open Settings → Sutra Assistant), select a provider, paste its key, and click **Save key**. Repeat for other providers: each keeps its own independently encrypted key. The saved-key summary lists configured providers without revealing credentials. **Remove key** only removes the selected provider's key. An empty input is not a missing-key indicator: saved credentials are never filled back into the editor. Codex uses the shared Codex account and Ollama does not require an API key.
+Choose **… → Sutra Assistant settings and API keys** in Sutra Assistant (or open Settings → Sutra Assistant), select a provider, paste its key, and click **Save key**. Repeat for other providers: each keeps its own independently encrypted key. The saved-key summary lists configured providers without revealing credentials. **Remove key** only removes the selected provider's key. An empty input is not a missing-key indicator: saved credentials are never filled back into the editor. Codex uses the shared Codex account and Ollama does not require an API key.
 
-Model lists load automatically when Q opens or its provider changes, using the
+Model lists load automatically when Sutra Assistant opens or its provider changes, using the
 saved credential or Codex account. Use the refresh icon beside the model selector
 to reload them; its tooltip reports the result. Settings also discovers models
 through **Test connection**. Enter an exact model ID in the editable model field
@@ -192,19 +194,19 @@ Codex subscription limits.
 
 ## Privacy and data flow
 
-Q captures only when invoked. The captured pixels, OCR text, and conversation
-history remain in memory for the current request/session and are discarded when Q
+Sutra Assistant captures only when invoked. The captured pixels, OCR text, and conversation
+history remain in memory for the current request/session and are discarded when Sutra Assistant
 is cleared or the application exits. If **Send screen image** is enabled and the
 selected model supports images, the captured PNG is included in that provider
 request; otherwise the request uses text/OCR context only.
 
-Q does not provide a local model or its own account system. Choosing a hosted provider
+Sutra Assistant does not provide a local model or its own account system. Choosing a hosted provider
 means the prompt and any enabled screen image are sent to that provider. Review
-the provider’s terms before using Q with sensitive windows, and avoid capturing
+the provider’s terms before using Sutra Assistant with sensitive windows, and avoid capturing
 passwords, private messages, financial data, or other information you would not
 send to that provider.
 
-For Codex, Q creates a temporary isolated workspace under the app's local-data
+For Codex, Sutra Assistant creates a temporary isolated workspace under the app's local-data
 folder, requests read-only operation with approvals disabled, rejects any tool or
 interactive approval request, and deletes only the app-owned Codex thread after
 the request. Temporary image files are deleted after the turn, including cancellation
@@ -217,8 +219,8 @@ inference private from OpenAI.
 
 ## Troubleshooting
 
-- If Q does not open, confirm **Enable Q** is on and that another application is
-  not reserving the selected Q activation shortcut. `Shift+A` may also interfere
+- If Sutra Assistant does not open, confirm **Enable Sutra Assistant** is on and that another application is
+  not reserving the selected Sutra Assistant activation shortcut. `Shift+A` may also interfere
   with normal typing, so `Ctrl+Alt+Q` is recommended.
 - If the capture is empty, retry with **Active monitor** or bring the source window
   to the foreground. Protected or minimized windows may not expose pixels.
@@ -226,11 +228,11 @@ inference private from OpenAI.
   access, then use **Retry** or **Test connection**.
 - If the Codex provider cannot start, re-download and fully extract the bundled
   test ZIP, or install/update official Codex so a supported `codex.exe` is found.
-- If sign-in expires, use the account control in Q settings or the expanded Island
+- If sign-in expires, use the account control in Sutra Assistant settings or the expanded Island
   to sign in again. If a usage limit is reached, wait for the displayed reset time
   or use a different configured provider.
-- Codex app-server is an evolving integration surface. Q currently uses it through
+- Codex app-server is an evolving integration surface. Sutra Assistant currently uses it through
   local stdio and does not grant Codex command execution, file changes, or MCP
-  actions from the Q flow.
-- If a model responds without text, Q reports an actionable error instead of
+  actions from the Sutra Assistant flow.
+- If a model responds without text, Sutra Assistant reports an actionable error instead of
   showing a misleading completed response.

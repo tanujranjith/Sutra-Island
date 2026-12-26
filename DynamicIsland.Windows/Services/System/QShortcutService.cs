@@ -45,7 +45,7 @@ public sealed class QShortcutService(GlobalHotkeyService hotkeys, LoggingService
         void Register(QActivationShortcuts flag, string label, uint modifiers, uint key)
         {
             if (!choices.HasFlag(flag)) return;
-            var id = hotkeys.Register("Open Q (" + label + ")", modifiers | 0x4000, key, activate);
+            var id = hotkeys.Register("Open Sutra Assistant (" + label + ")", modifiers | 0x4000, key, activate);
             if (id == 0) failures.Add(label);
             else _ids.Add(id);
         }

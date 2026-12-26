@@ -196,7 +196,7 @@ internal static partial class UpgradeVerification
         await WaitForSutraAsync(() => shell.UseLayoutRounding && window.GraphiteDeck.HeaderUpdate.IsVisible);
         sender.Report(64);
         await Idle();
-        check(window.GraphiteDeck.HeaderUpdateMeter.Value == 64 && !window.GraphiteDeck.MediaSubtitle.IsVisible &&
+        check(window.GraphiteDeck.HeaderUpdateMeter.Value == 64 && window.GraphiteDeck.HeaderUpdate.IsVisible &&
             !window.UpdateProgressPopup.IsOpen, "The expanded media deck shows progress once in its header");
         await CaptureSutraAsync(window, output, "update-expanded");
         editor.Hide();

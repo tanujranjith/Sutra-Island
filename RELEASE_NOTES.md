@@ -1,3 +1,19 @@
+# Sutra Island v1.11.0
+
+## Media
+
+- Choose **Settings → Appearance → Theme → OLED** for a pure black Island. The cover stays visible.
+- On other themes, turn on **Album backdrop** under **Appearance → Colors** to blend artwork into the background. This is off by default.
+- Videos and songs without artwork get more room for the title and playback controls. The clock and system readings sit together, and a single world clock shares the bottom bar when weather is off.
+
+## Sutra Assistant
+
+- Try “Increase volume to 6% and then unpause.” In chat without screen capture, chain up to five controls with “then” and see a receipt for each step.
+- A failed action stops the sequence. The reply lists completed and skipped steps. Earlier changes stay in effect, and **Retry** repeats the entire request.
+- Auto-close settings, search results and guides now use the same Sutra Assistant name. Your shortcuts stay the same.
+
+---
+
 # Sutra Island v1.10.4
 
 ## What's New

@@ -22,7 +22,6 @@ public partial class IslandWindow
         SetDimmed(false);
         System.Windows.Automation.AutomationProperties.SetHelpText(UpdateProgressCard,
             $"Installing Sutra Island {version.ToString(3)}");
-        GraphiteDeck.MediaSubtitle.Visibility = Visibility.Collapsed;
         GraphiteDeck.HeaderUpdate.Visibility = Visibility.Visible;
         ReportUpdateProgress(0);
 
@@ -61,7 +60,6 @@ public partial class IslandWindow
         SyncUpdateProgressCard();
         UpdateMeter.BeginAnimation(RangeBase.ValueProperty, null);
         GraphiteDeck.HeaderUpdate.Visibility = Visibility.Collapsed;
-        GraphiteDeck.MediaSubtitle.Visibility = Visibility.Visible;
         if (_restoreUpdateExpansion && _settingsWindowOpen && !_viewModel.IsExpanded && !_timerPanelOpen)
             _viewModel.IsExpanded = true;
         _restoreUpdateExpansion = false;

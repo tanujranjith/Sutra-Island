@@ -136,7 +136,8 @@ public sealed record QSessionSnapshot(
     bool SearchUsed = false,
     IReadOnlyList<QWebSource>? Sources = null,
     string? SearchNotice = null,
-    string? SearchSuggestionsHtml = null);
+    string? SearchSuggestionsHtml = null,
+    IReadOnlyList<AssistantActionFeedback>? EarlierActions = null);
 
 public interface IQSessionController : IDisposable
 {

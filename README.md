@@ -2,15 +2,19 @@
 
 Sutra Island is a Windows desktop companion: a compact, always-on-top island that expands into media controls, system information, timers, and other live activities. It also includes Sutra Assistant and a searchable command palette.
 
-Built with C#, WPF, and .NET 10. The current source version is **1.10.3**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
+Built with C#, WPF, and .NET 10. The current source version is **1.11.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
 
-![Current graphite island with fixture media](media/graphite-island.png)
+![Graphite island with fixture media](media/graphite-island.png)
 
-The screenshots show the current native interface with illustrative verification data. Click a gallery image to view it at full size. Older images in `media/` are retained as historical references.
+The screenshots show the native interface with illustrative verification data. Some predate the 1.11 media layout. Click a gallery image to view it at full size. Older images in `media/` are retained as historical references.
 
 ## Using the island
 
 The floating island starts as a 230 × 44 pill. To change shape, open **Settings → Appearance → Shape presets**. **Balanced** restores the taller 230 × 62 layout. Upgrades preserve custom dimensions and Mac notch mode.
+
+Choose **Settings → Appearance → Theme → OLED** for a pure black Island. To blend cover colors into another theme, turn on **Album backdrop** under **Appearance → Colors**. If the player has no artwork, the title and controls use the full media column.
+
+In Sutra Assistant chat without screen capture, try “Increase volume to 6% and then unpause.” You can chain up to five controls. If a step fails, the reply shows what ran and what was skipped.
 
 In Settings, press **Ctrl+F** and type a setting name or an action such as “pill” or “failed paste”. Press **Enter** to open the first result. On narrow displays, choose **Show preview** to see your changes and **Back to settings** or **Esc** to return to the same spot.
 

@@ -1,6 +1,6 @@
 namespace DynamicIsland.Windows.Models;
 
-public enum ThemeMode { System, Light, Dark, Custom, Graphite }
+public enum ThemeMode { System, Light, Dark, Custom, Graphite, OLED }
 public enum NotificationFilter { All, Allowlist, Blocklist }
 public enum IslandSize { Compact, Normal, Large }
 public enum IslandVisualMode { Apple, Stats }
@@ -108,6 +108,7 @@ public sealed class AppSettings
     public string AccentColorHex { get; set; } = "#5AA7FF";
     public string TextColorHex { get; set; } = "";   // empty = follow theme
     public bool AdaptiveAccent { get; set; } = true; // pull accent from album art
+    public bool AlbumBackdrop { get; set; }
     public string FontFamilyName { get; set; } = "Segoe UI Variable Text";
     public const int MinimumIslandFontSizePercent = 80;
     public const int MaximumIslandFontSizePercent = 140;
