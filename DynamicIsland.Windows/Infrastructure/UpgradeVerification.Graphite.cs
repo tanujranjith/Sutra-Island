@@ -29,9 +29,13 @@ internal static partial class UpgradeVerification
         vm.Settings.Theme = ThemeMode.Graphite; vm.Settings.AnimationIntensity = AnimationIntensity.Reduced;
         vm.Settings.ShowConnectivity = true; vm.Settings.ShowSystemMonitor = true; vm.Settings.ShowClock = true; vm.Settings.ShowDate = true;
         vm.Settings.QuotePlacement = QuotePlacement.Off; vm.Settings.IslandSize = IslandSize.Normal; vm.Settings.IslandWidth = 188; vm.Settings.IslandHeight = 38;
+        vm.Settings.ShowWorldClocks = true;
+        vm.Settings.WorldClockZones = "Eastern Standard Time";
+        typeof(IslandViewModel).GetMethod("OnAudioChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
+            [null, new AudioState { Availability = AudioAvailability.Available, MasterVolumePercent = 80, OutputDeviceName = "Speakers (Realtek Audio)" }]);
         vm.ApplySettings(); vm.ClearQ(); vm.IsExpanded = true; vm.KeepExpanded = true;
         typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(vm,
-            [null, new MediaInfo { Title="GREECE (feat. Drake)", Artist="DJ Khaled, Drake", SourceAppName="Spotify", CanSeek=true, Duration=TimeSpan.FromMinutes(3), Position=TimeSpan.FromMinutes(1), PlaybackState=MediaPlaybackState.Paused }]);
+            [null, new MediaInfo { Title="Watch The Accountant 2 | Prime Video", SourceAppName="Microsoft Edge", CanPlayPause=true, CanSeek=true, Duration=TimeSpan.FromMinutes(3), Position=TimeSpan.FromMinutes(1), PlaybackState=MediaPlaybackState.Paused }]);
         window.Show(); window.ApplySettings(); await Layout();
         var shellForTooltip=(FrameworkElement)window.FindName("GlassShell");
         var compactForTooltip=(FrameworkElement)window.FindName("CompactContent");
@@ -42,6 +46,8 @@ internal static partial class UpgradeVerification
         check(deck.IsVisible && deck.ActualWidth >= Math.Min(800, viewport.ViewportWidth - 2)
             && deck.ActualWidth <= viewport.ViewportWidth + 1 && deck.ActualHeight >= 300
             && viewport.ScrollableWidth < 1, "Graphite fills its available width without hiding controls offscreen");
+        check(vm.InlineWorldClock && !window.LiveWidgetsStrip.IsVisible && window.GraphiteDeck.GraphiteVolumeTile.IsVisible,
+            "One clock shares the volume bar without an extra row");
         Capture((FrameworkElement)window.FindName("GlassShell"), "graphite-island");
         var mediaDeck=(GraphiteIslandView)deck;
         check(!mediaDeck.MediaArtwork.IsVisible, "A missing cover leaves the full width for playback");
@@ -51,7 +57,7 @@ internal static partial class UpgradeVerification
         {
             artwork.CopyTo(bytes);
             typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
-                [null, track with { Artwork = bytes.ToArray() }]);
+                [null, track with { Title = "Slow Tide", Artist = "Nova Lane", SourceAppName = "Spotify", CanNext = true, CanPrevious = true, Artwork = bytes.ToArray() }]);
         }
         await Layout();
         check(mediaDeck.MediaArtwork.IsVisible && vm.AlbumWash is BitmapSource { IsFrozen: true, PixelWidth: 7, PixelHeight: 5 }
@@ -61,6 +67,7 @@ internal static partial class UpgradeVerification
         vm.ApplySettings();
         await Layout();
         check(!window.MediaBackdrop.IsVisible && mediaDeck.MediaArtwork.IsVisible, "Backdrop can be disabled independently");
+        vm.Settings.ShowWorldClocks = false;
         vm.Settings.AlbumBackdrop = true;
         typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [null, track]);
         vm.ApplySettings();

@@ -149,7 +149,7 @@ public sealed class AssistantControlTests
     public async Task LocalSequenceRunsInOrderWithoutAProvider(string prompt)
     {
         var controls = new SequenceControls();
-        Assert.True(AssistantControlProtocol.CanRunLocally(controls, prompt));
+        Assert.True(AssistantControlProtocol.CanRunLocally(controls, AssistantControlProtocol.SplitSteps(prompt)));
         using var session = new QSessionController(new QProviderRegistry([]));
         session.AttachControls(controls);
         await session.SubmitAsync(prompt, QMode.Ask, "missing", "test", null, null, false, contextPolicy: QContextPolicy.None);
@@ -190,6 +190,7 @@ public sealed class AssistantControlTests
     [Theory]
     [InlineData("set a timer for one hour and twenty five minutes")]
     [InlineData("set a timer for 15 minutes called tea and toast")]
+    [InlineData("set a timer for 15 minutes called stop and play")]
     [InlineData("open Movies and TV")]
     [InlineData("repeat \"mute then pause\"")]
     public void ConjunctionsDoNotAlwaysStartCommands(string prompt) =>
@@ -200,6 +201,7 @@ public sealed class AssistantControlTests
     [InlineData("make it quieter then get my music going", 1, 0)]
     [InlineData("make it quieter then don't play music", 2, 0)]
     [InlineData("make it quieter", 2, 0)]
+    [InlineData("How do I mute then pause?", 2, 0)]
     [InlineData("mute then mute then mute then mute then mute then mute", 6, 0)]
     public async Task OnlyCompleteBoundedProviderPlansRun(string prompt, int tags, int expected)
     {

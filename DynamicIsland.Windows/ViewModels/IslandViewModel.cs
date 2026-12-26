@@ -263,7 +263,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         QRunState.Listening => "Listening…",
         QRunState.Thinking => "Thinking…",
         QRunState.Streaming => "Responding…",
-        QRunState.Complete => "Complete",
+        QRunState.Complete => QActionFeedback?.Phase == AssistantActionPhase.Failed ? "Action failed" : "Complete",
         QRunState.Cancelled => "Cancelled",
         QRunState.Error => "Needs attention",
         _ => "Ready"
@@ -484,7 +484,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush PanelBorderBrush => IsDarkTheme ? FrozenBrush("#28FFFFFF") : FrozenBrush("#280C213B");
     public ImageSource? Artwork => _artwork;
     public ImageSource? AlbumWash { get; private set; }
-    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && ShowMedia;
+    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && ShowMedia && Media.HasSession;
+    public MediaBrush MediaDetailBrush => AlbumBackdropEnabled && !IsCustomTheme && CustomTextBrush is null
+        ? FrozenBrush(IsDarkTheme ? "#D4D2DE" : "#303344") : SecondaryTextBrush;
     public bool InlineWorldClock => ShowWorldClocks && WorldClocks.Count == 1 && !ShowWeather;
     public bool ShowMediaFooter => ShowVolume || ShowConnectivity || ShowWeather || InlineWorldClock;
     public string MediaSourceLabel => !string.IsNullOrWhiteSpace(Media.SourceAppName) && Media.HasSession
@@ -1425,7 +1427,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         if (QCompareEnabled) { await SubmitComparisonAsync(prompt); QUseScreenNext = false; return; }
         var captureScreen = _qScreenSession || QUseScreenNext;
         QUseScreenNext = false;
-        var localControl = !captureScreen && _qSnapshot.Mode == QMode.Ask && _assistantControls is { } controls && AssistantControlProtocol.CanRunLocally(controls, prompt);
+        var localControl = !captureScreen && _qSnapshot.Mode == QMode.Ask && _assistantControls is { } controls && AssistantControlProtocol.CanRunLocally(controls, AssistantControlProtocol.SplitSteps(prompt));
         if (!localControl) await RefreshCodexModelsAsync().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         var baseUrl = string.Equals(Settings.QSelectedProvider, "ollama", StringComparison.OrdinalIgnoreCase) ? Settings.QOllamaBaseUrl : null;
@@ -1833,7 +1835,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             nameof(CanSeek), nameof(SeekBackTooltip), nameof(SeekForwardTooltip),
             nameof(PrimaryActivity), nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText),
             nameof(ShowCompactArt), nameof(ShowCompactMediaRing), nameof(ShowExpandedMediaRing), nameof(ShowCompactRingTrack),
-            nameof(MediaSourceLabel), nameof(MediaByline), nameof(HasMediaByline),
+            nameof(MediaSourceLabel), nameof(MediaByline), nameof(HasMediaByline), nameof(AlbumBackdropEnabled), nameof(MediaDetailBrush),
             nameof(Artwork), nameof(HasArtwork), nameof(ShowMedia), nameof(ScrollTitles));
         // Adaptive accent may have changed via UpdateArtwork; ensure brushes update in place.
         if (Settings.AdaptiveAccent)
@@ -1873,7 +1875,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     private void RaiseThemeProperties()
     {
-        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(AccentTextBrush), nameof(PanelBrush),
+        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(MediaDetailBrush), nameof(AccentTextBrush), nameof(PanelBrush),
             nameof(PanelBorderBrush), nameof(AccentBrush), nameof(AccentSoftBrush), nameof(IslandSurfaceBrush), nameof(IslandCardBrush), nameof(IslandDividerBrush),
             nameof(ShellControlBrush), nameof(ShellControlHoverBrush), nameof(ProgressFillBrush), nameof(ProgressTrackBrush), nameof(UiFontFamily), nameof(QThemePalette), nameof(IslandBaseSurfaceBrush));
     }
@@ -1988,7 +1990,6 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         // Recompute from the current artwork when AdaptiveAccent is toggled live; otherwise
         // enabling it after startup would wait until the next track change to take effect.
         SampleArtworkAccent();
-        RaisePropertyChanged(nameof(AlbumBackdropEnabled));
         RaiseLayoutProperties();
         RaiseThemeProperties();
         RaiseMediaPresentationChanged();
