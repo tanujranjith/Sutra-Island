@@ -127,8 +127,18 @@ internal static partial class UpgradeVerification
             Check(accept.ActualWidth > 95 && accept.ActualHeight >= 30, "Confirmation action fits");
             accept.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Check(await decision.WaitAsync(TimeSpan.FromSeconds(2)) == "Apply", "Review resolves on click");
+            var original = string.Join("\n", Enumerable.Repeat("Original sentence.", 40));
+            var cleanup = flow.ReviewAsync("Cleaned up.", "Cleanup", CancellationToken.None, original);
+            await Snapshot("cleanup");
+            var useOriginal = (System.Windows.Controls.Button)window.FindName("FlowUseOriginal");
+            Check(useOriginal.IsVisible && !useOriginal.Focusable, "Cleanup offers non-activating original insertion");
+            Check(((TextBlock)window.FindName("FlowOriginal")).ActualHeight > 60 &&
+                ((ScrollViewer)window.FindName("FlowScroll")).ScrollableHeight > 0, "Original transcription scrolls in full");
+            useOriginal.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Check(await cleanup.WaitAsync(TimeSpan.FromSeconds(2)) == "Original", "Original insertion resolves explicitly");
             var draft = flow.ReviewAsync(string.Join("\n", Enumerable.Repeat("A line of a longer draft.", 55)), "Write", CancellationToken.None);
             await Snapshot("write");
+            Check(!useOriginal.IsVisible, "Drafting cannot insert the unprocessed instruction");
             Check(((ScrollViewer)window.FindName("FlowScroll")).ScrollableHeight > 0, "Long writing scrolls");
             flow.ResolveReview("Cancel");
             Check(await draft == "Cancel", "Cancel returns without applying");

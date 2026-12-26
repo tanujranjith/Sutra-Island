@@ -21,8 +21,7 @@ public sealed class FlowDotMatrixView : FrameworkElement
     private static readonly Color White = Color.FromRgb(0xF5, 0xF5, 0xFA);
     private static readonly Color Green = Color.FromRgb(0x78, 0xE1, 0xA0);
     private static readonly Color Red = Color.FromRgb(0xFF, 0x7A, 0x7A);
-    private static readonly Color Cyan = Color.FromRgb(92, 227, 242);
-    private static readonly Color Violet = Color.FromRgb(211, 128, 255);
+    private static readonly Color Ice = Color.FromRgb(0x99, 0xD6, 0xFF);
     private static readonly Color Lavender = Color.FromRgb(0xB9, 0xA5, 0xFD);
 
     private FlowController? _controller;
@@ -172,6 +171,14 @@ public sealed class FlowDotMatrixView : FrameworkElement
                     : Math.Max(0.6, level * Rows * 1.15);
             }
 
+            if (_state == FlowState.Listening && _controller?.Mode == "Hands-free")
+            {
+                var barHeight = _controller.Paused ? 3 : Math.Clamp(height / Rows * gridH, 3, Math.Max(3, gridH));
+                dc.DrawRoundedRectangle(Brush(Ice), null,
+                    new Rect(x0 + c * pitchX - 2, (h - barHeight) / 2, 4, barHeight), 2, 2);
+                continue;
+            }
+
             for (var r = 0; r < Rows; r++)
             {
                 var seed = _seeds[c * Rows + r];
@@ -181,7 +188,7 @@ public sealed class FlowDotMatrixView : FrameworkElement
 
                 var on = 0.0;
                 var color = _controller != null && _state is (FlowState.Listening or FlowState.Released or FlowState.Polishing)
-                    ? Mix(Cyan, Violet, Math.Round(16.0 * c / (cols - 1)) / 16) : White;
+                    ? Ice : White;
                 var grow = 0.0;
                 var rowDist = Math.Abs(r - midRow);
                 switch (_state)

@@ -129,7 +129,18 @@ public sealed partial class FlowController
     {
         if (!_pipeline.IsRecording) return;
         if (_mode == "Hands-free") EndTake();
-        else if (_mode == "Hold") _mode = "Hands-free";
+        else if (_mode == "Hold")
+        {
+            _mode = "Hands-free";
+            _ui.BeginInvoke(() =>
+            {
+                // A delayed second tap can arrive after the hold UI has started.
+                if (_mode != "Hands-free" || !_pipeline.IsRecording || Status.State != FlowState.Listening) return;
+                if (!PreviewEnabled) PartialText = "";
+                StartPreview();
+                UpdateBar();
+            });
+        }
     }
 
     void SwitchToWriting()
@@ -207,11 +218,13 @@ public sealed partial class FlowController
             PartialText = "";
         }
     }
+    internal bool PreviewEnabled => FlowWriting.PreviewEnabled(_mode, _settings.FlowPartial,
+        _settings.FlowHandsFreePreview, _settings.FlowWritingPreview);
+
     private void StartPreview()
     {
         if (_partial is { IsCancellationRequested: false }) return;
-        bool writing = _mode is "Edit" or "Write" or "Writing";
-        if (SpeechDevice.Saver && Economy || Economy && !(writing ? _settings.FlowWritingPreview : _settings.FlowPartial)) return;
+        if (Economy && (SpeechDevice.Saver || !PreviewEnabled)) return;
         _partial = new();
         _ = PreviewLoop(_partial.Token);
     }
@@ -235,8 +248,7 @@ public sealed partial class FlowController
         try{
             while(!token.IsCancellationRequested){
                 // One decode at a time. Leave headroom on battery and cancel immediately on release.
-                bool show = _mode is "Edit" or "Write" or "Writing" ? _settings.FlowWritingPreview : _settings.FlowPartial;
-                await Task.Delay(!show ? 3000 : Economy ? 1100 : 480, token);
+                await Task.Delay(!PreviewEnabled ? 3000 : Economy ? 1100 : 480, token);
                 if(_recorder.Paused || !Engine.IsModelInstalled || (Economy && SpeechDevice.Saver)) continue;
                 if (!Economy)
                 {
@@ -253,16 +265,16 @@ public sealed partial class FlowController
                         {
                             var next = new Prefix(prior.Offset+cut,SpeechSignal.Join(prior.Text,words));
                             Interlocked.CompareExchange(ref _committed,next,prior);
-                            if (show && PartialText.Length == 0) PartialText = words;
+                            if (PreviewEnabled && PartialText.Length == 0) PartialText = words;
                         }
                         continue;
                     }
                 }
-                if (!show) continue;
+                if (!PreviewEnabled) continue;
                 var audio=_recorder.RecentAudio();
                 if(audio.Length < 12000 || new FlowRecording(audio,0).VoicedSeconds < .18) continue;
                 var preview=await Task.Run(()=>Engine.TranscribeAsync(audio,Vocabulary(),token,maxThreads:2),token);
-                if(!token.IsCancellationRequested && !_recorder.Paused && preview.Length > 0 &&
+                if(!token.IsCancellationRequested && PreviewEnabled && !_recorder.Paused && preview.Length > 0 &&
                     !SpeechSignal.Loop(preview) && !FlowTextCleaner.IsLikelyHallucination(preview,new FlowRecording(audio,0).VoicedSeconds))
                 {
                     PartialText = preview;

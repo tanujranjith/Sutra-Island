@@ -20,6 +20,32 @@ public class FlowToolsTests
     [InlineData("I actually like Tuesday.","I actually like Tuesday.")]
     [InlineData("Keep this. Remove this. Delete the last sentence.","Keep this.")]
     public void LocalCorrections(string raw,string expected)=>Assert.Equal(expected,FlowWriting.Correct(raw));
+    [Theory]
+    [InlineData("Apply", "Ready?")]
+    [InlineData("Original", "um ready question mark")]
+    public void CleanupInsertsOnlyTheChosenVersion(string choice, string expected) =>
+        Assert.Equal(expected, FlowWriting.ChooseCleanup(choice, "um ready question mark", "Ready?"));
+
+    [Theory]
+    [InlineData("Cancel")]
+    [InlineData("Retry")]
+    [InlineData("Copy")]
+    [InlineData("")]
+    public void DismissingCleanupCannotInsertText(string choice) =>
+        Assert.Throws<OperationCanceledException>(() => FlowWriting.ChooseCleanup(choice, "raw", "clean"));
+
+    [Theory]
+    [InlineData("Hold", false, true, true, false)]
+    [InlineData("Hands-free", false, true, false, true)]
+    [InlineData("Hands-free", true, false, true, false)]
+    [InlineData("Hands-free", false, null, true, false)]
+    [InlineData("Hands-free", true, null, false, true)]
+    [InlineData("Writing", false, false, true, true)]
+    [InlineData("Write", true, true, false, false)]
+    [InlineData("Edit", false, true, false, false)]
+    public void PreviewFollowsModeAndInheritsLegacyDefaults(string mode, bool hold, bool? handsFree, bool writing, bool expected)
+        => Assert.Equal(expected, FlowWriting.PreviewEnabled(mode, hold, handsFree, writing));
+
     [Fact]
     public void SnippetsPreserveLineBreaksAndEquals()
     {
