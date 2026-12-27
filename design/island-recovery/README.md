@@ -27,4 +27,16 @@ The following are local Git abbreviations, for locating work in the original che
 | aa95661 | Notifications |
 | 02e5c05 | Timer hover |
 
-The timer checkpoint had a successful Release build and 1,043 passing automated tests. The alarm changes were uncommitted when the workspace disconnected. Verify the alarm build, preserve the local branch history, implement the approved clipboard and run native Windows interaction checks before publishing.
+The timer checkpoint had a successful Release build and 1,043 passing automated tests. The alarm changes were uncommitted when the workspace disconnected. Verify the alarm build, preserve the local branch history, reconcile the clipboard changes below and run native Windows interaction checks before publishing.
+
+## Clipboard A + B + D
+
+The Windows command palette on this branch has compact history rows, a side preview, search and a copy confirmation. This source change needs a Windows build and interaction tests. Verify typing, empty results, Up/Down, Enter, mouse hover, copying links and images, restricted history, refresh and reopening. Verify that previewing alone leaves the system clipboard unchanged.
+
+## Stopwatch concepts for review
+
+| A · Quick strip | B · Lap ring |
+| --- | --- |
+| ![Quick strip](stopwatch/A.gif) | ![Lap ring](stopwatch/B.gif) |
+| **C · Split history** | **D · Music and time** |
+| ![Split history](stopwatch/C.gif) | ![Music and time](stopwatch/D.gif) |

@@ -22,6 +22,8 @@ public sealed class PaletteClip
     public bool IsImage => Entry.IsImage;
     public System.Windows.Media.ImageSource? Thumbnail { get; }
     public bool HasThumbnail => Thumbnail is not null;
+    public string Kind => IsImage ? "" : Uri.TryCreate(Text.Trim(), UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? "Link" : "Aa";
     public string Preview => IsImage ? "Image" : string.Join(' ', Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     public string SearchText => IsImage ? $"image screenshot picture {Text} {Entry.ImageWidth} {Entry.ImageHeight}" : Text;
     public string Detail => IsImage ? Entry.ImageWidth > 0 ? $"{Entry.ImageWidth:N0} × {Entry.ImageHeight:N0} · image" : "Image · preview unavailable"
@@ -129,7 +131,7 @@ public sealed partial class CommandPaletteViewModel
     {
         if (clip is null) return;
         var copied = _runner.Clipboard?.CopyEntry(clip.Entry) == true;
-        ShowStatus(copied ? "Copied to clipboard." : "Couldn’t copy this item. Refresh history and try again.", !copied);
+        ShowStatus(copied ? "Copied to clipboard. Press Ctrl+V to paste." : "Couldn’t copy this item. Refresh history and try again.", !copied);
     }
     private void OnPanelHistoryChanged(object? sender, NotifyCollectionChangedEventArgs e) => FilterNotifications();
     private void FilterNotifications()

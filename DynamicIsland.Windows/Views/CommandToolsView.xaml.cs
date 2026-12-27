@@ -31,6 +31,41 @@ public partial class CommandToolsView : UserControl
     private void EndFocus_Click(object sender,RoutedEventArgs e)=>Vm.Island.EndFocusSession();
     private async void RefreshClips_Click(object sender,RoutedEventArgs e)=>await Vm.RefreshClipsAsync();
     private void ClipboardSettings_Click(object sender,RoutedEventArgs e)=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:clipboard"){UseShellExecute=true});
+    private void ClipRow_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PaletteClip clip } && e.LeftButton == MouseButtonState.Released)
+        {
+            ClipboardList.SelectedItem = clip;
+            ShowClipPreview();
+        }
+    }
+
+    private void ClipboardList_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (!(bool)e.NewValue && ClipPreviewPane != null)
+            ClipPreviewPane.Visibility = Visibility.Collapsed;
+    }
+
+    private void ClipboardList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ClipPreviewPane == null) return;
+        ClipTextScroll.ScrollToTop();
+        if (ClipboardList.SelectedItem == null)
+            ClipPreviewPane.Visibility = Visibility.Collapsed;
+        else if (ClipboardList.IsKeyboardFocusWithin || !string.IsNullOrWhiteSpace(ClipboardSearchBox.Text))
+            ShowClipPreview();
+    }
+
+    private void ShowClipPreview()
+    {
+        if (!ClipboardList.IsVisible || ClipboardList.SelectedItem == null || ClipPreviewPane.Visibility == Visibility.Visible) return;
+        ClipPreviewPane.Visibility = Visibility.Visible;
+        if (SystemParameters.ClientAreaAnimation)
+            ClipPreviewPane.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)));
+    }
+
+    private void CopyPreview_Click(object sender, RoutedEventArgs e) => Vm.CopyClip(ClipboardList.SelectedItem as PaletteClip);
+
     private void ClipboardList_Click(object sender,MouseButtonEventArgs e) { if(e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(ClipboardList,source) is ListBoxItem {DataContext:PaletteClip clip}) Vm.CopyClip(clip); }
     private async void Mirroring_Click(object sender,RoutedEventArgs e)=>await Vm.ToggleMirroringAsync();
     private void DismissBanner_Click(object sender,RoutedEventArgs e)=>Vm.DismissPanelBanner();
@@ -46,6 +81,7 @@ public partial class CommandToolsView : UserControl
         if(key is not (Key.Up or Key.Down)) return;
         ListBox? list = ClipboardSearchBox.IsKeyboardFocusWithin ? ClipboardList : OutputSearchBox.IsKeyboardFocusWithin ? OutputList : null;
         if(list is null || list.Items.Count==0) return;
-        list.SelectedIndex=Math.Clamp(list.SelectedIndex+(key==Key.Down?1:-1),0,list.Items.Count-1); list.ScrollIntoView(list.SelectedItem); e.Handled=true;
+        list.SelectedIndex=Math.Clamp(list.SelectedIndex+(key==Key.Down?1:-1),0,list.Items.Count-1); if (list == ClipboardList) ShowClipPreview();
+        list.ScrollIntoView(list.SelectedItem); e.Handled=true;
     }
 }
