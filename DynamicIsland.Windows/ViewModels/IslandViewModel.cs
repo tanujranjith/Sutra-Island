@@ -724,6 +724,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public bool FocusModeEnabled => Settings.FocusModeEnabled;
     public string FocusModeText => FocusModeEnabled ? "Focus on" : "Focus off";
     public bool ShowWeather => !FocusModeEnabled && Settings.ShowWeather;
+    internal DateTimeOffset? LastWeatherReading => _weatherService.LastReading;
+    internal Task RefreshWeatherAsync() => _weatherService.RefreshAsync();
     public string WeatherGlyph => _weather?.Glyph ?? char.ConvertFromUtf32(0xE753);
     public string WeatherTempText => _weather?.TempText
         ?? (string.IsNullOrWhiteSpace(Settings.WeatherLocation) ? "Set location" : "Loading…");

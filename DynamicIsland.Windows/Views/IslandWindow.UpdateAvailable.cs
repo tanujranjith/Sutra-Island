@@ -38,7 +38,7 @@ public partial class IslandWindow
     private void SyncUpdateAvailablePopup()
     {
         if (UpdateAvailablePopup is null) return;
-        var show = _updateNoticeVersion is not null && !_installingUpdate && !_settingsWindowOpen &&
+        var show = _updateNoticeVersion is not null && !_offlineSurface && !_installingUpdate && !_settingsWindowOpen &&
             !_hiddenForCapture && !(_viewModel.IsExpanded && _viewModel.ShowQSurface) &&
             _updateConfirmationCancellation is null && CanShowUpdatePopup();
         if (show && !UpdateAvailablePopup.IsOpen)

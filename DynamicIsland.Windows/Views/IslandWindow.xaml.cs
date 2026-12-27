@@ -133,6 +133,7 @@ public partial class IslandWindow : Window
         };
         Loaded += (_, _) =>
         {
+            StartConnectionMonitor();
             ApplyLayout(animate: false);
             ApplyFrost();
 
@@ -191,6 +192,7 @@ public partial class IslandWindow : Window
         SystemEvents.PowerModeChanged += SystemEventsOnPowerModeChanged;
         Closed += (_, _) =>
         {
+            StopConnectionMonitor();
             InputManager.Current.PreProcessInput -= OnOutputPickerInput;
             SystemEvents.DisplaySettingsChanged -= SystemEventsOnDisplaySettingsChanged;
             SystemEvents.UserPreferenceChanged -= SystemEventsOnUserPreferenceChanged;

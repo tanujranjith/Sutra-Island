@@ -155,7 +155,9 @@ public partial class IslandWindow
     private void SyncUpdateProgressCard()
     {
         if (UpdateProgressPopup is null) return;
-        var show = _installingUpdate && _viewModel.IsCompact && CanShowUpdatePopup();
+        SelectRecoverySurface();
+        var show = (_installingUpdate || (_offlineSurface && !_viewModel.FocusModeEnabled))
+            && _viewModel.IsCompact && CanShowUpdatePopup();
         if (show && !UpdateProgressPopup.IsOpen)
             UpdateProgressPopup.CustomPopupPlacementCallback = PlaceUpdateShelf;
         UpdateProgressPopup.IsOpen = show;

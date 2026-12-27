@@ -49,6 +49,7 @@ public sealed class WeatherService : IDisposable
     private static readonly string Degree = "°";
 
     public event EventHandler<WeatherInfo?>? Changed;
+    internal DateTimeOffset? LastReading { get; private set; }
     public WeatherInfo? Current { get; private set; }
 
     public void ConfigurePolling(TimeSpan interval)
@@ -216,6 +217,7 @@ public sealed class WeatherService : IDisposable
 
     private void Publish(WeatherInfo? info)
     {
+        LastReading = info == null ? null : DateTimeOffset.Now;
         if (info == Current) return;
         Current = info;
         Changed?.Invoke(this, info);

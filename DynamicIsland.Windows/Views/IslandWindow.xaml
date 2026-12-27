@@ -1697,20 +1697,37 @@
                             </StackPanel>
                         </DockPanel>
                         <Border Height="1" Background="#242426"/>
-                        <DockPanel Margin="3,10">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Width="32" Height="32" Click="CollapseUpdate_Click" ToolTip="Minimize update" AutomationProperties.Name="Minimize update">
-                                <TextBlock x:Name="UpdateStageGlyph" FontFamily="Segoe Fluent Icons"/>
-                            </Button>
-                            <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,12,0" FontWeight="SemiBold"/>
-                            <StackPanel>
-                                <TextBlock x:Name="UpdateStageLabel" Foreground="White" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
-                                <TextBlock x:Name="UpdateDetail" Foreground="#CDCDD1" FontSize="11" Margin="0,3,0,0"/>
+                        <StackPanel x:Name="OfflineBody" Visibility="Collapsed">
+                            <DockPanel Margin="2,12,2,8">
+                                <Button x:Name="OfflineMinimize" DockPanel.Dock="Left" Style="{StaticResource ShelfButton}" Width="32" Height="32" Click="CollapseUpdate_Click" AutomationProperties.Name="Minimize connection status" ToolTip="Minimize connection status" FontFamily="Segoe Fluent Icons"/>
+                                <TextBlock x:Name="OfflineCountdown" DockPanel.Dock="Right" Foreground="#C8C9CF" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="OfflineStatus" Margin="9,0" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                            </DockPanel>
+                            <DockPanel Margin="2,3">
+                                <Button x:Name="OfflineRetry" DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Width="92" Height="33" Foreground="Black" Background="White" Click="OfflineRetry_Click" Content="Retry now"/>
+                                <TextBlock x:Name="OfflineWeatherIcon" FontFamily="Segoe Fluent Icons" FontSize="22" Width="40" VerticalAlignment="Center" Foreground="White"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="OfflineReading" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="OfflineTimestamp" FontSize="11" Foreground="#C8C9CF" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                        <StackPanel x:Name="UpdateBody">
+                            <DockPanel Margin="3,10">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Width="32" Height="32" Click="CollapseUpdate_Click" ToolTip="Minimize update" AutomationProperties.Name="Minimize update">
+                                    <TextBlock x:Name="UpdateStageGlyph" FontFamily="Segoe Fluent Icons"/>
+                                </Button>
+                                <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,12,0" FontWeight="SemiBold"/>
+                                <StackPanel>
+                                    <TextBlock x:Name="UpdateStageLabel" Foreground="White" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                                    <TextBlock x:Name="UpdateDetail" Foreground="#CDCDD1" FontSize="11" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ProgressBar x:Name="UpdateMeter" Height="4" Margin="3,0" Style="{StaticResource AppleProgress}" Maximum="100" AutomationProperties.Name="Update download progress"/>
+                            <StackPanel x:Name="UpdateActions" Margin="0,16,0,0" HorizontalAlignment="Center" Orientation="Horizontal" Visibility="Collapsed">
+                                <Button x:Name="UpdateLater" Style="{StaticResource ShelfButton}" Content="Later" Width="86" Height="32" Click="UpdateLater_Click"/>
+                                <Button x:Name="UpdatePrimary" Style="{StaticResource ShelfButton}" Margin="8,0,0,0" Width="116" Height="32" Background="White" Foreground="Black" Click="UpdatePrimary_Click"/>
                             </StackPanel>
-                        </DockPanel>
-                        <ProgressBar x:Name="UpdateMeter" Height="4" Margin="3,0" Style="{StaticResource AppleProgress}" Maximum="100" AutomationProperties.Name="Update download progress"/>
-                        <StackPanel x:Name="UpdateActions" Margin="0,16,0,0" HorizontalAlignment="Center" Orientation="Horizontal" Visibility="Collapsed">
-                            <Button x:Name="UpdateLater" Style="{StaticResource ShelfButton}" Content="Later" Width="86" Height="32" Click="UpdateLater_Click"/>
-                            <Button x:Name="UpdatePrimary" Style="{StaticResource ShelfButton}" Margin="8,0,0,0" Width="116" Height="32" Background="White" Foreground="Black" Click="UpdatePrimary_Click"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
