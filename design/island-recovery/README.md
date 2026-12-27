@@ -1,0 +1,30 @@
+# Sutra Island design recovery
+
+This branch preserves the design decisions and available preview material from the post-1.12 design review. The source code at its base is the shared v1.12.0 release. The Windows working tree and the commits on design/flow-dictation still require recovery from the original workspace. Keep this branch separate from the release and from that local branch.
+
+## Approved behavior
+
+* Compact Island supports pure OLED black and an optional soft wash of colors sampled from square album art. Preserve a fallback for missing artwork. Expanded layout B places media beside system details.
+* Volume A + D keeps playback accessible when switching output and controlling master and per-app levels.
+* Secondary activities detach into bubbles. Join the selected bubble to the main shape before expanding. Preserve media and ongoing tasks. Confirm completion briefly, then restore the previous view. Exclude live navigation on desktop.
+* Retain the selected Assistant, Sutra Flow and dictation interactions, voice training during setup, quotes, workspace menu, settings preview and desktop size fitting. Recover the exact layouts from the original previews before shipping.
+* Update recovery C + B uses a progress bubble and an actionable media shelf. Retry a failed download. Later keeps the staged update until session exit. Recheck it before explicit restart.
+* Offline recovery C shows connection status in a bubble and the last weather reading in its expanded view. Retry manually or every ten seconds. Refresh after reconnect.
+* Notifications A + C + D start with a private compact banner, count unseen arrivals and join into a mini inbox. Let people opt into message previews.
+* Timer hover replaces the earlier stacked proposal. Merge in 180 ms, expand in 240 ms, reverse on leave. Keep pause, cancel and add-minute actions targeted to the selected timer.
+* Alarms D + B + A combine immediate five-minute snooze and stop with a large clock and five- or ten-minute snooze choices on hover. Confirm the new ring time. Preserve other ringing alarms.
+* Clipboard A + B + D is approved. Start with recent text, links and images, expand a side preview on hover and filter on typing. Copy only on explicit selection. Confirm the copy and show Ctrl+V. Preserve Windows clipboard history permissions and empty/error states. Use synthetic examples in previews.
+
+## Recovery checkpoints
+
+The following are local Git abbreviations, for locating work in the original checkout.
+
+| Local commit | Change |
+| --- | --- |
+| 5fc5d4b | Desktop size fitting |
+| 01e89fa | Update recovery |
+| 4ad6d54 | Offline recovery |
+| aa95661 | Notifications |
+| 02e5c05 | Timer hover |
+
+The timer checkpoint had a successful Release build and 1,043 passing automated tests. The alarm changes were uncommitted when the workspace disconnected. Verify the alarm build, preserve the local branch history, implement the approved clipboard and run native Windows interaction checks before publishing.
