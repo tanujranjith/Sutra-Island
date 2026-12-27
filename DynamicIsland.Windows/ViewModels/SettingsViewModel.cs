@@ -1014,7 +1014,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RefreshPresets();
     }
 
-    private static readonly (string Name, IslandSize Size, int Width, int Height, int Radius)[] IslandPresets =
+    internal static readonly (string Name, IslandSize Size, int Width, int Height, int Radius)[] IslandPresets =
     [
         ("Pill", IslandSize.Normal, AppSettings.DefaultIslandWidth, AppSettings.DefaultIslandHeight, AppSettings.DefaultIslandHeight / 2),
         ("Minimal", IslandSize.Compact, 210, 54, 20),

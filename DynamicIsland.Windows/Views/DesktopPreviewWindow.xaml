@@ -184,6 +184,8 @@
             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Image x:Name="DesktopBackground" Grid.RowSpan="2" Stretch="UniformToFill" Source="/Assets/settings-preview-backdrop.png"
                    IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <Border x:Name="SetupMorph" Grid.RowSpan="2" Background="Black" CornerRadius="26" IsHitTestVisible="False"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
             <Viewbox x:Name="PlayerFit" HorizontalAlignment="Center" VerticalAlignment="Top"
                      StretchDirection="DownOnly" Margin="24,30,24,18" IsHitTestVisible="False"
                      KeyboardNavigation.TabNavigation="None" KeyboardNavigation.DirectionalNavigation="None">
@@ -200,6 +202,22 @@
                 <Viewbox.RenderTransform><TranslateTransform x:Name="DrawerOffset"/></Viewbox.RenderTransform>
                 <Border x:Name="DrawerShell" Background="Black" CornerRadius="31" Width="948" Height="218" ClipToBounds="True">
                     <Grid>
+                        <Grid x:Name="SetupDrawer" Visibility="Collapsed" Margin="28,20">
+                            <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition/><RowDefinition Height="44"/></Grid.RowDefinitions>
+                            <DockPanel>
+                                <Button x:Name="TryExpand" DockPanel.Dock="Right" Style="{StaticResource Pill}" Width="164"
+                                        Content="Try expanding" Click="TryExpand_Click"/>
+                                <Image Source="{StaticResource SutraIslandLogo}" Width="33" Margin="0,0,14,0"/>
+                                <TextBlock Text="Your Island" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Step 2 of 6" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="24,0"/>
+                            </DockPanel>
+                            <views:IslandPresetPicker x:Name="SetupChoices" Grid.Row="1" Height="74" Margin="-6,0"/>
+                            <Grid Grid.Row="2">
+                                <Button HorizontalAlignment="Left" Width="126" Click="Done_Click" Style="{StaticResource Pill}" Content="←   All sizes"/>
+                                <TextBlock x:Name="SetupScale" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Secondary}" Text="Actual size"/>
+                                <Button HorizontalAlignment="Right" Width="146" Click="Advance_Click" Style="{StaticResource Pill}" Content="Continue   →" Background="White" Foreground="Black"/>
+                            </Grid>
+                        </Grid>
                         <Grid x:Name="ControlDrawer" Width="948" Height="218" VerticalAlignment="Bottom">
                             <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="1"/><RowDefinition/></Grid.RowDefinitions>
                             <Grid Margin="23,0,21,0">

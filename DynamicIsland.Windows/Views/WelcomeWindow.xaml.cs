@@ -12,6 +12,7 @@ namespace DynamicIsland.Windows.Views;
 
 public partial class WelcomeWindow : Window
 {
+    private readonly IslandWindow _window;
     private readonly AppSettings _settings;
     private readonly IslandViewModel _island;
     private readonly FlowController? _flow;
@@ -35,6 +36,8 @@ public partial class WelcomeWindow : Window
     public WelcomeWindow(AppSettings settings, IslandViewModel island, IslandWindow islandWindow, FlowController? flow, SettingsViewModel settingsViewModel)
     {
         InitializeComponent();
+        _window = islandWindow;
+        GalleryPicker.Chosen += PreviewPreset;
         _settings = settings; _island = island; _flow = flow;
         _training = settingsViewModel;
         TrainingPanel.DataContext = _training;
@@ -70,7 +73,7 @@ public partial class WelcomeWindow : Window
         Eyebrow.Text = item.Eyebrow; Headline.Text = item.Title; Description.Text = item.Description; Hint.Text = item.Hint;
         bool training = _step == TrainingStep;
         ProgressLabel.Text = $"Step {_step + 1} of {Steps.Length}";
-        SectionTitle.Text = training ? "Voice training" : "Getting started";
+        SectionTitle.Text = training ? "Voice training" : _step == 1 ? "Your Island" : "Getting started";
         OptionalHint.Visibility = training ? Visibility.Visible : Visibility.Collapsed;
         Navigation.ItemsSource = Steps.Select((step, i) => new
         {
@@ -82,11 +85,27 @@ public partial class WelcomeWindow : Window
         if (training) TrainingPanel.WakeRequested = WakeChoice.IsChecked == true;
         TrainingPanel.ShowSamples = false;
         TrainingPanel.Visibility = training ? Visibility.Visible : Visibility.Collapsed;
-        TourPanel.Visibility = training ? Visibility.Collapsed : Visibility.Visible;
+        Gallery.Visibility = _step == 1 ? Visibility.Visible : Visibility.Collapsed;
+        if (_step == 1) GalleryPicker.Populate(_training, _island, false);
+        else GalleryPicker.Tag = null;
+        TourPanel.Visibility = training || _step == 1 ? Visibility.Collapsed : Visibility.Visible;
         IslandPanel.Visibility = _step == 1 ? Visibility.Visible : Visibility.Collapsed;
         FlowPanel.Visibility = _step == 2 ? Visibility.Visible : Visibility.Collapsed;
         VoicePanel.Visibility = _step == 3 ? Visibility.Visible : Visibility.Collapsed;
         UpdateFooter();
+    }
+
+    private void PreviewPreset()
+    {
+        var preview = new DesktopPreviewWindow(_training, _island, false, _window)
+        {
+            Owner = this, TransitionSource = GalleryPicker.SelectedTile()
+        };
+        preview.UseSetup(_training, GalleryPicker);
+        preview.ShowDialog();
+        if (!IsVisible) return;
+        if (preview.AdvanceSetup) { _step++; ShowStep(); }
+        else GalleryPicker.FocusChoice();
     }
 
     private void TrainingChanged(object? sender, PropertyChangedEventArgs e)

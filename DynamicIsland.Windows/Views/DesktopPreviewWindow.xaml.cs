@@ -45,6 +45,32 @@ public partial class DesktopPreviewWindow : Window
         Loaded += Preview_Loaded;
     }
 
+    internal bool AdvanceSetup { get; private set; }
+    private bool InSetup => SetupDrawer.Visibility == Visibility.Visible;
+
+    internal void UseSetup(SettingsViewModel settings, IslandPresetPicker gallery)
+    {
+        ControlDrawer.Visibility = Visibility.Collapsed;
+        SetupDrawer.Visibility = Visibility.Visible;
+        DrawerShell.Height = 270;
+        SetupChoices.Populate(settings, _island, true);
+        SetupChoices.Chosen += () =>
+        {
+            gallery.Select(settings.ActiveIslandPreset);
+            TransitionSource = gallery.SelectedTile();
+            if (IsExpanded) CompactMode.IsChecked = true;
+        };
+    }
+
+    private void TryExpand_Click(object sender, RoutedEventArgs e) =>
+        (IsExpanded ? CompactMode : ExpandedMode).IsChecked = true;
+
+    private void Advance_Click(object sender, RoutedEventArgs e)
+    {
+        AdvanceSetup = true;
+        Finish();
+    }
+
     private async void Preview_Loaded(object sender, RoutedEventArgs e)
     {
         // Size the native surface in physical pixels on the Settings monitor. WPF
@@ -55,7 +81,8 @@ public partial class DesktopPreviewWindow : Window
             NativeMethods.SwpNoActivate | NativeMethods.SwpNoZOrder);
         UpdateLayout();
         UpdateScale();
-        (IsExpanded ? ExpandedMode : CompactMode).Focus();
+        if (InSetup) SetupChoices.FocusChoice();
+        else (IsExpanded ? ExpandedMode : CompactMode).Focus();
         if (!Reduced) Transition(opening: true);
 
         // Verification screenshots must not include a user's personal wallpaper.
@@ -99,6 +126,7 @@ public partial class DesktopPreviewWindow : Window
     {
         if (Player.ActualWidth <= 0 || PlayerFit.ActualWidth <= 0) return;
         var percent = Math.Min(100, 100 * PlayerFit.ActualWidth / Player.ActualWidth);
+        SetupScale.Text = percent >= 99.5 ? "Actual size" : $"{percent:0}%";
         ScaleLabel.Text = $"{percent:0}%";
     }
 
@@ -107,6 +135,7 @@ public partial class DesktopPreviewWindow : Window
         var expanded = sender == ExpandedMode;
         var animate = IsLoaded && !Reduced;
         Player.SetExpanded(expanded, animate);
+        TryExpand.Content = expanded ? "Collapse" : "Try expanding";
         Move(SegmentOffset, TranslateTransform.XProperty, expanded ? 115 : 0, animate ? 190 : 0);
     }
 
@@ -188,15 +217,23 @@ public partial class DesktopPreviewWindow : Window
     {
         var screen = new Rect(new Size(ActualWidth, ActualHeight));
         var source = SourceBounds(screen);
-        var duration = TimeSpan.FromMilliseconds(opening ? 320 : 235);
+        var duration = TimeSpan.FromMilliseconds(InSetup ? 480 : opening ? 320 : 235);
         var ease = IslandWindow.IslandMorphEase(false);
-        var clip = new RectangleGeometry(opening ? screen : source, 0, 0);
-        var from = Scene.Clip is RectangleGeometry prior ? prior.Rect : opening ? source : screen;
+        var windowBounds = source;
+        if (InSetup && Owner is { } guide)
+        {
+            var start = PointFromScreen(guide.PointToScreen(new Point()));
+            var end = PointFromScreen(guide.PointToScreen(new Point(guide.ActualWidth, guide.ActualHeight)));
+            windowBounds = new Rect(start, end);
+        }
+        var clip = new RectangleGeometry(opening ? screen : windowBounds, 0, 0);
+        var from = Scene.Clip is RectangleGeometry prior ? prior.Rect : opening ? windowBounds : screen;
         Scene.Clip = clip;
         var reveal = new RectAnimation(from, clip.Rect, duration) { EasingFunction = ease };
         reveal.Completed += (_, _) =>
         {
             if (!ReferenceEquals(Scene.Clip, clip)) return;
+            SetupMorph.Visibility = Visibility.Collapsed;
             if (opening) Scene.Clip = null;
             else if (IsLoaded) Close();
         };
@@ -216,7 +253,22 @@ public partial class DesktopPreviewWindow : Window
         PlayerOffset.BeginAnimation(TranslateTransform.YProperty, Travel(y, 0));
         PlayerZoom.BeginAnimation(ScaleTransform.ScaleXProperty, Travel(scale, 1));
         PlayerZoom.BeginAnimation(ScaleTransform.ScaleYProperty, Travel(scale, 1));
-        DrawerOffset.BeginAnimation(TranslateTransform.YProperty, Travel(DrawerFit.ActualHeight + 34, 0));
+        if (InSetup)
+        {
+            // Keep the selected player moving independently while the window folds into the drawer.
+            var target = DrawerFit.TranslatePoint(new Point(), Scene);
+            SetupMorph.Visibility = Visibility.Visible;
+            var shift = new TranslateTransform();
+            SetupMorph.RenderTransform = shift;
+            shift.BeginAnimation(TranslateTransform.XProperty, Travel(windowBounds.X, target.X));
+            shift.BeginAnimation(TranslateTransform.YProperty, Travel(windowBounds.Y, target.Y));
+            SetupMorph.Width = DrawerFit.ActualWidth;
+            SetupMorph.Height = DrawerFit.ActualHeight;
+            SetupMorph.BeginAnimation(WidthProperty, Travel(windowBounds.Width, DrawerFit.ActualWidth));
+            SetupMorph.BeginAnimation(HeightProperty, Travel(windowBounds.Height, DrawerFit.ActualHeight));
+            DrawerFit.BeginAnimation(OpacityProperty, Travel(0, 1));
+        }
+        else DrawerOffset.BeginAnimation(TranslateTransform.YProperty, Travel(DrawerFit.ActualHeight + 34, 0));
         Shade.BeginAnimation(OpacityProperty, Travel(0, 1));
     }
 

@@ -98,12 +98,20 @@
                         Style="{StaticResource SecondaryButton}" ToolTip="Close walkthrough" AutomationProperties.Name="Close walkthrough"/>
             </Grid>
             <views:WelcomeTrainingView x:Name="TrainingPanel" Grid.Row="1" Visibility="Collapsed" Margin="0,8,0,12"/>
+            <Grid x:Name="Gallery" Grid.Row="1" Visibility="Collapsed" Margin="0,8,0,12">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <StackPanel Margin="6,0,0,12">
+                    <TextBlock Text="Compare all four" FontSize="31" FontWeight="SemiBold"/>
+                    <TextBlock Text="Select a size to try it on your desktop." Foreground="#C1C5CE" FontSize="16" Margin="0,6,0,0"/>
+                </StackPanel>
+                <views:IslandPresetPicker x:Name="GalleryPicker" Grid.Row="1"/>
+                    <StackPanel x:Name="IslandPanel" Grid.Row="2" Margin="6,6,0,0" Visibility="Collapsed"><WrapPanel><Button x:Name="ToggleIslandButton" Content="Expand the island" Click="ToggleIsland_Click" Style="{StaticResource SecondaryButton}"/><Button Content="Open Assistant" Click="OpenAssistant_Click" Margin="10,0,0,0" Style="{StaticResource SecondaryButton}"/></WrapPanel><TextBlock x:Name="IslandActionStatus" Text="" Foreground="#AAA2B9" TextWrapping="Wrap" Margin="0,12,0,0"/></StackPanel>
+            </Grid>
             <Grid x:Name="TourPanel" Grid.Row="1" Margin="0,22,0,18"><Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,30,0"><StackPanel VerticalAlignment="Center" Margin="0,24,0,20">
                     <TextBlock x:Name="Eyebrow" Foreground="#99D6FF" FontSize="11" FontWeight="Bold" Margin="0,0,0,13"/>
                     <TextBlock x:Name="Headline" FontSize="34" FontWeight="Bold" LineHeight="42" TextWrapping="Wrap"/>
                     <TextBlock x:Name="Description" Foreground="#C3BBCF" FontSize="15" LineHeight="24" TextWrapping="Wrap" Margin="0,16,0,22"/>
-                    <StackPanel x:Name="IslandPanel" Visibility="Collapsed"><WrapPanel><Button x:Name="ToggleIslandButton" Content="Expand the island" Click="ToggleIsland_Click" Style="{StaticResource SecondaryButton}"/><Button Content="Open Assistant" Click="OpenAssistant_Click" Margin="10,0,0,0" Style="{StaticResource SecondaryButton}"/></WrapPanel><TextBlock x:Name="IslandActionStatus" Text="Look at the real island at the top of your screen." Foreground="#AAA2B9" TextWrapping="Wrap" Margin="0,12,0,0"/></StackPanel>
                     <StackPanel x:Name="FlowPanel" Visibility="Collapsed"><TextBlock x:Name="FlowInstructions" Foreground="#E9E2FA" TextWrapping="Wrap" Margin="0,0,0,9"/><TextBox x:Name="PracticeText" MinHeight="82" AcceptsReturn="True" TextWrapping="Wrap" Background="#000000" Foreground="#F7F5FF" CaretBrush="White" BorderBrush="#393D46" Padding="12" FontSize="14" AutomationProperties.Name="Dictation practice field"/><TextBlock x:Name="FlowFeedback" Foreground="#B7A3FF" TextWrapping="Wrap" Margin="0,10,0,0"/></StackPanel>
                     <StackPanel x:Name="VoicePanel" Visibility="Collapsed"><TextBlock Text="YOUR LOCAL VOICE" FontSize="10" FontWeight="Bold" Foreground="#AAA0B8" Margin="0,0,0,9"/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ComboBox x:Name="VoiceChoice" Style="{StaticResource VoiceDropdown}" AutomationProperties.Name="Choose a local voice"/><Button x:Name="PreviewVoiceButton" Grid.Column="1" Content="▶  Preview" Margin="10,0,0,0" Click="PreviewVoice_Click" Style="{StaticResource SecondaryButton}"/></Grid><TextBlock x:Name="VoiceFeedback" Foreground="#AAA2B9" TextWrapping="Wrap" Margin="0,10,0,0"/><CheckBox x:Name="WakeChoice" Margin="0,20,0,0" Foreground="#F7F5FF" Content="Listen for “Hey Sutra”"/><TextBlock Text="Optional. Uses your microphone for local wake detection." Foreground="#AAA2B9" FontSize="12" TextWrapping="Wrap" Margin="22,7,0,0"/></StackPanel>
                 </StackPanel></ScrollViewer>

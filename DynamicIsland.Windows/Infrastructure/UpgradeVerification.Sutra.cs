@@ -538,6 +538,17 @@ internal static partial class UpgradeVerification
         {
             await Step(1); await CaptureSutraAsync(guide, output, "welcome-intro");
             Click("NextButton"); await Step(2);
+            var gallery = guide.GalleryPicker;
+            var presets = gallery.Choices.Children.OfType<System.Windows.Controls.RadioButton>().ToArray();
+            check(gallery.IsVisible && presets.Length == 4 && presets.All(p => p.IsVisible && p.ActualWidth > 0),
+                "Setup presents all four size options");
+            var originalPreset = editor.ActiveIslandPreset;
+            gallery.Select("Roomy");
+            await Idle();
+            check(gallery.SelectedTile() is { ActualWidth: 260, ActualHeight: 70 } && editor.ActiveIslandPreset == originalPreset,
+                "The landing tile matches Roomy without applying a preset on focus");
+            gallery.Populate(editor, vm, false);
+            await Idle();
             var expanded = vm.IsExpanded;
             Click("ToggleIslandButton"); await Idle();
             check(vm.IsExpanded != expanded, "Guide controls the real island expansion");

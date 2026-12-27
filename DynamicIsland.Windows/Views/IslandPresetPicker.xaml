@@ -1,0 +1,62 @@
+<UserControl x:Class="DynamicIsland.Windows.Views.IslandPresetPicker"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:views="clr-namespace:DynamicIsland.Windows.Views"
+ Focusable="False" Foreground="White">
+ <UserControl.Resources>
+  <ImageBrush x:Key="Landscape" ImageSource="/Assets/settings-preview-backdrop.png" Stretch="UniformToFill"/>
+  <Style TargetType="RadioButton">
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Background" Value="#16171A"/>
+   <Setter Property="BorderBrush" Value="#36383D"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Margin" Value="6"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border x:Name="Tile" CornerRadius="17" BorderThickness="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+       <Grid>
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border x:Name="Backdrop" CornerRadius="15" Background="{StaticResource Landscape}" Padding="6">
+         <Viewbox StretchDirection="DownOnly">
+          <Border x:Name="Mini" Background="Black" Width="{Binding Width}" Height="{Binding Height}" CornerRadius="{Binding Corners}">
+           <Grid Margin="9,0" DataContext="{Binding Tag, RelativeSource={RelativeSource AncestorType=views:IslandPresetPicker}}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid Width="{Binding DataContext.ImageSize, RelativeSource={RelativeSource AncestorType=RadioButton}}" Height="{Binding ActualWidth,RelativeSource={RelativeSource Self}}" VerticalAlignment="Center">
+             <Image Source="{StaticResource SutraIslandLogo}"/>
+             <views:AlbumLayer Source="{Binding Artwork}" CornerRadius="7" ReducedMotion="{Binding IsReducedMotion}"/>
+            </Grid>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,4,0">
+             <TextBlock Text="{Binding CompactMediaTitle}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+             <TextBlock Text="{Binding CompactMediaSubtitle}" FontSize="12" Foreground="#C1C5CE" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <views:CompactEqualizerView Grid.Column="2" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding ClockTimeText}" FontSize="13" FontWeight="SemiBold"/>
+           </Grid>
+          </Border>
+         </Viewbox>
+        </Border>
+        <DockPanel Grid.Row="1" Margin="14,12">
+         <TextBlock x:Name="Check" DockPanel.Dock="Right" Text="✓" FontWeight="Bold" Foreground="#99D6FF" Visibility="Hidden" VerticalAlignment="Center"/>
+         <TextBlock x:Name="Dimensions" DockPanel.Dock="Right" Text="{Binding Dimensions}" Foreground="#C1C5CE" Margin="6,0,10,0" FontSize="13" VerticalAlignment="Center"/>
+         <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="Tag" Value="Small">
+        <Setter TargetName="Backdrop" Property="Visibility" Value="Collapsed"/>
+        <Setter TargetName="Dimensions" Property="FontSize" Value="12"/>
+       </Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#242831"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="White"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Opacity" Value=".82"/></Trigger>
+       <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tile" Property="Background" Value="#112331"/><Setter TargetName="Tile" Property="BorderBrush" Value="#99D6FF"/><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </UserControl.Resources>
+ <UniformGrid x:Name="Choices" Rows="2" Columns="2"/>
+</UserControl>
