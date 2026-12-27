@@ -15,6 +15,8 @@ This branch preserves the design decisions and available preview material from t
 * Alarms D + B + A combine immediate five-minute snooze and stop with a large clock and five- or ten-minute snooze choices on hover. Confirm the new ring time. Preserve other ringing alarms.
 * Clipboard A + B + D is approved. Start with recent text, links and images, expand a side preview on hover and filter on typing. Copy only on explicit selection. Confirm the copy and show Ctrl+V. Preserve Windows clipboard history permissions and empty/error states. Use synthetic examples in previews.
 
+* [Stopwatch orb](stopwatch/Orb.gif) is approved. Show a detached round stopwatch with animated hands. On hover, join the main pill in 240 ms before expanding over 320 ms. Keep media visible with elapsed time, Lap, Pause and the last split. Reverse on leave without resetting time. Native implementation pending.
+
 ## Recovery checkpoints
 
 The following are local Git abbreviations, for locating work in the original checkout.
