@@ -61,6 +61,12 @@ public partial class SettingsWindow : Window
             new RectangleGeometry(new Rect(0, 0, GraphiteSettingsShell.ActualWidth, GraphiteSettingsShell.ActualHeight), 25, 25);
         _islandViewModel = islandViewModel;
         _islandWindow = islandWindow;
+        _islandWindow.UpdateActionRequested += IslandUpdate_Click;
+        Closed += (_, _) =>
+        {
+            _islandWindow.UpdateActionRequested -= IslandUpdate_Click;
+            _stagedUpdate?.Dispose();
+        };
         Deactivated += (_,_) => StopRecordingKey();
         DataContext = settingsViewModel;
         settingsViewModel.PropertyChanged += SettingsOnPropertyChanged;
@@ -106,10 +112,14 @@ public partial class SettingsWindow : Window
         if (!IsActive && ShowActivated) Activate();
     }
 
+    private IslandUpdateService.StagedUpdate? _stagedUpdate;
+    private bool _updateFailed;
+
     private async void IslandUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (System.Windows.Application.Current is not App app || app.IsShuttingDown) return;
 
+        if (!IslandUpdateButton.IsEnabled) return;
         var update = _availableUpdate;
         IslandUpdateButton.IsEnabled = false;
         try
@@ -121,8 +131,24 @@ public partial class SettingsWindow : Window
                 return;
             }
 
-            await PrepareIslandUpdateAsync(update, IslandUpdateService.PrepareRestartAsync);
-            app.RestartForUpdate();
+            _updateFailed = false;
+            if (_stagedUpdate is { } staged)
+            {
+                _stagedUpdate = null;
+                using (staged)
+                {
+                    IslandUpdateStatus.Text = "Restarting Island…";
+                    _islandWindow.ReportUpdateProgress(100, restarting: true);
+                    await staged.RestartAsync();
+                    app.RestartForUpdate();
+                }
+                return;
+            }
+
+            await PrepareIslandUpdateAsync(update, async (candidate, progress) =>
+            {
+                _stagedUpdate = await IslandUpdateService.StageAsync(candidate, progress);
+            });
         }
         catch (UnauthorizedAccessException)
         {
@@ -130,7 +156,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            _availableUpdate = null;
+
             var reason = ex is InvalidDataException or UpdateHandoffException ? ex.Message : "Try again in a moment.";
             var action = update is null ? "check for updates" : "install the update";
             IslandUpdateStatus.Text = $"Couldn't {action}. {reason}";
@@ -138,6 +164,12 @@ public partial class SettingsWindow : Window
         }
         finally
         {
+            if (update != null && _stagedUpdate == null && !app.IsShuttingDown)
+            {
+                _updateFailed = true;
+                SettingsUpdateMeter.Visibility = Visibility.Collapsed;
+                _islandWindow.ShowUpdateResult(false);
+            }
             RefreshUpdateButton();
             IslandUpdateButton.IsEnabled = !app.IsShuttingDown;
         }
@@ -164,23 +196,23 @@ public partial class SettingsWindow : Window
             IslandUpdateStatus.Text = "Downloading update… 0%";
             await prepare(update, new Progress<int>(Report));
             receiving = false;
-            IslandUpdateStatus.Text = "Restarting Island…";
+            IslandUpdateStatus.Text = $"Version {update.Version.ToString(3)} is ready. Restart Island to finish.";
             SettingsUpdateMeter.Value = 100;
-            _islandWindow.ReportUpdateProgress(100, restarting: true);
+            _islandWindow.ShowUpdateResult(true);
             await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
         }
         catch
         {
             receiving = false;
             SettingsUpdateMeter.Visibility = Visibility.Collapsed;
-            _islandWindow.EndUpdateProgress();
+            _islandWindow.ShowUpdateResult(false);
             throw;
         }
     }
 
     internal void ShowAvailableUpdate(IslandUpdate? update)
     {
-        if (!IslandUpdateButton.IsEnabled || (update is null && _availableUpdate is null)) return;
+        if (!IslandUpdateButton.IsEnabled || _stagedUpdate != null || _updateFailed || (update is null && _availableUpdate is null)) return;
 
         SetUpdateResult(update);
         RefreshUpdateButton();
@@ -190,12 +222,13 @@ public partial class SettingsWindow : Window
     {
         _availableUpdate = update;
         IslandUpdateStatus.Text = update is { } latest
-            ? $"Version {latest.Version.ToString(3)} is available. Island will restart after installing."
+            ? $"Version {latest.Version.ToString(3)} is available. Choose when to restart after downloading."
             : "You're up to date.";
     }
 
     private void RefreshUpdateButton() =>
-        IslandUpdateButton.Content = _availableUpdate is null ? "Check for updates" : "Update and restart";
+        IslandUpdateButton.Content = _stagedUpdate != null ? "Restart Island" : _updateFailed ? "Retry" :
+            _availableUpdate is null ? "Check for updates" : "Download update";
 
     private void SettingsSwitch_Click(object sender, RoutedEventArgs e)
     {

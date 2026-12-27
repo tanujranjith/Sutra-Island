@@ -74,7 +74,7 @@ public partial class IslandWindow
         return false;
     }
 
-    private bool CanOpenWorkspace => !_timerPanelOpen && !_flowOverlayActive && !EmojiOpen && !_installingUpdate
+    private bool CanOpenWorkspace => !_timerPanelOpen && !_flowOverlayActive && !EmojiOpen
         && !_viewModel.ShowQSurface && !_viewModel.IsQActive && !_viewModel.CompactVoiceVisible
         && !_viewModel.HasUrgentAlert && !_viewModel.ShowBanner && !_viewModel.QShowCompactComparison
         && !OutputDevicePopup.IsOpen && _openIslandMenus.Count == 0 && !UpdateConfirmation.IsVisible
@@ -87,6 +87,7 @@ public partial class IslandWindow
         var area = AvailableWorkArea;
         if (area.Width < 420 || area.Height < 24 + 281 + Metrics(area).cH) return false;
         _workspaceStage = WorkspaceStage.Choices;
+        SyncUpdateProgressCard();
         ++_workspaceGeneration;
         _collapseTimer.Stop();
         _idleTimer.Stop();
@@ -221,6 +222,7 @@ public partial class IslandWindow
         if (!WorkspaceMenuOpen) return;
         var wasPanel = _workspaceStage == WorkspaceStage.Panel;
         _workspaceStage = WorkspaceStage.Closed;
+        SyncUpdateProgressCard();
         ++_workspaceGeneration;
         if (wasPanel) WorkspacePanel.ClosePanel();
         WorkspaceBubbles.Visibility = WorkspacePanelHost.Visibility = Visibility.Collapsed;

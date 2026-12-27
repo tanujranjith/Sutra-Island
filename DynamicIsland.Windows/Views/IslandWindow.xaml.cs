@@ -74,7 +74,7 @@ public partial class IslandWindow : Window
     {
         _hiddenForCapture = hidden;
         if (hidden) _updateConfirmationCancellation?.Cancel();
-        SyncUpdateAvailablePopup();
+        SyncUpdateProgressCard();
     }
     private void ScreenshotButton_Click(object sender,RoutedEventArgs e)=>RequestScreenshot();
     public event EventHandler? OpenQSettingsRequested;

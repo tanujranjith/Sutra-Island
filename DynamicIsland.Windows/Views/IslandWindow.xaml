@@ -1643,30 +1643,79 @@
         </Popup>
 
         <Popup x:Name="UpdateProgressPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
-               AllowsTransparency="True" StaysOpen="True" Focusable="False" IsHitTestVisible="False"
-               Opened="UpdateProgressPopup_Opened">
-            <Border x:Name="UpdateProgressCard" Width="290" Height="66" CornerRadius="14"
-                    Padding="14,10" BorderThickness="1" BorderBrush="#FF5B5965" Background="#000000"
-                    AutomationProperties.Name="Sutra Island update">
-                <Border.RenderTransform><TranslateTransform x:Name="UpdateCardSlide"/></Border.RenderTransform>
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="6"/></Grid.RowDefinitions>
-                    <DockPanel Margin="0,0,0,9">
-                        <TextBlock x:Name="UpdateStageGlyph" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons"
-                                   FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource QAccent}"/>
-                        <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
-                                   Foreground="{DynamicResource QAccent}" FontFamily="Segoe UI Variable Text"
-                                   FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
-                        <TextBlock x:Name="UpdateStageLabel" Foreground="#FFF6F4FA" FontFamily="Segoe UI Variable Text"
-                                   FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
-                    </DockPanel>
-                    <ProgressBar x:Name="UpdateMeter" Grid.Row="1" Style="{StaticResource AppleProgress}" Maximum="100"
-                                 Foreground="{DynamicResource QAccent}" AutomationProperties.Name="Update download progress"/>
-                </Grid>
-            </Border>
+               AllowsTransparency="True" StaysOpen="True" Opened="UpdateProgressPopup_Opened">
+            <Grid x:Name="UpdateRoot" TextElement.Foreground="White">
+                <Grid.Resources>
+                    <Style x:Key="ShelfButton" TargetType="Button">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Background" Value="#242428"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="24" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".6"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Grid.Resources>
+                <Button x:Name="UpdateBubble" Style="{StaticResource ShelfButton}" Width="46" Height="46" Background="Black"
+                        Click="UpdateBubble_Click" Padding="0">
+                    <Grid Width="30" Height="30">
+                        <Ellipse Stroke="#343438" StrokeThickness="2"/>
+                        <Ellipse x:Name="UpdateArc" StrokeThickness="2" RenderTransformOrigin=".5,.5">
+                            <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <TextBlock x:Name="UpdateBubbleGlyph" FontFamily="Segoe Fluent Icons" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Grid>
+                </Button>
+                <Border x:Name="UpdateProgressCard" Width="354" CornerRadius="26" Visibility="Collapsed"
+                        Padding="15,7,15,16" Background="Black" AutomationProperties.Name="Sutra Island update">
+                    <Border.RenderTransform><TranslateTransform x:Name="UpdateCardSlide"/></Border.RenderTransform>
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,7">
+                            <Border Width="32" Height="32" CornerRadius="9" Background="#222226" Margin="0,0,10,0">
+                                <Grid>
+                                    <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8D6;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <views:AlbumLayer Source="{Binding Artwork}" CornerRadius="9"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="&#xE892;" Command="{Binding PreviousCommand}" Style="{StaticResource AppleControl}" Foreground="White" Width="32" AutomationProperties.Name="Previous track"/>
+                                <Button Content="{Binding PlayPauseGlyph}" Command="{Binding PlayPauseCommand}" Style="{StaticResource AppleControl}" Foreground="White" Width="32" AutomationProperties.Name="Play or pause"/>
+                                <Button Content="&#xE893;" Command="{Binding NextCommand}" Style="{StaticResource AppleControl}" Foreground="White" Width="32" AutomationProperties.Name="Next track"/>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CompactMediaTitle}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding CompactMediaSubtitle}" Foreground="#BBBBBF" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Height="1" Background="#242426"/>
+                        <DockPanel Margin="3,10">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Width="32" Height="32" Click="CollapseUpdate_Click" ToolTip="Minimize update" AutomationProperties.Name="Minimize update">
+                                <TextBlock x:Name="UpdateStageGlyph" FontFamily="Segoe Fluent Icons"/>
+                            </Button>
+                            <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,12,0" FontWeight="SemiBold"/>
+                            <StackPanel>
+                                <TextBlock x:Name="UpdateStageLabel" Foreground="White" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                                <TextBlock x:Name="UpdateDetail" Foreground="#CDCDD1" FontSize="11" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ProgressBar x:Name="UpdateMeter" Height="4" Margin="3,0" Style="{StaticResource AppleProgress}" Maximum="100" AutomationProperties.Name="Update download progress"/>
+                        <StackPanel x:Name="UpdateActions" Margin="0,16,0,0" HorizontalAlignment="Center" Orientation="Horizontal" Visibility="Collapsed">
+                            <Button x:Name="UpdateLater" Style="{StaticResource ShelfButton}" Content="Later" Width="86" Height="32" Click="UpdateLater_Click"/>
+                            <Button x:Name="UpdatePrimary" Style="{StaticResource ShelfButton}" Margin="8,0,0,0" Width="116" Height="32" Background="White" Foreground="Black" Click="UpdatePrimary_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Popup>
-
 
         <views:NotchBorder x:Name="UpdateConfirmation" Panel.ZIndex="12" Visibility="Collapsed"
                            HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"
