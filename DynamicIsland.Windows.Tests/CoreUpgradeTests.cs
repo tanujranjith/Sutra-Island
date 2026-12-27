@@ -18,6 +18,26 @@ public sealed class CoreUpgradeTests
         public void Advance(int seconds) { Now = Now.AddSeconds(seconds); _stamp += TimeSpan.FromSeconds(seconds).Ticks; }
     }
     [Fact]
+    public void HoveredTimerCanBeExtendedAfterTheDisplaySwitches()
+    {
+        var clock = new Clock();
+        var engine = new TimerEngine(new(), clock);
+        var other = engine.Add(TimeSpan.FromMinutes(3), "Tea");
+        var hovered = engine.Add(TimeSpan.FromSeconds(50), "Break");
+        Assert.Equal(hovered, engine.DisplayTimer()!.Id);
+        clock.Advance(10);
+        engine.Pause(hovered);
+        Assert.Equal(other, engine.DisplayTimer()!.Id);
+        engine.AddMinute(hovered);
+        clock.Advance(5);
+        Assert.Equal(100, engine.GetRemaining(engine.DisplayTimer(hovered)!).TotalSeconds);
+        Assert.Equal(165, engine.GetRemaining(engine.DisplayTimer(other)!).TotalSeconds);
+        engine.Resume(hovered);
+        clock.Advance(1);
+        Assert.Equal(99, engine.GetRemaining(engine.DisplayTimer(hovered)!).TotalSeconds);
+    }
+
+    [Fact]
     public void IndependentTimersPauseResumeRestartAndChooseSoonest()
     {
         var clock = new Clock(); var engine = new TimerEngine(new(), clock);

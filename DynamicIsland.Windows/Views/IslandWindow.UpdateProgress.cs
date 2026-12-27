@@ -170,7 +170,7 @@ public partial class IslandWindow
         SyncInbox();
     }
 
-    private bool CanShowUpdatePopup() => IsLoaded && IsVisible && !_hiddenForCapture && !_expandAnimating && !WorkspaceMenuOpen &&
+    private bool CanShowUpdatePopup() => _peekId == null && IsLoaded && IsVisible && !_hiddenForCapture && !_expandAnimating && !WorkspaceMenuOpen &&
         !_timerPanelOpen && NotifBanner.Visibility != Visibility.Visible && UrgentAlertStrip.Visibility != Visibility.Visible;
 
     private static CustomPopupPlacement[] PlaceUpdateProgressCard(Size popup, Size target, Point offset)

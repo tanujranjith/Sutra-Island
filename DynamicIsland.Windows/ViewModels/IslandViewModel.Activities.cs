@@ -29,6 +29,18 @@ public sealed partial class IslandViewModel
     // that focus. Otherwise clicking X removes its own hit target before dismissal.
     private bool SuppressOrdinaryBanners => TimerEditorOpen || IsQActive || HasUrgentAlert;
     public bool DeferOrdinaryBanners => InteractionProtected || SuppressOrdinaryBanners;
+    internal TimerState? ActiveTimer(Guid id) => _timerAlarmService.State.Timers
+        .FirstOrDefault(timer => timer.Id == id && timer.Phase is TimerPhase.Running or TimerPhase.Paused);
+    internal TimeSpan TimerRemainingFor(TimerState timer) => _timerAlarmService.Remaining(timer);
+    internal void ToggleTimer(Guid id)
+    {
+        if (ActiveTimer(id) is not { } timer) return;
+        if (timer.Phase == TimerPhase.Paused) _timerAlarmService.ResumeTimer(id);
+        else _timerAlarmService.PauseTimer(id);
+    }
+    internal void ExtendTimer(Guid id) => _timerAlarmService.AddMinute(id);
+    internal void CancelTimer(Guid id) => _timerAlarmService.CancelTimer(id);
+
     public TimerState? DisplayTimer => _timerAlarmService.DisplayTimer(Settings.PinnedActivity == IslandActivity.Timer ? Settings.PinnedTimerId : null);
     internal string PinnedGlanceTimerText => DisplayTimer is { } timer
         ? $"Timer  {TimerAlarmService.FormatDuration(_timerAlarmService.Remaining(timer))}" : "No active timer";

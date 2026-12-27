@@ -73,6 +73,7 @@ public partial class IslandWindow : Window
     internal void SetCaptureHidden(bool hidden)
     {
         _hiddenForCapture = hidden;
+        if (hidden) HideTimerPeek();
         if (hidden) _updateConfirmationCancellation?.Cancel();
         SyncUpdateProgressCard();
     }
@@ -185,6 +186,7 @@ public partial class IslandWindow : Window
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => ApplyLayout(animate: false), DispatcherPriority.Loaded);
         IsVisibleChanged += (_, _) =>
         {
+            if (!IsVisible) HideTimerPeek();
             if (!IsVisible) _updateConfirmationCancellation?.Cancel();
             SyncUpdateProgressCard();
         };
@@ -379,6 +381,9 @@ public partial class IslandWindow : Window
             CloseWorkspaceMenu();
         if (e.PropertyName is nameof(IslandViewModel.UnseenCount) or nameof(IslandViewModel.InteractionProtected)
             or nameof(IslandViewModel.FocusModeEnabled)) SyncInbox();
+        if (_peekId != null && e.PropertyName is (nameof(IslandViewModel.TimerText) or nameof(IslandViewModel.ShowTimerOrb)
+            or nameof(IslandViewModel.ShowBanner) or nameof(IslandViewModel.HasUrgentAlert) or nameof(IslandViewModel.IsExpanded)))
+            RefreshTimerPeek();
         OnQuotePropertyChanged(e.PropertyName);
         if (e.PropertyName is nameof(IslandViewModel.QThemePalette) or nameof(IslandViewModel.IsDarkTheme)) ApplyQTheme();
         if (e.PropertyName is nameof(IslandViewModel.QCanStop) or nameof(IslandViewModel.QNeedsConsent) or nameof(IslandViewModel.QCanRetry))
@@ -1722,7 +1727,7 @@ public partial class IslandWindow : Window
         RememberEmojiField();
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
         if (_viewModel.CompactVoiceVisible) { _viewModel.SetCompactVoiceHovered(true); return; }
-        if (!_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
+        if (_peekId == null && !_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
             RequestMainExpansion();
     }
 
@@ -2166,7 +2171,7 @@ public partial class IslandWindow : Window
     {
         // The orb is a live activity affordance: hovering it should reveal the full
         // timer surface just like Apple's Dynamic Island, without requiring a click.
-        if (!_timerPanelOpen) ShowTimerPanel();
+        BeginTimerPeek();
     }
 
     private void TimerPanel_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
@@ -2268,6 +2273,7 @@ public partial class IslandWindow : Window
 
     public void ShowTimerPanel()
     {
+        HideTimerPeek();
         if (_timerPanelClosing)
         {
             _timerPanelLeaveTimer.Stop();

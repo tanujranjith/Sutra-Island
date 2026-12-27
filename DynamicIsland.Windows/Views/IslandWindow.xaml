@@ -1879,7 +1879,7 @@
                 </TransformGroup>
             </Border.RenderTransform>
 <DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissUrgentCommand}" Style="{StaticResource TimerSurfaceButton}" Width="78" Height="32" Margin="6,0,0,0" /><Button DockPanel.Dock="Right" Content="Snooze 5m" Command="{Binding SnoozeUrgentCommand}" Style="{StaticResource TimerSurfaceButton}" Width="92" Height="32" Visibility="{Binding CanSnoozeUrgent, Converter={StaticResource BoolToVisibility}}" /><TextBlock Text="{Binding UrgentAlertText}" Margin="0,0,12,0" Foreground="#FFFFC775" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DockPanel>
-</Border><Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" ToolTip="{Binding TimerOrbTooltip}" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
+</Border><Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="TimerOrbTranslate" X="150" />
             </Grid.RenderTransform>
@@ -1889,8 +1889,8 @@
                 </Border.Effect>
             </Border>
             <Viewbox x:Name="TimerOrbRing" Margin="6" Stretch="Uniform"><Grid Width="38" Height="38">
-            <Ellipse Width="38" Height="38" Stroke="{Binding AccentSoftBrush}" StrokeThickness="3" Opacity="0.72" />
-            <Ellipse Width="38" Height="38" Stroke="{Binding AccentBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+            <Ellipse Width="38" Height="38" Stroke="#493827" StrokeThickness="3" Opacity="0.72" />
+            <Ellipse Width="38" Height="38" Stroke="#FFB452" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                 <Ellipse.StrokeDashArray>
                     <MultiBinding Converter="{StaticResource RingProgress}">
                         <Binding Path="TimerRemainingProgress" />
@@ -1902,9 +1902,59 @@
                 </Ellipse.RenderTransform>
             </Ellipse>
             </Grid></Viewbox>
-             <TextBlock Text="{Binding TimerOrbGlyph}" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        <TextBlock Text="{Binding TimerCountText}" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="{Binding AccentBrush}" FontWeight="Bold" FontSize="11" /></Grid>
+             <TextBlock Text="{Binding TimerOrbGlyph}" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="#FFB452" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding TimerCountText}" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="#FFB452" FontWeight="Bold" FontSize="11" /></Grid>
 
+        <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
+            <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>
+            <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
+            <Border x:Name="PeekSurface" Background="Black" IsHitTestVisible="False"/>
+            <Grid x:Name="PeekDial" Background="Transparent" MouseLeftButtonUp="TimerOrb_Click" Cursor="Hand" AutomationProperties.Name="Edit timer">
+                <Ellipse Fill="Black"/>
+                <Ellipse Margin="2" Stroke="#332C25" StrokeThickness="4"/>
+                <Ellipse x:Name="PeekArc" Margin="2" Stroke="#FFB452" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin=".5,.5">
+                    <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                </Ellipse>
+                <TextBlock x:Name="PeekIcon" Text="{Binding TimerOrbGlyph}" FontFamily="Segoe Fluent Icons" Foreground="#FFB452" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <StackPanel x:Name="PeekTime" VerticalAlignment="Center">
+                    <Viewbox Height="30" StretchDirection="DownOnly" Margin="8,0">
+                        <TextBlock x:Name="PeekDigits" FontSize="26" FontWeight="SemiBold" Foreground="White" Typography.NumeralAlignment="Tabular"/>
+                    </Viewbox>
+                    <TextBlock x:Name="PeekCaption" FontSize="11" HorizontalAlignment="Center" Foreground="#B8BBC3"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="PeekControls" Width="177">
+                <StackPanel.Resources>
+                    <Style TargetType="Button">
+                        <Setter Property="Width" Value="42"/>
+                        <Setter Property="Height" Value="42"/>
+                        <Setter Property="Background" Value="#252528"/>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="21" Background="{TemplateBinding Background}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".82"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".6"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Foreground="#FFB452" FontSize="13"><Run FontFamily="Segoe Fluent Icons" Text="&#xE916;"/>  Timer</TextBlock>
+                <TextBlock x:Name="PeekLabel" Foreground="White" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,14"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="PeekPause" FontFamily="Segoe Fluent Icons" Background="#402910" Foreground="#FFB452" Click="PeekPause_Click"/>
+                    <Button Content="&#xE711;" FontFamily="Segoe Fluent Icons" Margin="8,0" AutomationProperties.Name="Cancel timer" Click="PeekCancel_Click"/>
+                    <Button Content="+1 min" Width="72" AutomationProperties.Name="Add one minute" Click="PeekMinute_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Canvas>
         <!-- Notifications retain their real system behaviour, but use the same quiet black material. -->
         <views:NotificationMorphHost x:Name="NotifBanner" VerticalAlignment="Top" HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
             <views:NotificationMorphHost.RenderTransform>
