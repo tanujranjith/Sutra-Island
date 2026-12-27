@@ -17,6 +17,8 @@ This branch preserves the design decisions and available preview material from t
 
 * [Stopwatch orb](stopwatch/Orb.gif) is approved. Show a detached round stopwatch with animated hands. On hover, join the main pill in 240 ms before expanding over 320 ms. Keep media visible with elapsed time, Lap, Pause and the last split. Reverse on leave without resetting time. Native implementation pending.
 
+* [Focus C](focus/C.gif) is approved. Hover the moon orb to merge it with the Island, then expand into a countdown, End session action and segmented timeline. Show the upcoming break separately. Keep the session running on pointer exit. Restore the previous focus setting when the session ends. The preview uses 25 minutes of focus and a five-minute break. Native timeline and break scheduling are pending.
+
 ## Recovery checkpoints
 
 The following are local Git abbreviations, for locating work in the original checkout.
