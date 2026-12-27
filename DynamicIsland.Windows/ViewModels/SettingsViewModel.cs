@@ -486,6 +486,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool ShowWorldClocks { get => _settings.ShowWorldClocks; set => Set(v => _settings.ShowWorldClocks = v, value); }
     public string WorldClockZones { get => _settings.WorldClockZones; set => Set(v => _settings.WorldClockZones = v ?? "", value); }
     public bool ShowNextMeeting { get => _settings.ShowNextMeeting; set => Set(v => _settings.ShowNextMeeting = v, value); }
+    public bool ShowNotificationPreviews { get => _settings.ShowNotificationPreviews; set => Set(v => _settings.ShowNotificationPreviews = v, value); }
     public bool ShowNotifications { get => _settings.ShowNotifications; set => Set(v => _settings.ShowNotifications = v, value); }
     public double NotificationPollSeconds
     {

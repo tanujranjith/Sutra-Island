@@ -26,19 +26,19 @@ public partial class IslandWindow
                 if (UpdateAvailablePopup.IsOpen) _updateNoticeTimer?.Start();
             }
         }
-        SyncUpdateAvailablePopup();
+        SyncUpdateProgressCard();
     }
 
     private void ClearUpdateAvailability()
     {
         _updateNoticeVersion = null;
-        SyncUpdateAvailablePopup();
+        SyncUpdateProgressCard();
     }
 
     private void SyncUpdateAvailablePopup()
     {
         if (UpdateAvailablePopup is null) return;
-        var show = _updateNoticeVersion is not null && !_offlineSurface && !_installingUpdate && !_settingsWindowOpen &&
+        var show = NotificationHistoryPopup?.IsOpen != true && _updateNoticeVersion is not null && !_offlineSurface && !_installingUpdate && !_settingsWindowOpen &&
             !_hiddenForCapture && !(_viewModel.IsExpanded && _viewModel.ShowQSurface) &&
             _updateConfirmationCancellation is null && CanShowUpdatePopup();
         if (show && !UpdateAvailablePopup.IsOpen)

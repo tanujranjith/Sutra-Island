@@ -172,6 +172,7 @@ public partial class IslandWindow : Window
         GotMouseCapture += (_, _) => _viewModel.InteractionProtected = true;
         LostMouseCapture += (_, _) => _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin;
         InputManager.Current.PreProcessInput += OnOutputPickerInput;
+        ConfigureInbox();
         _viewModel.PropertyChanged += ViewModelOnPropertyChanged;
         InitializeCompactVoice();
         InitializeQuotes();
@@ -236,7 +237,7 @@ public partial class IslandWindow : Window
         if (UrgentAlertStrip.Visibility == Visibility.Visible)
             UrgentAlertAnchor.Y = GlassShell.VisibleSize.Height + 12d;
         if (NotifBanner.Visibility == Visibility.Visible)
-            PositionNotifBannerUnderShell();
+            PositionNotificationBanner();
         RepositionUpdateProgressCard();
     }
 
@@ -376,6 +377,8 @@ public partial class IslandWindow : Window
             or nameof(IslandViewModel.ShowBanner) or nameof(IslandViewModel.TimerEditorOpen))
             && ((e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded) || !CanOpenWorkspace))
             CloseWorkspaceMenu();
+        if (e.PropertyName is nameof(IslandViewModel.UnseenCount) or nameof(IslandViewModel.InteractionProtected)
+            or nameof(IslandViewModel.FocusModeEnabled)) SyncInbox();
         OnQuotePropertyChanged(e.PropertyName);
         if (e.PropertyName is nameof(IslandViewModel.QThemePalette) or nameof(IslandViewModel.IsDarkTheme)) ApplyQTheme();
         if (e.PropertyName is nameof(IslandViewModel.QCanStop) or nameof(IslandViewModel.QNeedsConsent) or nameof(IslandViewModel.QCanRetry))
@@ -534,7 +537,7 @@ public partial class IslandWindow : Window
         }
         else if (e.PropertyName == nameof(IslandViewModel.ShowBanner))
         {
-            // The banner hangs below the shell: re-anchor it and grow/shrink the HWND with it.
+            // Re-anchor to the current compact or expanded shell.
             SyncNotificationBanner();
         }
         else if (e.PropertyName == nameof(IslandViewModel.BannerApp) ||
@@ -737,12 +740,14 @@ public partial class IslandWindow : Window
         });
     }
 
-    // The notification banner must hang directly below the island instead of floating at a
-    // fixed offset: track the shell's live height so it stays attached in compact and
-    // expanded states (same pattern as UrgentAlertStrip).
-    private void PositionNotifBannerUnderShell()
+    private void PositionNotificationBanner()
     {
-        NotificationAnchor.Y = GlassShell.Margin.Top + GlassShell.VisibleSize.Height + 12d;
+        var size = GlassShell.VisibleSize;
+        var inline = _viewModel.ShowNotification && _viewModel.IsCompact && size.Width <= 480;
+        NotifBanner.CompactOrigin = inline ? new System.Windows.Size(size.Width, size.Height) : null;
+        NotificationAnchor.Y = GlassShell.Margin.Top + (inline ? 0 : size.Height + 12d);
+        NotifCard.MinHeight = inline ? Math.Max(58, size.Height) : 0;
+        if (inline) NotifCard.MinWidth = Math.Max(300, size.Width);
     }
 
     private void SyncNotificationBanner()
@@ -784,7 +789,7 @@ public partial class IslandWindow : Window
     private void PlayNotificationIntro()
     {
         if (!_initialLayoutStabilized) return;
-        PositionNotifBannerUnderShell();
+        PositionNotificationBanner();
         _log.Debug($"Banner entrance: seq={_viewModel.BannerSeq}, acceptedToRenderMs={_viewModel.BannerLatencyMilliseconds:0}.");
         _lastAnimatedBannerSequence = _viewModel.BannerSeq;
         var generation = ++_notificationAnimationGeneration;
@@ -978,7 +983,7 @@ public partial class IslandWindow : Window
             desiredWindowHeight = Math.Max(desiredWindowHeight, ActualHeight);
         if (NotifBanner.Visibility == Visibility.Visible && !_timerPanelOpen)
         {
-            // The notification banner hangs below the shell: reserve room for it while visible
+            // Reserve room for banners that extend below the shell
             // so the card never clips at the HWND edge (ShowBanner changes re-run ApplyLayout).
             var shellH = Math.Max(GlassShell.VisibleSize.Height, targetPillHeight);
             const double bannerReserve = 170d;
@@ -2023,7 +2028,8 @@ public partial class IslandWindow : Window
             return;
         }
         if (!_viewModel.ShowNotification) return;
-        _viewModel.OpenCurrentNotificationCommand.Execute(null);
+        if (_viewModel.Settings.NotificationHistoryEnabled) ShowHistory();
+        else _viewModel.OpenCurrentNotificationCommand.Execute(null);
         e.Handled = true;
     }
 
@@ -2037,14 +2043,28 @@ public partial class IslandWindow : Window
     private void OpenHistoryItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button { Tag: NotificationHistoryItem item })
+        {
+            NotificationHistoryPopup.IsOpen = false;
             _viewModel.OpenNotificationCommand.Execute(item);
+        }
         e.Handled = true;
     }
 
     private void DismissHistoryItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button { Tag: NotificationHistoryItem item })
-            _viewModel.DismissHistoryItemCommand.Execute(item);
+        {
+            if (!_viewModel.IsReducedMotion && sender is FrameworkElement { Parent: Grid { Parent: Border row } })
+            {
+                row.IsEnabled = false;
+                var shrink = new DoubleAnimation(row.ActualHeight, 0, TimeSpan.FromMilliseconds(180))
+                    { EasingFunction = IslandMorphEase(true) };
+                shrink.Completed += (_, _) => _viewModel.DismissHistoryItemCommand.Execute(item);
+                row.ClipToBounds = true;
+                row.BeginAnimation(HeightProperty, shrink);
+            }
+            else _viewModel.DismissHistoryItemCommand.Execute(item);
+        }
         e.Handled = true;
     }
 

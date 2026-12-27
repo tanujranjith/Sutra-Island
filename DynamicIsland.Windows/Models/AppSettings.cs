@@ -172,6 +172,7 @@ public sealed class AppSettings
     public bool ShowClipboard { get; set; }
     public bool RememberIslandScreenshots { get; set; } = true;
     public int IslandScreenshotHistoryLimit { get; set; } = 10;
+    public bool ShowNotificationPreviews { get; set; }
     public bool ShowNotifications { get; set; }
     public double NotificationPollSeconds { get; set; } = 1;
     // Background refresh cadences. These stay independent so faster local state updates do not

@@ -156,7 +156,7 @@ public partial class IslandWindow
     {
         if (UpdateProgressPopup is null) return;
         SelectRecoverySurface();
-        var show = (_installingUpdate || (_offlineSurface && !_viewModel.FocusModeEnabled))
+        var show = NotificationHistoryPopup?.IsOpen != true && (_installingUpdate || (_offlineSurface && !_viewModel.FocusModeEnabled))
             && _viewModel.IsCompact && CanShowUpdatePopup();
         if (show && !UpdateProgressPopup.IsOpen)
             UpdateProgressPopup.CustomPopupPlacementCallback = PlaceUpdateShelf;
@@ -167,6 +167,7 @@ public partial class IslandWindow
             UpdateCardSlide.BeginAnimation(TranslateTransform.YProperty, null);
         }
         SyncUpdateAvailablePopup();
+        SyncInbox();
     }
 
     private bool CanShowUpdatePopup() => IsLoaded && IsVisible && !_hiddenForCapture && !_expandAnimating && !WorkspaceMenuOpen &&
@@ -189,6 +190,10 @@ public partial class IslandWindow
         // Popup placement is recalculated when an offset changes, including on native window moves.
         if (UpdateProgressPopup?.IsOpen == true)
             UpdateProgressPopup.HorizontalOffset = UpdateProgressPopup.HorizontalOffset == 0 ? .01 : 0;
+        if (InboxBubblePopup?.IsOpen == true)
+            InboxBubblePopup.HorizontalOffset = InboxBubblePopup.HorizontalOffset == 0 ? .01 : 0;
+        if (NotificationHistoryPopup?.IsOpen == true)
+            NotificationHistoryPopup.HorizontalOffset = NotificationHistoryPopup.HorizontalOffset == 0 ? .01 : 0;
         if (UpdateAvailablePopup?.IsOpen == true)
             UpdateAvailablePopup.HorizontalOffset = UpdateAvailablePopup.HorizontalOffset == 0 ? .01 : 0;
     }
@@ -212,6 +217,8 @@ public partial class IslandWindow
 
     private void ApplyUpdateCardWindowStyle()
     {
+        if (InboxBubblePopup?.IsOpen == true) ApplyUpdatePopupCaptureAffinity(InboxBubble);
+        if (NotificationHistoryPopup?.IsOpen == true) ApplyUpdatePopupCaptureAffinity(InboxCard);
         if (UpdateAvailablePopup?.IsOpen == true) ApplyUpdatePopupCaptureAffinity(UpdateAvailableButton);
         if (UpdateProgressPopup?.IsOpen == true) ApplyUpdatePopupCaptureAffinity(UpdateRoot);
     }

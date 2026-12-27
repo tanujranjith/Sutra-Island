@@ -1922,19 +1922,41 @@
             </Border>
         </views:NotificationMorphHost>
 
-        <Popup x:Name="NotificationHistoryPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True">
-            <Border Background="#000000" BorderBrush="#FF343943" BorderThickness="1" CornerRadius="16" Padding="14" Width="380"><Border.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
+        <Popup x:Name="InboxBubblePopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" StaysOpen="True" AllowsTransparency="True" Opened="InboxBubble_Opened">
+            <Button x:Name="InboxBubble" Width="48" Height="48" Cursor="Hand" Click="InboxBubble_Click">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse Fill="Black"/>
+                            <TextBlock Text="&#xEA8F;" FontFamily="Segoe Fluent Icons" FontSize="20" Foreground="#66EDBF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,5,6,0"/>
+                            <Border Background="#66EDBF" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,3,0" MinWidth="18" Height="18" Padding="3,0">
+                                <TextBlock Text="{Binding UnseenCount}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="Black"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </Popup>
+        <Popup x:Name="NotificationHistoryPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" Opened="Inbox_Opened" Closed="Inbox_Closed" StaysOpen="False" AllowsTransparency="True">
+            <Border x:Name="InboxCard" Background="Black" CornerRadius="28" Padding="18,14" Width="390" RenderTransformOrigin=".5,0"><Border.RenderTransform><ScaleTransform x:Name="InboxScale"/></Border.RenderTransform><Border.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" Margin="2,0,2,12"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Notifications" Foreground="#F0F3FA" FontSize="15" FontWeight="SemiBold" /><TextBlock Text="Recent activity" Foreground="#8995A9" FontSize="11" Margin="0,3,0,0" /></StackPanel><Button Grid.Column="1" Content="Clear" Command="{Binding ClearNotificationHistoryCommand}" Background="#FF292E38" Foreground="#C4CEE0" BorderThickness="0" Padding="12,6" VerticalAlignment="Center" /></Grid>
+                    <DockPanel DockPanel.Dock="Top" Margin="6,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="&#xE711;" Click="CloseInbox_Click" Style="{StaticResource AppleControlOnDark}" Width="32" Height="32" FontSize="13" AutomationProperties.Name="Close notifications"/>
+                        <Button DockPanel.Dock="Right" Content="Clear all" Command="{Binding ClearNotificationHistoryCommand}" Foreground="#A9BBDD" Background="Transparent" BorderThickness="0" Padding="8,4"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="16" Foreground="White" VerticalAlignment="Center"/>
+                            <Border CornerRadius="12" Background="#252529" Padding="8,2" Margin="8,0" VerticalAlignment="Center"><TextBlock Foreground="White" Text="{Binding NotificationHistory.Count}"/></Border>
+                        </StackPanel>
+                    </DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="You're all caught up." Foreground="#909DB1" FontSize="12" Margin="4,10" Visibility="{Binding ShowEmptyNotificationHistory, Converter={StaticResource BoolToVisibility}}" />
                     <ScrollViewer MaxHeight="370" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
                         <ItemsControl ItemsSource="{Binding NotificationHistory}">
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Border Background="#000000" CornerRadius="10" Padding="11,9" Margin="0,0,0,7">
+                                <Border Background="#000000" BorderBrush="#27272A" BorderThickness="0,1,0,0" Padding="6,10">
                                     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Button Tag="{Binding}" Click="OpenHistoryItem_Click" HorizontalContentAlignment="Stretch" Padding="0" BorderThickness="0" Background="Transparent" ToolTip="{Binding Body}">
                                             <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
-                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding App}" FontSize="10.5" Foreground="#A9BBDD" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="11" Foreground="#A3AFC2" TextWrapping="Wrap" MaxHeight="32" Margin="0,3,0,0" /></StackPanel>
+                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding App}" FontSize="12" Foreground="#A9BBDD" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="12" Foreground="#C5C6CE" TextWrapping="Wrap" MaxHeight="32" Margin="0,3,0,0" /></StackPanel>
                                         </Button>
                                         <Button Grid.Column="1" Content="×" Tag="{Binding}" Click="DismissHistoryItem_Click" Background="Transparent" Foreground="#919FB6" BorderThickness="0" Padding="8,2" Margin="5,0,-4,0" VerticalAlignment="Top" ToolTip="Remove from history" />
                                     </Grid>

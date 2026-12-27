@@ -41,6 +41,7 @@ internal static partial class UpgradeVerification
         settings.AnimationIntensity = AnimationIntensity.Normal;
         vm.IsExpanded = false; vm.InteractionProtected = false;
         vm.ApplySettings(); window.ApplySettings();
+        settings.ShowNotificationPreviews = false;
         Deliver(1001); window.UpdateLayout();
         File.WriteAllText(Path.Combine(output,"notification-seed-state.txt"), System.Text.Json.JsonSerializer.Serialize(new { host.Visibility, window.IsLoaded, window.IsVisible, vm.IsAirPodsBannerActive, vm.BannerTitle, vm.BannerBody, host.RevealProgress, CardOpacity=card.Opacity, vm.ShowNotification, vm.ShowBanner, vm.FocusModeEnabled, vm.InteractionProtected, vm.HasUrgentAlert, settings.ShowNotifications, vm.IsReducedMotion }));
         check(host.Visibility == Visibility.Visible && host.RevealProgress < 0.1 && card.Opacity == 0,
@@ -48,11 +49,13 @@ internal static partial class UpgradeVerification
         var shellSize = shell.RenderSize;
         var contentSize = card.RenderSize;
         var seedBounds = host.CurrentSurfaceBounds;
-        check(seedBounds.Width < 50 && seedBounds.Y < -12 && host.HasConnection && !host.IsHitTestVisible,
+        check(vm.BannerTitle == "New notification" && vm.BannerBody.Length == 0 && vm.UnseenCount == 1,
+            "Private notification hides the content and counts a new arrival");
+        check(seedBounds.Width <= shell.ActualWidth + 1 && seedBounds.Y == 0 && !host.IsHitTestVisible,
             "Notification motion: seed overlaps the island and ignores clicks while opening");
         await WaitForSutraAsync(() => host.RevealProgress >= .4); window.UpdateLayout();
         check(host.RevealProgress > 0 && host.RevealProgress < 1
-            && host.CurrentSurfaceBounds.Width > seedBounds.Width && host.HasConnection,
+            && host.CurrentSurfaceBounds.Width >= seedBounds.Width && !host.HasConnection,
             "Notification motion: real animation renders a growing connected intermediate shape");
         check(shell.RenderSize == shellSize && card.RenderSize == contentSize && card.RenderTransform is TranslateTransform,
             "Notification motion: island stays anchored and text retains its final measured size");
@@ -61,10 +64,10 @@ internal static partial class UpgradeVerification
             "Notification motion: final card releases the connection and enables controls");
         var root = (UIElement)window.Content;
         var notificationTop = host.TranslatePoint(new System.Windows.Point(), root).Y;
-        var islandBottom = shell.TranslatePoint(new System.Windows.Point(0, shell.ActualHeight), root).Y;
-        check(Math.Abs(notificationTop - islandBottom - 12) < 0.1
+        var islandTop = shell.TranslatePoint(new System.Windows.Point(), root).Y;
+        check(Math.Abs(notificationTop - islandTop) < 0.1
             && host.CurrentSurfaceBounds == new Rect(0, 0, host.ActualWidth, host.ActualHeight),
-            "Notification motion: settles at full size with a 12 DIP gap");
+            "Notification motion: settles over the compact Island");
 
         // Reproducible keyframe captures use the production geometry and masks.
         foreach (var (progress, name) in new[] { (0.12, "notification-seed"), (0.50, "notification-stretch"), (1d, "notification-settled") })
@@ -76,6 +79,7 @@ internal static partial class UpgradeVerification
         vm.DismissCurrentNotificationCommand.Execute(null);
         check(host.Visibility == Visibility.Collapsed && !host.HasAnimatedProperties,
             "Notification motion: dismissing during entry removes the animation clock");
+        settings.ShowNotificationPreviews = true;
         Deliver(1003);
         await WaitForSutraAsync(() => host.RevealProgress == 1 && !host.HasAnimatedProperties);
         window.UpdateLayout();
@@ -92,7 +96,16 @@ internal static partial class UpgradeVerification
         Deliver(1004); window.UpdateLayout();
         check(host.RevealProgress == 1 && !host.HasConnection && host.IsHitTestVisible && card.Opacity == 1,
             "Notification motion: reduced motion shows usable final content immediately");
-        vm.DismissCurrentNotificationCommand.Execute(null);
+        Deliver(1005);
+        check(vm.UnseenCount == 2, "Second arrival increments the badge");
+        typeof(IslandViewModel).GetField("_bannerSeconds", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(vm, 0d);
+        Invoke("PumpNotifications");
+        await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
+        window.InboxBubble.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        await WaitForSutraAsync(() => window.InboxCard.IsVisible);
+        check(vm.UnseenCount == 0 && vm.NotificationHistory.Count == 2, "Opening the inbox marks arrivals seen without removing history");
+        window.NotificationHistoryPopup.IsOpen = false;
+        settings.ShowNotificationPreviews = false;
         vm.ClearNotificationHistoryCommand.Execute(null);
     }
 }

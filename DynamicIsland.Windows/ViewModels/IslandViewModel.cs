@@ -932,7 +932,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         get
         {
             if (IsLockBannerActive) return _lockFeedbackText;
-            if (ShowNotification) return NotificationContent.Truncate(NotificationTitle, 120);
+            if (ShowNotification) return Settings.ShowNotificationPreviews ? NotificationContent.Truncate(NotificationTitle, 120) : "New notification";
             if (_volumeWarningActive && Settings.VolumeWarningEnabled) return "High volume";
             if (IsAirPodsBannerActive) return BuildAirPodsBannerTitle();
             return string.Empty;
@@ -943,7 +943,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         get
         {
             if (IsLockBannerActive) return "";
-            if (ShowNotification) return NotificationContent.Truncate(NotificationBody, 260);
+            if (ShowNotification) return Settings.ShowNotificationPreviews ? NotificationContent.Truncate(NotificationBody, 260) : string.Empty;
             if (_volumeWarningActive && Settings.VolumeWarningEnabled) return $"Volume is at {_lastWarnedVolumePercent}% — consider lowering it to protect your hearing.";
             if (IsAirPodsBannerActive) return BuildAirPodsBannerBody();
             return string.Empty;
@@ -1663,6 +1663,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         NotificationHistory.Clear();
         foreach (var item in _notificationHistoryService.Items)
             NotificationHistory.Add(item);
+        _unseenNotifications.IntersectWith(NotificationHistory.Select(item => item.Id));
+        RaisePropertyChanged(nameof(UnseenCount));
         RaisePropertyChanged(nameof(HasNotificationHistory));
         RaisePropertyChanged(nameof(ShowEmptyNotificationHistory));
     }
