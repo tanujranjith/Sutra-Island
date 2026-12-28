@@ -1,5 +1,10 @@
 # Linear equations in the command palette
 
+**Approved layout · Inline** — [60 fps preview](Inline.mp4)
+
+![Inline solution and copy confirmation](Inline.gif)
+
+## Earlier alternatives
 Three designs for the existing single-variable solver. Each preview uses the same equation and shows a copy confirmation. These are motion studies for review.
 
 ### A · Shared calculator history
