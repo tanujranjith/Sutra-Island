@@ -1,0 +1,14 @@
+# Calculator in the command palette
+
+Three proposed interactions for the same expression. Each starts in search and ends with a copy confirmation. The session examples are synthetic.
+
+### A · Inline
+![Inline calculation](A-Inline.gif)
+
+### B · Steps
+![Sequence of operations](B-Steps.gif)
+
+### C · Session history
+![Recent expressions with reuse controls](C-History.gif)
+
+All three are motion studies. Step breakdowns and reusable session history would require additional functionality.
