@@ -1870,7 +1870,7 @@
 
         <!-- Apple-style compact timer activity. It is deliberately outside GlassShell so it remains
              a separate orb instead of changing the user's compact island width or media layout. -->
-        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="29" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="12" Background="#000000" BorderBrush="#FFFF9F0A" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
+        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="29" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="28" Background="#000000" BorderBrush="#28282B" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
             <Border.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="UrgentAlertScale" ScaleX="1" ScaleY="1" />
@@ -1878,8 +1878,71 @@
                     <TranslateTransform x:Name="UrgentAlertAnchor" />
                 </TransformGroup>
             </Border.RenderTransform>
-<DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissUrgentCommand}" Style="{StaticResource TimerSurfaceButton}" Width="78" Height="32" Margin="6,0,0,0" /><Button DockPanel.Dock="Right" Content="Snooze 5m" Command="{Binding SnoozeUrgentCommand}" Style="{StaticResource TimerSurfaceButton}" Width="92" Height="32" Visibility="{Binding CanSnoozeUrgent, Converter={StaticResource BoolToVisibility}}" /><TextBlock Text="{Binding UrgentAlertText}" Margin="0,0,12,0" Foreground="#FFFFC775" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DockPanel>
-</Border><Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
+            <Grid>
+                <Grid.Resources>
+                    <Style x:Key="AlarmAction" TargetType="Button">
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Background" Value="#26262A"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Height" Value="38"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="20" Background="{TemplateBinding Background}" Padding="8,0">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".83"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".65"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Grid.Resources>
+                <DockPanel x:Name="FinishedTimers">
+                    <Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissUrgentCommand}" Style="{StaticResource AlarmAction}" Width="78" Margin="6,0,0,0"/>
+                    <TextBlock Text="{Binding UrgentAlertText}" Margin="5,0,12,0" Foreground="#FFFFC775" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Viewbox x:Name="AlarmView" Visibility="Collapsed" StretchDirection="DownOnly">
+                    <Grid x:Name="AlarmFace" Width="418" Height="54" ClipToBounds="True">
+                        <Grid x:Name="AlarmQuick">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="124"/><ColumnDefinition Width="84"/></Grid.ColumnDefinitions>
+                            <Button Style="{StaticResource AlarmAction}" Background="Transparent" Height="54" MouseEnter="AlarmExpand" Click="AlarmExpandClick" AutomationProperties.Name="Show alarm and snooze options">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons" Foreground="#FFB452" FontSize="22" VerticalAlignment="Center"/>
+                                    <StackPanel Width="123" Margin="12,0,5,0">
+                                        <TextBlock x:Name="AlarmQuickLabel" FontSize="15" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="AlarmQuickTime" Foreground="#C7C7CB" FontWeight="Normal"/>
+                                    </StackPanel>
+                                    <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="#BABAC0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Style="{StaticResource AlarmAction}" Background="#FFB452" Foreground="Black" Content="Snooze 5 min" Tag="5" Click="AlarmAction_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource AlarmAction}" Margin="8,0,0,0" Content="Stop" Tag="0" Click="AlarmAction_Click"/>
+                        </Grid>
+                        <StackPanel x:Name="AlarmFull" Visibility="Collapsed" VerticalAlignment="Top" Margin="8,8">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#FFB452" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Text, ElementName=AlarmQuickLabel}" Margin="8,0,0,0" FontSize="16" MaxWidth="340" TextTrimming="CharacterEllipsis" Foreground="#FFB452" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Text, ElementName=AlarmQuickTime}" HorizontalAlignment="Center" Foreground="White" FontSize="51" FontWeight="SemiBold" Margin="0,1,0,7"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="42"/></Grid.RowDefinitions>
+                                <TextBlock Grid.ColumnSpan="2" Text="Snooze for" Foreground="#BCBCC1" HorizontalAlignment="Center"/>
+                                <Button Grid.Row="1" Margin="4,0" Style="{StaticResource AlarmAction}" Background="#FFB452" Foreground="Black" Content="5 minutes" Tag="5" Click="AlarmAction_Click"/>
+                                <Button Grid.Row="1" Grid.Column="1" Margin="4,0" Style="{StaticResource AlarmAction}" Background="#392510" Foreground="#FFB452" Content="10 minutes" Tag="10" Click="AlarmAction_Click"/>
+                                <Button Grid.Row="1" Grid.Column="2" Margin="4,0" Style="{StaticResource AlarmAction}" Background="#38191C" Foreground="#FF918D" Content="Stop alarm" Tag="0" Click="AlarmAction_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Viewbox>
+                <TextBlock x:Name="AlarmReceipt" Visibility="Collapsed" Foreground="#62EDBA" FontSize="15" FontWeight="SemiBold" Margin="18,12" AutomationProperties.LiveSetting="Polite"/>
+            </Grid>
+        </Border><Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="TimerOrbTranslate" X="150" />
             </Grid.RenderTransform>

@@ -52,6 +52,16 @@ public sealed partial class IslandViewModel
     public int RunningTimerCount => _timerAlarmService.State.Timers.Count(t => t.Phase == TimerPhase.Running);
     public string TimerCountText => RunningTimerCount > 1 ? RunningTimerCount.ToString() : "";
     public bool HasUrgentAlert => _timerAlarmService.State.Alarms.Any(a => a.Phase == AlarmPhase.Ringing) || _timerAlarmService.State.Timers.Any(t => t.Phase == TimerPhase.Completed && !t.CompletionAcknowledged);
+    internal AlarmState? RingingAlarm => _timerAlarmService.State.Alarms.FirstOrDefault(a => a.Phase == AlarmPhase.Ringing);
+
+    internal bool RespondToAlarm(Guid id, int minutes)
+    {
+        if (RingingAlarm?.Id != id) return false;
+        if (minutes == 0) _timerAlarmService.DismissAlarm(id);
+        else _timerAlarmService.SnoozeAlarm(id, minutes);
+        return true;
+    }
+
     public bool CanSnoozeUrgent => _timerAlarmService.State.Alarms.Any(a => a.Phase == AlarmPhase.Ringing);
     public string UrgentAlertText => string.Join(" · ",
         _timerAlarmService.State.Alarms.Where(a => a.Phase == AlarmPhase.Ringing).Select(a => "Alarm: " + (string.IsNullOrWhiteSpace(a.Label) ? $"{a.Hour:00}:{a.Minute:00}" : a.Label))

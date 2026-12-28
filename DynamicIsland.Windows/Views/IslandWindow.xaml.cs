@@ -237,7 +237,7 @@ public partial class IslandWindow : Window
     private void PositionShellAlerts()
     {
         if (UrgentAlertStrip.Visibility == Visibility.Visible)
-            UrgentAlertAnchor.Y = GlassShell.VisibleSize.Height + 12d;
+            UrgentAlertAnchor.Y = AlertOffset;
         if (NotifBanner.Visibility == Visibility.Visible)
             PositionNotificationBanner();
         RepositionUpdateProgressCard();
@@ -568,7 +568,8 @@ public partial class IslandWindow : Window
 
     private void SyncUrgentAlertStrip(bool animate)
     {
-        var shouldShow = _viewModel.HasUrgentAlert;
+        SyncAlarmFace();
+        var shouldShow = _viewModel.HasUrgentAlert || _alarmReceiptActive;
         if (shouldShow == _urgentAlertVisible)
         {
             if (!shouldShow) UrgentAlertStrip.Visibility = Visibility.Collapsed;
@@ -576,7 +577,7 @@ public partial class IslandWindow : Window
         }
 
         _urgentAlertVisible = shouldShow;
-        UrgentAlertAnchor.Y = GlassShell.VisibleSize.Height + 12d;
+        UrgentAlertAnchor.Y = AlertOffset;
         UrgentAlertStrip.BeginAnimation(UIElement.OpacityProperty, null);
         UrgentAlertScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         UrgentAlertScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -595,7 +596,7 @@ public partial class IslandWindow : Window
             var fadeOut = new DoubleAnimation(0d, TimeSpan.FromMilliseconds(180));
             fadeOut.Completed += (_, _) =>
             {
-                if (_viewModel.HasUrgentAlert) return;
+                if (_viewModel.HasUrgentAlert || _alarmReceiptActive) return;
                 UrgentAlertStrip.Visibility = Visibility.Collapsed;
                 UrgentAlertScale.ScaleX = UrgentAlertScale.ScaleY = 1d;
                 UrgentAlertTranslate.Y = 0d;
