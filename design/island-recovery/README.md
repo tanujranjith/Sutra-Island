@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Command palette A + B + C](palette-home/Sutra-Palette-ABC.gif) shows pinned shortcuts above recent commands with their parameters. Typing replaces both sections with live search. Escape returns to the previous view. Native implementation pending.
 * [Inline equation solver](algebra/Inline.gif) keeps input, live solution and copy confirmation on one line in the command palette. Roll the result when the equation changes. Native implementation is pending.
 
 * [Calculator C](calculator/C-History.gif) stays in the command palette. Show the live result above recent expressions from this session. Selecting an expression restores it for editing. Confirm successful copies in green. Native implementation is pending.
