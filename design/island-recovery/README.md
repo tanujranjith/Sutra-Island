@@ -1,6 +1,8 @@
 # Sutra Island design recovery
 
-This branch preserves the design decisions and available preview material from the post-1.12 design review. The source code at its base is the shared v1.12.0 release. The Windows working tree and the commits on design/flow-dictation still require recovery from the original workspace. Keep this branch separate from the release and from that local branch.
+This branch preserves the design decisions and available preview material from the post-1.12 design review. The source code at its base is the shared v1.12.0 release. The recovered Windows code, including the alarm checkpoint, is on [design/flow-dictation](https://github.com/tanujranjith/Sutra-Island/tree/design/flow-dictation). These branches still need reconciliation and Windows testing.
+
+[New converter motion studies](convert/fluid) are ready for review.
 
 ## Approved behavior
 
