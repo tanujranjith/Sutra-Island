@@ -8,6 +8,8 @@ Keep conversion in the command palette. Typing `12 in` reveals several units. Co
 
 ## Approved behavior
 
+* [Calculator C](calculator/C-History.gif) stays in the command palette. Show the live result above recent expressions from this session. Selecting an expression restores it for editing. Confirm successful copies in green. Native implementation is pending.
+
 * Compact Island supports pure OLED black and an optional soft wash of colors sampled from square album art. Preserve a fallback for missing artwork. Expanded layout B places media beside system details.
 * Volume A + D keeps playback accessible when switching output and controlling master and per-app levels.
 * Secondary activities detach into bubbles. Join the selected bubble to the main shape before expanding. Preserve media and ongoing tasks. Confirm completion briefly, then restore the previous view. Exclude live navigation on desktop.
