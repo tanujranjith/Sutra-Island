@@ -1,5 +1,10 @@
 # Editing pinned shortcuts
 
+**Approved A + C** · [60 fps](Pins-AC.mp4)
+
+![Reorder and replace shortcuts](Pins-AC.gif)
+
+## Earlier studies
 These motion studies start from the approved command palette home. Each shows how Edit opens, how a shortcut changes and how Done returns to the palette.
 
 ### A · Drag tiles
