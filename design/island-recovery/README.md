@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Quick Capture C](quick-capture/Shortcut-C.gif) opens directly from the configured shortcut (Ctrl+Alt+N by default). Recent notes sit beside the focused draft. Ctrl+Enter saves and restores the prior Island view. Keep unsaved drafts. No notes bubble. Reserve floating bubbles for ongoing activities.
 * [Drop Tray C only](drop-tray/C-Preview.gif) — Merge the floating tray orb into the Island. Keep the file list on the left and the live preview with details on the right. Support drag in, drag out and quick copy. Exclude the thumbnail shelf. Native implementation pending.
 * [Transfers A + B + C](transfers/Transfers-ABC.gif) — Hover the progress orb to merge before expanding. Show one file or a queue as needed. Preserve music controls. Offer cancellation during transfer, folder access on success and a brief green confirmation before returning to compact mode. Native implementation pending.
 * [App launcher A + B + C](launcher/Launcher-ABC.gif) — Browse installed apps in a grid, filter to a list, and show one clear match inline. Use Windows app icons. Confirm launch and restore the compact Island. Native implementation pending.
