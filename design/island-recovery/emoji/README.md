@@ -1,5 +1,7 @@
 # Emoji picker concepts
 
+**Approved — B only.** Open directly to the category grid with search and keyboard navigation. A and C remain archived alternatives.
+
 Ctrl+Alt+J opens the picker directly. Each study simulates choosing ✨, pressing Enter and returning to the draft with the previous media state restored. The message field represents the original app. No activity bubble.
 
 ### A · Recent row
