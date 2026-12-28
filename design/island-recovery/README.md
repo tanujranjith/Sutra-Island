@@ -2,7 +2,9 @@
 
 This branch preserves the design decisions and available preview material from the post-1.12 design review. The source code at its base is the shared v1.12.0 release. The recovered Windows code, including the alarm checkpoint, is on [design/flow-dictation](https://github.com/tanujranjith/Sutra-Island/tree/design/flow-dictation). These branches still need reconciliation and Windows testing.
 
-[New converter motion studies](convert/fluid) are ready for review.
+**Approved converter** — [Command palette animation](convert/Command-Palette.gif) · [60 fps](convert/Command-Palette.mp4)
+
+Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
 
