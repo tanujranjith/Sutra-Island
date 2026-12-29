@@ -1,5 +1,12 @@
 # System performance in Expanded B
 
+### A + C · Overview and history
+Select a graph to expand its 30-second history, switch metrics with the list and use the grid button to return to the overview.
+
+![Combined performance drawer](Performance-AC.gif)
+
+[60 fps video](Performance-AC.mp4)
+
 Select the dashboard metrics to see more detail. Each preview uses the same synthetic CPU, memory and network samples. Playback stays accessible. No separate bubble.
 
 ### A · Overview drawer
