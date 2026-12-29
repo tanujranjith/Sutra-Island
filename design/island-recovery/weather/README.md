@@ -1,6 +1,12 @@
-# Weather during a shower
+# Inline weather
 
-These concepts use simulated Seattle weather in Celsius. The rain bubble appears during a shower, merges on hover, and detaches when the pointer leaves. It disappears when the shower ends. The loops compress time.
+Weather never creates a floating bubble, including during rain. This preview proposes a row in the expanded Island. Click the chevron to reveal hourly conditions beneath playback controls. The forecast uses sample data.
+
+![Inline forecast](Inline.gif)
+
+[60 fps video](Inline.mp4)
+
+## Superseded bubble studies
 
 ### A · Quick glance
 ![Conditions and expected clearing time](A-Glance.gif)
