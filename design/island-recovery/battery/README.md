@@ -1,6 +1,6 @@
 # Battery details in Expanded B
 
-### A + C · Grouped charge rings
+### Approved A + C · Grouped charge rings
 The slim drawer groups both earbuds and the case beside the laptop. Each reading gets a ring. The laptop switches from estimated runtime to charging status.
 
 ![Combined drawer](Battery-A-C.gif)
@@ -24,4 +24,4 @@ Compare the laptop, earbuds and case side by side while the full dashboard stays
 
 ![Charge rings](C-Rings.gif)
 
-The percentages and time estimate are illustrative. Use only readings available from the device. Distinguish plugged in from charging, hide missing estimates and omit unavailable devices. These layouts are pending review.
+The percentages and time estimate are illustrative. Use only readings available from the device. Distinguish plugged in from charging, hide missing estimates and omit unavailable devices. A + C is approved. The individual studies are archived alternatives.
