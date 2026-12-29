@@ -1,5 +1,12 @@
 # Battery details in Expanded B
 
+### A + C · Grouped charge rings
+The slim drawer groups both earbuds and the case beside the laptop. Each reading gets a ring. The laptop switches from estimated runtime to charging status.
+
+![Combined drawer](Battery-A-C.gif)
+
+[60 fps video](Battery-A-C.mp4)
+
 Each motion study starts at the footer battery indicator and simulates plugging in a laptop. Music controls remain visible throughout. No floating activity bubble.
 
 ### A · Device drawer
