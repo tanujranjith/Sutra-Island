@@ -1,4 +1,4 @@
-# Weather in Expanded B
+# Approved weather in Expanded B
 
 Weather belongs in the full expanded Island. It never creates a floating bubble or replaces the dashboard.
 
@@ -6,7 +6,7 @@ Weather belongs in the full expanded Island. It never creates a floating bubble 
 
 [60 fps video](Dashboard-B.mp4) · [Idle](Dashboard-B-1.6.png) · [Playing](Dashboard-B-3.2.png) · [Forecast open](Dashboard-B-5.6.png)
 
-This proposal places current conditions beside the clock. Selecting the chevron reveals hourly conditions above the footer. Keep system metrics, media controls, volume, connectivity, world time and battery visible. Show Continue listening only when the underlying app can resume a session. The animation uses sample weather and simulated playback.
+The approved layout places current conditions beside the clock. Selecting the chevron reveals hourly conditions above the footer. Keep system metrics, media controls, volume, connectivity, world time and battery visible. Show Continue listening only when the underlying app can resume a session. The animation uses sample weather and simulated playback.
 
 ## Superseded player-only study
 
