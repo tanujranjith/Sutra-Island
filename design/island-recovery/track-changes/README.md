@@ -17,4 +17,11 @@ Show the previous track dimmed above the new one, then collapse to the current t
 
 ![Stack](C-Stack.gif)
 
+### D · Horizontal slide
+Artwork and text slide left together. Keep the waveform and duration in place.
+
+![Horizontal slide](D-Horizontal.gif)
+
+[60 fps video](D-Horizontal.mp4)
+
 These are proposals. B and C would require new resizing behavior. Repeated metadata updates for the same track should not restart the transition.
