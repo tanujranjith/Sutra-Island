@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Wi-Fi A](wifi/A-Strip.gif) opens a horizontal saved-network drawer above the footer. Keep the full dashboard visible, confirm connection status and retain Windows settings access. No floating bubble. Native switching pending.
 * [Expanded B with weather](weather/Dashboard-B.gif) is approved. Keep weather beside the clock, expand hourly details above the footer and preserve media and system metrics. Offer Continue listening for resumable sessions only. No weather bubble. Native implementation pending.
 * [Meeting bubble](meetings/Meeting-Bubble.gif) appears only for imminent or active meetings. On hover, merge before expanding to show details, music and Join when available. Detach on exit and remove on cancellation or end. The demo lead time is illustrative. Native implementation pending.
 * [World Clocks B](world-clocks/B-Dials.gif) uses animated analog dials with day and night faces, digital times and date offsets. Drag one slider to compare all cities and select Now to return to live times. Windows redesign pending.

@@ -1,5 +1,7 @@
 # Wi-Fi from Expanded B
 
+**Approved — A only.** B and C are archived alternatives.
+
 Select the Wi-Fi status in the dashboard footer to open the switcher. These previews simulate a switch between saved networks named Home and Studio. No floating bubble.
 
 ### A · Saved networks
