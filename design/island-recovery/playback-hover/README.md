@@ -1,6 +1,12 @@
-# Compact playback on hover
+# Expanded playback only
 
-These silent concept loops use the approved horizontal track slide. Each shows Next, Previous and pointer exit. The proposed hover preference would coexist with the current full dashboard option. Preserve click-through mode and respect the selected app's supported controls.
+Keep the compact Island display-only. Opening Expanded B reveals the media controls. The preview uses a click to expand, pause, resume and collapse. Native implementation pending.
+
+![Expanded controls](Expanded-Only.gif)
+
+[60 fps](Expanded-Only.mp4)
+
+## Superseded hover concepts
 
 ### A · Inline playback
 Keep the existing size and temporarily replace the waveform and duration with transport controls.
