@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Seeking A + B](seeking/Seek-AB.gif) thickens the seek bar on drag, tracks the pointer with a timestamp and reveals an inline precision ruler on hold. Release restores media information without resizing. Only enable for seekable sessions. Native redesign pending.
 * [Media switcher B](media-sources/B-List.gif) replaces the player with an inline session list. Keep the dashboard size fixed. Show artwork, source and playback status. Selecting a session restores its controls without changing playback. Native implementation pending.
 * [Performance A + C](performance/Performance-AC.gif) opens three graphs above the footer. Select a graph to expand its 30-second history, switch metrics inline and use the grid control to return. Keep the dashboard visible. Native implementation pending.
 * [Battery A + C](battery/Battery-A-C.gif) uses a slim drawer above the footer with individual charge rings for the laptop, earbuds and case. Group AirPods together. Show charging or available runtime and preserve the dashboard. Native redesign pending.
