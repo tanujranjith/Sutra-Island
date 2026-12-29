@@ -1,5 +1,12 @@
 # Seeking in Expanded B
 
+### A + B · Adaptive precision seeking
+The timestamp follows the drag. Holding the handle briefly reveals a ruler aligned with the timestamp. Release restores the media information.
+
+![Adaptive precision seeking](Seek-AB.gif)
+
+[60 fps video](Seek-AB.mp4)
+
 These silent studies use the same simulated video and drag from 6:02 to 12:26. Keep the dashboard and media session list button accessible. Only offer seeking on supported sessions.
 
 ### A · Tracking timestamp
