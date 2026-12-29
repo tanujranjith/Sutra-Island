@@ -1,5 +1,7 @@
 # Switching media sources in Expanded B
 
+**Approved — B only.** A and C are archived alternatives.
+
 The layers button shows how many sessions are available. Selecting the paused Edge video changes which app the controls target while Spotify keeps playing. The final return to Spotify resets the animation loop. The switcher stays inside the dashboard.
 
 ### A · Source drawer
