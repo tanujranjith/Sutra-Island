@@ -2,7 +2,7 @@
 
 These silent studies use a sample title, Where the Streetlights End. The pill stays at the same size, the cover and metadata slide horizontally, and playback controls stay in the full dashboard.
 
-### A · Single scroll
+### Approved A · Single scroll
 The title pauses at the start, moves left once, then holds the ending.
 
 ![Scrolling title](A-Scroll.gif)
@@ -17,4 +17,4 @@ The waveform and duration move down beside the artist to give the title more spa
 
 ![Wide title](C-Wide.gif)
 
-These options are pending review. Keep the full title accessible for text that exceeds the available space.
+A is approved. B and C are archived alternatives. Keep the full title accessible for text that exceeds the available space.

@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Long titles A](long-titles/A-Scroll.gif) scroll once horizontally only when the compact title overflows. Keep the artist and status indicators stationary. Flatten multiline media metadata before layout in every player. Use an ellipsis for reduced motion and expanded titles.
 * [Playback controls](playback-hover/Expanded-Only.gif) appear only in the full Expanded B dashboard. Preserve compact track information and transition D. No inline hover controls or intermediate mini player.
 * [Compact track transition D](track-changes/D-Horizontal.gif) slides artwork, title and artist left together. Keep pill dimensions, waveform and duration positions fixed. Update colors and duration with the incoming track. Native animation pending.
 * [Seeking A + B](seeking/Seek-AB.gif) thickens the seek bar on drag, tracks the pointer with a timestamp and reveals an inline precision ruler on hold. Release restores media information without resizing. Only enable for seekable sessions. Native redesign pending.
