@@ -641,7 +641,10 @@
                                           Visibility="{Binding ShowCompactArt, Converter={StaticResource BoolToVisibility}}"/>
                     </Grid>
                     <StackPanel x:Name="CompactMediaSlot" Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <views:ScrollingMediaTitle Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}"
+                            ReducedMotion="{Binding IsReducedMotion}" TextElement.FontFamily="{Binding UiFontFamily}"
+                            TextElement.FontSize="{Binding MediaTitleFontSize}" TextElement.FontWeight="SemiBold"
+                            TextElement.Foreground="{Binding PrimaryTextBrush}" />
                         <TextBlock Text="{Binding CompactMediaSubtitle}" ToolTip="{Binding MediaArtist}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Grid Grid.Column="0" Width="{Binding QCompactIconSize}" Height="{Binding QCompactIconSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactQContent, Converter={StaticResource BoolToVisibility}}">
@@ -775,8 +778,8 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="86" /></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Grid.ColumnSpan="2">
-                            <TextBlock Text="{Binding MediaTitle}" MaxWidth="330" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" />
-                            <TextBlock Text="{Binding MediaArtist}" Margin="0,3,0,0" MaxWidth="340" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" />
+                            <TextBlock Text="{Binding MediaTitle}" TextWrapping="NoWrap" ToolTip="{Binding MediaTitle}" MaxWidth="330" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" />
+                            <TextBlock Text="{Binding MediaArtist}" TextWrapping="NoWrap" ToolTip="{Binding MediaArtist}" Margin="0,3,0,0" MaxWidth="340" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Height="34" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,0,0" Visibility="{Binding ShowMusicVisualizer, Converter={StaticResource BoolToVisibility}}">
                             <Rectangle Width="4" Height="{Binding VisualizerBar0Height}" RadiusX="2" RadiusY="2" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="1,0" />
@@ -1129,8 +1132,8 @@
                             </Border>
 
                             <StackPanel Grid.Row="1" Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding MediaTitle}" FontFamily="Segoe UI Variable Text" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding MediaArtist}" Margin="0,2,0,8" FontFamily="Segoe UI Variable Text" FontSize="12" Foreground="{StaticResource AppleSecondary}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding MediaTitle}" TextWrapping="NoWrap" ToolTip="{Binding MediaTitle}" FontFamily="Segoe UI Variable Text" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding MediaArtist}" TextWrapping="NoWrap" ToolTip="{Binding MediaArtist}" Margin="0,2,0,8" FontFamily="Segoe UI Variable Text" FontSize="12" Foreground="{StaticResource AppleSecondary}" TextTrimming="CharacterEllipsis" />
                                 <Border Height="15" Padding="0,5" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="ProgressBar_SeekStart" MouseMove="ProgressBar_SeekMove" MouseLeftButtonUp="ProgressBar_SeekEnd" LostMouseCapture="ProgressBar_SeekCancel">
                                     <ProgressBar Value="{Binding MediaProgress, Mode=OneWay}" Style="{StaticResource AppleProgress}" Foreground="{Binding AccentBrush}" Background="#FF303035" IsHitTestVisible="False" />
                                 </Border>
@@ -1343,8 +1346,8 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding MediaArtist}" Margin="0,3,0,10" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding MediaTitle}" TextWrapping="NoWrap" ToolTip="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding MediaArtist}" TextWrapping="NoWrap" ToolTip="{Binding MediaArtist}" Margin="0,3,0,10" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                         <Grid Height="18" Visibility="{Binding ShowMediaTimes, Converter={StaticResource BoolToVisibility}}">
                             <ProgressBar Value="{Binding MediaProgress, Mode=OneWay}" Style="{StaticResource AppleProgress}" VerticalAlignment="Center" />
                         </Grid>
