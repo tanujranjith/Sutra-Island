@@ -1,10 +1,16 @@
-# Inline weather
+# Weather in Expanded B
 
-Weather never creates a floating bubble, including during rain. This preview proposes a row in the expanded Island. Click the chevron to reveal hourly conditions beneath playback controls. The forecast uses sample data.
+Weather belongs in the full expanded Island. It never creates a floating bubble or replaces the dashboard.
 
-![Inline forecast](Inline.gif)
+![Full dashboard](Dashboard-B.gif)
 
-[60 fps video](Inline.mp4)
+[60 fps video](Dashboard-B.mp4) · [Idle](Dashboard-B-1.6.png) · [Playing](Dashboard-B-3.2.png) · [Forecast open](Dashboard-B-5.6.png)
+
+This proposal places current conditions beside the clock. Selecting the chevron reveals hourly conditions above the footer. Keep system metrics, media controls, volume, connectivity, world time and battery visible. Show Continue listening only when the underlying app can resume a session. The animation uses sample weather and simulated playback.
+
+## Superseded player-only study
+
+[Archived preview](Inline.gif)
 
 ## Superseded bubble studies
 
