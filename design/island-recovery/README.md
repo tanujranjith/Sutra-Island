@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Performance A + C](performance/Performance-AC.gif) opens three graphs above the footer. Select a graph to expand its 30-second history, switch metrics inline and use the grid control to return. Keep the dashboard visible. Native implementation pending.
 * [Battery A + C](battery/Battery-A-C.gif) uses a slim drawer above the footer with individual charge rings for the laptop, earbuds and case. Group AirPods together. Show charging or available runtime and preserve the dashboard. Native redesign pending.
 * [Wi-Fi A](wifi/A-Strip.gif) opens a horizontal saved-network drawer above the footer. Keep the full dashboard visible, confirm connection status and retain Windows settings access. No floating bubble. Native switching pending.
 * [Expanded B with weather](weather/Dashboard-B.gif) is approved. Keep weather beside the clock, expand hourly details above the footer and preserve media and system metrics. Offer Continue listening for resumable sessions only. No weather bubble. Native implementation pending.

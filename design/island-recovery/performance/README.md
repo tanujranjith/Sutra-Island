@@ -1,6 +1,6 @@
 # System performance in Expanded B
 
-### A + C · Overview and history
+### Approved A + C · Overview and history
 Select a graph to expand its 30-second history, switch metrics with the list and use the grid button to return to the overview.
 
 ![Combined performance drawer](Performance-AC.gif)
@@ -24,4 +24,4 @@ Select a metric to review its last 30 seconds in a wider chart. The example swit
 
 ![History](C-History.gif)
 
-These are proposals. Windows already provides readings for these metrics. Rolling history for all three and the revised controls still need implementation.
+A + C is approved. The individual layouts are archived alternatives. Windows already provides readings for these metrics. Rolling history for all three and the revised controls still need implementation.
