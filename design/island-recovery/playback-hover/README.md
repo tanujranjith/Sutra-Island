@@ -1,6 +1,6 @@
-# Expanded playback only
+# Approved — expanded playback only
 
-Keep the compact Island display-only. Opening Expanded B reveals the media controls. The preview uses a click to expand, pause, resume and collapse. Native implementation pending.
+Keep the compact Island display-only, including on hover. Skip inline controls and intermediate mini players. Opening Expanded B reveals the media controls. The preview uses a click to expand, pause, resume and collapse. Native implementation pending.
 
 ![Expanded controls](Expanded-Only.gif)
 
