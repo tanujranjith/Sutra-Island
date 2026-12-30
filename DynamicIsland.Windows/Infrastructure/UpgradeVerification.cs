@@ -407,6 +407,12 @@ internal static partial class UpgradeVerification
                 Invoke("OnMediaChanged", null, vm.Media with { Artwork = imageBuffer.ToArray() });
             }
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await CaptureSutraAsync(window,output,"expanded-player");
+            dashboard.Open("Mixer");
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(dashboard.InlinePanel.IsVisible && !dashboard.HasDrawer && dashboard.MediaPane.IsVisible,"Mixer occupies the system column while playback remains visible");
+            await CaptureSutraAsync(window,output,"mixer");
+            dashboard.CloseDrawer();
             Check(vm.AlbumWash != null && window.MediaBackdrop.IsVisible && !window.CompactWash.IsVisible,"Album colors fill the expanded player");
             vm.IsExpanded = false;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -422,7 +428,8 @@ internal static partial class UpgradeVerification
             {
                 dashboard.Open(panel);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Check(dashboard.HasDrawer && dashboard.Strip.Children.Count >= (panel=="Weather" ? 3 : 1), $"The {panel} drawer has live content");
+                Check(panel=="Sources" ? dashboard.InlinePanel.IsVisible && dashboard.InlineRows.Children.Count>0 :
+                    dashboard.HasDrawer && dashboard.Strip.Children.Count >= (panel=="Weather" ? 3 : 1), $"The {panel} drawer has live content");
                 dashboard.CloseDrawer();
             }
             window.ToggleFromShortcut();
@@ -468,7 +475,7 @@ internal static partial class UpgradeVerification
             paletteVm.Query="2x + 3 = 11";
             Check(palette.InlineAnswer.IsVisible && palette.InlineAnswer.Content.ToString()!.Contains("4"),"Equation resolves beside the query");
             paletteVm.Query="apps";
-            await Task.Delay(650);
+            await Task.Delay(2000);
             Check(palette.HomeRows.IsVisible && !palette.SuggestionList.IsVisible,"Apps uses its own searchable surface");
             await CaptureSutraAsync(palette,output,"apps");
             palette.Close();

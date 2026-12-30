@@ -18,10 +18,21 @@ public sealed partial class IslandViewModel
         Settings.DashboardActions = actions;
         return PersistSettingsAsync();
     }
-    internal Task SwitchSource(string id)
+    internal string WeatherRange => _weather?.Range ?? "";
+    internal IReadOnlyList<string> HourGlyphs => _weather?.HourGlyphs ?? [];
+    internal string TrackKey => $"{MediaTitle}  ·  {MediaArtist}";
+    internal bool TrackSaved => Settings.SavedMedia?.Contains(TrackKey)==true;
+    internal Task ToggleSaved(string key)
     {
-        Settings.SelectedMediaApp = id;
-        _mediaService.SetPreferredApp(id);
+        var saved=Settings.SavedMedia ??= [];
+        if(!saved.Remove(key)) saved.Insert(0,key);
+        if(saved.Count>200) saved.RemoveRange(200,saved.Count-200);
+        return PersistSettingsAsync();
+    }
+    internal Task SwitchSource(MediaSessionService.Choice? choice)
+    {
+        Settings.SelectedMediaApp = choice?.Id ?? "Automatic";
+        _mediaService.Choose(choice);
         return PersistSettingsAsync();
     }
     internal void MasterLevel(int value) => _audioService.SetMasterVolume(value);

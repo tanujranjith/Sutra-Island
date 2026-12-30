@@ -1,0 +1,143 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using DynamicIsland.Windows.Services;
+using Button = System.Windows.Controls.Button;
+using Image = System.Windows.Controls.Image;
+
+namespace DynamicIsland.Windows.Views;
+
+public partial class GraphiteIslandView
+{
+    private Button ActionTile(string name,Action run)
+    {
+        var tile=Tile(name,run,double.NaN);
+        var glyph = name switch {
+            "Timer"=>"\uE916", "Assistant"=>"\uE99A", "Settings"=>"\uE713", "Workspace"=>"\uE8B7",
+            "Screenshot"=>"\uE722", "Emoji"=>"\uE899", "Mixer"=>"\uE767", "Sources"=>"\uE8D6",
+            "Wi-Fi"=>"\uE701", "Battery"=>"\uE83F", "Weather"=>"\uE706", "Performance"=>"\uE9D9",
+            "Focus"=>"\uE708", "Dictate"=>"\uE720", "Clipboard"=>"\uE8C8", "Capture"=>"\uE70F",
+            "Calculator"=>"\uE8EF","Alarms"=>"\uE7DC", _=>"\uE909" };
+        var panel=new StackPanel();
+        panel.Children.Add(new TextBlock { Text=glyph, FontFamily=new("Segoe Fluent Icons"), FontSize=19,
+            Foreground=Vm.AccentBrush, Margin=new(0,0,0,5), TextAlignment=TextAlignment.Center });
+        panel.Children.Add(Label(name));
+        tile.Content=panel;
+        return tile;
+    }
+
+    private void VolumeReleased(object sender,RoutedEventArgs e) => Vm.MasterLevel((int)Math.Round(MasterTrack.Value));
+
+    private void SyncHeart()
+    {
+        SaveTrack.Content=Vm.TrackSaved?"\uEB52":"\uEB51";
+        SaveTrack.ToolTip=Vm.TrackSaved?"Remove from Island favorites":"Save to Island favorites";
+        SaveTrack.IsEnabled=Vm.Media.HasSession;
+    }
+
+    private async void SaveTrack_Click(object sender,RoutedEventArgs e)
+    {
+        try { await Vm.ToggleSaved(Vm.TrackKey); SyncHeart(); }
+        catch(Exception) { SaveTrack.ToolTip="Couldn't save this track"; }
+    }
+
+    private Button Row(string label,Action action)
+    {
+        var tile=Tile(label,action,double.NaN);
+        tile.Height=38;
+        tile.Margin=new Thickness(0,2,0,2);
+        InlineRows.Children.Add(tile);
+        return tile;
+    }
+
+    private async Task ShowInline(string panel,int revision)
+    {
+        void Go(string next) { CloseDrawer(); Open(next); }
+        if (panel=="Outputs")
+        {
+            Row("Volume mixer",()=>Go("Mixer"));
+            Vm.RefreshOutputDevices();
+            foreach(var output in Vm.OutputDevices)
+                Row((output.IsCurrent?"✓   ":"")+output.Name,()=>{
+                    Vm.SelectOutputDeviceCommand.Execute(output.Id);
+                    CloseDrawer();
+                });
+            if(Vm.OutputDevices.Count==0) InlineRows.Children.Add(Label("No output devices"));
+            return;
+        }
+        if (panel=="Mixer")
+        {
+            Row("Output   ·   "+Vm.OutputDeviceText,()=>Go("Outputs"));
+            if(Vm.ShowVolume) Level("Master",Vm.Audio.MasterVolumePercent,Vm.MasterLevel);
+            var apps=await Task.Run(()=>SessionMixer.Read());
+            if(revision!=_generation) return;
+            foreach(var app in apps)
+            {
+                Level(app.Name,app.Level,value=>SetSession(app,value,null,revision));
+                var muted=app.Muted;
+                Button? mute=null;
+                mute=Row(muted?"Unmute":"Mute",()=>{
+                    muted=!muted;
+                    SetSession(app,null,muted,revision);
+                    mute!.Content=Label(muted?"Unmute":"Mute");
+                });
+            }
+            if(apps.Count==0) InlineRows.Children.Add(Label("No app audio sessions"));
+            return;
+        }
+        async Task Choose(MediaSessionService.Choice? source)
+        {
+            try { await Vm.SwitchSource(source); if(revision==_generation) CloseDrawer(); }
+            catch { if(revision==_generation) InlineRows.Children.Add(Label("Couldn't select source")); }
+        }
+        if(panel=="Up next")
+        {
+            InlineTitle.Text="Up next   ·   Windows sessions";
+            Row("Next track in "+Vm.Media.SourceAppName,()=>Vm.NextCommand.Execute(null)).IsEnabled=Vm.Media.CanNext;
+            foreach(var source in Vm.MediaChoices)
+                Row("Play   ·   "+source.Title,async ()=>{
+                    try
+                    {
+                        if(await source.Session.TryPlayAsync()) await Choose(source);
+                        else if(revision==_generation) InlineRows.Children.Add(Label("Playback unavailable"));
+                    }
+                    catch(Exception) { if(revision==_generation) InlineRows.Children.Add(Label("Session unavailable")); }
+                });
+            InlineRows.Children.Add(Label("Island favorites   ·   Select to copy"));
+            foreach(var track in Vm.Settings.SavedMedia ?? [])
+                Row(track,()=>{try { System.Windows.Clipboard.SetText(track); InlineTitle.Text="Copied track"; }
+                    catch { InlineTitle.Text="Clipboard unavailable"; }});
+            return;
+        }
+        Row("Automatic",()=>_=Choose(null));
+        foreach(var source in Vm.MediaChoices)
+        {
+            var row=Row(source.Title+"\n"+source.Status,()=>_=Choose(source));
+            row.Height=50;
+            var block=new StackPanel {Orientation=System.Windows.Controls.Orientation.Horizontal};
+            var image=new Image { Width=40, Height=40 };
+            block.Children.Add(image);
+            block.Children.Add(Label(source.Title+"\n"+source.Status));
+            row.Content=block;
+            _=ShowCover(source,image);
+        }
+    }
+
+    private static async Task ShowCover(MediaSessionService.Choice source, Image image)
+    {
+        try
+        {
+            if(await source.CoverAsync() is not { Length: >0 } bytes) return;
+            using var stream=new MemoryStream(bytes);
+            var bitmap=new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption=BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth=84;
+            bitmap.StreamSource=stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            image.Source=bitmap;
+        }
+        catch(Exception) { image.Visibility=Visibility.Collapsed; }
+    }
+}

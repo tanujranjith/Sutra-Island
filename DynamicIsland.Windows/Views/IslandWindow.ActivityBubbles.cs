@@ -96,7 +96,11 @@ public partial class IslandWindow
             bubble.Margin = CompactTimerOrb.Margin;
             var target = layout.Center(index);
             // Leave room for the expanded timer dial on narrow compact presets.
-            if (_peekId != null) target += Math.Max(0, 180 - layout.First - size / 2);
+            if (_peekId != null || _orbit != null)
+            {
+                var half = _orbit == null ? 180 : Math.Max(206, GlassShell.VisibleSize.Width / 2 + 28);
+                if (_orbit != bubble) target += Math.Max(0, half + size / 2 + 10 - layout.First);
+            }
             if (transform.GetAnimationBaseValue(TranslateTransform.XProperty) is double old && old != target)
             {
                 var from = transform.X;

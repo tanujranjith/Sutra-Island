@@ -120,6 +120,17 @@ public sealed partial class FlowController
     }
 
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(nint hwnd,System.Text.StringBuilder text,int count);
+    internal void DashboardDictation()
+    {
+        if (!_settings.FlowEnabled) return;
+        var target = _injector.CaptureTarget();
+        _hook.Queue(() =>
+        {
+            if (_pipeline.IsRecording && _mode == "Hands-free") EndTake();
+            else if (!_pipeline.IsBusy) BeginTake(target, "Hands-free");
+        });
+    }
+
     void HoldStart(FlowTarget? target)
     {
         if (!_pipeline.IsBusy) BeginTake(target, "Hold");

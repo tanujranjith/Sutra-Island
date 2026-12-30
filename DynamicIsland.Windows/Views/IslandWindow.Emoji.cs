@@ -72,9 +72,11 @@ public partial class IslandWindow
         board.UpdateLayout();
     }
 
+    bool _emojiRestoreExpanded;
     void SetEmojiVisible(bool show)
     {
         if(EmojiOpen==show)return;
+        if(show) _emojiRestoreExpanded=_viewModel.IsExpanded;
         EmojiOpen=show;
         ++_emojiGeneration;
         if(!EmojiOnCanvas)
@@ -87,8 +89,9 @@ public partial class IslandWindow
         _emojiRetarget=true;
         try
         {
-            if(_viewModel.IsExpanded!=show)_viewModel.IsExpanded=show;
-            else if(show)ApplyLayout(true);
+            var expanded=show || _emojiRestoreExpanded;
+            if(_viewModel.IsExpanded!=expanded)_viewModel.IsExpanded=expanded;
+            else ApplyLayout(true);
         }
         finally { _emojiRetarget=false; }
     }

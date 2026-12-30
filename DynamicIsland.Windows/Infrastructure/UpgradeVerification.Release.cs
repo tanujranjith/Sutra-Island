@@ -14,6 +14,7 @@ internal static partial class UpgradeVerification
         async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); island.UpdateLayout(); }
         vm.Settings.AnimationIntensity=AnimationIntensity.Normal;
         vm.Settings.ExpandOnHover=false;
+        vm.Settings.StackActivityBubbles=false;
         vm.IsExpanded=false;
         vm.ApplySettings();island.ApplySettings();
         timers.StopwatchPrimaryCommand.Execute(null);
@@ -30,6 +31,8 @@ internal static partial class UpgradeVerification
             await CaptureSutraAsync(island,output,$"watch-{frame++:000}");
         }
         check(island.ActivityBody.IsVisible && island.ActivityBody.IsHitTestVisible && island.TimerPeek.IsVisible,"Stopwatch joins then reveals the action shelf");
+        if (island.TrayOrb.IsVisible)
+            check(island.TrayOrb.TranslatePoint(new System.Windows.Point(),island).X >= island.PeekSurface.TranslatePoint(new System.Windows.Point(island.PeekSurface.ActualWidth,0),island).X,"Tray hit target clears the expanded shelf");
         Click(island.ActivitySecondary);
         check(timers.Laps.Count==1 && island.ActivityCaption.Text.Contains("Lap"),"Lap updates the visible split");
         Click(island.ActivityPrimary);

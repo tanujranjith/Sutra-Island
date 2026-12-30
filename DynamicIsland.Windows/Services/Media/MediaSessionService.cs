@@ -51,7 +51,17 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
     private int _pollIntervalMilliseconds = 500;
     private string _preferredApp = "Automatic";
     private string _lastIdentity = string.Empty;
-    internal sealed record Choice(string Id, string Title, string Status);
+    internal sealed record Choice(string Id, string Title, string Status, GlobalSystemMediaTransportControlsSession Session,
+        IRandomAccessStreamReference? Thumbnail)
+    {
+        internal Task<byte[]?> CoverAsync() => ReadArtworkAsync(Thumbnail);
+    }
+    private volatile GlobalSystemMediaTransportControlsSession? _picked;
+    internal void Choose(Choice? choice)
+    {
+        _picked = choice?.Session;
+        SetPreferredApp(choice?.Id);
+    }
     internal IReadOnlyList<Choice> Choices { get; private set; } = [];
     private string[] _availableApps = [];
     private byte[]? _artwork;
@@ -320,11 +330,15 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
             catch { }
         }
 
-        Choices = candidates.OrderByDescending(c => c.Score).DistinctBy(c => c.AppId)
+        Choices = candidates.OrderByDescending(c => c.Score)
             .Select(c => new Choice(c.AppId, string.Join(" ", (c.Properties.Title ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
-                $"{c.AppId.Split('!').Last()} · {c.State}")).ToArray();
+                $"{c.AppId.Split('!').Last()} · {c.State}", c.Session,c.Properties.Thumbnail)).ToArray();
+        var pinned = _picked;
+        if (pinned!=null && !candidates.Any(c=>ReferenceEquals(c.Session,pinned)))
+            Interlocked.CompareExchange(ref _picked,null,pinned);
         var best = candidates
-            .OrderByDescending(c => c.Score)
+            .OrderByDescending(c => ReferenceEquals(c.Session,pinned) && c.AppId==_preferredApp)
+            .ThenByDescending(c => c.Score)
             .ThenByDescending(c => _recentActivity.GetValueOrDefault(c.AppId))
             .ThenBy(c => c.AppId, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();

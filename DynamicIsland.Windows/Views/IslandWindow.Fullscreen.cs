@@ -18,15 +18,27 @@ public partial class IslandWindow
     private (int Percent, bool Muted)? _audioLevel;
     private bool PointMotion => !_viewModel.IsReducedMotion && SystemParameters.ClientAreaAnimation;
 
+    private bool ClockOnly => _viewModel.ShowCompactMediaContent && _viewModel.ShowClock && !_viewModel.Media.HasSession &&
+        !_viewModel.ShowPrivacyInUse && !_viewModel.ShowCompactRam && !_viewModel.CompactVoiceVisible && !_viewModel.ShowBanner &&
+        !_viewModel.ShowTimerOrb && !_timerViewModel.IsStopwatchRunning && !_flowOverlayActive;
+
+    private void GameVolumeChanged(object sender,RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Slider slider)
+            _viewModel.MasterLevel((int)Math.Round(slider.Value));
+        _levelUntil=Environment.TickCount64+1600;
+    }
+
     private void WatchFullscreenEdge()
     {
         if (_hiddenForCapture || _flowOverlayActive || _settingsWindowOpen || !_sourceReady) return;
         var now = Environment.TickCount64;
+        if (GameLevel.IsMouseCaptureWithin || GameLevel.IsMouseOver) _levelUntil=now+900;
         if (_levelUntil != 0 && now >= _levelUntil) HideLevel();
         var screen = Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).Bounds;
         var pt = Forms.Cursor.Position;
         var clip = Forms.Cursor.Clip;
-        var atEdge = clip.Contains(screen) && pt.Y >= screen.Top && pt.Y < screen.Top + 4
+        var atEdge = clip.Contains(screen) && Forms.Cursor.Current != null && pt.Y >= screen.Top && pt.Y < screen.Top + 4
             && Math.Abs(pt.X - screen.Left - screen.Width / 2) < 76;
         if (!atEdge) _edgeStart = 0;
         else if (_edgeStart == 0) _edgeStart = now;
@@ -85,7 +97,18 @@ public partial class IslandWindow
         var scale = new ScaleTransform();
         root.RenderTransformOrigin = new System.Windows.Point(.5, Math.Clamp((GlassShell.ActualHeight / 2 + 8) / Math.Max(1, root.ActualHeight), 0, 1));
         root.RenderTransform = scale;
-        var duration = opening ? 285 : 195;
+        var duration = opening ? 340 : 235;
+        var mark=LaunchMark;
+        mark.Visibility=Visibility.Visible;
+        var counter=new ScaleTransform();
+        mark.RenderTransformOrigin=new System.Windows.Point(.5,.5);
+        mark.RenderTransform=counter;
+        var inverse=Math.Max(1,GlassShell.ActualWidth/Math.Max(1,GlassShell.ActualHeight));
+        counter.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(inverse,inverse,TimeSpan.FromMilliseconds(duration)));
+        var fade=new DoubleAnimationUsingKeyFrames { Duration=TimeSpan.FromMilliseconds(duration) };
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(opening?1:0,KeyTime.FromPercent(opening?.40:.41)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(opening?0:1,KeyTime.FromPercent(.61)));
+        mark.BeginAnimation(OpacityProperty,fade);
         void Run(DependencyProperty axis, double point, double mid)
         {
             var motion = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(duration) };
@@ -97,6 +120,7 @@ public partial class IslandWindow
         Run(ScaleTransform.ScaleXProperty, .012, Math.Clamp(GlassShell.ActualHeight / Math.Max(1,GlassShell.ActualWidth),.05,1));
         Run(ScaleTransform.ScaleYProperty, .06, .87);
         await Task.Delay(duration);
+        if (root.RenderTransform==scale) mark.Visibility=Visibility.Collapsed;
         if ((opening || !_hiddenForFullscreen) && root.RenderTransform == scale) root.RenderTransform = Transform.Identity;
     }
 
@@ -127,13 +151,52 @@ public partial class IslandWindow
         if (property != nameof(IslandViewModel.Media)) return;
         var old = _track;
         _track = _viewModel.Media.HasSession ? _viewModel.MediaTitle : null;
-        if (old == _track || old is null || _track is null || !IsVisible || _viewModel.IsExpanded || !PointMotion) return;
-        foreach (var slot in new FrameworkElement[] { CompactArtSlot, CompactMediaSlot })
+        if (old==_track) return;
+        if ((old==null || _track==null) && IsLoaded && !_viewModel.IsExpanded) ApplyLayout(animate:true);
+        if (old!=null && _track!=null && IsVisible && !_viewModel.IsExpanded && PointMotion && _previousMedia!=null)
         {
-            var move = new TranslateTransform();
-            slot.RenderTransform = move;
-            move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(290))
-                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+            PreviousTrack.Source=_previousMedia;
+            PreviousTrack.Visibility=Visibility.Visible;
+            var rev=++_trackRevision;
+            var distance=CompactContent.ActualWidth+14;
+            Slide(PreviousTrack,0,-distance);
+            Slide(CompactContent,distance,0);
+            _=ClearSlide(rev);
         }
+        if (_track!=null && PointMotion)
+            Dispatcher.BeginInvoke(CacheTrack,DispatcherPriority.ContextIdle);
+    }
+
+    private int _trackRevision;
+    private System.Windows.Media.Imaging.RenderTargetBitmap? _previousMedia;
+    private void CacheTrack()
+    {
+        var w=(int)Math.Ceiling(CompactContent.ActualWidth);
+        var h=(int)Math.Ceiling(CompactContent.ActualHeight);
+        if (!CompactContent.IsVisible || w<=0 || h<=0 || _viewModel.IsExpanded) return;
+        var image=new System.Windows.Media.Imaging.RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        var visual=new DrawingVisual();
+        using(var dc=visual.RenderOpen()) dc.DrawRectangle(new VisualBrush(CompactContent),null,new Rect(0,0,w,h));
+        image.Render(visual);
+        image.Freeze();
+        _previousMedia=image;
+    }
+
+    private static void Slide(UIElement slot,double from,double to)
+    {
+        var move=new TranslateTransform();
+        slot.RenderTransform=move;
+        move.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(from,to,TimeSpan.FromMilliseconds(310))
+            {EasingFunction=new CubicEase {EasingMode=EasingMode.EaseOut}});
+    }
+
+    private async Task ClearSlide(int revision)
+    {
+        await Task.Delay(325);
+        if (revision!=_trackRevision) return;
+        PreviousTrack.Visibility=Visibility.Collapsed;
+        PreviousTrack.Source=null;
+        CompactContent.RenderTransform=Transform.Identity;
+        CacheTrack();
     }
 }

@@ -142,20 +142,11 @@ internal static partial class UpgradeVerification
         vm.KeepExpanded=false; await Layout();
         var outputButton=(System.Windows.Controls.Button)mediaDeck.FindName("GraphiteOutputButton");
         outputButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-        var popup=(System.Windows.Controls.Primitives.Popup)window.FindName("OutputDevicePopup");
-        var collapseTimer=(DispatcherTimer)typeof(IslandWindow).GetField("_collapseTimer",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(window)!;
-        typeof(IslandWindow).GetMethod("Pill_MouseLeave",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(window,[deck,null]);
-        check(popup.IsOpen && ReferenceEquals(popup.PlacementTarget,outputButton) && !collapseTimer.IsEnabled,
-            "Audio popup stays anchored to its visible button and pointer leave cannot schedule collapse");
-        var collapseInterval=collapseTimer.Interval; collapseTimer.Interval=TimeSpan.FromMilliseconds(100);collapseTimer.Start();
-        await Task.Delay(300); await Layout();
-        check(popup.IsOpen && vm.IsExpanded && vm.InteractionProtected,
-            "Audio output popup keeps an unpinned island expanded beyond its collapse timeout");
+        check(window.GraphiteDeck.InlinePanel.IsVisible && window.GraphiteDeck.InlineRows.Children.Count>0,
+            "The output button replaces system details with routing controls");
         outputButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-        check(!popup.IsOpen, "Clicking the output arrow again closes the picker");
-        outputButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-        check(popup.IsOpen, "Clicking the output arrow after closing reopens the picker");
-        popup.IsOpen=false; collapseTimer.Stop();collapseTimer.Interval=collapseInterval;
+        check(!window.GraphiteDeck.InlinePanel.IsVisible,"Clicking the output button again restores the dashboard");
+
         vm.KeepExpanded=true; vm.IsExpanded=true; window.ApplySettings();
 
         await VerifyGraphiteMenusAsync(vm,window,check,output,assistant:false);

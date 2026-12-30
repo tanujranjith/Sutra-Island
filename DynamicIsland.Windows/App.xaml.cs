@@ -759,6 +759,26 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     }
 
     // Use the same image-aware history from the island menu and command palette.
+    internal async Task DashboardToolAsync(string tool)
+    {
+        if (tool == "Capture") { _islandWindow?.OpenNoteShortcut(); return; }
+        if (tool == "Dictate")
+        {
+            if (_flow == null || _settings?.FlowEnabled != true) { ShowSettings(); return; }
+            if (_islandViewModel != null) _islandViewModel.IsExpanded=false;
+            _flow.DashboardDictation();
+            return;
+        }
+        if (tool=="Calculator")
+        {
+            await OpenCommandPaletteAsync();
+            if (_paletteViewModel!=null) _paletteViewModel.Query="0";
+            _paletteWindow?.QueryBox.SelectAll();
+            return;
+        }
+        await OpenCommandPaletteAsync(tool.ToLowerInvariant());
+    }
+
     private Task ShowClipboardAsync() => OpenCommandPaletteAsync("clipboard");
 
     // Pin the island open while any settings window is visible so live size/appearance edits are visible.

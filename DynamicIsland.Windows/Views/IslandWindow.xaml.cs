@@ -383,6 +383,11 @@ public partial class IslandWindow : Window
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_orbit != null && (_viewModel.IsExpanded || _viewModel.HasUrgentAlert || _viewModel.CompactVoiceVisible)) EndActivity();
+        if (e.PropertyName==nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded && _position.TemporaryDisplay!=null)
+        {
+            _position.TemporaryDisplay=null;
+            _lastFollowDevice="";
+        }
         SyncGameAndTrack(e.PropertyName);
         if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded && PlacementEditor.IsVisible)
             PlacementDone(this, new RoutedEventArgs());
@@ -860,6 +865,8 @@ public partial class IslandWindow : Window
         // both states, so adjusting the mini island could distort the expanded layout.
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
+        if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
+            compactWidth=Math.Min(compactWidth,Math.Max(136,compactHeight*2.8));
         // Compact voice orb: the island widens (and grows taller for an answer) without expanding.
         if (_viewModel.CompactVoiceWide)
             (compactWidth, compactHeight) = Infrastructure.CompactVoicePolicy.Size(compactWidth, compactHeight, _viewModel.CompactVoiceTall);
@@ -1081,7 +1088,10 @@ public partial class IslandWindow : Window
         // Give Q its own bounded layout viewport. Without an explicit height, the parent Grid can
         // arrange the response card at its natural text height and clip the prompt/footer below it.
         var qHeight = q ? expandedHeight : double.NaN;
-        if (q) FitAssistantComposer(expandedWidth, expandedHeight);
+        var side = q && expandedWidth>=940 && _viewModel.Media.HasSession && _viewModel.ShowMedia && !_viewModel.QShowCompactComparison;
+        QPlayer.Visibility=side?Visibility.Visible:Visibility.Collapsed;
+        QShell.Margin=new Thickness(side?208:0,0,0,0);
+        if (q) FitAssistantComposer(expandedWidth-QShell.Margin.Left, expandedHeight);
         QContent.Height = qHeight;
         QContent.MaxHeight = q ? qHeight : double.PositiveInfinity;
         QContent.VerticalAlignment = q ? VerticalAlignment.Top : VerticalAlignment.Stretch;
@@ -1909,9 +1919,13 @@ public partial class IslandWindow : Window
             var fg = Interop.NativeMethods.GetForegroundWindow();
             if (fg == nint.Zero) return;
             var dev = System.Windows.Forms.Screen.FromHandle(fg).DeviceName;
-            if (dev == _lastFollowDevice) return;
+            if (dev == _lastFollowDevice || _viewModel.IsExpanded || _viewModel.InteractionProtected ||
+                GlassShell.IsMouseOver || _dragging || _orbit!=null || _peekId!=null || PlacementEditor.IsVisible) return;
+            var moving=_lastFollowDevice.Length>0;
             _lastFollowDevice = dev;
+            RestoreDisplaySize(dev);
             ApplyLayout(animate: false);
+            if (moving && IsVisible && !_hiddenForFullscreen) _=PlayPointMotion(true);
         }
         catch { }
     }
@@ -2125,11 +2139,13 @@ public partial class IslandWindow : Window
     {
         _viewModel.IsExpanded=false;
         PlacementEditor.Visibility=Visibility.Visible;
+        ApplyLayout(false);
         UpdatePlacement();
     }
     private void UpdatePlacement()
     {
         var s=_viewModel.Settings;
+        PlacementLock.Content=s.LockPosition ? "Unlock" : "Lock";
         PlacementEditor.Width=s.IslandWidth;
         PlacementEditor.Height=s.IslandHeight;
         PlacementSize.Text=$"{s.IslandWidth} × {s.IslandHeight}" + (s.LockPosition || s.TopNotchMode ? " · Fixed" : "");
@@ -2138,14 +2154,25 @@ public partial class IslandWindow : Window
     private void ResizePlacement(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
     {
         var s=_viewModel.Settings;
+        if (s.LockPosition || s.TopNotchMode) return;
         var handle=(string)((FrameworkElement)sender).Tag;
         if (handle=="Height") s.IslandHeight=Math.Clamp(s.IslandHeight+(int)Math.Round(e.VerticalChange),38,90);
         else s.IslandWidth=Math.Clamp(s.IslandWidth+(int)Math.Round(e.HorizontalChange)*(handle=="Left" ? -2 : 2),72,360);
         UpdatePlacement();
         ApplyLayout(animate:false);
     }
+    private void TogglePlacementLock(object sender,RoutedEventArgs e)
+    {
+        _viewModel.Settings.LockPosition=!_viewModel.Settings.LockPosition;
+        UpdatePlacement();
+        e.Handled=true;
+    }
     internal void PlacementDone(object sender, RoutedEventArgs e)
     {
+        var s=_viewModel.Settings;
+        var id=_position.DisplayDevice(s);
+        s.DisplayPlacements ??= new();
+        s.DisplayPlacements[id]=new(s.IslandWidth,s.IslandHeight,s.ManualLeftPixels,s.ManualTopPixels,s.LockPosition);
         PlacementEditor.Visibility=Visibility.Collapsed;
         ApplyLayoutSettings();
         _ = _settingsService.SaveAsync(_viewModel.Settings);
@@ -2161,7 +2188,7 @@ public partial class IslandWindow : Window
             _dragging = false;
             _position.CaptureManualPosition(this, _viewModel.Settings);
             ApplyLayout(animate: false);
-            _ = _settingsService.SaveAsync(_viewModel.Settings);
+            if (!PlacementEditor.IsVisible) _ = _settingsService.SaveAsync(_viewModel.Settings);
         }
         e.Handled = true;
     }
@@ -2485,7 +2512,7 @@ public partial class IslandWindow : Window
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
     private void GraphiteOutputRequested(object sender, RoutedEventArgs e)
     {
-        ToggleOutputDevicePopup(sender as FrameworkElement);
+        GraphiteDeck.Open("Outputs");
     }
 
     // ---- Command palette integration ----

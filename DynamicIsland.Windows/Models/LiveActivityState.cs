@@ -2,6 +2,8 @@ namespace DynamicIsland.Windows.Models;
 
 public sealed record WeatherInfo(string TempText, string Glyph, string Description, string City)
 {
+    public string Range { get; init; } = "";
+    public IReadOnlyList<string> HourGlyphs { get; init; } = [];
     public IReadOnlyList<string> Hours { get; init; } = [];
 }
 

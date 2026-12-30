@@ -111,6 +111,7 @@ public partial class IslandWindow
             RefreshOrbit();
             _orbitTick.Start();
         }
+        RefreshActivityLayout();
         PaintTimerPeek(0);
         MoveTimerPeek(true);
     }

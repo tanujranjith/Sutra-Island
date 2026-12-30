@@ -8,6 +8,8 @@ public enum AnimationIntensity { Reduced, Normal, Expressive }
 public enum PositionMode { TopCenter, TopLeft, TopRight, Manual, MiddleLeft, Center, MiddleRight, BottomLeft, BottomCenter, BottomRight }
 public enum QCaptureMode { ActiveWindow, ActiveMonitor }
 
+public sealed record DisplayPlacement(int Width, int Height, double? Left, double? Top, bool Locked);
+
 public sealed class AppSettings
 {
     public IslandGlance PinnedGlance { get; set; }
@@ -16,6 +18,7 @@ public sealed class AppSettings
     public int SchemaVersion { get; set; } = 18;
     public bool LaunchOnStartup { get; set; }
     public bool AlwaysOnTop { get; set; } = true;
+    public Dictionary<string,DisplayPlacement> DisplayPlacements { get; set; } = new();
     public bool LockPosition { get; set; }
     public bool TopNotchMode { get; set; }
     public bool ClickThroughWhenCompact { get; set; }
@@ -152,6 +155,7 @@ public sealed class AppSettings
     public bool HasOnboarded { get; set; }
 
     // ===== Quick launcher (newline-separated "Name|Path" entries) =====
+    public List<string> SavedMedia { get; set; } = [];
     public string[] DashboardActions { get; set; } = ["Timer", "Workspace", "Assistant", "Screenshot"];
     public bool ShowQuickLaunch { get; set; }
     public string QuickLaunchItems { get; set; } = "";

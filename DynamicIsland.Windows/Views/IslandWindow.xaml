@@ -607,6 +607,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7C2;" Foreground="#A2C7FF" FontFamily="Segoe Fluent Icons" Margin="5" VerticalAlignment="Center"/>
                         <TextBlock x:Name="PlacementSize" Foreground="White" VerticalAlignment="Center" Margin="5"/>
+                        <Button x:Name="PlacementLock" Padding="7,2" Background="Black" Foreground="White" Click="TogglePlacementLock"/>
                         <Button Content="Done" Padding="8,2" Background="Black" Foreground="White" Click="PlacementDone"/>
                     </StackPanel>
                 </Viewbox>
@@ -678,6 +679,7 @@
                         </Style>
                     </views:AlbumLayer.Style>
                 </views:AlbumLayer>
+                <Image x:Name="PreviousTrack" Panel.ZIndex="6" IsHitTestVisible="False" Visibility="Collapsed" Margin="14,0,16,0"/>
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -808,7 +810,7 @@
                     <Grid VerticalAlignment="Center">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <TextBlock Text="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" Foreground="White" VerticalAlignment="Center"/>
-                        <ProgressBar Grid.Column="1" Height="5" Minimum="0" Maximum="100" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" Foreground="White" Background="#333333" BorderThickness="0" Margin="10,0"/>
+                        <Slider Grid.Column="1" Height="20" Minimum="0" Maximum="100" IsMoveToPointEnabled="True" AutomationProperties.Name="Game volume" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" PreviewMouseLeftButtonUp="GameVolumeChanged" PreviewKeyUp="GameVolumeChanged" Margin="10,0"/>
                         <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Foreground="White" VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
@@ -1299,6 +1301,19 @@
 
                 <!-- Sutra chat: selected conversation-canvas layout, retaining the animated mascot. -->
                 <Grid x:Name="QContent" Grid.Row="0" Grid.Column="0" Grid.RowSpan="7" Grid.ColumnSpan="3" Panel.ZIndex="90" Margin="0" Background="Transparent" ClipToBounds="False" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
+                    <Border x:Name="QPlayer" Width="194" HorizontalAlignment="Left" Background="{Binding IslandCardBrush}" CornerRadius="22" Padding="14" Visibility="Collapsed">
+                        <StackPanel VerticalAlignment="Center">
+                            <Image Source="{Binding Artwork}" Height="150" Stretch="Uniform" Margin="0,0,0,16"/>
+                            <TextBlock Text="{Binding MediaTitle}" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding MediaArtist}" TextTrimming="CharacterEllipsis" Foreground="{Binding SecondaryTextBrush}" Margin="0,4,0,16"/>
+                            <ProgressBar Height="3" Value="{Binding MediaProgress, Mode=OneWay}" Maximum="100"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                                <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="&#xE892;" Command="{Binding PreviousCommand}" ToolTip="Previous"/>
+                                <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="{Binding PlayPauseGlyph}" Command="{Binding PlayPauseCommand}" ToolTip="Play or pause"/>
+                                <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="&#xE893;" Command="{Binding NextCommand}" ToolTip="Next"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                     <Border x:Name="QShell" infra:TypingAccent.IsEnabled="True" CornerRadius="23" Background="{DynamicResource QSurface}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" ClipToBounds="True">
                         <Grid x:Name="QCanvas" Margin="20,0,20,22">
                             <Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -2025,6 +2040,9 @@
                 </Viewbox>
                 <TextBlock x:Name="AlarmReceipt" Visibility="Collapsed" Foreground="#62EDBA" FontSize="15" FontWeight="SemiBold" Margin="18,12" AutomationProperties.LiveSetting="Polite"/>
             </Grid>
+        </Border>
+        <Border x:Name="LaunchMark" Visibility="Collapsed" Background="Black" CornerRadius="28" Width="46" Height="46" Margin="0,8,0,0" VerticalAlignment="Top" HorizontalAlignment="Center" Panel.ZIndex="140" IsHitTestVisible="False">
+            <Image Source="{StaticResource SutraIslandLogo}" Width="26" Height="26"/>
         </Border>
         <Grid x:Name="ActivityGroup" Panel.ZIndex="20" MouseEnter="ActivityGroup_Changed" MouseLeave="ActivityGroup_Changed">
             <Grid.Resources>
