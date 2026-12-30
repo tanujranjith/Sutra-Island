@@ -1109,6 +1109,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         set { }
     }
     public bool ShowMediaTimes => Media.HasSession && Media.Duration.TotalSeconds > 0;
+    public string CompactStatusText => Media.IsPlaying && ShowMediaTimes ? MediaTimeRemaining : ClockTimeText;
     public string MediaElapsedText => ShowMediaTimes ? FormatClockTime(Media.Position) : string.Empty;
     public string MediaTotalText => ShowMediaTimes ? FormatClockTime(Media.Duration) : string.Empty;
     public string MediaTimeRemaining
@@ -1617,7 +1618,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
         // The normal playing update changes only position and UpdatedAt. Refresh just the
         // progress/time bindings instead of re-evaluating the entire island twice per second.
-        RaiseMany(nameof(MediaProgress), nameof(MediaElapsedText), nameof(MediaTimeRemaining),
+        RaiseMany(nameof(MediaProgress), nameof(CompactStatusText), nameof(MediaElapsedText), nameof(MediaTimeRemaining),
             nameof(MediaTrailingTimeText));
     });
     private void OnAudioChanged(object? sender, AudioState value) => OnUi(() =>
@@ -1758,7 +1759,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _now = value;
         if (dateChanged) RaiseMany(nameof(DateText), nameof(DateLongText), nameof(DateToolTip), nameof(CompactDateText));
         UpdateWorldClockValues();
-        RaiseMany(nameof(ClockText), nameof(ClockTimeText), nameof(ClockAmPm),
+        RaiseMany(nameof(ClockText), nameof(CompactStatusText), nameof(ClockTimeText), nameof(ClockAmPm),
             nameof(CompactPrimaryText), nameof(CompactSecondaryText),
             nameof(CountdownText), nameof(WorldClocks), nameof(MeetingWhen));
     });
@@ -1793,7 +1794,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private void RaiseMediaPresentationChanged()
     {
         RaiseMany(nameof(CompactMediaTitle), nameof(CompactMediaSubtitle), nameof(MediaTitle), nameof(MediaArtist), nameof(PlaybackLabel), nameof(IsPlaying), nameof(PlayPauseGlyph),
-            nameof(MediaProgress), nameof(ShowMediaTimes), nameof(MediaElapsedText), nameof(MediaTotalText),
+            nameof(MediaProgress), nameof(ShowMediaTimes), nameof(CompactStatusText), nameof(MediaElapsedText), nameof(MediaTotalText),
             nameof(MediaTimeRemaining), nameof(MediaTrailingTimeText), nameof(ShowNowPlaying), nameof(ShowExplicitBadge),
             nameof(CanSeek), nameof(SeekBackTooltip), nameof(SeekForwardTooltip),
             nameof(PrimaryActivity), nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText),

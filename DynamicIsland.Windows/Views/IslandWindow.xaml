@@ -679,7 +679,6 @@
                         </Style>
                     </views:AlbumLayer.Style>
                 </views:AlbumLayer>
-                <Image x:Name="PreviousTrack" Panel.ZIndex="6" IsHitTestVisible="False" Visibility="Collapsed" Margin="14,0,16,0"/>
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -687,6 +686,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.ColumnSpan="3" Margin="-14,0,-16,0" Background="{DynamicResource QSurface}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" CornerRadius="34" IsHitTestVisible="False" Visibility="{Binding QShowCompactComparison, Converter={StaticResource BoolToVisibility}}" />
+                    <Grid Grid.ColumnSpan="2" ClipToBounds="True">
+                      <Image x:Name="PreviousTrack" IsHitTestVisible="False" Visibility="Collapsed" Stretch="Fill"/>
+                      <Grid x:Name="NowTrack">
+                       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <Grid x:Name="CompactArtSlot" Width="{Binding CompactAlbumSize}" Height="{Binding CompactAlbumSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactArtSurface, Converter={StaticResource BoolToVisibility}}">
                         <Border CornerRadius="{Binding CompactIconCorner}" Background="{Binding IslandCardBrush}">
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CompactActivityMark}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
@@ -716,6 +719,8 @@
                             TextElement.Foreground="{Binding PrimaryTextBrush}" />
                         <TextBlock Text="{Binding CompactMediaSubtitle}" ToolTip="{Binding MediaArtist}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
+                      </Grid>
+                    </Grid>
                     <Grid Grid.Column="0" Width="{Binding QCompactIconSize}" Height="{Binding QCompactIconSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactQContent, Converter={StaticResource BoolToVisibility}}">
                         <Border CornerRadius="{Binding CompactIconCorner}" Background="Transparent" AutomationProperties.Name="Sutra Assistant">
                             <views:SutraMascotView State="{Binding AssistantMascotState}" Speaking="{Binding AssistantSpeaking}" ReducedMotion="{Binding IsReducedMotion}" />
@@ -760,7 +765,7 @@
                             <TextBlock x:Name="CameraSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE714;" Foreground="#30D158" AutomationProperties.Name="{Binding CameraDetail}" ToolTip="{Binding CameraDetail}" Visibility="{Binding ShowCameraInUse, Converter={StaticResource BoolToVisibility}}"/>
                             <TextBlock x:Name="MicSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE720;" Foreground="#FF9F0A" AutomationProperties.Name="{Binding MicDetail}" ToolTip="{Binding MicDetail}" Visibility="{Binding ShowMicInUse, Converter={StaticResource BoolToVisibility}}"/>
                         </StackPanel>
-                        <Grid x:Name="CompactWaveSlot">
+                        <Grid x:Name="CompactWaveSlot" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="CompactWave_Click" ToolTip="Volume mixer">
                             <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
                         </Grid>
                         <Border Width="1" Height="26" Margin="{Binding CompactDividerMargin}" Background="{Binding IslandDividerBrush}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}" />
@@ -769,7 +774,7 @@
                             <TextBlock Text="{Binding RamText}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactSecondaryFontSize}" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Right" />
                         </StackPanel>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock x:Name="CompactClockText" Text="{Binding ClockTimeText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactClockFontSize}" FontWeight="SemiBold" Visibility="{Binding ShowClock, Converter={StaticResource BoolToVisibility}}" Foreground="{Binding PrimaryTextBrush}" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="CompactClockText" Text="{Binding CompactStatusText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactClockFontSize}" FontWeight="SemiBold" Visibility="{Binding ShowClock, Converter={StaticResource BoolToVisibility}}" Foreground="{Binding PrimaryTextBrush}" HorizontalAlignment="Right" />
                             <TextBlock Text="{Binding CompactDateText}" ToolTip="{Binding DateToolTip}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" TextTrimming="CharacterEllipsis" MaxWidth="105" Foreground="{Binding SecondaryTextBrush}" HorizontalAlignment="Right" Visibility="{Binding ShowCompactDate, Converter={StaticResource BoolToVisibility}}" />
                             <StackPanel Orientation="Horizontal" Margin="0,2,0,0" HorizontalAlignment="Right" Visibility="{Binding ShowCompactBattery, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="{Binding BatteryGlyph}" FontFamily="Segoe Fluent Icons" FontSize="10" Foreground="{Binding SecondaryTextBrush}" VerticalAlignment="Center" />
@@ -810,7 +815,7 @@
                 <Border x:Name="GameLevel" Background="Black" CornerRadius="32" Padding="16,0" Panel.ZIndex="99" Visibility="Collapsed">
                     <Grid VerticalAlignment="Center">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" Foreground="White" VerticalAlignment="Center"/>
+                        <Button x:Name="OpenCompactMixer" Content="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" Click="CompactMixer_Click" Style="{StaticResource ShelfButton}" Width="27" Height="27" ToolTip="Open volume mixer" AutomationProperties.Name="Volume mixer"/>
                         <Slider Grid.Column="1" Height="20" Minimum="0" Maximum="100" IsMoveToPointEnabled="True" AutomationProperties.Name="Game volume" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" PreviewMouseLeftButtonUp="GameVolumeChanged" PreviewKeyUp="GameVolumeChanged" Margin="10,0"/>
                         <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Foreground="White" VerticalAlignment="Center"/>
                     </Grid>
@@ -827,7 +832,7 @@
                     </StackPanel>
                     <Border Grid.Column="1" Width="1" Height="30" Margin="10,0" Background="{Binding IslandDividerBrush}" />
                     <StackPanel x:Name="StatsStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <Grid x:Name="StatsCompactWaveSlot">
+                        <Grid x:Name="StatsCompactWaveSlot" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="CompactWave_Click" ToolTip="Volume mixer">
                             <views:CompactEqualizerView x:Name="StatsCompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
                         </Grid>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">

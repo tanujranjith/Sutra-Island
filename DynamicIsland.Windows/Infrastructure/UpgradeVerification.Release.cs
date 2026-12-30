@@ -15,8 +15,11 @@ internal static partial class UpgradeVerification
         vm.Settings.AnimationIntensity=AnimationIntensity.Normal;
         vm.Settings.ExpandOnHover=false;
         vm.Settings.StackActivityBubbles=false;
+        vm.Settings.PinnedGlance=IslandGlance.None;
         vm.IsExpanded=false;
         vm.ApplySettings();island.ApplySettings();
+        await island.SetWorkspacePinAsync(IslandGlance.Clock);
+        await island.SetWorkspacePinAsync(IslandGlance.None);
         timers.StopwatchPrimaryCommand.Execute(null);
         await Task.Delay(250);
         await Idle();

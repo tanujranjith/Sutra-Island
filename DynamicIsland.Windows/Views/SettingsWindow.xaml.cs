@@ -314,7 +314,7 @@ public partial class SettingsWindow : Window
     {
         if (_recording != null) { RecordShortcut(e); return; }
         if (e.OriginalSource is System.Windows.Controls.TextBox { Tag: string tag } && tag.StartsWith("Flow")) return;
-        if(e.Key==Key.Escape && _galleryOriginal!=null && ThemeDraftBar.IsVisible)
+        if(e.Key==Key.Escape && _galleryOriginal!=null && !SettingsSearchBox.IsKeyboardFocusWithin)
         { FinishTheme(false); e.Handled=true; return; }
         var actionKey=Infrastructure.IslandKeys.ActionKey("Settings and widgets",e);
         if (Infrastructure.IslandKeys.Is("find",e))

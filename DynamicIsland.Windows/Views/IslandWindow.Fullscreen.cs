@@ -18,10 +18,34 @@ public partial class IslandWindow
     private (int Percent, bool Muted)? _audioLevel;
     private bool PointMotion => !_viewModel.IsReducedMotion && SystemParameters.ClientAreaAnimation;
 
-    private bool ClockOnly => _viewModel.ShowCompactMediaContent && _viewModel.ShowClock && !_viewModel.Media.HasSession &&
+    private bool ClockOnly => _viewModel.Settings.PinnedGlance==IslandGlance.None && !_viewModel.IsStatsStyle && _viewModel.ShowCompactMediaContent && _viewModel.ShowClock && !_viewModel.Media.HasSession &&
         !_viewModel.ShowPrivacyInUse && !_viewModel.ShowCompactRam && !_viewModel.CompactVoiceVisible && !_viewModel.ShowBanner &&
         !_viewModel.ShowTimerOrb && !_timerViewModel.IsStopwatchRunning && !_flowOverlayActive;
 
+    private int _audioRevision;
+    private void CompactWave_Click(object sender,System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (_viewModel.ShowVolume) CompactMixer_Click(sender,e);
+    }
+    private void CompactMixer_Click(object sender,RoutedEventArgs e)
+    {
+        e.Handled=true;
+        HideLevel();
+        if (_viewModel.ShowQSurface || _viewModel.IsExpanded || _flowOverlayActive) return;
+        _viewModel.IsExpanded=true;
+        GraphiteDeck.Open("Mixer");
+    }
+    private async void ShowDesktopLevel()
+    {
+        int rev=++_audioRevision;
+        GameLevel.Visibility=Visibility.Visible;
+        ApplyLayout(true);
+        await Task.Delay(1650);
+        while (rev==_audioRevision && (GameLevel.IsMouseOver || GameLevel.IsMouseCaptureWithin)) await Task.Delay(150);
+        if(rev!=_audioRevision) return;
+        HideLevel();
+        if (!_viewModel.IsExpanded) ApplyLayout(true);
+    }
     private void GameVolumeChanged(object sender,RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Slider slider)
@@ -104,8 +128,15 @@ public partial class IslandWindow
         mark.RenderTransformOrigin=new System.Windows.Point(.5,.5);
         mark.RenderTransform=counter;
         var inverse=Math.Max(1,GlassShell.ActualWidth/Math.Max(1,GlassShell.ActualHeight));
-        counter.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(inverse,inverse,TimeSpan.FromMilliseconds(duration)));
+        var ratio=new DoubleAnimationUsingKeyFrames();
+        ratio.KeyFrames.Add(new LinearDoubleKeyFrame(opening?inverse:1,KeyTime.FromPercent(0)));
+        ratio.KeyFrames.Add(new LinearDoubleKeyFrame(opening?inverse:1,KeyTime.FromPercent(opening?.34:.4)));
+        ratio.KeyFrames.Add(new LinearDoubleKeyFrame(opening?1:inverse,KeyTime.FromPercent(opening?.6:.66)));
+        ratio.KeyFrames.Add(new LinearDoubleKeyFrame(opening?1:inverse,KeyTime.FromPercent(1)));
+        ratio.Duration=TimeSpan.FromMilliseconds(duration);
+        counter.BeginAnimation(ScaleTransform.ScaleXProperty,ratio);
         var fade=new DoubleAnimationUsingKeyFrames { Duration=TimeSpan.FromMilliseconds(duration) };
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(opening?1:0,KeyTime.FromPercent(0)));
         fade.KeyFrames.Add(new LinearDoubleKeyFrame(opening?1:0,KeyTime.FromPercent(opening?.40:.41)));
         fade.KeyFrames.Add(new LinearDoubleKeyFrame(opening?0:1,KeyTime.FromPercent(.61)));
         mark.BeginAnimation(OpacityProperty,fade);
@@ -126,6 +157,7 @@ public partial class IslandWindow
 
     private void HideLevel()
     {
+        ++_audioRevision;
         _levelUntil = 0;
         GameLevel.Visibility = Visibility.Collapsed;
     }
@@ -142,8 +174,11 @@ public partial class IslandWindow
             var audio = _viewModel.Audio;
             var previous = _audioLevel;
             _audioLevel = audio.Availability == AudioAvailability.Available ? (audio.MasterVolumePercent, audio.SystemMuted) : null;
-            if (!_edgeWatch.IsEnabled || _hiddenForCapture || _viewModel.IsExpanded || _settingsWindowOpen || _flowOverlayActive ||
+            if (_hiddenForCapture || _viewModel.IsExpanded || _settingsWindowOpen || _flowOverlayActive || MarkupHost.Child!=null ||
+                WorkspaceMenuOpen || _timerPanelOpen || _viewModel.CompactVoiceVisible || _peekId!=null || _orbit!=null ||
+                !_viewModel.ShowVolume || _viewModel.HasUrgentAlert ||
                 previous is null || _audioLevel is null || previous == _audioLevel) return;
+            if (!_edgeWatch.IsEnabled) { ShowDesktopLevel();return; }
             if (_hiddenForFullscreen) RevealForGame();
             GameLevel.Visibility = Visibility.Visible;
             _levelUntil = Environment.TickCount64 + 1600;
@@ -158,9 +193,9 @@ public partial class IslandWindow
             PreviousTrack.Source=_previousMedia;
             PreviousTrack.Visibility=Visibility.Visible;
             var rev=++_trackRevision;
-            var distance=CompactContent.ActualWidth+14;
+            var distance=NowTrack.ActualWidth+14;
             Slide(PreviousTrack,0,-distance);
-            Slide(CompactContent,distance,0);
+            Slide(NowTrack,distance,0);
             _=ClearSlide(rev);
         }
         if (_track!=null && PointMotion)
@@ -171,12 +206,12 @@ public partial class IslandWindow
     private System.Windows.Media.Imaging.RenderTargetBitmap? _previousMedia;
     private void CacheTrack()
     {
-        var w=(int)Math.Ceiling(CompactContent.ActualWidth);
-        var h=(int)Math.Ceiling(CompactContent.ActualHeight);
-        if (!CompactContent.IsVisible || w<=0 || h<=0 || _viewModel.IsExpanded) return;
+        var w=(int)Math.Ceiling(NowTrack.ActualWidth);
+        var h=(int)Math.Ceiling(NowTrack.ActualHeight);
+        if (!NowTrack.IsVisible || w<=0 || h<=0 || _viewModel.IsExpanded) return;
         var image=new System.Windows.Media.Imaging.RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
         var visual=new DrawingVisual();
-        using(var dc=visual.RenderOpen()) dc.DrawRectangle(new VisualBrush(CompactContent),null,new Rect(0,0,w,h));
+        using(var dc=visual.RenderOpen()) dc.DrawRectangle(new VisualBrush(NowTrack),null,new Rect(0,0,w,h));
         image.Render(visual);
         image.Freeze();
         _previousMedia=image;
@@ -196,7 +231,7 @@ public partial class IslandWindow
         if (revision!=_trackRevision) return;
         PreviousTrack.Visibility=Visibility.Collapsed;
         PreviousTrack.Source=null;
-        CompactContent.RenderTransform=Transform.Identity;
+        NowTrack.RenderTransform=Transform.Identity;
         CacheTrack();
     }
 }

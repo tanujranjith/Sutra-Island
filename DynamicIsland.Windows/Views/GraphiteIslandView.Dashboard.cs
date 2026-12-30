@@ -275,8 +275,8 @@ public partial class GraphiteIslandView
     private void Level(string name,int percent,Action<int> commit)
     {
         var title = Label($"{name} · {percent}%");
-        var slider = new Slider { Maximum=100, Value=percent, Margin=new Thickness(8,6,8,0), IsMoveToPointEnabled=true };
-        var box = new StackPanel { Width=164 };
+        var slider = new Slider { Style=(Style)FindResource("AudioRail"), Maximum=100, Value=percent, Margin=new Thickness(8,6,8,0), IsMoveToPointEnabled=true };
+        var box = new StackPanel { Margin=new Thickness(7,8,7,2) };
         slider.ValueChanged += (_,_) =>
         {
             title.Text = $"{name} · {slider.Value:0}%";

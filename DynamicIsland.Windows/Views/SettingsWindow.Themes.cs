@@ -14,6 +14,7 @@ public partial class SettingsWindow
         if(!keep) editor.ApplyAppearance(_galleryOriginal);
         _galleryOriginal=null;
         ThemeDraftBar.Visibility=Visibility.Collapsed;
+        _=editor.SaveAsync(false);
         ThemeFeedback.Text=keep ? "Appearance applied" : "Previous appearance restored";
         UpdatePreviewPane();
     }

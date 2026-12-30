@@ -865,7 +865,8 @@ public partial class IslandWindow : Window
         // both states, so adjusting the mini island could distort the expanded layout.
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
-        if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
+        if (GameLevel.Visibility==Visibility.Visible) compactWidth=Math.Max(220,compactWidth);
+        else if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
             compactWidth=Math.Min(compactWidth,Math.Max(136,compactHeight*2.8));
         // Compact voice orb: the island widens (and grows taller for an answer) without expanding.
         if (_viewModel.CompactVoiceWide)
@@ -971,6 +972,8 @@ public partial class IslandWindow : Window
     {
         _markupLarge=expanded;
         MarkupHost.Child=surface;
+        ActivityGroup.Visibility=surface==null ? Visibility.Visible : Visibility.Collapsed;
+        SyncUpdateProgressCard();
         MarkupHost.Visibility=surface==null ? Visibility.Collapsed : Visibility.Visible;
         _position.ApplyWindowStyles(this,_viewModel.Settings,surface==null && _viewModel.IsCompact);
         if (surface!=null) { _collapseTimer.Stop(); _idleTimer.Stop(); SetDimmed(false); }
@@ -1778,7 +1781,7 @@ public partial class IslandWindow : Window
         _collapseTimer.Stop();
         _idleTimer.Stop();
         SetDimmed(false);
-        if (WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
+        if (MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
         if (QuoteShelf.IsMouseOver || QuoteRoll.IsMouseOver) return;
         RememberEmojiField();
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
@@ -1789,7 +1792,7 @@ public partial class IslandWindow : Window
 
     private void Pill_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
+        if (MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
         _viewModel.SetCompactVoiceHovered(false);
         if (_viewModel.CompactVoiceVisible) return; // the orb manages its own hold; never dim it
         if (_viewModel.IsExpanded && _viewModel.ShowQSurface) return;
@@ -1885,7 +1888,7 @@ public partial class IslandWindow : Window
         if (!_viewModel.Settings.AutoHideFullscreen)
         {
             _fullscreenStreak = 0;
-            EndGameMode();
+            if(_edgeWatch.IsEnabled || _hiddenForFullscreen) EndGameMode();
             return;
         }
         bool fullscreen = false;
@@ -2136,6 +2139,7 @@ public partial class IslandWindow : Window
 
     private void Pill_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (MarkupHost.Child!=null || GameLevel.IsVisible) return;
         if (WorkspaceMenuOpen) { CloseWorkspaceMenu(); e.Handled = true; return; }
         if (_flowOverlayActive || _viewModel.CompactVoiceVisible) { e.Handled = true; return; }
         if (!_timerPanelOpen && _viewModel.IsCompact)

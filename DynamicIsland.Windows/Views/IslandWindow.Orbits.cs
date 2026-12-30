@@ -56,9 +56,9 @@ public partial class IslandWindow
     private async void ActivityEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
         var button=(Button)sender;
-        if (button==TrayOrb) return;
+        if (button==TrayOrb && WorkspaceTray.Count==0) return;
         await Task.Delay(_bubbleLayout.Count>1 ? 185 : 95);
-        if (button.IsMouseOver && button.IsVisible && _orbit==null) OpenOrbit(button,false);
+        if (button.IsMouseOver && button.IsVisible && _orbit==null && !button.IsMouseCaptured) OpenOrbit(button,false);
     }
     private void ActivityClick(object sender,RoutedEventArgs e) => OpenOrbit((Button)sender,true);
     private void DismissActivity(object sender,RoutedEventArgs e){_latched=false;MoveTimerPeek(false);}

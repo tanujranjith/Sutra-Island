@@ -5,6 +5,25 @@
   <Style x:Key="Ink" TargetType="TextBlock"><Setter Property="Foreground" Value="{Binding PrimaryTextBrush, Mode=OneWay}"/><Setter Property="FontFamily" Value="{Binding UiFontFamily, Mode=OneWay}"/></Style>
   <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource Ink}"><Setter Property="Foreground" Value="{Binding MediaDetailBrush, Mode=OneWay}"/><Setter Property="FontSize" Value="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=11}"/></Style>
   <Style x:Key="Icon" TargetType="Button"><Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{Binding PrimaryTextBrush, Mode=OneWay}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="FontFamily" Value="Segoe Fluent Icons"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Chrome" BorderThickness="1" CornerRadius="22" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{Binding PrimaryTextBrush}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{Binding MediaControlBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="AudioRail" TargetType="Slider">
+   <Setter Property="Height" Value="18"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Slider">
+     <Grid Background="Transparent">
+      <Border Height="4" Margin="5,0" CornerRadius="2" Background="#3FFFFFFF"/>
+      <Track x:Name="PART_Track">
+       <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+        <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border CornerRadius="2" Background="White" Height="4" Margin="5,0,-5,0"/></ControlTemplate></RepeatButton.Template>
+       </RepeatButton></Track.DecreaseRepeatButton>
+       <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+        <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+       </RepeatButton></Track.IncreaseRepeatButton>
+       <Track.Thumb><Thumb Width="12" Height="12"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="White"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      </Track>
+     </Grid>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
   <Style x:Key="Track" TargetType="ProgressBar"><Setter Property="Height" Value="3"/><Setter Property="Foreground" Value="{Binding MediaControlBrush, Mode=OneWay}"/><Setter Property="Background" Value="{Binding MediaTrackBrush, Mode=OneWay}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar"><Grid x:Name="PART_Track"><Border Background="{TemplateBinding Background}" CornerRadius="2"/><Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left"/></Grid></ControlTemplate></Setter.Value></Setter></Style>
  </UserControl.Resources>
  <Grid MinHeight="300" TextElement.FontFamily="{Binding UiFontFamily, Mode=OneWay}">
@@ -105,7 +124,7 @@
     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,6,0">
      <TextBlock Style="{StaticResource Ink}" TextTrimming="CharacterEllipsis"
                 FontSize="{Binding IslandFontSizeFactor, Converter={StaticResource IslandFontSize}, ConverterParameter=13}" Cursor="Hand" MouseLeftButtonUp="OpenPanel" Tag="Mixer" ToolTip="Volume mixer"><Run Text="{Binding VolumeText, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding OutputDeviceText, Mode=OneWay}"/></TextBlock>
-     <Slider x:Name="MasterTrack" Height="18" Minimum="0" Maximum="100" IsMoveToPointEnabled="True" Value="{Binding Audio.MasterVolumePercent,Mode=OneWay}" PreviewMouseLeftButtonUp="VolumeReleased" PreviewKeyUp="VolumeReleased" AutomationProperties.Name="Master volume"/>
+     <Slider x:Name="MasterTrack" Style="{StaticResource AudioRail}" Height="18" Minimum="0" Maximum="100" IsMoveToPointEnabled="True" Value="{Binding Audio.MasterVolumePercent,Mode=OneWay}" PreviewMouseLeftButtonUp="VolumeReleased" PreviewKeyUp="VolumeReleased" AutomationProperties.Name="Master volume"/>
     </StackPanel>
      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
       <Button x:Name="GraphiteVolumeDownButton" Content="&#xE738;" Command="{Binding AdjustVolumeCommand, Mode=OneWay}" CommandParameter="-2" Style="{StaticResource Icon}" Width="26" Height="30" FontSize="12" Margin="0,0,2,0" ToolTip="Volume down by 2%" AutomationProperties.Name="Volume down"/>
