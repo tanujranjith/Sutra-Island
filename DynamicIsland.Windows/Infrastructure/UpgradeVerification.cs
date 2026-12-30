@@ -554,13 +554,14 @@ internal static partial class UpgradeVerification
             Check(window.QContent.IsVisible && (window.ExpandedContent.Width<940 || window.QPlayer.IsVisible),
                 "Expanded Assistant leaves the player available on a wide display");
             await CaptureSutraAsync(window,output,"assistant-player");
-            Invoke("OnQChanged",q.Snapshot with {
+            typeof(QSessionController).GetMethod("Publish",internals)!.Invoke(q,[q.Snapshot with {
                 State=QRunState.Complete, Prompt="Set volume to 64% and start a five minute timer",
                 Response="Volume set to 64%. Your five minute timer is running.", Status="Done",
                 Action=new AssistantActionFeedback(2,"timer","5 minutes",AssistantActionPhase.Succeeded,"Timer started"),
                 EarlierActions=[new AssistantActionFeedback(1,"volume","64",AssistantActionPhase.Succeeded,"Volume set to 64%",64)]
-            });
+            }]);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(vm.QHasActionFeedback && vm.QEarlierActions?.Count==1, "The Assistant retains both action results in order");
             await CaptureSutraAsync(window,output,"assistant-steps");
             vm.ClearQ();
             vm.IsExpanded=false;
@@ -745,6 +746,8 @@ internal static partial class UpgradeVerification
         // layout settles. Record every change the attached alert strip observes.
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         window.UpdateLayout();
+        // Inline privacy indicators reserve a minimum 232 DIPs even with a narrower preference.
+        var compactTarget = window.Metrics().cW;
         var lastWidth = shell.VisibleSize.Width;
         var lastHeight = shell.VisibleSize.Height;
         var monotonicCollapse = true;
@@ -760,13 +763,13 @@ internal static partial class UpgradeVerification
         await WaitForSutraAsync(() => shell.VisibleSize.Width < shell.ActualWidth - 1); window.UpdateLayout();
         Check(expandedContent.Visibility == Visibility.Visible && !expandedContent.IsHitTestVisible,
             "Collapse keeps the outgoing content mounted and disables its controls during the shrink");
-        Check(viewport.Visibility == Visibility.Visible && shell.VisibleSize.Width > settings.IslandWidth && shell.VisibleSize.Width < shell.ActualWidth,
+        Check(viewport.Visibility == Visibility.Visible && shell.VisibleSize.Width > compactTarget && shell.VisibleSize.Width < shell.ActualWidth,
             "Collapse uses the expanded layout bounds until the morph completes");
         await WaitForSutraAsync(() => shell.UseLayoutRounding); window.UpdateLayout();
         shell.VisibleSizeChanged -= CheckCollapseBounds;
-        Check(monotonicCollapse && Math.Abs(lastWidth - settings.IslandWidth) < 1,
-            "Collapse never reports the old expanded size to the clip or alert anchors");
-        Check(Math.Abs(shell.ActualWidth - settings.IslandWidth) < 1 && compactContent.Visibility == Visibility.Visible,
+        Check(monotonicCollapse && Math.Abs(lastWidth - compactTarget) < 1,
+            $"Collapse never reports the old expanded size to the clip or alert anchors (monotone={monotonicCollapse}, width={lastWidth}, target={compactTarget})");
+        Check(Math.Abs(shell.ActualWidth - compactTarget) < 1 && compactContent.Visibility == Visibility.Visible,
             "Collapse commits the compact layout after the morph");
         Check(viewport.Visibility == Visibility.Hidden && !expandedContent.IsVisible && !expandedContent.IsHitTestVisible
             && expandedContent.IsMeasureValid && expandedContent.RenderSize.Width > 0,

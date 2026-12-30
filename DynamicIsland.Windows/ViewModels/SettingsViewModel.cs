@@ -363,7 +363,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ===== Position / monitor =====
     public ObservableCollection<string> MonitorOptions { get; } = [];
     public string PreferredMonitor { get => _settings.PreferredMonitor; set => Set(v => _settings.PreferredMonitor = v ?? "", value); }
-    public int OtherDisplays { get => _settings.OtherDisplays; set { if (value is >=0 and <=2) Set(v => _settings.OtherDisplays = v, value); } }
+    public bool CanFollowActiveScreen => OtherDisplays == 0;
+    public int OtherDisplays
+    {
+        get => _settings.OtherDisplays;
+        set
+        {
+            if (value is < 0 or > 2) return;
+            Set(v => _settings.OtherDisplays = v, value);
+            RaisePropertyChanged(nameof(CanFollowActiveScreen));
+        }
+    }
     public bool FollowActiveScreen { get => _settings.FollowActiveScreen; set => Set(v => _settings.FollowActiveScreen = v, value); }
 
     // ===== Media =====

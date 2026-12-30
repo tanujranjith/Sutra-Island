@@ -73,13 +73,33 @@ public sealed partial class CalendarService : IDisposable
         _refreshing = true; var generation = _generation;
         try
         {
-            var appts = await _store.FindAppointmentsAsync(DateTimeOffset.Now.AddDays(-1), TimeSpan.FromHours(42));
+            // Providers can omit non-default fields unless requested. HasInvitees avoids
+            // retrieving the names or addresses of the people attending the meeting.
+            var options = new FindAppointmentsOptions { IncludeHidden = false, MaxCount = 512 };
+            foreach (var property in new[] { AppointmentProperties.StartTime, AppointmentProperties.Duration,
+                AppointmentProperties.AllDay, AppointmentProperties.Subject, AppointmentProperties.UserResponse,
+                AppointmentProperties.IsCanceledMeeting, AppointmentProperties.HasInvitees,
+                AppointmentProperties.Organizer, AppointmentProperties.OnlineMeetingLink,
+                AppointmentProperties.Details, AppointmentProperties.Location })
+                if (!options.FetchProperties.Contains(property)) options.FetchProperties.Add(property);
+            var appts = await _store.FindAppointmentsAsync(DateTimeOffset.Now.AddDays(-1), TimeSpan.FromHours(42), options);
             if (!_enabled || generation != _generation) return;
-            var next = appts.Where(a => a.StartTime + a.Duration > DateTimeOffset.Now && !a.AllDay && a.UserResponse != AppointmentParticipantResponse.Declined &&
-                !a.Subject.StartsWith("Canceled:",StringComparison.OrdinalIgnoreCase) &&
-                !a.Subject.StartsWith("Cancelled:",StringComparison.OrdinalIgnoreCase) &&
-                (a.Invitees.Count>0 || a.Organizer!=null || ExtractUrl((a.Details??"")+" "+(a.Location??"")).Length>0)).OrderBy(a => a.StartTime).FirstOrDefault();
-            Current = next is null ? null : new(string.IsNullOrWhiteSpace(next.Subject) ? "Meeting" : next.Subject, next.StartTime, ExtractUrl((next.Details ?? "") + " " + (next.Location ?? ""))) { End = next.StartTime + next.Duration };
+            var now = DateTimeOffset.Now;
+            Current = null;
+            foreach (var a in appts.OrderBy(a => a.StartTime))
+            {
+                var subject = a.Subject?.Trim() ?? "";
+                if (a.AllDay || a.IsCanceledMeeting || a.StartTime + a.Duration <= now ||
+                    a.UserResponse == AppointmentParticipantResponse.Declined ||
+                    subject.StartsWith("Canceled:", StringComparison.OrdinalIgnoreCase) ||
+                    subject.StartsWith("Cancelled:", StringComparison.OrdinalIgnoreCase)) continue;
+                var url = Uri.TryCreate(a.OnlineMeetingLink, UriKind.Absolute, out var join) &&
+                    join.Scheme == Uri.UriSchemeHttps && join.UserInfo.Length == 0
+                    ? join.AbsoluteUri : ExtractUrl($"{a.Details} {a.Location}");
+                if (!a.HasInvitees && a.Organizer == null && url.Length == 0) continue;
+                Current = new(subject.Length == 0 ? "Meeting" : subject, a.StartTime, url) { End = a.StartTime + a.Duration };
+                break;
+            }
             SetStatus(Models.IntegrationState.Ready, Current is null ? "No upcoming meetings" : "Connected"); Changed?.Invoke(this, Current);
         }
         catch (UnauthorizedAccessException) { if (generation == _generation) { Current = null; SetStatus(Models.IntegrationState.PermissionRequired, "Calendar access was revoked.", "ms-settings:privacy-calendar"); Changed?.Invoke(this, null); } }

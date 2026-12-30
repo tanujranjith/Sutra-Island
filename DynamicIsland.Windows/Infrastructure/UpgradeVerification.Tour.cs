@@ -99,6 +99,9 @@ internal static partial class UpgradeVerification
         await Shot("update-retry");
         island.ShowUpdateResult(true);
         await Shot("update-ready");
+        var actions = island.UpdateActions.TranslatePoint(new System.Windows.Point(0,island.UpdateActions.ActualHeight),island.JoinedService);
+        check(island.UpdateActions.IsVisible && actions.Y<=island.JoinedService.ActualHeight+1,
+            "Restart and Later both fit inside the joined panel");
         island.EndUpdateProgress();
         var state=(OfflineRecovery)typeof(IslandWindow).GetField("_connection",flags)!.GetValue(island)!;
         var now=Environment.TickCount64;

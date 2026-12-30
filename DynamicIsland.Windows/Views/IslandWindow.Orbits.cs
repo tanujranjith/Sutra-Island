@@ -154,7 +154,7 @@ public partial class IslandWindow
         _idleTimer.Stop();_collapseTimer.Stop();SetDimmed(false);
         PeekDial.Visibility=PeekControls.Visibility=Visibility.Collapsed;
         OrbitBadge.Visibility=TimerPeek.Visibility=Visibility.Visible;
-        _activityHeight=source==TransferOrb ? 310 : source==FocusOrb ? 202 : 180;
+        _activityHeight=source==FocusOrb ? 202 : 180;
         if(source==TrayOrb)_activityHeight=Metrics().cH+281;
         AttachService(source);
         ActivityBody.Visibility=complete==null ? Visibility.Visible : Visibility.Collapsed;
@@ -298,6 +298,10 @@ public partial class IslandWindow
                     row.Children.Add(content);
                     TransferRows.Children.Add(row);
                 }
+                // Size to the actual rows, respecting the three-row scroller limit.
+                TransferRows.Measure(new System.Windows.Size(Math.Max(1,ActivityWidth-44),double.PositiveInfinity));
+                _activityHeight=150+Math.Min(TransferScroll.MaxHeight,TransferRows.DesiredSize.Height);
+                if (TimerPeek.IsVisible) PaintTimerPeek((double)GetValue(PeekClockProperty));
             }
             foreach(DockPanel row in TransferRows.Children)
             {
