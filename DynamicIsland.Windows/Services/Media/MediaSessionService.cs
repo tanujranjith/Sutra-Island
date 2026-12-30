@@ -158,7 +158,7 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
                 return true;
             }
         }
-        catch (Exception ex) { _log.Debug($"Playback handoff unavailable: {ex.GetType().Name}"); }
+        catch (Exception ex) { log.Debug($"Playback handoff unavailable: {ex.GetType().Name}"); }
         if (paused && previous!=null)
         {
             try { await previous.TryPlayAsync(); } catch (Exception) { }
