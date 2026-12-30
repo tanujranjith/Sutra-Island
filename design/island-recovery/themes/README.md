@@ -1,5 +1,11 @@
 # Themes and personalization · 6 of 7
 
+## Gallery and live editor A + B · For review
+
+[Watch the Settings walkthrough at 60 fps](Sutra-Themes-AB.mp4)
+
+Choose OLED black, enable the album backdrop and select Customize. The gallery preview moves into Compare mode, where the compact and expanded players update together. Adjust backdrop intensity to 88%, choose a peach accent and save the result as Afterglow. The gallery shows the new preset alongside the original OLED black theme. This concept keeps the whole flow in Settings and simulates saving.
+
 ## Combined A + B + C · For review
 
 [Watch the 17-second walkthrough at 60 fps](Sutra-Themes-ABC.mp4)
