@@ -121,6 +121,7 @@ public partial class IslandWindow
                 scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
             }
         }
+        if (JoinServiceBubble(UpdateBubble, Expand)) return;
         if (_viewModel.IsReducedMotion) { Expand(); return; }
         UpdateBubble.IsEnabled = false;
         var join = new DoubleAnimation(0, -54, TimeSpan.FromMilliseconds(210))

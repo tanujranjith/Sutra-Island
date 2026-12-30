@@ -107,6 +107,7 @@ public partial class IslandWindow : Window
         _log = log;
         _qScreen = qScreen;
         InitializeActivityBubbles();
+        InitializeOrbits();
         GraphiteDeck.DrawerChanged += () => { if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
@@ -381,11 +382,12 @@ public partial class IslandWindow : Window
     }
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (_orbit != null && (_viewModel.IsExpanded || _viewModel.HasUrgentAlert || _viewModel.CompactVoiceVisible)) EndActivity();
         SyncGameAndTrack(e.PropertyName);
         if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded && PlacementEditor.IsVisible)
             PlacementDone(this, new RoutedEventArgs());
         if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded) GraphiteDeck.CloseDrawer();
-        if (e.PropertyName == nameof(IslandViewModel.MeetingTitle)) RefreshActivityLayout();
+        if (e.PropertyName is nameof(IslandViewModel.MeetingTitle) or nameof(IslandViewModel.MeetingWhen)) RefreshActivityLayout();
         if (WorkspaceMenuOpen && (e.PropertyName is nameof(IslandViewModel.IsExpanded)
             or nameof(IslandViewModel.ShowQSurface) or nameof(IslandViewModel.IsQActive)
             or nameof(IslandViewModel.CompactVoiceVisible) or nameof(IslandViewModel.HasUrgentAlert)
@@ -1750,7 +1752,7 @@ public partial class IslandWindow : Window
         RememberEmojiField();
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
         if (_viewModel.CompactVoiceVisible) { _viewModel.SetCompactVoiceHovered(true); return; }
-        if (_peekId == null && !_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
+        if (_orbit == null && _peekId == null && !_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
             RequestMainExpansion();
     }
 

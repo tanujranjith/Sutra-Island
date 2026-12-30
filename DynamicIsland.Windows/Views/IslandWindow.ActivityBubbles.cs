@@ -34,37 +34,6 @@ public partial class IslandWindow
         UpdatePrivacyIndicatorLayout(metrics.cW, metrics.cH);
     }
 
-    private async void FocusOrb_Click(object sender, RoutedEventArgs args)
-    {
-        if (_viewModel.FocusSessionActive && System.Windows.Application.Current is ICommandPaletteHost host)
-            await host.OpenCommandPanelAsync("focus");
-    }
-
-    private bool _joiningMeeting;
-    private async void MeetingActivate(object sender, RoutedEventArgs e)
-    {
-        if (_joiningMeeting || !_viewModel.MeetingDue || _viewModel.IsExpanded) return;
-        _joiningMeeting = true;
-        try
-        {
-            if (e is System.Windows.Input.MouseEventArgs)
-            {
-                await Task.Delay(180);
-                if (!MeetingOrb.IsMouseOver) return;
-            }
-            if (!_viewModel.IsReducedMotion)
-            {
-                MeetingX.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(MeetingX.X,0,TimeSpan.FromMilliseconds(235))
-                    { EasingFunction=new CubicEase { EasingMode=EasingMode.EaseInOut } });
-                await Task.Delay(232);
-            }
-            if (!_viewModel.MeetingDue || _viewModel.IsExpanded || !MeetingOrb.IsVisible) return;
-            _viewModel.IsExpanded = true;
-            GraphiteDeck.Open("Meeting");
-        }
-        finally { MeetingX.BeginAnimation(TranslateTransform.XProperty,null); _joiningMeeting=false; }
-    }
-
     private void UpdateActivityBubbles()
     {
         var transfer = WorkspaceTransfers.FirstOrDefault(t => t.IsBusy);
@@ -73,10 +42,12 @@ public partial class IslandWindow
         var hasTransfer = compact && transfer != null;
         var focus = compact && _viewModel.FocusSessionActive;
         var meeting = compact && _viewModel.MeetingDue;
-        var count = (meeting ? 1 : 0) + (timer ? 1 : 0) + (hasTransfer ? 1 : 0) + (focus ? 1 : 0);
+        var watch = compact && _timerViewModel.StopwatchElapsed > TimeSpan.Zero;
+        var tray = compact && WorkspaceTray.Count > 0;
+        var count = (tray ? 1 : 0) + (watch ? 1 : 0) + (meeting ? 1 : 0) + (timer ? 1 : 0) + (hasTransfer ? 1 : 0) + (focus ? 1 : 0);
         var size = CompactTimerOrb.Width;
         var layout = ActivityBubbleLayout.Measure(TimerOrbTranslate.X, size, count,
-            _viewModel.Settings.StackActivityBubbles, ActivityGroup.IsMouseOver || _peekId != null,
+            _viewModel.Settings.StackActivityBubbles, ActivityGroup.IsMouseOver || _peekId != null || _orbit != null,
             (ActualWidth > 0 ? ActualWidth : CanvasW) / 2 - 28);
 
         if (hasTransfer)
@@ -108,8 +79,14 @@ public partial class IslandWindow
         ActivityHitArea.Margin = CompactTimerOrb.Margin;
         ActivityHitX.X = layout.First + (layout.Span - size) / 2;
         Position(TransferOrb, TransferX, hasTransfer, timer ? 1 : 0);
-        Position(FocusOrb, FocusX, focus, count - (meeting ? 2 : 1));
-        if (!_joiningMeeting || !meeting) Position(MeetingOrb, MeetingX, meeting, count - 1);
+        int slot = (timer ? 1 : 0) + (hasTransfer ? 1 : 0);
+        Position(FocusOrb, FocusX, focus, slot);
+        if (focus) slot++;
+        Position(MeetingOrb, MeetingX, meeting, slot);
+        if (meeting) slot++;
+        Position(StopwatchOrb, StopwatchX, watch, slot);
+        if (watch) slot++;
+        Position(TrayOrb, TrayX, tray, slot);
         if (changed) RepositionUpdateProgressCard();
 
         void Position(FrameworkElement bubble, TranslateTransform transform, bool visible, int index)

@@ -453,6 +453,7 @@ internal static partial class UpgradeVerification
             markup.Undo();
             Check(markup.RenderImage()==blank,"Undo restores the original screenshot");
             markup.Close();
+            await VerifyReleaseInteractions(window,vm,timerVm,output,Check);
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
             window.Close();

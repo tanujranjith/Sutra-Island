@@ -42,6 +42,7 @@ public partial class IslandWindow
     private void InboxBubble_Click(object sender, RoutedEventArgs args)
     {
         if (!InboxBubble.IsEnabled) return;
+        if (JoinServiceBubble(InboxBubble, ShowHistory)) return;
         if (_viewModel.IsReducedMotion) { ShowHistory(); return; }
         InboxBubble.IsEnabled = false;
         var join = new DoubleAnimation(0, -56, TimeSpan.FromMilliseconds(230))

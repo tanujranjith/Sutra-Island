@@ -111,6 +111,7 @@ public sealed partial class TimerAlarmViewModel : ObservableObject, IDisposable
     private readonly System.Windows.Threading.DispatcherTimer _swTimer = new() { Interval = TimeSpan.FromMilliseconds(53) };
     private readonly System.Diagnostics.Stopwatch _sw = new();
     public ObservableCollection<string> Laps { get; } = [];
+    internal TimeSpan StopwatchElapsed => _sw.Elapsed;
     public bool IsStopwatchRunning => _sw.IsRunning;
     public string StopwatchText => FormatSw(_sw.Elapsed);
     public string StopwatchPrimaryText => _sw.IsRunning ? "Stop" : _sw.Elapsed > TimeSpan.Zero ? "Resume" : "Start";

@@ -29,6 +29,7 @@ public sealed class AppSettings
     public bool ShowSongTimeRemaining { get; set; } = true;
     public bool ScrollLongTitles { get; set; } = true; // marquee long media titles that don't fit
     public bool StackActivityBubbles { get; set; } = true;
+    public bool FocusOnBreak { get; set; }
     public double FocusSessionDurationSeconds { get; set; }
     public bool ShowTimerRing { get; set; } = true;
     public bool ShowVolume { get; set; } = true;

@@ -570,6 +570,26 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+                    <Style x:Key="ShelfButton" TargetType="Button">
+                        <Setter Property="Padding" Value="10,7"/><Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Background" Value="#242428"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="24" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".6"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+
     </Window.Resources>
 
     <Grid x:Name="IslandScene" Background="{x:Null}">
@@ -1726,26 +1746,7 @@
         <Popup x:Name="UpdateProgressPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
                AllowsTransparency="True" StaysOpen="True" Opened="UpdateProgressPopup_Opened">
             <Grid x:Name="UpdateRoot" TextElement.Foreground="White">
-                <Grid.Resources>
-                    <Style x:Key="ShelfButton" TargetType="Button">
-                        <Setter Property="Cursor" Value="Hand"/>
-                        <Setter Property="Foreground" Value="White"/>
-                        <Setter Property="Background" Value="#242428"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="24" Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
-                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".6"/></Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </Grid.Resources>
+
                 <Button x:Name="UpdateBubble" Style="{StaticResource ShelfButton}" Width="46" Height="46" Background="Black"
                         Click="UpdateBubble_Click" Padding="0">
                     <Grid Width="30" Height="30">
@@ -2045,14 +2046,26 @@
             <Rectangle x:Name="ActivityHitArea" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Fill="Transparent">
                 <Rectangle.RenderTransform><TranslateTransform x:Name="ActivityHitX"/></Rectangle.RenderTransform>
             </Rectangle>
-            <Button x:Name="MeetingOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="MeetingActivate" MouseEnter="MeetingActivate" AutomationProperties.Name="Show current or upcoming meeting" ToolTip="{Binding MeetingTitle}">
+            <Button x:Name="StopwatchOrb" Tag="Stopwatch" AutomationProperties.Name="Running stopwatch" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="ActivityClick" MouseEnter="ActivityEnter">
+                <Button.RenderTransform><TranslateTransform x:Name="StopwatchX"/></Button.RenderTransform>
+                <Viewbox><Grid Width="38" Height="38">
+                    <Ellipse Stroke="#8FDFFF" StrokeThickness="2"/>
+                    <Line X1="19" X2="19" Y1="19" Y2="9" Stroke="#8FDFFF" StrokeThickness="3"><Line.RenderTransform><RotateTransform x:Name="MinuteHand" CenterX="19" CenterY="19"/></Line.RenderTransform></Line>
+                    <Line X1="19" X2="19" Y1="22" Y2="4" Stroke="White" StrokeThickness="2"><Line.RenderTransform><RotateTransform x:Name="SecondHand" CenterX="19" CenterY="19"/></Line.RenderTransform></Line>
+                </Grid></Viewbox>
+            </Button>
+            <Button x:Name="TrayOrb" Tag="Tray" AutomationProperties.Name="Drop Tray" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="ActivityClick" MouseEnter="ActivityEnter">
+                <Button.RenderTransform><TranslateTransform x:Name="TrayX"/></Button.RenderTransform>
+                <TextBlock Text="&#xE7B8;" FontFamily="Segoe Fluent Icons" Foreground="#98CFFF" FontSize="18"/>
+            </Button>
+            <Button x:Name="MeetingOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="ActivityClick" Tag="Meeting" MouseEnter="ActivityEnter" AutomationProperties.Name="Show current or upcoming meeting" ToolTip="{Binding MeetingTitle}">
                 <Button.RenderTransform><TranslateTransform x:Name="MeetingX"/></Button.RenderTransform>
                 <Viewbox><Grid Width="38" Height="38">
                     <Ellipse Stroke="#70BEFF" StrokeThickness="2"/>
                     <TextBlock Text="&#xE787;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#70BEFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid></Viewbox>
             </Button>
-            <Button x:Name="FocusOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="FocusOrb_Click">
+            <Button x:Name="FocusOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="ActivityClick" Tag="Focus" MouseEnter="ActivityEnter">
                 <Button.RenderTransform><TranslateTransform x:Name="FocusX"/></Button.RenderTransform>
                 <Viewbox><Grid Width="38" Height="38">
                     <Ellipse Stroke="#342950" StrokeThickness="3"/>
@@ -2062,7 +2075,7 @@
                     <TextBlock Text="&#xE708;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#C2ABFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid></Viewbox>
             </Button>
-            <Button x:Name="TransferOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="WorkspaceTransfers_Click">
+            <Button x:Name="TransferOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="ActivityClick" Tag="Transfers" MouseEnter="ActivityEnter">
                 <Button.RenderTransform><TranslateTransform x:Name="TransferX"/></Button.RenderTransform>
                 <Viewbox><Grid Width="38" Height="38">
                     <Ellipse Stroke="#19392F" StrokeThickness="3"/>
@@ -2104,6 +2117,26 @@
             <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>
             <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
             <Border x:Name="PeekSurface" Background="Black" IsHitTestVisible="False"/>
+            <Border x:Name="OrbitBadge" Visibility="Collapsed" CornerRadius="80" IsHitTestVisible="False"/>
+            <StackPanel x:Name="ActivityBody" Visibility="Collapsed" TextElement.Foreground="White">
+                <DockPanel Margin="4,0,4,8">
+                    <Button x:Name="OrbitClose" DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Click="DismissActivity" AutomationProperties.Name="Close activity"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Command="{Binding NextCommand}" Content="&#xE893;" FontFamily="Segoe Fluent Icons" AutomationProperties.Name="Next"/>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Command="{Binding PlayPauseCommand}" Content="{Binding PlayPauseGlyph}" FontFamily="Segoe Fluent Icons" AutomationProperties.Name="Play or pause"/>
+                    <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding CompactMediaTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding CompactMediaSubtitle}" Foreground="#ABAEB7" FontSize="11" TextTrimming="CharacterEllipsis"/></StackPanel>
+                </DockPanel>
+                <Border Height="1" Background="#2D2D31" Margin="0,0,0,12"/>
+                <DockPanel>
+                    <Button x:Name="ActivityPrimary" DockPanel.Dock="Right" Click="ActivityPrimaryClick" Style="{StaticResource ShelfButton}" MinWidth="76"/>
+                    <Button x:Name="ActivitySecondary" DockPanel.Dock="Right" Click="ActivitySecondaryClick" Style="{StaticResource ShelfButton}" Margin="0,0,6,0"/>
+                    <TextBlock x:Name="ActivityTime" VerticalAlignment="Center" FontSize="23" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                </DockPanel>
+                <TextBlock x:Name="ActivityCaption" Margin="2,5,0,2" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="#9FDBFF"/>
+                <UniformGrid x:Name="FocusTimeline" Rows="1" Height="9" Margin="0,5"/>
+                <ScrollViewer x:Name="TransferScroll" MaxHeight="146" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="TransferRows"/>
+                </ScrollViewer>
+            </StackPanel>
             <Grid x:Name="PeekDial" Background="Transparent" MouseLeftButtonUp="TimerOrb_Click" Cursor="Hand" AutomationProperties.Name="Edit timer">
                 <Ellipse Fill="Black"/>
                 <Ellipse Margin="2" Stroke="#332C25" StrokeThickness="4"/>

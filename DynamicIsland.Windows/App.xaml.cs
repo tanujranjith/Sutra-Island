@@ -807,7 +807,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     internal async Task BackupBeforeRollbackAsync()
     {
         await _settingsService!.SaveConfirmedAsync(_settings!);
-        IslandRollback.BackupPreferences("before-rollback-to-1.12.0");
+        IslandRollback.BackupPreferences("before-rollback-to-2.0.0");
     }
 
     internal void RestartForUpdate()

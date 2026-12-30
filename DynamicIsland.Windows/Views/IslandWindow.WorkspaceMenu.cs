@@ -85,9 +85,10 @@ public partial class IslandWindow
         && !UpdateAvailablePopup.IsOpen && !_viewModel.TimerEditorOpen && !_viewModel.Settings.AlwaysExpanded
         && _flow?.HasHeldText != true;
 
-    internal bool OpenWorkspaceMenu(bool keyboard = false)
+    internal bool OpenWorkspaceMenu(bool keyboard = false, WorkspaceTab? direct = null)
     {
         if (!IsLoaded || !IsVisible || !CanOpenWorkspace || WorkspaceMenuOpen) return false;
+        HideTimerPeek();
         var area = AvailableWorkArea;
         if (area.Width < 420 || area.Height < 24 + 281 + Metrics(area).cH) return false;
         _workspaceStage = WorkspaceStage.Choices;
@@ -106,7 +107,8 @@ public partial class IslandWindow
             try { _viewModel.IsExpanded = false; }
             finally { _suppressExpandedAnimation = false; }
         }
-        ShowWorkspaceChoices(keyboard);
+        if (direct is { } page) PresentWorkspace(page);
+        else ShowWorkspaceChoices(keyboard);
         return true;
     }
 
@@ -202,7 +204,25 @@ public partial class IslandWindow
             await WorkspacePanel.ExecuteTrayActionAsync(item, action);
             return;
         }
-        _workspaceTab = (WorkspaceTab)index;
+        PresentWorkspace((WorkspaceTab)index);
+    }
+
+    private bool _returnToDashboard;
+    internal void OpenNoteShortcut()
+    {
+        EndActivity();
+        if (WorkspaceMenuOpen) CloseWorkspaceMenu();
+        _returnToDashboard = _viewModel.IsExpanded;
+        if (!OpenWorkspaceMenu(true, WorkspaceTab.Capture))
+        {
+            _returnToDashboard = false;
+            ShowWorkspace(WorkspaceTab.Capture);
+        }
+    }
+
+    private void PresentWorkspace(WorkspaceTab tab)
+    {
+        _workspaceTab = tab;
         _workspaceStage = WorkspaceStage.Panel;
         WorkspaceBubbles.Visibility = Visibility.Collapsed;
         WorkspacePanelHost.Visibility = WorkspacePanel.Visibility = Visibility.Visible;
@@ -289,7 +309,14 @@ public partial class IslandWindow
     internal void CloseWorkspaceMenu()
     {
         if (!WorkspaceMenuOpen) return;
+        var restore = _returnToDashboard;
         ResetWorkspaceMenu();
+        _returnToDashboard = false;
+        if (restore && IsVisible && !_flowOverlayActive && !_viewModel.IsExpanded)
+        {
+            _viewModel.IsExpanded = true;
+            return;
+        }
         if (!IsLoaded) return;
         _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
         if (!IsVisible) { ApplyLayout(animate: false); return; }
