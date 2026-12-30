@@ -1,6 +1,6 @@
 # Opening a hidden Island in fullscreen
 
-These previews extend the [collapse-to-a-point proposal](../fullscreen/README.md). No visible handle remains. The volume key still reveals only the volume bar.
+Approved A + B. These previews extend the [collapse-to-a-point proposal](../fullscreen/README.md). No visible handle remains. The volume key still reveals only the volume bar.
 
 ## Pointer
 Pause at the top center for about 300 ms. The compact pill appears. Click it to open the dashboard. Allow pointer travel between the edge and pill, and collapse after leaving. Disable edge activation while a game captures the mouse.

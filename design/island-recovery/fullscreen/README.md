@@ -1,6 +1,6 @@
 # Fullscreen and gaming mode · 1 of 7
 
-Three concepts for review. Driftline is an original animated gameplay example. The same sequence enters fullscreen and returns to the desktop. Playback continues throughout.
+Archived alternatives. The approved version combines collapse to a point with [hover and shortcut access](../fullscreen-access/README.md). Driftline is an original animated gameplay example. The same sequence enters fullscreen and returns to the desktop. Playback continues throughout.
 
 [Compare the three animations](Compare-ABC.mp4)
 
@@ -21,7 +21,7 @@ Move artwork, waveform and clock to the upper right. Pressing a volume key brief
 
 These are design previews. B and C target borderless fullscreen and should avoid taking keyboard focus. Use A where overlays are unavailable. Verify fullscreen detection, cursor capture, restoration, and monitor changes on Windows before release.
 
-## Revision for review · Collapse to a point
+## Approved · Collapse to a point
 
 The player folds inward until it disappears. A volume key brings a small speaker disc back at the same point, then the disc opens horizontally into a volume bar. Repeated changes update the open bar. It folds away when the keys are released and the player returns on fullscreen exit.
 
