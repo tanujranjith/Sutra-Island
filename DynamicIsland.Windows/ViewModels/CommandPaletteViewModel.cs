@@ -111,7 +111,24 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         _settings = settings ?? new Models.AppSettings();
         _save = save;
         _runner = runner;
+        if (!_settings.PalettePinsInitialized)
+        {
+            if (_settings.PaletteFavorites.Count == 0)
+                _settings.PaletteFavorites.AddRange(["Timer","Focus","Clipboard","Convert","ListApps"]);
+            _settings.PalettePinsInitialized = true;
+        }
+        _settings.PaletteRecentQueries ??= [];
         RefreshSuggestions();
+    }
+
+    internal List<string> Pins => _settings.PaletteFavorites;
+    internal IEnumerable<string> Recents => _settings.PaletteRecentQueries.Concat(
+        CommandCatalog.All.Where(c => _settings.PaletteRecents.Contains(c.Id.ToString())).Select(c => c.Name))
+        .Distinct(StringComparer.OrdinalIgnoreCase).Take(4);
+    internal async Task SavePinsAsync()
+    {
+        RefreshSuggestions();
+        if (_save is not null) await _save();
     }
 
     public IReadOnlyList<CommandPaletteSuggestion> Suggestions { get; private set; } = [];
@@ -213,6 +230,18 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
             if (rememberCommand)
             {
                 var id = match.Command.Id.ToString();
+                // Keep private prompts, searches, dictation and user-entered labels out of persisted history.
+                var query = match.Command.Id is PaletteCommand.Volume or PaletteCommand.Seek or PaletteCommand.Focus
+                    or PaletteCommand.Convert or PaletteCommand.Timer && _query.Length <= 80 &&
+                    _query.All(c => char.IsLetterOrDigit(c) || " .:%+-".Contains(c)) &&
+                    !_query.Contains(" for ", StringComparison.OrdinalIgnoreCase) ? _query.Trim() : match.Command.Name;
+                if (query.Length > 0)
+                {
+                    var recents = _settings.PaletteRecentQueries;
+                    recents.RemoveAll(s => string.Equals(query,s,StringComparison.OrdinalIgnoreCase));
+                    recents.Insert(0,query);
+                    if (recents.Count > 8) recents.RemoveRange(8,recents.Count-8);
+                }
                 _settings.PaletteRecents.Remove(id); _settings.PaletteRecents.Insert(0, id);
                 if (_settings.PaletteRecents.Count > 10) _settings.PaletteRecents.RemoveRange(10, _settings.PaletteRecents.Count - 10);
             }
@@ -261,7 +290,11 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
             if (UnitConversionParser.TryConvert(_query, out var result, out var error))
                 next.Add(new CommandPaletteSuggestion(_query.Trim(), result));
             else
-                ShowStatus(error ?? "Complete the conversion.", isError: true);
+            {
+                foreach (var alternative in UnitConversionParser.Alternatives(_query).Take(6))
+                    next.Add(new CommandPaletteSuggestion(alternative.Query,alternative.Value));
+                if (next.Count == 0) ShowStatus(error ?? "Complete the conversion.", isError: true);
+            }
         }
         else if (isCalculation)
         {

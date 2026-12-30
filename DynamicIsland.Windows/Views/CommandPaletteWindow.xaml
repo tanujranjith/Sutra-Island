@@ -233,6 +233,7 @@
                              Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Command" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="InlineAnswer" Visibility="Collapsed" MaxWidth="232" Style="{StaticResource SearchPill}" Foreground="#8FF0C4" Click="CopyInline" AutomationProperties.Name="Copy current result" />
                         <Button x:Name="OpenGoogleSearch" Content="Google" Style="{StaticResource SearchPill}" Margin="8,0,0,0" Click="GoogleMode_Click" />
                         <Button x:Name="OpenAiSearch" Content="Ask AI" Style="{StaticResource SearchPill}" Margin="5,0,4,0" Click="AiMode_Click" />
                         <Border Style="{StaticResource Keycap}" Margin="4,0,0,0">
@@ -254,6 +255,9 @@
 
             <Rectangle DockPanel.Dock="Top" Height="1" Fill="#12FFFFFF" Margin="14,10,14,6" Visibility="{Binding ShowPaletteFooter, Converter={StaticResource PaletteBooleanToVisibility}}" />
 
+            <ScrollViewer x:Name="HomeScroll" DockPanel.Dock="Top" Margin="4,6" MaxHeight="348" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel x:Name="HomeRows"/>
+            </ScrollViewer>
             <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" TextWrapping="Wrap" FontSize="12.5"
                        Margin="6,8,6,0" Text="{Binding StatusMessage}"
                        Visibility="{Binding HasStatus, Converter={StaticResource PaletteBooleanToVisibility}}">
@@ -332,6 +336,7 @@
             </StackPanel>
 
             <!-- Row visuals live in the item container template; empty template keeps ItemTemplate present. -->
+            <Grid x:Name="SuggestionHost">
             <ListBox x:Name="SuggestionList" BorderThickness="0" Background="Transparent"
                      HorizontalContentAlignment="Stretch" ScrollViewer.CanContentScroll="False"
                      Visibility="{Binding ShowSuggestions, Converter={StaticResource PaletteBooleanToVisibility}}"
@@ -346,6 +351,7 @@
                     <DataTemplate />
                 </ListBox.ItemTemplate>
             </ListBox>
+            </Grid>
         </DockPanel>
     </Border>
     <StackPanel x:Name="SearchSurface" Visibility="Collapsed" RenderTransformOrigin="0.5,0">

@@ -33,6 +33,18 @@ public static partial class UnitConversionParser
             (text.Length <= 256 && CandidateRegex().IsMatch(text));
     }
 
+    public static IEnumerable<(string Query,string Value)> Alternatives(string input)
+    {
+        if (input.Length > 220) yield break;
+        var source = ConversionRegex().Match(input.Trim() + " to unit");
+        if (!source.Success || !Units.TryGetValue(Normalize(source.Groups["from"].Value),out var unit)) yield break;
+        foreach (var symbol in SymbolsFor(unit.Dimension).Where(s => s != unit.Symbol))
+        {
+            var query = input.Trim() + " to " + symbol;
+            if (TryConvert(query,out var value,out _)) yield return (query,value);
+        }
+    }
+
     public static bool TryConvert(string query, out string result, out string? error)
     {
         result = "";

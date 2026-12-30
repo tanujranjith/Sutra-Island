@@ -6,7 +6,7 @@ namespace DynamicIsland.Windows.Services;
 
 /// <summary>Discovers desktop and Store apps through the same shell folder Windows uses.
 /// Shell COM work stays on a background STA, away from the WPF dispatcher.</summary>
-public sealed class WindowsLauncher : IWindowsLauncher
+public sealed partial class WindowsLauncher : IWindowsLauncher
 {
     private const string AppsFolder = "shell:AppsFolder";
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -26,7 +26,16 @@ public sealed class WindowsLauncher : IWindowsLauncher
             if (matches.Length == 0) matches = WindowsLaunchCatalog.FindApps(await GetAppsAsync(refresh: true), query);
             if (matches.Length == 0) return new(false, $"No installed app matches '{query}'. Type apps to see available names.");
             if (matches.Length > 1) return new(false, $"More than one app matches: {string.Join(", ", matches.Take(8).Select(app => app.Name))}. Use the full app name.");
-            var app = matches[0];
+            return await OpenInstalledAsync(matches[0]);
+        }
+        catch (Exception) { return new(false, "Windows couldn't enumerate installed apps."); }
+    }
+
+    internal async Task<WindowsLaunchResult> OpenInstalledAsync(WindowsAppEntry app)
+    {
+        try
+        {
+            if (!(await GetAppsAsync()).Contains(app)) return new(false, "Refresh the list and try again.");
             await RunStaAsync(() =>
             {
                 if (app.Id == "@file-explorer")

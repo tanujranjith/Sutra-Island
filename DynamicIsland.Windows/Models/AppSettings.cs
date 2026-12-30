@@ -50,6 +50,8 @@ public sealed class AppSettings
     /// <summary>Voice turns play in the compact island (the voice orb) instead of opening the chat panel.</summary>
     public bool CompactVoiceMode { get; set; } = Infrastructure.CompactVoicePolicy.DefaultEnabled;
     public string VoiceName { get; set; } = "";
+    public bool PalettePinsInitialized { get; set; }
+    public List<string> PaletteRecentQueries { get; set; } = [];
     public List<string> PaletteFavorites { get; set; } = [];
     public List<string> PaletteRecents { get; set; } = [];
     public bool GoogleSearchEnabled { get; set; } = true;
