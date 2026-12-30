@@ -20,3 +20,11 @@ Move artwork, waveform and clock to the upper right. Pressing a volume key brief
 ![Corner display](C-Corner.gif)
 
 These are design previews. B and C target borderless fullscreen and should avoid taking keyboard focus. Use A where overlays are unavailable. Verify fullscreen detection, cursor capture, restoration, and monitor changes on Windows before release.
+
+## Revision for review · Collapse to a point
+
+The player folds inward until it disappears. A volume key brings a small speaker disc back at the same point, then the disc opens horizontally into a volume bar. Repeated changes update the open bar. It folds away when the keys are released and the player returns on fullscreen exit.
+
+[Gameplay GIF](Inner-Display.gif) · [Half-speed close-up](Inner-Display-Closeup.gif) · [60 fps video](Inner-Display.mp4)
+
+The inner display in the [Apple Duo design talk](https://developer.apple.com/videos/play/tech-talks/111466/?time=114) is clear at rest. This top-center motion is a Sutra proposal.
