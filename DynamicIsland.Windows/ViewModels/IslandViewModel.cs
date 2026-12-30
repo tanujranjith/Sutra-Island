@@ -240,8 +240,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     public AppSettings Settings { get; }
     public QRunState QState => QCompareEnabled && _qComparison.Snapshot.State != QRunState.Idle ? _qComparison.Snapshot.State : _qSnapshot.State;
-    public AssistantActionFeedback? QActionFeedback => QCompareEnabled ? null : _qSnapshot.Action;
-    public IReadOnlyList<AssistantActionFeedback>? QEarlierActions => QCompareEnabled ? null : _qSnapshot.EarlierActions;
+    public AssistantActionFeedback? QActionFeedback => _qSnapshot.Action;
+    public IReadOnlyList<AssistantActionFeedback>? QEarlierActions => _qSnapshot.EarlierActions;
     public bool QHasActionFeedback => QActionFeedback is not null;
     public QMode QCurrentMode => _qSnapshot.Mode;
     public bool QShowThinkingBulb => !QIsSearching;
@@ -501,7 +501,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush MediaControlBrush => AlbumBackdropEnabled ? PrimaryTextBrush : AccentBrush;
     public MediaBrush MediaTrackBrush => AlbumBackdropEnabled
         ? FrozenBrush(IsDarkTheme ? "#52FFFFFF" : "#44000000") : ProgressTrackBrush;
-    public bool InlineWorldClock => ShowWorldClocks && WorldClocks.Count == 1 && !ShowWeather;
+    public bool InlineWorldClock => ShowWorldClocks && WorldClocks.Count == 1;
     public bool ShowMediaFooter => ShowVolume || ShowConnectivity || ShowWeather || InlineWorldClock;
     public bool HasArtwork => _artwork is not null;
     public bool ShowCompactArt => Settings.ShowAlbumArtInCompact && HasArtwork && PrimaryActivity == IslandActivity.Media;
@@ -586,7 +586,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public bool ShowPrivacyInUse => ShowCameraInUse || ShowMicInUse || ShowRecording;
     public string CameraDetail => "Camera · " + FormatAppList(_privacy.CameraApps);
     public string MicDetail => "Mic · " + FormatAppList(_privacy.MicrophoneApps);
-    public bool InlineSensors => !NarrowCompact && !IsStatsStyle && ShowCompactMediaContent && ShowCompactStatusContent;
+    public bool InlineSensors => !IsStatsStyle && ShowCompactMediaContent && ShowCompactStatusContent;
     public string PrivacyActivityText => ShowRecording ? "OBS recording" : (ShowCameraInUse, ShowMicInUse) switch
     {
         (true, true) => "Camera and microphone in use",

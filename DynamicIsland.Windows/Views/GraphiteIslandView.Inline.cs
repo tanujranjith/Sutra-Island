@@ -52,7 +52,11 @@ public partial class GraphiteIslandView
 
     private async Task ShowInline(string panel,int revision)
     {
-        void Go(string next) { CloseDrawer(); Open(next); }
+        void Go(string next)
+        {
+            if(_compactHost is { } host) OpenCompactAudio(host,next);
+            else { CloseDrawer(); Open(next); }
+        }
         if (panel=="Outputs")
         {
             Row("Volume mixer",()=>Go("Mixer"));
@@ -67,22 +71,12 @@ public partial class GraphiteIslandView
         }
         if (panel=="Mixer")
         {
-            Row("Output   ·   "+Vm.OutputDeviceText,()=>Go("Outputs"));
-            if(Vm.ShowVolume) Level("Master",Vm.Audio.MasterVolumePercent,Vm.MasterLevel);
-            var apps=await Task.Run(()=>SessionMixer.Read());
-            if(revision!=_generation) return;
-            foreach(var app in apps)
-            {
-                Level(app.Name,app.Level,value=>SetSession(app,value,null,revision));
-                var muted=app.Muted;
-                Button? mute=null;
-                mute=Row(muted?"Unmute":"Mute",()=>{
-                    muted=!muted;
-                    SetSession(app,null,muted,revision);
-                    mute!.Content=Label(muted?"Unmute":"Mute");
-                });
-            }
-            if(apps.Count==0) InlineRows.Children.Add(Label("No app audio sessions"));
+            _levels.Clear();
+            _mixerOutput=Row("Output   ·   "+Vm.OutputDeviceText,()=>Go("Outputs"));
+            _master=Vm.ShowVolume?Level("Master",Vm.Audio.MasterVolumePercent,Vm.MasterLevel):null;
+            _baseRows=InlineRows.Children.Count;
+            _refresh.Start();
+            RefreshMixer(revision);
             return;
         }
         async Task Choose(MediaSessionService.Choice? source)
@@ -125,6 +119,49 @@ public partial class GraphiteIslandView
             row.Content=block;
             _=ShowCover(source,image);
         }
+    }
+
+    private bool _syncingLevels, _readingMixer;
+    private Slider? _master;
+    private Button? _mixerOutput;
+    private int _baseRows;
+    private readonly Dictionary<string,(Slider Bar,Button Mute)> _levels=new();
+
+    private async void RefreshMixer(int revision)
+    {
+        if (_readingMixer) return;
+        _readingMixer=true;
+        try
+        {
+            List<SessionMixer> apps;
+            try { apps=await Task.Run(()=>SessionMixer.Read()); }
+            catch { apps=[]; }
+            if (revision!=_generation || _panel!="Mixer" || InlineRows.IsMouseCaptureWithin) return;
+            _syncingLevels=true;
+            if (_master!=null) _master.Value=Vm.Audio.MasterVolumePercent;
+            if (_mixerOutput!=null) _mixerOutput.Content=Label("Output   ·   "+Vm.OutputDeviceText);
+            if (!_levels.Keys.SequenceEqual(apps.Select(a=>a.Id)) || InlineRows.Children.Count==_baseRows)
+            {
+                while(InlineRows.Children.Count>_baseRows) InlineRows.Children.RemoveAt(_baseRows);
+                _levels.Clear();
+                foreach(var app in apps)
+                {
+                    var bar=Level(app.Name,app.Level,value=>SetSession(app,value,null,revision));
+                    Button? mute=null;
+                    mute=Row("Mute",()=>SetSession(app,null,mute!.Tag is not true,revision));
+                    _levels[app.Id]=(bar,mute);
+                }
+                if(apps.Count==0) InlineRows.Children.Add(Label("No app audio sessions"));
+            }
+            foreach(var app in apps)
+            {
+                var (bar,mute)=_levels[app.Id];
+                bar.Value=app.Level;
+                mute.Tag=app.Muted;
+                mute.Content=Label(app.Muted?"Unmute":"Mute");
+            }
+        }
+        finally { _readingMixer=_syncingLevels=false; }
     }
 
     private static async Task ShowCover(MediaSessionService.Choice source, Image image)

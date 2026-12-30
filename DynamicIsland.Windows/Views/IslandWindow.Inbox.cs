@@ -14,7 +14,7 @@ public partial class IslandWindow
         {
             var y = (target.Height - popup.Height) / 2;
             return [
-                new(new Point(ServiceLeft(target.Width,popup.Width) + offset.X, y), PopupPrimaryAxis.Vertical),
+                new(new Point((_inboxX>0 ? target.Width/2+_inboxX-popup.Width/2 : target.Width+8) + offset.X, y), PopupPrimaryAxis.Vertical),
                 new(new Point(-popup.Width - 8 - offset.X, y), PopupPrimaryAxis.Vertical)
             ];
         };
@@ -31,7 +31,7 @@ public partial class IslandWindow
             !_viewModel.FocusModeEnabled && !_viewModel.DeferOrdinaryBanners &&
             !_viewModel.ShowBanner && _viewModel.Settings.ShowNotifications &&
             _viewModel.Settings.NotificationHistoryEnabled && !NotificationHistoryPopup.IsOpen &&
-            !UpdateProgressPopup.IsOpen && !UpdateAvailablePopup.IsOpen && CanShowUpdatePopup();
+            (!UpdateProgressPopup.IsOpen || !UpdateProgressCard.IsVisible) && !UpdateAvailablePopup.IsOpen && CanShowUpdatePopup();
         if (show)
             AutomationProperties.SetName(InboxBubble, $"Open notifications, {_viewModel.UnseenCount} new");
         InboxBubblePopup.IsOpen = show;
@@ -69,7 +69,11 @@ public partial class IslandWindow
         InboxScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, grow);
     }
 
-    private void CloseInbox_Click(object sender, RoutedEventArgs args) => NotificationHistoryPopup.IsOpen = false;
+    private void CloseInbox_Click(object sender, RoutedEventArgs args)
+    {
+        if (_orbit==InboxBubble){_latched=false; MoveTimerPeek(false);}
+        else NotificationHistoryPopup.IsOpen=false;
+    }
 
     private void Inbox_Closed(object? sender, EventArgs args)
     {

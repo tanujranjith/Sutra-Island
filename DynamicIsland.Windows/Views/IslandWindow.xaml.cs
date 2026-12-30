@@ -108,6 +108,11 @@ public partial class IslandWindow : Window
         _qScreen = qScreen;
         InitializeActivityBubbles();
         InitializeOrbits();
+        _displayEdges.Tick+=PollMirrorEdge;
+        PreviewKeyDown += (_,key)=> {
+            if(key.Key==Key.Escape && CompactAudio.IsVisible) {GraphiteDeck.CloseDrawer(); key.Handled=true;}
+        };
+        Deactivated+=(_,_)=>{if(CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();};
         GraphiteDeck.DrawerChanged += () => { if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
@@ -386,6 +391,8 @@ public partial class IslandWindow : Window
         if (e.PropertyName==nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded && _position.TemporaryDisplay!=null)
         {
             _position.TemporaryDisplay=null;
+            if(_homeDisplay!=null) FitDisplay(_homeDisplay);
+            _homeDisplay=null;
             _lastFollowDevice="";
         }
         SyncGameAndTrack(e.PropertyName);
@@ -859,12 +866,13 @@ public partial class IslandWindow : Window
         var statsSpace = _viewModel.IsStatsStyle ? StatsDashboardExtraHeight : 0d;
         var qSpace = _viewModel.ShowQSurface ? QSurfaceExtraHeight : 0d;
         // AirPods and widgets now share one 64-DIP accessory lane.
-        var accessorySpace = (_viewModel.ShowGraphiteAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? 110d : 0d);
+        var accessorySpace = (_viewModel.ShowGraphiteAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? GraphiteDeck.Drawer.Height+14 : 0d);
         // Compact dimensions are user-controlled and deliberately independent from the expanded
         // canvas.  Previously this method ignored IslandWidth/IslandHeight and used a preset for
         // both states, so adjusting the mini island could distort the expanded layout.
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
+        if (_viewModel.ShowPrivacyInUse && _viewModel.InlineSensors) compactWidth=Math.Max(compactWidth,232);
         if (GameLevel.Visibility==Visibility.Visible) compactWidth=Math.Max(220,compactWidth);
         else if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
             compactWidth=Math.Min(compactWidth,Math.Max(136,compactHeight*2.8));
@@ -1112,9 +1120,10 @@ public partial class IslandWindow : Window
         // Give Q its own bounded layout viewport. Without an explicit height, the parent Grid can
         // arrange the response card at its natural text height and clip the prompt/footer below it.
         var qHeight = q ? expandedHeight : double.NaN;
-        var side = q && expandedWidth>=940 && _viewModel.Media.HasSession && _viewModel.ShowMedia && !_viewModel.QShowCompactComparison;
+        var side = q && expandedWidth>=760 && _viewModel.Media.HasSession && _viewModel.ShowMedia;
         QPlayer.Visibility=side?Visibility.Visible:Visibility.Collapsed;
-        QShell.Margin=new Thickness(side?208:0,0,0,0);
+        QPlayer.Width=expandedWidth>=940 ? 194 : 150;
+        QShell.Margin=new Thickness(side?QPlayer.Width+14:0,0,0,0);
         if (q) FitAssistantComposer(expandedWidth-QShell.Margin.Left, expandedHeight);
         QContent.Height = qHeight;
         QContent.MaxHeight = q ? qHeight : double.PositiveInfinity;
@@ -1781,18 +1790,18 @@ public partial class IslandWindow : Window
         _collapseTimer.Stop();
         _idleTimer.Stop();
         SetDimmed(false);
-        if (MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
+        if (CompactAudio.IsVisible || MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
         if (QuoteShelf.IsMouseOver || QuoteRoll.IsMouseOver) return;
         RememberEmojiField();
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
         if (_viewModel.CompactVoiceVisible) { _viewModel.SetCompactVoiceHovered(true); return; }
-        if (_orbit == null && _peekId == null && !_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
+        if (_orbit == null && _peekId == null && !_timerPanelOpen && !_edgeWatch.IsEnabled && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
             RequestMainExpansion();
     }
 
     private void Pill_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
+        if (CompactAudio.IsVisible || MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
         _viewModel.SetCompactVoiceHovered(false);
         if (_viewModel.CompactVoiceVisible) return; // the orb manages its own hold; never dim it
         if (_viewModel.IsExpanded && _viewModel.ShowQSurface) return;
@@ -1933,11 +1942,28 @@ public partial class IslandWindow : Window
 
     // Follow the monitor that owns the foreground window.
     private string _lastFollowDevice = "";
-    private void CheckFollowScreen()
+    private bool _switchingScreen;
+    private string? _sizedDisplay;
+    private void FitDisplay(string device)
+    {
+        if(_sizedDisplay==device || PlacementEditor.IsVisible)return;
+        _sizedDisplay=device;
+        RestoreDisplaySize(device);
+    }
+
+    private async void CheckFollowScreen()
     {
         var s = _viewModel.Settings;
-        var follow = s.FollowActiveScreen || s.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase);
-        if (!follow || s.DefaultPosition == PositionMode.Manual) return;
+        var follow = s.OtherDisplays == 0 && (s.FollowActiveScreen || s.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase));
+        if(_switchingScreen || _position.TemporaryDisplay!=null || _dragging || PlacementEditor.IsVisible)return;
+        if (!follow)
+        {
+            _position.FollowDevice=null;
+            _lastFollowDevice="";
+            var chosen=_position.DisplayDevice(s);
+            if(_sizedDisplay!=chosen){FitDisplay(chosen); ApplyLayout(false);}
+            return;
+        }
         try
         {
             var fg = Interop.NativeMethods.GetForegroundWindow();
@@ -1946,12 +1972,22 @@ public partial class IslandWindow : Window
             if (dev == _lastFollowDevice || _viewModel.IsExpanded || _viewModel.InteractionProtected ||
                 GlassShell.IsMouseOver || _dragging || _orbit!=null || _peekId!=null || PlacementEditor.IsVisible) return;
             var moving=_lastFollowDevice.Length>0;
+            _switchingScreen=true;
+            if(moving && IsVisible && !_hiddenForFullscreen)
+            {
+                await PlayPointMotion(false);
+                if(!IsLoaded || _viewModel.IsExpanded || _dragging || PlacementEditor.IsVisible || _position.TemporaryDisplay!=null)return;
+                if(s.OtherDisplays != 0 || (!s.FollowActiveScreen && !s.PreferredMonitor.StartsWith("Active",StringComparison.OrdinalIgnoreCase)))return;
+                dev=System.Windows.Forms.Screen.FromHandle(Interop.NativeMethods.GetForegroundWindow()).DeviceName;
+            }
+            _position.FollowDevice=dev;
             _lastFollowDevice = dev;
-            RestoreDisplaySize(dev);
+            FitDisplay(dev);
             ApplyLayout(animate: false);
             if (moving && IsVisible && !_hiddenForFullscreen) _=PlayPointMotion(true);
         }
-        catch { }
+        catch (Exception ex) { _log.Debug($"Could not change display: {ex.Message}"); }
+        finally { _switchingScreen=false; }
     }
 
     // Drag-to-scrub playback, with the same direct click behaviour as before.
@@ -2139,7 +2175,7 @@ public partial class IslandWindow : Window
 
     private void Pill_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (MarkupHost.Child!=null || GameLevel.IsVisible) return;
+        if (CompactAudio.IsVisible || MarkupHost.Child!=null || GameLevel.IsVisible) return;
         if (WorkspaceMenuOpen) { CloseWorkspaceMenu(); e.Handled = true; return; }
         if (_flowOverlayActive || _viewModel.CompactVoiceVisible) { e.Handled = true; return; }
         if (!_timerPanelOpen && _viewModel.IsCompact)
@@ -2197,7 +2233,10 @@ public partial class IslandWindow : Window
         var s=_viewModel.Settings;
         var id=_position.DisplayDevice(s);
         s.DisplayPlacements ??= new();
-        s.DisplayPlacements[id]=new(s.IslandWidth,s.IslandHeight,s.ManualLeftPixels,s.ManualTopPixels,s.LockPosition);
+        _sizedDisplay=id;
+        var saved=s.DisplayPlacements.GetValueOrDefault(id);
+        var manual=s.DefaultPosition==PositionMode.Manual && s.ManualMonitorDeviceName==id;
+        s.DisplayPlacements[id]=new(s.IslandWidth,s.IslandHeight,manual?s.ManualLeftPixels:saved?.Left,manual?s.ManualTopPixels:saved?.Top,s.LockPosition);
         PlacementEditor.Visibility=Visibility.Collapsed;
         ApplyLayoutSettings();
         _ = _settingsService.SaveAsync(_viewModel.Settings);

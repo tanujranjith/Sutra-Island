@@ -553,6 +553,12 @@ internal static partial class UpgradeVerification
             Click("ToggleIslandButton"); await Idle();
             check(vm.IsExpanded != expanded, "Guide controls the real island expansion");
             await CaptureSutraAsync(guide, output, "welcome-live-island");
+            var fit = new DesktopPreviewWindow(editor,vm,false,island){Owner=guide,ShowActivated=false};
+            fit.UseSetup(editor,gallery);
+            fit.Show();
+            await Task.Delay(450);
+            await CaptureSutraAsync(fit,output,"welcome-fit");
+            fit.Close();
             Click("NextButton"); await Step(3);
             check(((System.Windows.Controls.TextBox)guide.FindName("PracticeText")).IsEnabled, "Dictation practice field is available");
             await CaptureSutraAsync(guide, output, "welcome-flow");
@@ -582,6 +588,29 @@ internal static partial class UpgradeVerification
             check(editor.WakeTrainingStage == WakeTrainingStage.Idle && !editor.IsWakeTraining && !editor.WakeTrainingListening,
                 "Opening training leaves the microphone idle");
             await CaptureSutraAsync(guide, output, "welcome-training");
+
+            // Exercise the sample drawer with generated meter traces. Never start capture.
+            const BindingFlags fields=BindingFlags.NonPublic|BindingFlags.Instance;
+            var active=typeof(SettingsViewModel).GetField("_wakeTrainingCancellation",fields)!;
+            var trainingProgress=typeof(SettingsViewModel).GetField("_wakeTrainingProgress",fields)!;
+            var refresh=typeof(SettingsViewModel).GetMethod("RefreshWakeTraining",fields)!;
+            using (var enrollment=new CancellationTokenSource())
+            {
+                active.SetValue(editor,enrollment);
+                trainingProgress.SetValue(editor,new WakeTrainingProgress(WakeTrainingStage.Listening,2,"Say Hey Sutra")
+                {
+                    SelectedTraces=Enumerable.Range(1,2).Select(t=>Enumerable.Range(0,24)
+                        .Select(i=>(float)Math.Abs(.7*Math.Sin((i+t)*.32))).ToArray()).ToArray()
+                });
+                refresh.Invoke(editor,null);
+                panel.ShowSamples=true;
+                await Task.Delay(450);
+                await CaptureSutraAsync(guide,output,"welcome-samples");
+                panel.ShowSamples=false;
+                active.SetValue(editor,null);
+                trainingProgress.SetValue(editor,null);
+                refresh.Invoke(editor,null);
+            }
 
             // Simulate reopening with an existing on-device profile, without opening a microphone.
             using (var training = new WakeTrainingSession())

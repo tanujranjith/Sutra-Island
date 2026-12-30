@@ -37,6 +37,37 @@ jobs:
             throw "Workspace verification exited with code $($app.ExitCode)"
           }
           Get-Content (Join-Path $env:ISLAND_PREVIEW_DATA 'captures/checks.txt') -ErrorAction Stop
+      - name: Capture additional Windows screens for the release walkthrough
+        if: always() && startsWith(github.head_ref, 'release/island-')
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $app = '.\DynamicIsland.Windows\bin\Release\net10.0-windows10.0.19041.0\win-x64\DynamicIsland.Windows.exe'
+          $env:ISLAND_PREVIEW = '1'
+          function Save-IslandScreens([string]$name, [string]$argument, [string[]]$flags) {
+            $env:ISLAND_PREVIEW_DATA = Join-Path $env:RUNNER_TEMP "island-visuals/captures/$name"
+            foreach ($flag in $flags) { Set-Item "Env:ISLAND_VERIFY_$flag" '1' }
+            try {
+              $process = Start-Process -FilePath $app -ArgumentList "--verify-$argument" -PassThru
+              if (!$process.WaitForExit(42000)) {
+                $process.Kill()
+                Write-Warning "Timed out capturing $name"
+              } elseif ($process.ExitCode -ne 0) {
+                Write-Warning "Incomplete capture for $name"
+                Get-Content (Join-Path $env:ISLAND_PREVIEW_DATA 'verification-error.txt') -ErrorAction SilentlyContinue
+              }
+            } finally {
+              foreach ($flag in $flags) { Remove-Item "Env:ISLAND_VERIFY_$flag" }
+            }
+          }
+          Save-IslandScreens setup welcome
+          Save-IslandScreens dictation upgrades @('FLOW','EDIT','BOARD')
+          Save-IslandScreens quotes upgrades @('QUOTES')
+          Save-IslandScreens settings sutra-update @('FEATURE_SETTINGS','SETTINGS_ONLY')
+          Save-IslandScreens panels command-panels
+          Save-IslandScreens alerts notification-motion
+          Save-IslandScreens timer sutra-update @('TIMER_ONLY')
+          Save-IslandScreens island upgrades
       - name: Retain isolated WPF recordings
         uses: actions/upload-artifact@v4
         if: always()

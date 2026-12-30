@@ -102,8 +102,12 @@ internal static partial class UpgradeVerification
         Invoke("PumpNotifications");
         await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
         window.InboxBubble.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-        await WaitForSutraAsync(() => window.InboxCard.IsVisible);
+        await WaitForSutraAsync(() => window.InboxCard.IsVisible && vm.UnseenCount==0);
+        await WaitForSutraAsync(()=>vm.UnseenCount==0);
+        await CaptureSutraAsync(window,output,"joined-inbox");
         check(vm.UnseenCount == 0 && vm.NotificationHistory.Count == 2, "Opening the inbox marks arrivals seen without removing history");
+        window.OrbitClose.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        await WaitForSutraAsync(()=>!window.TimerPeek.IsVisible);
         window.NotificationHistoryPopup.IsOpen = false;
         settings.ShowNotificationPreviews = false;
         vm.ClearNotificationHistoryCommand.Execute(null);

@@ -24,7 +24,9 @@ internal static partial class UpgradeVerification
         check(vm.Island.FocusSessionActive && vm.Island.Settings.FocusModeEnabled,"Focus continues in quiet mode after closing the palette");
         await Open("focus"); await CaptureSutraAsync(window,output,"command-focus"); vm.Island.EndFocusSession();
         check(!vm.Island.FocusSessionActive && !vm.Island.Settings.FocusModeEnabled,"Ending focus restores the previous disabled setting");
-        vm.Island.SetFocusMode(true); vm.Island.StartFocusSession(TimeSpan.FromSeconds(1)); await WaitForSutraAsync(()=>!vm.Island.FocusSessionActive);
+        vm.Island.SetFocusMode(true); vm.Island.StartFocusSession(TimeSpan.FromSeconds(1)); await WaitForSutraAsync(()=>vm.Island.Settings.FocusOnBreak);
+        check(vm.Island.Settings.FocusModeEnabled,"The scheduled break restores quiet mode");
+        vm.Island.EndFocusSession();
         check(!vm.Island.FocusSessionActive && vm.Island.Settings.FocusModeEnabled,"Focus expiry preserves a previously enabled quiet mode"); vm.Island.SetFocusMode(false);
         await Open("clipboard"); await vm.RefreshClipsAsync();
         check(vm.Clips.Count==2,"Clipboard panel loads recent text on demand"); vm.ClipFilter="indented";
@@ -42,9 +44,9 @@ internal static partial class UpgradeVerification
         vm.NotificationFilter=""; await Layout(); await CaptureSutraAsync(window,output,"command-notifications");
         var popup=(System.Windows.Controls.Primitives.Popup)islandWindow.FindName("NotificationHistoryPopup");
         var card=(FrameworkElement)popup.Child; card.DataContext=vm.Island;
-        card.Measure(new System.Windows.Size(380,double.PositiveInfinity)); card.Arrange(new Rect(card.DesiredSize)); card.UpdateLayout();
-        check(card.ActualWidth==380 && card.ActualHeight<480,"Legacy notification popup remains compact with dozens of entries");
-        var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(380,(int)Math.Ceiling(card.ActualHeight),96,96,System.Windows.Media.PixelFormats.Pbgra32); bitmap.Render(card);
+        card.Measure(new System.Windows.Size(390,double.PositiveInfinity)); card.Arrange(new Rect(card.DesiredSize)); card.UpdateLayout();
+        check(card.ActualWidth==390 && card.ActualHeight<480,"Legacy notification popup remains compact with dozens of entries");
+        var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)card.ActualWidth,(int)Math.Ceiling(card.ActualHeight),96,96,System.Windows.Media.PixelFormats.Pbgra32); bitmap.Render(card);
         var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
         using(var file=File.Create(Path.Combine(output,"notification-history.png"))) encoder.Save(file);
         vm.ClearPanelHistory(); check(vm.PanelNotifications.Count==0,"Clear notification history updates the panel immediately");

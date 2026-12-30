@@ -386,6 +386,10 @@ internal static partial class UpgradeVerification
             Check(!vm.MeetingDue, "Later appointments stay out of the activity row");
             Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddMinutes(4), ""));
             Check(vm.MeetingDue, "An imminent meeting activates the meeting orb");
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.MeetingOrb.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await CaptureSutraAsync(window,output,"meeting");
+            window.OrbitClose.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddHours(-2), ""));
             Check(!vm.MeetingDue, "Ended meetings are removed");
             Invoke("OnMediaChanged", null, MediaInfo.Empty);
@@ -393,8 +397,12 @@ internal static partial class UpgradeVerification
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             var dashboard = window.GraphiteDeck;
             Check(vm.IsExpanded && dashboard.Actions.Children.Count == 4, "Idle dashboard opens with four actions");
-            Invoke("OnMediaChanged", null, new MediaInfo { Title="Paused fixture", SourceAppName="Player", PlaybackState=MediaPlaybackState.Paused });
-            Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Fixture") { Hours=["10:00 20°","11:00 21°"] });
+            await CaptureSutraAsync(window,output,"idle-actions");
+            typeof(GraphiteIslandView).GetMethod("EditActions_Click",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(dashboard,[dashboard,new RoutedEventArgs()]);
+            await CaptureSutraAsync(window,output,"idle-editor");
+            dashboard.CloseDrawer();
+            Invoke("OnMediaChanged", null, new MediaInfo { Title="Midnight Crossing", Artist="Sutra", SourceAppName="Music", PlaybackState=MediaPlaybackState.Paused,CanPlayPause=true,CanPrevious=true,CanNext=true,CanSeek=true,Duration=TimeSpan.FromSeconds(251),Position=TimeSpan.FromSeconds(92) });
+            Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Seattle") { Hours=["10 AM   20°","11 AM   21°","Noon   23°","1 PM   23°"] });
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(dashboard.MediaPane.IsVisible && !dashboard.QuickPanel.IsVisible, "Paused sessions retain the player");
             settings.AlbumBackdrop = true;
@@ -408,6 +416,10 @@ internal static partial class UpgradeVerification
             }
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             settings.ShowVolume=true;
+            settings.ShowWorldClocks=true;
+            settings.WorldClockZones="Eastern Standard Time,Pacific Standard Time,India Standard Time";
+            Invoke("OnBatteryChanged",null,new BatteryState(true,84,true,true));
+            for(int i=0;i<30;i++) vm.Performance.Enqueue((Environment.TickCount64-30000+1000*i,new SystemStats(32+i%7*5,57+i%9,"1.2 MB/s",1e6+4e5*Math.Sin(i))));
             settings.ShowSystemMonitor=true;
             settings.ShowCountdown=false;
             settings.ShowNextMeeting=false;
@@ -416,6 +428,18 @@ internal static partial class UpgradeVerification
             window.ApplySettings();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await CaptureSutraAsync(window,output,"expanded-player");
+            const BindingFlags internals=BindingFlags.NonPublic|BindingFlags.Instance;
+            typeof(GraphiteIslandView).GetField("_fine",internals)!.SetValue(dashboard,true);
+            typeof(GraphiteIslandView).GetMethod("PaintTime",internals)!.Invoke(dashboard,[.4]);
+            await CaptureSutraAsync(window,output,"seeking");
+            typeof(GraphiteIslandView).GetMethod("SeekLost",internals)!.Invoke(dashboard,[dashboard,null]);
+            foreach(var (panel,name) in new[]{("Up next","queue"),("Wi-Fi","wifi")})
+            {
+                dashboard.Open(panel);
+                await Task.Delay(320);
+                await CaptureSutraAsync(window,output,name);
+                dashboard.CloseDrawer();
+            }
             dashboard.Open("Mixer");
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(dashboard.InlinePanel.IsVisible && !dashboard.HasDrawer && dashboard.MediaPane.IsVisible,"Mixer occupies the system column while playback remains visible");
@@ -425,6 +449,7 @@ internal static partial class UpgradeVerification
             vm.IsExpanded = false;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(window.CompactWash.IsVisible && window.CompactWash.Source==vm.AlbumWash,"Compact mode uses the same blurred colors");
+            await CaptureSutraAsync(window,output,"compact-wash");
             settings.AlbumBackdrop = false;
             vm.ApplySettings();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -432,20 +457,47 @@ internal static partial class UpgradeVerification
             vm.IsExpanded = true;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(!window.MediaBackdrop.IsVisible,"Disabling album colors clears the expanded background");
+            Invoke("OnAirPodsChanged",null,new AirPodsState{IsAvailable=true,IsConnected=true,ModelName="AirPods Pro",DeviceName="AirPods Pro",LeftBatteryPercent=87,RightBatteryPercent=74,CaseBatteryPercent=53,LastUpdated=DateTimeOffset.Now});
+            await CaptureSutraAsync(window,output,"oled-player");
             foreach (var panel in new[] { "Performance", "World clocks", "Battery", "Sources", "Weather" })
             {
                 dashboard.Open(panel);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Check(panel=="Sources" ? dashboard.InlinePanel.IsVisible && dashboard.InlineRows.Children.Count>0 :
                     dashboard.HasDrawer && dashboard.Strip.Children.Count >= (panel=="Weather" ? 3 : 1), $"The {panel} drawer has live content");
+                await CaptureSutraAsync(window,output,"drawer-"+panel.Replace(" ","-").ToLowerInvariant());
+                if(panel=="Performance")
+                {
+                    ((System.Windows.Controls.Button)dashboard.Strip.Children[0]).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    await CaptureSutraAsync(window,output,"drawer-graph");
+                }
                 dashboard.CloseDrawer();
             }
             window.ToggleFromShortcut();
+            Invoke("OnAirPodsChanged",null,new AirPodsState());
             using var themeClient = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
             var themeEditor = new SettingsViewModel(settings, settingsService, new StartupService(log), vm.ApplySettings,
                 () => { }, () => { }, secrets, registry, new CodexAccountCoordinator(themeClient.Client, log));
             var appearanceWindow = new SettingsWindow(themeEditor,vm,window) { Opacity = 0, ShowActivated = false };
             appearanceWindow.Show();
+            var desktop = new DesktopPreviewWindow(themeEditor,vm,true,window){Owner=appearanceWindow,Opacity=0,ShowActivated=false};
+            desktop.Show();
+            await Task.Delay(450);
+            await CaptureSutraAsync(desktop,output,"desktop-fit");
+            desktop.Close();
+            foreach(var section in new[]{"overview","content","appearance","position","activities","polling","shortcuts","advanced"})
+            {
+                typeof(SettingsWindow).GetMethod("ShowSection",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(appearanceWindow,[section]);
+                if(section=="appearance")appearanceWindow.ComparePreviewButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await CaptureSutraAsync(appearanceWindow,output,"settings-"+section);
+            }
+            var before=themeEditor.AlbumBackdropIntensity;
+            themeEditor.AlbumBackdropIntensity = 37;
+            await settingsService.SaveAsync(settings);
+            Check((await settingsService.LoadAsync()).AlbumBackdropIntensity==before,"Unrelated saves exclude previewed colors");
+            typeof(SettingsWindow).GetMethod("FinishTheme",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(appearanceWindow,[false]);
+            Check(themeEditor.AlbumBackdropIntensity==before,"Cancel restores the original appearance");
             themeEditor.AlbumBackdropIntensity = 37;
             await themeEditor.SaveAppearanceAsync("Forest");
             var storedTheme = (await settingsService.LoadAsync()).SavedThemes.Single(t => t.Name == "Forest");
@@ -458,6 +510,7 @@ internal static partial class UpgradeVerification
             appearanceWindow.Close();
             window.AdjustPlacement();
             Check(window.PlacementEditor.IsVisible && window.PlacementEditor.Width==settings.IslandWidth, "Placement opens at the current size");
+            await CaptureSutraAsync(window,output,"placement");
             window.PlacementDone(window,new RoutedEventArgs());
             Check(!window.PlacementEditor.IsVisible, "Done dismisses placement");
             var markup = new ScreenshotPreview(_=>{});
@@ -482,12 +535,15 @@ internal static partial class UpgradeVerification
             await CaptureSutraAsync(window,output,"volume");
             window.OpenCompactMixer.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Check(vm.IsExpanded && dashboard.InlinePanel.IsVisible && !window.GameLevel.IsVisible,"Compact volume opens the mixer beside the player");
-            vm.IsExpanded=false;
+            Check(!vm.IsExpanded && window.CompactAudio.IsVisible && dashboard.InlinePanel.IsVisible && !window.GameLevel.IsVisible,"Volume opens an attached compact mixer without expanding");
+            await CaptureSutraAsync(window,output,"compact-mixer");
+            dashboard.CloseDrawer();
+            Check(!window.CompactAudio.IsVisible,"Compact mixer restores the regular Island");
             settings.ShowObsRecording=true;
             Invoke("OnPrivacyChanged",null,new PrivacySensorState(false,false) { Recording=true });
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(window.RecordingSensor.IsVisible && vm.PrivacySourceNames.Contains("OBS Studio"), "Confirmed recording is attributed inline");
+            await CaptureSutraAsync(window,output,"privacy");
             Invoke("OnPrivacyChanged",null,PrivacySensorState.None);
             settings.ShowObsRecording=false;
             settings.QEnabled=true;
@@ -498,6 +554,15 @@ internal static partial class UpgradeVerification
             Check(window.QContent.IsVisible && (window.ExpandedContent.Width<940 || window.QPlayer.IsVisible),
                 "Expanded Assistant leaves the player available on a wide display");
             await CaptureSutraAsync(window,output,"assistant-player");
+            typeof(QSessionController).GetMethod("Publish",internals)!.Invoke(q,[q.Snapshot with {
+                State=QRunState.Complete, Prompt="Set volume to 64% and start a five minute timer",
+                Response="Volume set to 64%. Your five minute timer is running.", Status="Done",
+                Action=new AssistantActionFeedback(2,"timer","5 minutes",AssistantActionPhase.Succeeded,"Timer started"),
+                EarlierActions=[new AssistantActionFeedback(1,"volume","64",AssistantActionPhase.Succeeded,"Volume set to 64%",64)]
+            }]);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(vm.QHasActionFeedback && vm.QEarlierActions?.Count==1, "The Assistant retains both action results in order");
+            await CaptureSutraAsync(window,output,"assistant-steps");
             vm.ClearQ();
             vm.IsExpanded=false;
             var launcher = new CommandPalette.CommandRunner(vm,media,new PaletteAudioFixture(),timers,timerVm,new SutraPaletteHost(vm,window));
@@ -512,23 +577,40 @@ internal static partial class UpgradeVerification
             System.Windows.Controls.Button PinToggle() => (System.Windows.Controls.Button)((DockPanel)palette.HomeRows.Children[0]).Children[0];
             PressTile(PinToggle());
             var pins=(System.Windows.Controls.Primitives.UniformGrid)palette.HomeRows.Children[1];
-            PressTile((System.Windows.Controls.Button)pins.Children[0]);
+            PressTile((System.Windows.Controls.Button)((Grid)pins.Children[0]).Children[0]);
             Check(palette.HomeRows.Children.Count==4,"Select a pinned tile to swap or remove it");
             var oldPin=paletteVm.Pins[0];
             PressTile((System.Windows.Controls.Button)((WrapPanel)palette.HomeRows.Children[3]).Children[0]);
-            Check(paletteVm.Pins[0]!=oldPin,"Replacement changes the selected pin in place");
+            Check(paletteVm.Pins[0]==oldPin,"Pin replacement is a draft before Done");
             await CaptureSutraAsync(palette,output,"pin-editor");
             PressTile(PinToggle());
+            Check(paletteVm.Pins[0]!=oldPin,"Done commits the pin replacement");
             paletteVm.Query="12 in";
             Check(paletteVm.Suggestions.Count>=3 && palette.InlineAnswer.IsVisible,"A partial conversion exposes selectable equivalents");
             await CaptureSutraAsync(palette,output,"conversion");
+            paletteVm.Query="12 in to cm";
+            await CaptureSutraAsync(palette,output,"conversion-final");
             paletteVm.Query="2x + 3 = 11";
             Check(palette.InlineAnswer.IsVisible && palette.InlineAnswer.Content.ToString()!.Contains("4"),"Equation resolves beside the query");
+            await CaptureSutraAsync(palette,output,"algebra");
+            paletteVm.Query="";paletteVm.Query="48 * 25 + 80";
+            await CaptureSutraAsync(palette,output,"calculator");
             paletteVm.Query="apps";
             await Task.Delay(2000);
             Check(palette.HomeRows.IsVisible && !palette.SuggestionList.IsVisible,"Apps uses its own searchable surface");
             await CaptureSutraAsync(palette,output,"apps");
+            var catalog=(CommandPalette.WindowsAppEntry[])typeof(CommandPaletteWindow).GetField("_matches",internals)!.GetValue(palette)!;
+            if(catalog.FirstOrDefault(a=>catalog.Count(b=>b.Name.Contains(a.Name,StringComparison.OrdinalIgnoreCase))==1) is {} app)
+            {
+                paletteVm.Query="apps "+app.Name[0];
+                await Task.Delay(400);
+                await CaptureSutraAsync(palette,output,"app-list");
+                paletteVm.Query="apps "+app.Name;
+                await Task.Delay(400);
+                await CaptureSutraAsync(palette,output,"app-inline");
+            }
             palette.Close();
+            await RecordTourAsync(window,vm,timers,output,Check);
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
             window.Close();
@@ -662,6 +744,10 @@ internal static partial class UpgradeVerification
         Check(Math.Abs(shell.ActualWidth - viewport.ActualWidth) < 1, "Interrupted morph returns to the expanded bounds");
         // A single rendering tick may change the mask more than once before
         // layout settles. Record every change the attached alert strip observes.
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        window.UpdateLayout();
+        // Inline privacy indicators reserve a minimum 232 DIPs even with a narrower preference.
+        var compactTarget = window.Metrics().cW;
         var lastWidth = shell.VisibleSize.Width;
         var lastHeight = shell.VisibleSize.Height;
         var monotonicCollapse = true;
@@ -677,13 +763,13 @@ internal static partial class UpgradeVerification
         await WaitForSutraAsync(() => shell.VisibleSize.Width < shell.ActualWidth - 1); window.UpdateLayout();
         Check(expandedContent.Visibility == Visibility.Visible && !expandedContent.IsHitTestVisible,
             "Collapse keeps the outgoing content mounted and disables its controls during the shrink");
-        Check(viewport.Visibility == Visibility.Visible && shell.VisibleSize.Width > settings.IslandWidth && shell.VisibleSize.Width < shell.ActualWidth,
+        Check(viewport.Visibility == Visibility.Visible && shell.VisibleSize.Width > compactTarget && shell.VisibleSize.Width < shell.ActualWidth,
             "Collapse uses the expanded layout bounds until the morph completes");
         await WaitForSutraAsync(() => shell.UseLayoutRounding); window.UpdateLayout();
         shell.VisibleSizeChanged -= CheckCollapseBounds;
-        Check(monotonicCollapse && Math.Abs(lastWidth - settings.IslandWidth) < 1,
-            "Collapse never reports the old expanded size to the clip or alert anchors");
-        Check(Math.Abs(shell.ActualWidth - settings.IslandWidth) < 1 && compactContent.Visibility == Visibility.Visible,
+        Check(monotonicCollapse && Math.Abs(lastWidth - compactTarget) < 1,
+            $"Collapse never reports the old expanded size to the clip or alert anchors (monotone={monotonicCollapse}, width={lastWidth}, target={compactTarget})");
+        Check(Math.Abs(shell.ActualWidth - compactTarget) < 1 && compactContent.Visibility == Visibility.Visible,
             "Collapse commits the compact layout after the morph");
         Check(viewport.Visibility == Visibility.Hidden && !expandedContent.IsVisible && !expandedContent.IsHitTestVisible
             && expandedContent.IsMeasureValid && expandedContent.RenderSize.Width > 0,

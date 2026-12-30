@@ -592,6 +592,7 @@
 
     </Window.Resources>
 
+    <Grid>
     <Grid x:Name="IslandScene" Background="{x:Null}">
         <UniformGrid x:Name="WorkspaceBubbles" Visibility="Collapsed" Panel.ZIndex="9" Rows="1" Columns="4"
                      Height="112" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True"
@@ -1317,6 +1318,10 @@
                             <TextBlock Text="{Binding MediaTitle}" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}" FontSize="16" FontWeight="SemiBold"/>
                             <TextBlock Text="{Binding MediaArtist}" TextTrimming="CharacterEllipsis" Foreground="{Binding SecondaryTextBrush}" Margin="0,4,0,16"/>
                             <ProgressBar Height="3" Value="{Binding MediaProgress, Mode=OneWay}" Maximum="100"/>
+                            <DockPanel Margin="4,10,4,0" Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVisibility}}">
+                              <Button Style="{StaticResource ShelfButton}" Command="{Binding ToggleMuteCommand}" Content="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons"/>
+                              <Slider Margin="6,4" Minimum="0" Maximum="100" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" IsMoveToPointEnabled="True" ValueChanged="AssistantVolumeChanged" AutomationProperties.Name="Playback volume"/>
+                            </DockPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
                                 <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="&#xE892;" Command="{Binding PreviousCommand}" ToolTip="Previous"/>
                                 <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="{Binding PlayPauseGlyph}" Command="{Binding PlayPauseCommand}" ToolTip="Play or pause"/>
@@ -1951,7 +1956,7 @@
         </Border>
 
         <!-- Compact privacy stays minimal; expanded privacy moves into the island's Live Activity region. -->
-        <Grid x:Name="PrivacyIndicatorDot" Width="18" Height="18" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="21" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" ToolTip="{Binding PrivacyDetailText}" AutomationProperties.Name="{Binding PrivacyDetailText}">
+        <Grid x:Name="PrivacyIndicatorDot" Focusable="True" Width="18" Height="18" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="21" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="True" ToolTip="{Binding PrivacyDetailText}" AutomationProperties.Name="{Binding PrivacyDetailText}">
             <Grid.Style>
                 <Style TargetType="Grid">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -2142,13 +2147,17 @@
 
         </Grid>
 
+        <Border x:Name="CompactAudio" Panel.ZIndex="26" Visibility="Collapsed" Width="390" Height="238"
+                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Background="#000" Padding="9" CornerRadius="24"/>
         <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
             <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>
             <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
             <Border x:Name="PeekSurface" Background="Black" IsHitTestVisible="False"/>
+            <Border x:Name="JoinedService" Visibility="Collapsed" TextElement.Foreground="White" Background="Black" CornerRadius="26"/>
             <Border x:Name="OrbitBadge" Visibility="Collapsed" CornerRadius="80" IsHitTestVisible="False"/>
             <StackPanel x:Name="ActivityBody" Visibility="Collapsed" TextElement.Foreground="White">
                 <DockPanel Margin="4,0,4,8">
+                    <Image DockPanel.Dock="Left" Source="{Binding Artwork}" Width="34" Height="34" Margin="0,0,9,0" Stretch="UniformToFill" Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}"/>
                     <Button x:Name="OrbitClose" DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Click="DismissActivity" AutomationProperties.Name="Close activity"/>
                     <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Command="{Binding NextCommand}" Content="&#xE893;" FontFamily="Segoe Fluent Icons" AutomationProperties.Name="Next"/>
                     <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Command="{Binding PlayPauseCommand}" Content="{Binding PlayPauseGlyph}" FontFamily="Segoe Fluent Icons" AutomationProperties.Name="Play or pause"/>
@@ -2158,10 +2167,15 @@
                 <DockPanel>
                     <Button x:Name="ActivityPrimary" DockPanel.Dock="Right" Click="ActivityPrimaryClick" Style="{StaticResource ShelfButton}" MinWidth="76"/>
                     <Button x:Name="ActivitySecondary" DockPanel.Dock="Right" Click="ActivitySecondaryClick" Style="{StaticResource ShelfButton}" Margin="0,0,6,0"/>
+                    <Border x:Name="WatchDial" DockPanel.Dock="Left" CornerRadius="20" Height="36" Width="36" Margin="0,0,10,0"/>
                     <TextBlock x:Name="ActivityTime" VerticalAlignment="Center" FontSize="23" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                 </DockPanel>
                 <TextBlock x:Name="ActivityCaption" Margin="2,5,0,2" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="#9FDBFF"/>
                 <UniformGrid x:Name="FocusTimeline" Rows="1" Height="9" Margin="0,5"/>
+                <DockPanel x:Name="FocusBreak" Margin="0,2,0,0">
+                  <TextBlock Text="Now" Foreground="#CBB6FF"/>
+                  <TextBlock x:Name="BreakLabel" HorizontalAlignment="Right" Foreground="#7BE4BC"/>
+                </DockPanel>
                 <ScrollViewer x:Name="TransferScroll" MaxHeight="146" VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="TransferRows"/>
                 </ScrollViewer>
@@ -2274,5 +2288,6 @@
                 </DockPanel>
             </Border>
         </Popup>
+    </Grid>
     </Grid>
 </Window>

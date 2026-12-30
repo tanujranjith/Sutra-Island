@@ -13,6 +13,14 @@ namespace DynamicIsland.Windows.Views;
 
 public partial class IslandWindow
 {
+    private void AssistantVolumeChanged(object sender, RoutedPropertyChangedEventArgs<double> args)
+    {
+        if(sender is Slider slider && (slider.IsMouseCaptureWithin || slider.IsKeyboardFocusWithin) &&
+            (int)Math.Round(args.NewValue)!=_viewModel.Audio.MasterVolumePercent)
+            _viewModel.MasterLevel((int)Math.Round(args.NewValue));
+    }
+
+    private readonly List<WorkspaceTransfer> _batch = [];
     private Button? _orbit;
     private bool _latched;
     private double _originX, _activityHeight;
@@ -22,7 +30,58 @@ public partial class IslandWindow
     private readonly DispatcherTimer _orbitTick = new(){ Interval=TimeSpan.FromMilliseconds(220) };
     private readonly DispatcherTimer _leaveDelay = new(){ Interval=TimeSpan.FromMilliseconds(185) };
     private double JoinTime => _orbit == StopwatchOrb ? 240 : JoinMs;
-    private double GrowTime => _afterJoin != null ? 0 : _orbit != null ? 320 : ExpandMs;
+    private double GrowTime => _orbit != null ? 320 : ExpandMs;
+    private bool _joinedTray;
+    private bool _returningTray;
+    private double ActivityWidth => _orbit==TrayOrb ? 620 : _orbit==UpdateBubble ? 354 :
+        _orbit==InboxBubble ? 390 : Math.Max(412,GlassShell.VisibleSize.Width+56);
+
+    private void AttachService(Button source)
+    {
+        if(source==InboxBubble)
+        {
+            NotificationHistoryPopup.Child=null;
+            JoinedService.Child=InboxCard;
+            InboxCard.MaxHeight=Math.Max(96,ActualHeight-24);
+            JoinedService.Visibility=Visibility.Visible;
+        }
+        else if(source==UpdateBubble)
+        {
+            UpdateRoot.Children.Remove(UpdateProgressCard);
+            JoinedService.Child=UpdateProgressCard;
+            UpdateProgressCard.Visibility=Visibility.Visible;
+            JoinedService.Visibility=Visibility.Visible;
+        }
+        else return;
+        FitJoinedService();
+    }
+
+    private void FitJoinedService()
+    {
+        if (JoinedService.Child == null) return;
+        JoinedService.Width = JoinedService.Height = double.NaN;
+        JoinedService.Measure(new System.Windows.Size(ActivityWidth,Math.Max(96,ActualHeight-18)));
+        _activityHeight=JoinedService.DesiredSize.Height;
+    }
+
+    private void ReleaseService()
+    {
+        var child=JoinedService.Child;
+        JoinedService.Child=null;
+        JoinedService.Visibility=Visibility.Collapsed;
+        if(child==InboxCard)
+        {
+            InboxCard.MaxHeight=double.PositiveInfinity;
+            NotificationHistoryPopup.Child=InboxCard;
+            _viewModel.SetInboxOpen(false);
+        }
+        if(child==UpdateProgressCard)
+        {
+            UpdateProgressCard.Visibility=Visibility.Collapsed;
+            UpdateRoot.Children.Add(UpdateProgressCard);
+            UpdateBubble.Visibility=Visibility.Visible;
+        }
+    }
     private void InitializeOrbits()
     {
         _orbitTick.Tick += (_,_)=>RefreshOrbit();
@@ -64,7 +123,7 @@ public partial class IslandWindow
     private void DismissActivity(object sender,RoutedEventArgs e){_latched=false;MoveTimerPeek(false);}
     private bool JoinServiceBubble(Button source,Action complete)
     {
-        if (_viewModel.IsReducedMotion || !source.IsVisible) return false;
+        if (!source.IsVisible) return false;
         OpenOrbit(source,true,complete);
         return _orbit == source;
     }
@@ -75,7 +134,7 @@ public partial class IslandWindow
         if (!IsLoaded || _viewModel.IsExpanded || _viewModel.HasUrgentAlert || _hiddenForCapture ||
             WorkspaceMenuOpen || _timerPanelOpen || _flowOverlayActive || !source.IsVisible) return;
         HideTimerPeek();
-        if (source==TrayOrb) complete=()=>OpenWorkspaceMenu(false,WorkspaceTab.Tray);
+        if(source==TrayOrb) complete=()=>_joinedTray=OpenWorkspaceMenu(false,WorkspaceTab.Tray);
         _afterJoin=complete;
         _orbit=source;
         _latched=pinned;
@@ -95,13 +154,19 @@ public partial class IslandWindow
         _idleTimer.Stop();_collapseTimer.Stop();SetDimmed(false);
         PeekDial.Visibility=PeekControls.Visibility=Visibility.Collapsed;
         OrbitBadge.Visibility=TimerPeek.Visibility=Visibility.Visible;
-        _activityHeight=source==TransferOrb ? 295 : 172;
+        _activityHeight=source==FocusOrb ? 202 : 180;
+        if(source==TrayOrb)_activityHeight=Metrics().cH+281;
+        AttachService(source);
         ActivityBody.Visibility=complete==null ? Visibility.Visible : Visibility.Collapsed;
         ActivityPrimary.Visibility=Visibility.Visible;
         ActivitySecondary.Visibility=source==StopwatchOrb ? Visibility.Visible : Visibility.Collapsed;
         ActivityCaption.Foreground=Brushes.LightSkyBlue;
         ActivityTime.FontSize=source==StopwatchOrb ? 27 : 20;
-        FocusTimeline.Visibility=source==FocusOrb ? Visibility.Visible : Visibility.Collapsed;
+        _batch.Clear();
+        WatchDial.Visibility=source==StopwatchOrb?Visibility.Visible:Visibility.Collapsed;
+        WatchDial.Background=OrbitBadge.Background;
+        ActivitySecondary.Background=Brushes.DarkSlateGray;
+        FocusBreak.Visibility=FocusTimeline.Visibility=source==FocusOrb ? Visibility.Visible : Visibility.Collapsed;
         TransferScroll.Visibility=source==TransferOrb ? Visibility.Visible : Visibility.Collapsed;
         if (source==FocusOrb && FocusTimeline.Children.Count==0)
             for(int i=0;i<32;i++) FocusTimeline.Children.Add(new Border {Margin=new Thickness(1,0,1,0),CornerRadius=new CornerRadius(3)});
@@ -112,14 +177,31 @@ public partial class IslandWindow
             _orbitTick.Start();
         }
         RefreshActivityLayout();
-        PaintTimerPeek(0);
-        MoveTimerPeek(true);
+        if(_returningTray)
+        {
+            SetValue(PeekClockProperty,JoinTime+GrowTime);
+            _peekOpening=true;
+            MoveTimerPeek(false);
+        }
+        else
+        {
+            PaintTimerPeek(0);
+            MoveTimerPeek(true);
+        }
     }
 
     private bool FinishJoin()
     {
         if (_orbit==null) return false;
-        if (_afterJoin is { } next)
+        if (_orbit==InboxBubble)
+        {
+            _viewModel.SetInboxOpen(true);
+        }
+        else if (_orbit==UpdateBubble)
+        {
+            RepositionUpdateProgressCard();
+        }
+        else if (_afterJoin is { } next)
         {
             EndActivity();
             next();
@@ -138,20 +220,23 @@ public partial class IslandWindow
         SetValue(PeekClockProperty,0d);
         TimerPeek.Visibility=OrbitBadge.Visibility=ActivityBody.Visibility=Visibility.Collapsed;
         PeekDial.Visibility=PeekControls.Visibility=Visibility.Visible;
+        WatchDial.Background=null;
+        _batch.Clear();
         OrbitBadge.Background=null;
         original.Opacity=1;
+        ReleaseService();
         CompactStatusLane.Opacity=StatsStatusLane.Opacity=1;
         TransferRows.Children.Clear();
         RefreshActivityLayout();
     }
 
-    private async void ConfirmActivity(string text)
+    private async void ConfirmActivity(string text, bool success=true)
     {
-        if (!_orbitTick.IsEnabled && ActivityCaption.Foreground==Brushes.MediumSpringGreen) return;
+        if (ActivityCaption.Foreground==Brushes.MediumSpringGreen || ActivityCaption.Foreground==Brushes.Orange) return;
         _orbitTick.Stop();
         var id=_orbitVersion;
         ActivityCaption.Text=text;
-        ActivityCaption.Foreground=Brushes.MediumSpringGreen;
+        ActivityCaption.Foreground=success?Brushes.MediumSpringGreen:Brushes.Orange;
         ActivityPrimary.Visibility=ActivitySecondary.Visibility=Visibility.Collapsed;
         await Task.Delay(1450);
         if (id==_orbitVersion && _orbit!=null) { _latched=false; MoveTimerPeek(false); }
@@ -172,7 +257,8 @@ public partial class IslandWindow
             var s=_viewModel.Settings;
             ActivityTime.Text=_viewModel.FocusSessionRemaining;
             ActivityPrimary.Content=s.FocusOnBreak ? "Skip break" : "End session";
-            ActivityCaption.Text=s.FocusOnBreak ? "Break  ·  5 minutes" : "Focus    /    Next break  ·  5 min";
+            ActivityCaption.Text=s.FocusOnBreak ? "Taking a break" : "Focus until break";
+            BreakLabel.Text=s.FocusOnBreak ? "5 min break" : "Next   ·   5 min break";
             var f=1-(s.FocusSessionEndsAt!.Value-DateTimeOffset.UtcNow).TotalSeconds/Math.Max(1,s.FocusSessionDurationSeconds);
             for(int i=0;i<32;i++) ((Border)FocusTimeline.Children[i]).Background=i<f*32? Brushes.Plum : Brushes.DarkSlateBlue;
         }
@@ -187,15 +273,16 @@ public partial class IslandWindow
         }
         else if (_orbit==TransferOrb)
         {
-            var count=WorkspaceTransfers.Count(t=>t.IsBusy);
-            ActivityTime.Text=count==1 ? "1 transfer" : $"{count} transfers";
-            ActivityCaption.Text=WorkspaceTransfers.FirstOrDefault(t=>t.IsBusy)?.Status ?? "";
+            foreach (var active in WorkspaceTransfers.Where(t=>t.IsBusy))
+                if(!_batch.Contains(active)) _batch.Add(active);
+            var count = _batch.Count(t=>t.IsBusy);
+            ActivityTime.Text=_batch.Count==1 ? _batch[0].Name : $"{count} active  ·  {_batch.Count} transfers";
+            ActivityCaption.Text=count==1 ? _batch.First(t=>t.IsBusy).Status : $"{_batch.Count-count} finished";
             ActivityPrimary.Visibility=Visibility.Collapsed;
-            if (TransferRows.Children.Count!=WorkspaceTransfers.Count ||
-                TransferRows.Children.OfType<DockPanel>().Where((row,i)=>row.Tag!=WorkspaceTransfers[i]).Any())
+            if (TransferRows.Children.Count!=_batch.Count)
             {
                 TransferRows.Children.Clear();
-                foreach(var file in WorkspaceTransfers)
+                foreach(var file in _batch)
                 {
                     var row=new DockPanel{Tag=file,Margin=new Thickness(0,3,0,3)};
                     var button=new Button{Style=(Style)FindResource("ShelfButton")};
@@ -205,9 +292,16 @@ public partial class IslandWindow
                         catch {ActivityCaption.Text="Couldn’t open folder";}
                     };
                     DockPanel.SetDock(button,Dock.Right);row.Children.Add(button);
-                    row.Children.Add(new TextBlock { VerticalAlignment=VerticalAlignment.Center, TextTrimming=TextTrimming.CharacterEllipsis });
+                    var content=new StackPanel{Margin=new Thickness(0,0,10,0)};
+                    content.Children.Add(new TextBlock{TextTrimming=TextTrimming.CharacterEllipsis});
+                    content.Children.Add(new System.Windows.Controls.ProgressBar {Maximum=100,Height=4,Margin=new Thickness(0,5,0,0),Foreground=Brushes.DeepSkyBlue});
+                    row.Children.Add(content);
                     TransferRows.Children.Add(row);
                 }
+                // Size to the actual rows, respecting the three-row scroller limit.
+                TransferRows.Measure(new System.Windows.Size(Math.Max(1,ActivityWidth-44),double.PositiveInfinity));
+                _activityHeight=150+Math.Min(TransferScroll.MaxHeight,TransferRows.DesiredSize.Height);
+                if (TimerPeek.IsVisible) PaintTimerPeek((double)GetValue(PeekClockProperty));
             }
             foreach(DockPanel row in TransferRows.Children)
             {
@@ -215,9 +309,20 @@ public partial class IslandWindow
                 var action=(Button)row.Children[0];
                 action.Content=file.IsBusy?"Cancel":"Folder";
                 action.Visibility=file.IsBusy||file.CanOpenFolder ? Visibility.Visible:Visibility.Collapsed;
-                ((TextBlock)row.Children[1]).Text=$"{file.Status}  ·  {file.Name}";
+                var content=(StackPanel)row.Children[1];
+                var bar=(System.Windows.Controls.ProgressBar)content.Children[1];
+                bar.IsIndeterminate=file.IsBusy && file.IsIndeterminate;
+                bar.Value=file.CanOpenFolder?100:file.Percent;
+                bar.Foreground=file.IsBusy?Brushes.DeepSkyBlue:file.CanOpenFolder?Brushes.MediumSpringGreen:Brushes.Orange;
+                ((TextBlock)content.Children[0]).Text=$"{file.Status}  ·  {file.Name}";
             }
-            if (count==0) ConfirmActivity(WorkspaceTransfers.FirstOrDefault()?.CanOpenFolder==true?"Transfer complete":"Transfers stopped");
+            if (count==0)
+            {
+                var done=_batch.Count(t=>t.CanOpenFolder);
+                var ok=done>0 && done==_batch.Count;
+                ConfirmActivity(ok ? done==1?"Transfer complete":"All transfers complete" :
+                    $"{done} completed  ·  {_batch.Count-done} failed or canceled",ok);
+            }
         }
     }
 

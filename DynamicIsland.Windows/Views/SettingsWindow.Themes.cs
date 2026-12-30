@@ -7,11 +7,23 @@ namespace DynamicIsland.Windows.Views;
 
 public partial class SettingsWindow
 {
-    private IslandAppearance? _galleryOriginal;
+    private IslandAppearance? _galleryOriginal, _lastAppearance;
+    private bool _finishingTheme;
+    private void BeginTheme(SettingsViewModel editor)
+    {
+        if (_finishingTheme || _galleryOriginal!=null) return;
+        _galleryOriginal=_lastAppearance ?? editor.CaptureAppearance();
+        editor.SetAppearancePreview(_galleryOriginal);
+        ThemeDraftBar.Visibility=Visibility.Visible;
+    }
     private void FinishTheme(bool keep)
     {
         if(_galleryOriginal==null || DataContext is not SettingsViewModel editor) return;
-        if(!keep) editor.ApplyAppearance(_galleryOriginal);
+        _finishingTheme=true;
+        editor.SetAppearancePreview(null);
+        try { if(!keep) editor.ApplyAppearance(_galleryOriginal); }
+        finally { _finishingTheme=false; }
+        _lastAppearance=editor.CaptureAppearance();
         _galleryOriginal=null;
         ThemeDraftBar.Visibility=Visibility.Collapsed;
         _=editor.SaveAsync(false);
@@ -23,8 +35,7 @@ public partial class SettingsWindow
     private void ThemeTile_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not SettingsViewModel editor || sender is not FrameworkElement button) return;
-        _galleryOriginal ??= editor.CaptureAppearance();
-        ThemeDraftBar.Visibility=Visibility.Visible;
+        BeginTheme(editor);
         if (button.DataContext is IslandAppearance profile)
             editor.ApplyAppearance(profile);
         else if (button.Tag is string id && Enum.TryParse<Models.ThemeMode>(id, out var mode))

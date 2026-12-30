@@ -1,3 +1,29 @@
+# Sutra Island v2.2.0
+
+## Playback and controls
+
+- Open the mixer directly below the compact Island. Use the expanded player's side panel for output and app levels while music stays in view.
+- Hold the seek bar for a time ruler and slower scrubbing. Track changes now account for the artist, album, source and delayed artwork.
+- Compare world clocks with an offset, review labeled performance graphs and keep weather beside the clock.
+
+## Live activities and workspace
+
+- Bring the tray, inbox and update controls into the Island. See stopwatch hands, the next focus break and per-file progress. A canceled copy no longer produces an all-success message.
+- Preview a folder, text file, image, link or the first page of a PDF from the tray. Quick Capture stays inline. Markup closes after a successful save or copy.
+- Calendar filtering uses the meeting details available from Windows. The optional screen recording indicator supports OBS Studio only.
+
+## Commands, appearance and displays
+
+- Edit pins as a draft, close without saving or commit with Done. Filter installed apps to one inline launch action, revisit calculations and scroll longer equation steps.
+- Review Assistant actions in sequence. On supported layouts the player stays accessible beside the conversation.
+- Try a theme before saving. The Island folds away for display changes and can show a clock or player on secondary displays.
+
+## Update or roll back
+
+Open **Settings → Advanced → App Updates** and choose **Check for updates**. Download and restart to install. The same section in 2.2.0 offers **Roll back to 2.1.0**. Keep a separate backup of important settings before changing versions.
+
+---
+
 # Sutra Island v2.1.0
 
 ## Live activities

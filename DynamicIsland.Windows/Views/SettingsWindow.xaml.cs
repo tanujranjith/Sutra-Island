@@ -75,10 +75,12 @@ public partial class SettingsWindow : Window
         {
             if (IsVisible)
             {
+                _lastAppearance=settingsViewModel.CaptureAppearance();
                 if (_currentSection == "q") settingsViewModel.RefreshAvailableModels();
                 return;
             }
             StopRecordingKey();
+            FinishTheme(false);
             // The same window is reused. Never reopen on a partially faded page.
             SettlePresentation();
             _clearSearchHighlight?.Invoke();
@@ -119,7 +121,7 @@ public partial class SettingsWindow : Window
     {
         if (!IslandUpdateButton.IsEnabled || System.Windows.Application.Current is not App app || app.IsShuttingDown) return;
         if (System.Windows.MessageBox.Show(this,
-            "Restart Sutra Island with version 2.0.0? Current data stays in place. Newer preferences may be unavailable in the older version. A verified download is used if no local copy is available.",
+            "Restart Sutra Island with version 2.1.0? Current data stays in place. Newer preferences may be unavailable in the older version. A verified download is used if no local copy is available.",
             "Roll back Sutra Island", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
             != MessageBoxResult.Yes) return;
 
@@ -127,14 +129,14 @@ public partial class SettingsWindow : Window
         var receiving = true;
         try
         {
-            IslandUpdateStatus.Text = "Preparing version 2.0.0…";
+            IslandUpdateStatus.Text = "Preparing version 2.1.0…";
             SettingsUpdateMeter.Value = 0;
             SettingsUpdateMeter.Visibility = Visibility.Visible;
             var progress = new Progress<int>(percent =>
             {
                 if (!receiving) return;
                 SettingsUpdateMeter.Value = percent;
-                IslandUpdateStatus.Text = $"Preparing version 2.0.0… {percent}%";
+                IslandUpdateStatus.Text = $"Preparing version 2.1.0… {percent}%";
             });
             using var previous = await IslandUpdateService.StageAsync(IslandRollback.Previous, progress);
             receiving = false;
@@ -338,6 +340,9 @@ public partial class SettingsWindow : Window
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (IsVisible && !_finishingTheme && _lastAppearance!=null && sender is SettingsViewModel editor &&
+            editor.CaptureAppearance()!=_lastAppearance)
+            BeginTheme(editor);
         // Never carry an unsaved credential into another provider's editor.
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SettingsViewModel.QSelectedProvider)) QApiKeyBox.Clear();
     }
@@ -503,6 +508,7 @@ public partial class SettingsWindow : Window
     // hiding this modeless window. The previous fire-and-forget command could leave the panel visible.
     private async void Done_Click(object sender, RoutedEventArgs e)
     {
+        FinishTheme(true);
         if (DataContext is SettingsViewModel settings)
             await settings.SaveAsync();
         Hide();

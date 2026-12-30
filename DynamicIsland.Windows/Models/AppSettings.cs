@@ -336,6 +336,15 @@ public sealed class AppSettings
     public bool VolumeWarningEnabled { get; set; } = true;
     public int VolumeWarningThreshold { get; set; } = 60;
 
+    internal IslandAppearance? AppearanceBeforePreview {get;set;}
+    internal AppSettings ForPersistence()
+    {
+        if(AppearanceBeforePreview is not {} original)return this;
+        var snapshot=Clone();
+        original.Apply(snapshot);
+        snapshot.AppearanceBeforePreview=null;
+        return snapshot;
+    }
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 
     /// <summary>Resets every setting on this instance back to its default value (in place, so existing

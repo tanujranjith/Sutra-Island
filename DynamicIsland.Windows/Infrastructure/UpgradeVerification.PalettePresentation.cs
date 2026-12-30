@@ -38,7 +38,7 @@ internal static partial class UpgradeVerification
         var logoOrigin = logo.TranslatePoint(new System.Windows.Point(), surface);
         var queryOrigin = query.TranslatePoint(new System.Windows.Point(), surface);
         check(logo.IsVisible && ReferenceEquals(logo.Source, stillLogo) &&
-            logoOrigin.X < queryOrigin.X && Math.Abs(logoOrigin.Y - queryOrigin.Y) <= 4,
+            logoOrigin.X < queryOrigin.X && Math.Abs(logoOrigin.Y + logo.ActualHeight/2 - queryOrigin.Y - query.ActualHeight/2) <= 4,
             "The palette uses the still Sutra logo at the left of the search field");
         check(surface.Background is SolidColorBrush fill && fill.Color == Colors.Black &&
             surface.BorderBrush is SolidColorBrush rim && rim.Color == System.Windows.Media.Color.FromRgb(57, 56, 60),

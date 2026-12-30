@@ -16,7 +16,10 @@ public partial class IslandWindow
     private int _revealRevision;
     private string? _track;
     private (int Percent, bool Muted)? _audioLevel;
-    private bool PointMotion => !_viewModel.IsReducedMotion && SystemParameters.ClientAreaAnimation;
+    // Headless Windows runners disable client animations. The isolated visual test
+    // exercises the enabled path without changing any system preferences.
+    internal bool VerifyClientAnimations { get; set; }
+    private bool PointMotion => !_viewModel.IsReducedMotion && (SystemParameters.ClientAreaAnimation || VerifyClientAnimations);
 
     private bool ClockOnly => _viewModel.Settings.PinnedGlance==IslandGlance.None && !_viewModel.IsStatsStyle && _viewModel.ShowCompactMediaContent && _viewModel.ShowClock && !_viewModel.Media.HasSession &&
         !_viewModel.ShowPrivacyInUse && !_viewModel.ShowCompactRam && !_viewModel.CompactVoiceVisible && !_viewModel.ShowBanner &&
@@ -32,8 +35,8 @@ public partial class IslandWindow
         e.Handled=true;
         HideLevel();
         if (_viewModel.ShowQSurface || _viewModel.IsExpanded || _flowOverlayActive) return;
-        _viewModel.IsExpanded=true;
-        GraphiteDeck.Open("Mixer");
+        CompactAudio.Margin=new Thickness(0,Metrics().cH+12,0,0);
+        GraphiteDeck.OpenCompactAudio(CompactAudio);
     }
     private async void ShowDesktopLevel()
     {
@@ -88,7 +91,14 @@ public partial class IslandWindow
             if (_hiddenForFullscreen) RevealForGame();
             _peekUntil = now + 1050;
         }
-        if (_hiddenForFullscreen || _viewModel.IsExpanded || _timerPanelOpen || _viewModel.InteractionProtected) return;
+        if (_viewModel.IsExpanded && !_viewModel.PinExpanded && !_viewModel.InteractionProtected &&
+            !_viewModel.ShowQSurface && !GlassShell.IsMouseOver && !_timerPanelOpen && !_hiddenForFullscreen &&
+            now>=Math.Max(_peekUntil,_levelUntil))
+        {
+            _viewModel.IsExpanded=false;
+            _peekUntil=now+320;
+        }
+        if (CompactAudio.IsVisible || _hiddenForFullscreen || _viewModel.IsExpanded || _timerPanelOpen || _viewModel.InteractionProtected) return;
         if (IsMouseOver && _levelUntil == 0) _peekUntil = now + 450;
         if (now >= Math.Max(_peekUntil, _levelUntil)) CollapseForGame();
     }
@@ -130,7 +140,7 @@ public partial class IslandWindow
     internal async Task PlayPointMotion(bool opening)
     {
         var root = IslandScene;
-        if (!PointMotion || !IsVisible || _hiddenForCapture || _viewModel.IsExpanded)
+        if (!PointMotion || !IsVisible || _hiddenForCapture || (opening && _viewModel.IsExpanded))
         {
             root.RenderTransform = Transform.Identity;
             return;
@@ -184,6 +194,7 @@ public partial class IslandWindow
         if (property == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded)
         {
             HideLevel();
+            if (CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();
             if (_hiddenForFullscreen && !_hiddenForCapture) RevealForGame();
         }
         if (property == nameof(IslandViewModel.Audio))
@@ -191,7 +202,7 @@ public partial class IslandWindow
             var audio = _viewModel.Audio;
             var previous = _audioLevel;
             _audioLevel = audio.Availability == AudioAvailability.Available ? (audio.MasterVolumePercent, audio.SystemMuted) : null;
-            if (_hiddenForCapture || _viewModel.IsExpanded || _settingsWindowOpen || _flowOverlayActive || MarkupHost.Child!=null ||
+            if (_hiddenForCapture || CompactAudio.IsVisible || _viewModel.IsExpanded || _settingsWindowOpen || _flowOverlayActive || MarkupHost.Child!=null ||
                 WorkspaceMenuOpen || _timerPanelOpen || _viewModel.CompactVoiceVisible || _peekId!=null || _orbit!=null ||
                 !_viewModel.ShowVolume || _viewModel.HasUrgentAlert ||
                 previous is null || _audioLevel is null || previous == _audioLevel) return;
@@ -202,8 +213,16 @@ public partial class IslandWindow
         }
         if (property != nameof(IslandViewModel.Media)) return;
         var old = _track;
-        _track = _viewModel.Media.HasSession ? _viewModel.MediaTitle : null;
-        if (old==_track) return;
+        var media = _viewModel.Media;
+        _track = media.HasSession ? $"{media.SourceAppId}\n{media.SourceAppName}\n{media.Title}\n{media.Artist}\n{media.Album}" : null;
+        if (old==_track)
+        {
+            if (!ReferenceEquals(_lastCover,media.Artwork) && PointMotion)
+                Dispatcher.BeginInvoke(CacheTrack,DispatcherPriority.ContextIdle);
+            _lastCover=media.Artwork;
+            return;
+        }
+        _lastCover=media.Artwork;
         if ((old==null || _track==null) && IsLoaded && !_viewModel.IsExpanded) ApplyLayout(animate:true);
         if (old!=null && _track!=null && IsVisible && !_viewModel.IsExpanded && PointMotion && _previousMedia!=null)
         {
@@ -219,6 +238,7 @@ public partial class IslandWindow
             Dispatcher.BeginInvoke(CacheTrack,DispatcherPriority.ContextIdle);
     }
 
+    private byte[]? _lastCover;
     private int _trackRevision;
     private System.Windows.Media.Imaging.RenderTargetBitmap? _previousMedia;
     private void CacheTrack()

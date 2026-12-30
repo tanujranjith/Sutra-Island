@@ -84,6 +84,11 @@ public partial class IslandWindow
         GraphiteDeck.HeaderUpdateMeter.Value = UpdateMeter.Value;
         UpdateActions.Visibility = Visibility.Visible;
         UpdatePrimary.Content = ready ? "Restart Island" : "Retry";
+        if (JoinedService.Child == UpdateProgressCard)
+        {
+            FitJoinedService();
+            PaintTimerPeek((double)GetValue(PeekClockProperty));
+        }
         SetUpdateAccent((int)UpdateMeter.Value, ready ? System.Windows.Media.Brushes.Aquamarine : System.Windows.Media.Brushes.Orange);
     }
 
@@ -93,6 +98,7 @@ public partial class IslandWindow
 
     private void CollapseUpdate()
     {
+        if (_orbit==UpdateBubble) { _latched=false; MoveTimerPeek(false);return; }
         UpdateProgressCard.Visibility = Visibility.Collapsed;
         UpdateBubble.Visibility = Visibility.Visible;
         RepositionUpdateProgressCard();
@@ -132,7 +138,7 @@ public partial class IslandWindow
 
     private CustomPopupPlacement[] PlaceUpdateShelf(Size popup, Size target, Point offset)
     {
-        if (UpdateProgressCard.Visibility == Visibility.Visible)
+        if (_orbit!=UpdateBubble && UpdateProgressCard.Visibility == Visibility.Visible)
             return [new(new Point((target.Width - popup.Width) / 2, 0), PopupPrimaryAxis.Horizontal)];
         var y = (target.Height - popup.Height) / 2;
         return [
@@ -161,6 +167,7 @@ public partial class IslandWindow
             && _viewModel.IsCompact && CanShowUpdatePopup();
         if (show && !UpdateProgressPopup.IsOpen)
             UpdateProgressPopup.CustomPopupPlacementCallback = PlaceUpdateShelf;
+        if (!show && _orbit==UpdateBubble) EndActivity();
         UpdateProgressPopup.IsOpen = show;
         if (!show || _viewModel.IsReducedMotion)
         {

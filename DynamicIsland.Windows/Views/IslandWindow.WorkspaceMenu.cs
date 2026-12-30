@@ -82,7 +82,7 @@ public partial class IslandWindow
         && !_viewModel.ShowQSurface && !_viewModel.IsQActive && !_viewModel.CompactVoiceVisible
         && !_viewModel.HasUrgentAlert && !_viewModel.ShowBanner && !_viewModel.QShowCompactComparison
         && !OutputDevicePopup.IsOpen && _openIslandMenus.Count == 0 && !UpdateConfirmation.IsVisible
-        && !UpdateAvailablePopup.IsOpen && !_viewModel.TimerEditorOpen && !_viewModel.Settings.AlwaysExpanded
+        && !UpdateAvailablePopup.IsOpen && !_viewModel.TimerEditorOpen
         && _flow?.HasHeldText != true;
 
     internal bool OpenWorkspaceMenu(bool keyboard = false, WorkspaceTab? direct = null)
@@ -90,7 +90,7 @@ public partial class IslandWindow
         if (!IsLoaded || !IsVisible || !CanOpenWorkspace || WorkspaceMenuOpen) return false;
         HideTimerPeek();
         var area = AvailableWorkArea;
-        if (area.Width < 420 || area.Height < 24 + 281 + Metrics(area).cH) return false;
+        if (direct!=WorkspaceTab.Capture && (area.Width < 420 || area.Height < 24 + 281 + Metrics(area).cH)) return false;
         _workspaceStage = WorkspaceStage.Choices;
         SyncUpdateProgressCard();
         ++_workspaceGeneration;
@@ -216,8 +216,24 @@ public partial class IslandWindow
         if (!OpenWorkspaceMenu(true, WorkspaceTab.Capture))
         {
             _returnToDashboard = false;
-            ShowWorkspace(WorkspaceTab.Capture);
+            // A shortcut must never launch a separate notes window over another transient surface.
+            _=RetryCaptureAsync();
         }
+    }
+
+    private int _captureRequest;
+    private async Task RetryCaptureAsync()
+    {
+        int request=++_captureRequest;
+        for(int i=0;i<25 && IsLoaded && !WorkspaceMenuOpen;i++)
+        {
+            await Task.Delay(150);
+            if(request!=_captureRequest || WorkspaceMenuOpen || !IsLoaded)return;
+            if(!CanOpenWorkspace)continue;
+            _returnToDashboard=_viewModel.IsExpanded;
+            if(OpenWorkspaceMenu(true,WorkspaceTab.Capture))return;
+        }
+        if(IsLoaded && !WorkspaceMenuOpen) ShowWorkspaceMessage("Finish the current action, then open Quick Capture.");
     }
 
     private void PresentWorkspace(WorkspaceTab tab)
@@ -310,6 +326,8 @@ public partial class IslandWindow
     {
         if (!WorkspaceMenuOpen) return;
         var restore = _returnToDashboard;
+        var reverse=_joinedTray;
+        _joinedTray=false;
         ResetWorkspaceMenu();
         _returnToDashboard = false;
         if (restore && IsVisible && !_flowOverlayActive && !_viewModel.IsExpanded)
@@ -321,6 +339,12 @@ public partial class IslandWindow
         _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
         if (!IsVisible) { ApplyLayout(animate: false); return; }
         RefreshWorkspaceMenuLayout();
+        if(reverse && !restore && !_viewModel.IsReducedMotion && WorkspaceTray.Count>0)
+        {
+            RefreshActivityLayout();
+            _returningTray=true;
+            try { OpenOrbit(TrayOrb,true); } finally { _returningTray=false; }
+        }
         if (!GlassShell.IsMouseOver) Pill_MouseLeave(this, null!);
     }
 

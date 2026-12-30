@@ -20,6 +20,9 @@ public partial class CommandPaletteWindow
 {
     private readonly WindowsLauncher _launcher = new();
     private readonly List<(string Expression,string Value)> _answers = [];
+    private List<string>? _pinDraft;
+    private List<string> Pins => _pinDraft ?? _viewModel.Pins;
+    private (string Expression,string Value)? _pendingAnswer;
     private bool _editingPins, _appsMode, _startingApp;
     private string? _swapPin;
     private int _generation, _appIndex, _page;
@@ -57,6 +60,7 @@ public partial class CommandPaletteWindow
 
     private void SelectQuery(string text)
     {
+        _pinDraft=null;
         _editingPins=false;
         _swapPin=null;
         RecallCommand(text);
@@ -70,7 +74,13 @@ public partial class CommandPaletteWindow
         _appsMode = !_viewModel.HasPanel && (query.Equals("apps",StringComparison.OrdinalIgnoreCase) ||
             query.StartsWith("apps ",StringComparison.OrdinalIgnoreCase));
         var home = query.Length==0 && !_viewModel.HasPanel;
-        if (!home) { _editingPins=false; _swapPin=null; }
+        if (!home) { _pinDraft=null; _editingPins=false; _swapPin=null; }
+        InlineLaunch.Visibility=Visibility.Collapsed;
+        if (_pendingAnswer is { } old && !query.StartsWith(old.Expression,StringComparison.Ordinal))
+        {
+            AddAnswer(old.Expression,old.Value);
+            _pendingAnswer=null;
+        }
         _matches=[];
         _appButtons.Clear();
         _page=_appIndex=0;
@@ -85,10 +95,25 @@ public partial class CommandPaletteWindow
         if (home)
         {
             Header(_editingPins ? (_swapPin==null?"Drag to reorder or select a pin to replace":"Choose a replacement below") : "Pinned",
-                _editingPins?"Done":"Edit",()=>{ _editingPins=!_editingPins; _swapPin=null; RefreshHome(); QueryBox.Focus(); });
+                _editingPins?"Done":"Edit",async ()=>{
+                    if(_editingPins)
+                    {
+                        var original=_viewModel.Pins.ToList();
+                        _viewModel.Pins.Clear(); _viewModel.Pins.AddRange(Pins);
+                        try { await _viewModel.SavePinsAsync(); }
+                        catch(Exception)
+                        {
+                            _viewModel.Pins.Clear(); _viewModel.Pins.AddRange(original);
+                            Header("Couldn’t save pins. Try again."); return;
+                        }
+                        _pinDraft=null;
+                    }
+                    else _pinDraft=[.._viewModel.Pins];
+                    _editingPins=!_editingPins; _swapPin=null; RefreshHome(); QueryBox.Focus();
+                });
             var pins=new UniformGrid {Columns=5};
             HomeRows.Children.Add(pins);
-            foreach(var id in _viewModel.Pins.Distinct())
+            foreach(var id in Pins.Distinct())
             {
                 var cmd=CommandCatalog.All.FirstOrDefault(c=>c.Id.ToString()==id);
                 if(cmd==null) continue;
@@ -98,20 +123,29 @@ public partial class CommandPaletteWindow
                     if(cmd.Id!=PaletteCommand.ListApps) _=ExecuteAsync();
                     else RecallCommand("apps ");
                 },new CommandPaletteSuggestion(cmd).Glyph);
-                if (_editingPins) WirePin(tile,id);
-                pins.Children.Add(tile);
+                if (!_editingPins) {pins.Children.Add(tile); continue;}
+                WirePin(tile,id);
+                var holder=new Grid();
+                holder.Children.Add(tile);
+                var minus=Tile("−",()=>{Pins.Remove(id); RefreshPins();});
+                minus.Width=minus.Height=24; minus.Padding=new Thickness(0);
+                minus.HorizontalAlignment=HorizontalAlignment.Right;
+                minus.VerticalAlignment=VerticalAlignment.Top;
+                minus.ToolTip="Unpin "+cmd.Name;
+                System.Windows.Automation.AutomationProperties.SetName(minus,"Unpin "+cmd.Name);
+                holder.Children.Add(minus);
+                pins.Children.Add(holder);
             }
             if (_editingPins)
             {
-                if (_swapPin is string remove)
-                    HomeRows.Children.Add(Tile("Remove selected pin",()=>{_viewModel.Pins.Remove(remove); SavePins();}));
+                Header(_swapPin==null?"Available commands":"Replace with");
                 var options=new WrapPanel();
-                foreach(var cmd in CommandCatalog.All.Where(c=>!_viewModel.Pins.Contains(c.Id.ToString())))
+                foreach(var cmd in CommandCatalog.All.Where(c=>!Pins.Contains(c.Id.ToString())))
                     options.Children.Add(Tile(cmd.Name,()=>{
-                        var slot=_swapPin==null?-1:_viewModel.Pins.IndexOf(_swapPin);
-                        if(slot<0) _viewModel.Pins.Add(cmd.Id.ToString());
-                        else _viewModel.Pins[slot]=cmd.Id.ToString();
-                        SavePins();
+                        var slot=_swapPin==null?-1:Pins.IndexOf(_swapPin);
+                        if(slot<0) Pins.Add(cmd.Id.ToString());
+                        else Pins[slot]=cmd.Id.ToString();
+                        RefreshPins();
                     }));
                 HomeRows.Children.Add(options);
                 return;
@@ -144,21 +178,20 @@ public partial class CommandPaletteWindow
         };
         tile.AllowDrop=true;
         tile.Drop+=(_,e)=>{
-            var pins=_viewModel.Pins;
+            var pins=Pins;
             if(e.Data.GetData("Sutra.Pin") is not string source || source==id || !pins.Contains(source)) return;
             var index=pins.IndexOf(id);
             pins.Remove(source);
             pins.Insert(index,source);
-            SavePins();
+            RefreshPins();
             e.Handled=true;
         };
     }
 
-    private async void SavePins()
+    private void RefreshPins()
     {
         _swapPin=null;
-        try { await _viewModel.SavePinsAsync(); }
-        catch(Exception) { Header("Couldn't save your pins. Try again."); }
+        RefreshHome();
     }
 
     private void ShowAnswer()
@@ -167,25 +200,45 @@ public partial class CommandPaletteWindow
         OpenGoogleSearch.Visibility=OpenAiSearch.Visibility=value==null?Visibility.Visible:Visibility.Collapsed;
         InlineAnswer.Visibility=value!=null?Visibility.Visible:Visibility.Collapsed;
         if(value==null) return;
-        InlineAnswer.Content="=  "+value;
+        var expression=_viewModel.Query.Trim();
+        if (_viewModel.Suggestions.Count==1 && expression.Length>1 && expression.Any(c=>"+-*/^=×÷".Contains(c)))
+            _pendingAnswer=(expression,value);
+        string next="=  "+value;
+        var old=InlineAnswer.Content as string;
+        InlineAnswer.Content=next;
         InlineAnswer.ToolTip=value+"   ·   Enter to copy";
-        if(SystemParameters.ClientAreaAnimation)
+        if(old!=next && SystemParameters.ClientAreaAnimation && !_viewModel.Island.IsReducedMotion)
         {
+            var duration=TimeSpan.FromMilliseconds(175);
+            if(old!=null)
+            {
+                OutgoingAnswer.Text=old;
+                OutgoingAnswer.Foreground=InlineAnswer.Foreground;
+                var exit=new TranslateTransform();
+                OutgoingAnswer.RenderTransform=exit;
+                exit.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(0,-20,duration));
+                OutgoingAnswer.BeginAnimation(OpacityProperty,new DoubleAnimation(1,0,duration));
+            }
             var move=new TranslateTransform();
             InlineAnswer.RenderTransform=move;
-            move.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(5,0,TimeSpan.FromMilliseconds(115)));
+            move.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(20,0,duration));
+            InlineAnswer.BeginAnimation(OpacityProperty,new DoubleAnimation(0,1,duration));
         }
     }
 
     private void CopyInline(object sender,RoutedEventArgs e) => _=ExecuteAsync();
     private void RememberAnswer(string value)
     {
-        var expression=_viewModel.SelectedSuggestion?.Description ?? _viewModel.Query;
+        AddAnswer(_viewModel.SelectedSuggestion?.Description ?? _viewModel.Query,value);
+        _pendingAnswer=null;
+        RefreshHome();
+        InlineAnswer.Content="✓   Copied   "+value;
+    }
+    private void AddAnswer(string expression,string value)
+    {
         _answers.RemoveAll(item=>item.Expression==expression);
         _answers.Insert(0,(expression,value));
         if(_answers.Count>12) _answers.RemoveAt(12);
-        RefreshHome();
-        InlineAnswer.Content="✓   Copied   "+value;
     }
 
     private async Task LoadAppsAsync(string filter,int generation)
@@ -211,6 +264,16 @@ public partial class CommandPaletteWindow
         HomeRows.Children.Clear();
         _appButtons.Clear();
         var visible=_matches.Skip(_page*PageSize).Take(PageSize).ToArray();
+        if (_matches.Length==1)
+        {
+            HomeScroll.Visibility=Visibility.Collapsed;
+            OpenGoogleSearch.Visibility=OpenAiSearch.Visibility=Visibility.Collapsed;
+            InlineLaunch.Content="Open   "+_matches[0].Name+"   ↵";
+            InlineLaunch.ToolTip=_matches[0].Name;
+            InlineLaunch.Visibility=Visibility.Visible;
+            _appButtons.Add(InlineLaunch);
+            return;
+        }
         Header(_matches.Length==0 ? "No matching apps" : _matches.Length==1 ? "Enter to open" :
             $"Installed apps    {_page*PageSize+1}–{_page*PageSize+visible.Length} of {_matches.Length}");
         var filtered=_viewModel.Query.Trim().Length>4;
@@ -268,6 +331,10 @@ public partial class CommandPaletteWindow
             else _appButtons[i].ClearValue(BackgroundProperty);
     }
 
+    private void OpenOnlyMatch(object sender,RoutedEventArgs e)
+    {
+        if (_appsMode && _matches.Length==1) _=LaunchAsync(_matches[0]);
+    }
     private async Task LaunchAsync(WindowsAppEntry app)
     {
         if(_startingApp) return;
@@ -277,6 +344,8 @@ public partial class CommandPaletteWindow
         if (result.Success && _appsMode && IsVisible)
         {
             HomeRows.Children.Clear();
+            InlineLaunch.Visibility=Visibility.Collapsed;
+            HomeScroll.Visibility=Visibility.Visible;
             Header("✓   Opened "+app.Name);
             var version=_generation;
             await Task.Delay(600);

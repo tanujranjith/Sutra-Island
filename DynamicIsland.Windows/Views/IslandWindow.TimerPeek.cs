@@ -123,7 +123,7 @@ public partial class IslandWindow
         var edge = center + GlassShell.VisibleSize.Width / 2;
         var orb = initial + (edge + radius - 3 - initial) * join;
         var start = center - GlassShell.VisibleSize.Width / 2;
-        var width = _orbit == null ? Math.Max(360, initial + radius - start) : Math.Min(ActualWidth - 12, Math.Max(412, GlassShell.VisibleSize.Width + 56));
+        var width = _orbit == null ? Math.Max(360, initial + radius - start) : Math.Min(ActualWidth - 12, ActivityWidth);
         var left = start + (center - width / 2 - start) * expand;
         var right = orb + radius + (center + width / 2 - orb - radius) * expand;
         var height = Math.Max(cy - 8, radius) * 2;
@@ -159,6 +159,12 @@ public partial class IslandWindow
 
         if (_orbit != null)
         {
+            if(JoinedService.Child!=null)
+            {
+                Place(JoinedService,center-width/2,top,width,_activityHeight);
+                JoinedService.Opacity=Ease((expand-.52)/.48);
+                JoinedService.IsHitTestVisible=expand>.9;
+            }
             Place(OrbitBadge, orb-radius, cy-radius, 2*radius, 2*radius);
             OrbitBadge.Opacity = 1 - Ease(expand/.62);
             ActivityBody.Width = Math.Max(1,width-44);

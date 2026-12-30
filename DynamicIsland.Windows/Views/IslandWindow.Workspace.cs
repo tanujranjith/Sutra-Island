@@ -249,6 +249,7 @@ public partial class IslandWindow
     {
         var transfer = new WorkspaceTransfer(Path.GetFileName(destination), Path.GetDirectoryName(destination)!);
         WorkspaceTransfers.Insert(0, transfer);
+        if (_orbit==TransferOrb && _orbitTick.IsEnabled) RefreshOrbit();
         foreach (var old in WorkspaceTransfers.Where(t => !t.IsBusy).Skip(30).ToArray()) WorkspaceTransfers.Remove(old);
         RefreshWorkspaceGlance();
         var progress = new Progress<int?>(value =>
