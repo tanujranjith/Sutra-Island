@@ -25,19 +25,36 @@ internal static partial class UpgradeVerification
         }
         async Task Film(string name,int duration)
         {
+            var frames = new List<(long Time, System.Windows.Media.Imaging.RenderTargetBitmap Frame)>();
             var timer=System.Diagnostics.Stopwatch.StartNew();
             do
             {
-                await Shot($"{name}-{timer.ElapsedMilliseconds:0000}");
-                await Task.Delay(23);
+                await Dispatcher.Yield(DispatcherPriority.Render);
+                island.UpdateLayout();
+                var stamp=timer.ElapsedMilliseconds;
+                if (stamp >= duration && frames.Count != 0) break;
+                var frame=new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(island.ActualWidth),
+                    (int)Math.Ceiling(island.ActualHeight),96,96,System.Windows.Media.PixelFormats.Pbgra32);
+                frame.Render((System.Windows.Media.Visual)island.Content);
+                frames.Add((stamp,frame));
+                await Task.Delay(12);
             }while(timer.ElapsedMilliseconds<duration);
+            // Encoding inside the sampling loop would skip motion on the CI desktop.
+            foreach(var (stamp,frame) in frames)
+            {
+                var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
+                png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(frame));
+                using var file=File.Create(Path.Combine(output,$"{name}-{stamp:0000}.png"));
+                png.Save(file);
+            }
         }
+        island.VerifyClientAnimations=true;
         vm.IsExpanded=false;
         vm.Settings.AnimationIntensity=AnimationIntensity.Normal;
         vm.ApplySettings();island.ApplySettings();
         await Task.Delay(550);
         var point=island.PlayPointMotion(false);
-        await Film("point-close",230);await point;
+        await Film("point-close",221);await point;
         point=island.PlayPointMotion(true);
         await Film("point-open",385);await point;
         Run("CacheTrack");
@@ -70,6 +87,7 @@ internal static partial class UpgradeVerification
         Run("MoveTimerPeek",false);
         await Film("detach",525);
         timers.CancelTimer();
+        island.VerifyClientAnimations=false;
         vm.Settings.AnimationIntensity=AnimationIntensity.Reduced;
         vm.ApplySettings();island.ApplySettings();
         timers.SetAlarm(9,30,false,"Stand-up");

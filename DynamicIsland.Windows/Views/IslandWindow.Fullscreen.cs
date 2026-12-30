@@ -16,7 +16,10 @@ public partial class IslandWindow
     private int _revealRevision;
     private string? _track;
     private (int Percent, bool Muted)? _audioLevel;
-    private bool PointMotion => !_viewModel.IsReducedMotion && SystemParameters.ClientAreaAnimation;
+    // Headless Windows runners disable client animations. The isolated visual test
+    // exercises the enabled path without changing any system preferences.
+    internal bool VerifyClientAnimations { get; set; }
+    private bool PointMotion => !_viewModel.IsReducedMotion && (SystemParameters.ClientAreaAnimation || VerifyClientAnimations);
 
     private bool ClockOnly => _viewModel.Settings.PinnedGlance==IslandGlance.None && !_viewModel.IsStatsStyle && _viewModel.ShowCompactMediaContent && _viewModel.ShowClock && !_viewModel.Media.HasSession &&
         !_viewModel.ShowPrivacyInUse && !_viewModel.ShowCompactRam && !_viewModel.CompactVoiceVisible && !_viewModel.ShowBanner &&
