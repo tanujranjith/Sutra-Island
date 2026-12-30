@@ -1,5 +1,7 @@
 # Privacy indicators · 4 of 7
 
+Approved C · Inline icons. A and B are archived alternatives. Use a distinct icon for each active sensor. Hover or keyboard focus reveals the app and sensor, then leaving restores the track. No separate orb or extra row.
+
 [Compare the three animations](Compare-ABC.mp4)
 
 All three concepts use the same example. During playback, Discord starts using the microphone, Teams starts using the camera and OBS Studio begins recording the screen. Each indicator disappears when its activity ends.
