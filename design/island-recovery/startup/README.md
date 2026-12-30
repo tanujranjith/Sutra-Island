@@ -1,5 +1,7 @@
 # Startup and shutdown · 5 of 7
 
+Approved A · From a point. B and C are archived alternatives. Use the saved display and position for the whole transition.
+
 [Compare all three at normal speed, then half speed](Compare-ABC.mp4)
 
 Each loop shows opening Sutra Island, resting on the approved compact clock and quitting the app. These are motion previews. The clock is an example of the idle state. A live media session should open directly to the player.
