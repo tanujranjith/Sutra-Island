@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Idle layout B](idle/B-Shortcuts.gif) shows four customizable quick actions in the expanded player area only when there is no media session. Keep paused sessions visible and the dashboard fixed. Native implementation pending.
 * [Long titles A](long-titles/A-Scroll.gif) scroll once horizontally only when the compact title overflows. Keep the artist and status indicators stationary. Flatten multiline media metadata before layout in every player. Use an ellipsis for reduced motion and expanded titles.
 * [Playback controls](playback-hover/Expanded-Only.gif) appear only in the full Expanded B dashboard. Preserve compact track information and transition D. No inline hover controls or intermediate mini player.
 * [Compact track transition D](track-changes/D-Horizontal.gif) slides artwork, title and artist left together. Keep pill dimensions, waveform and duration positions fixed. Update colors and duration with the incoming track. Native animation pending.
