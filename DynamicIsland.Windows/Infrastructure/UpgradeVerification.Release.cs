@@ -14,7 +14,7 @@ internal static partial class UpgradeVerification
         async Task Idle() { await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); island.UpdateLayout(); }
         vm.Settings.AnimationIntensity=AnimationIntensity.Normal;
         vm.Settings.ExpandOnHover=false;
-        vm.Settings.StackActivityBubbles=false;
+        vm.Settings.StackActivityBubbles=true;
         vm.IsExpanded=false;
         vm.ApplySettings();island.ApplySettings();
         await island.SetWorkspacePinAsync(IslandGlance.Clock);
@@ -53,8 +53,24 @@ internal static partial class UpgradeVerification
         vm.Settings.AnimationIntensity=AnimationIntensity.Reduced;
         vm.ApplySettings(); island.ApplySettings();
         var prior=vm.FocusModeEnabled;
+        var previous=new WorkspaceTransfer("Notes.txt","");previous.Finish("Complete",true);
+        var failed=new WorkspaceTransfer("Storyboards.zip","");failed.Report(37);
+        var success=new WorkspaceTransfer("Cover.png","");success.Report(82);
+        island.WorkspaceTransfers.Insert(0,previous);
+        island.WorkspaceTransfers.Insert(0,failed);
+        island.WorkspaceTransfers.Insert(0,success);
         vm.StartFocusSession(TimeSpan.FromMinutes(25));
         await Idle();
+        await CaptureSutraAsync(island,output,"stack");
+        Click(island.TransferOrb);
+        await Idle();
+        check(island.TransferRows.Children.Count==2,"Queue shows active batch without old transfers");
+        await CaptureSutraAsync(island,output,"transfer");
+        failed.Finish("Canceled");success.Finish("Complete",true);
+        await WaitForSutraAsync(()=>island.ActivityCaption.Text.Contains("failed or canceled"));
+        check(island.ActivityCaption.Text.StartsWith("1 completed"),"Mixed results cannot report successful completion");
+        await CaptureSutraAsync(island,output,"mixed");
+        Click(island.OrbitClose);
         Click(island.FocusOrb);
         await Idle();
         check(island.FocusTimeline.IsVisible && island.FocusTimeline.Children.Count==32 && island.ActivityCaption.Text.Contains("break"),"Focus opens the segmented timeline with break status");

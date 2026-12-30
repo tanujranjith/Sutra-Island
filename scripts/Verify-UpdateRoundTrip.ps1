@@ -9,9 +9,9 @@ $env:ISLAND_PREVIEW = '1'
 $env:ISLAND_PREVIEW_DATA = $profileRoot
 $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = Join-Path $root 'runtime'
 $target = Join-Path $root 'SutraIsland.exe'
-$stableHash = 'c1e7c328d080af1bf75ce7fee3eb72369980af0c6210db7f32dc9d4b504bf791'
-Invoke-WebRequest 'https://github.com/tanujranjith/Sutra-Island/releases/download/v2.0.0/DynamicIsland.exe' -OutFile $target
-if ((Get-FileHash $target).Hash -ne $stableHash) { throw 'Wrong v2.0.0 digest' }
+$stableHash = 'a2ab4d6cff054c62c0537b34b71286c10498746d5db3f1eabaf7ab7af4beacc2'
+Invoke-WebRequest 'https://github.com/tanujranjith/Sutra-Island/releases/download/v2.1.0/DynamicIsland.exe' -OutFile $target
+if ((Get-FileHash $target).Hash -ne $stableHash) { throw 'Wrong v2.1.0 digest' }
 $settingsPath = Join-Path $profileRoot 'settings.json'
 @{ HasOnboarded=$true; LaunchOnStartup=$false; Theme=5; AlbumBackdrop=$false; IslandWidth=332; SchemaVersion=18 } |
     ConvertTo-Json | Set-Content $settingsPath
@@ -50,7 +50,7 @@ try {
     Start-Sleep -Seconds 6
     Test-UpdateHandoff $Candidate (Get-FileHash $Candidate).Hash
     if (!(Get-ChildItem (Join-Path $profileRoot 'Recovery') -Filter 'before-update-to-*.json')) { throw 'Missing preferences snapshot' }
-    Test-UpdateHandoff (Join-Path $profileRoot 'Recovery/SutraIsland-2.0.0.exe') $stableHash
+    Test-UpdateHandoff (Join-Path $profileRoot 'Recovery/SutraIsland-2.1.0.exe') $stableHash
 } finally {
     Get-PreviewProcess | ForEach-Object { $_.Kill() }
 }

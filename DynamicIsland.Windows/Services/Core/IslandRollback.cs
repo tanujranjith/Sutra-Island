@@ -8,12 +8,12 @@ namespace DynamicIsland.Windows.Services;
 // a cached executable or a release URL supplied by an editable preference.
 internal static class IslandRollback
 {
-    internal static readonly IslandUpdate Previous = new(new Version(2, 0, 0, 0),
-        new Uri("https://github.com/tanujranjith/Sutra-Island/releases/download/v2.0.0/DynamicIsland.exe"),
-        237690655, Convert.FromHexString("c1e7c328d080af1bf75ce7fee3eb72369980af0c6210db7f32dc9d4b504bf791"));
+    internal static readonly IslandUpdate Previous = new(new Version(2, 1, 0, 0),
+        new Uri("https://github.com/tanujranjith/Sutra-Island/releases/download/v2.1.0/DynamicIsland.exe"),
+        237780767, Convert.FromHexString("a2ab4d6cff054c62c0537b34b71286c10498746d5db3f1eabaf7ab7af4beacc2"));
 
     private static string Folder => Path.Combine(AppDataPaths.Root, "Recovery");
-    private static string PreviousApp => Path.Combine(Folder, "SutraIsland-2.0.0.exe");
+    private static string PreviousApp => Path.Combine(Folder, "SutraIsland-2.1.0.exe");
 
     internal static void BackupPreferences(string name)
     {

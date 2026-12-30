@@ -220,7 +220,7 @@ public partial class CommandPaletteWindow : Window
     }
 
     public void PrepareForShow()
-    { ResetSearch(); if (_viewModel.HasPanel || _viewModel.Query.Length != 0 || _viewModel.HasStatus) _viewModel.Reset(); Width = 640; ApplyCaptureAffinity(); RefreshSearchAvailability(); }
+    { _editingPins=false;_pinDraft=null;_swapPin=null;ResetSearch(); if (_viewModel.HasPanel || _viewModel.Query.Length != 0 || _viewModel.HasStatus) _viewModel.Reset(); Width = 640; ApplyCaptureAffinity(); RefreshSearchAvailability(); }
     public void WarmLayout()
     {
         // Measure and render the content offscreen. Measuring a hidden Window alone

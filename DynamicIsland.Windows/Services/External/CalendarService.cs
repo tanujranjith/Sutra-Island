@@ -75,7 +75,10 @@ public sealed partial class CalendarService : IDisposable
         {
             var appts = await _store.FindAppointmentsAsync(DateTimeOffset.Now.AddDays(-1), TimeSpan.FromHours(42));
             if (!_enabled || generation != _generation) return;
-            var next = appts.Where(a => a.StartTime + a.Duration > DateTimeOffset.Now && !a.AllDay).OrderBy(a => a.StartTime).FirstOrDefault();
+            var next = appts.Where(a => a.StartTime + a.Duration > DateTimeOffset.Now && !a.AllDay && a.UserResponse != AppointmentParticipantResponse.Declined &&
+                !a.Subject.StartsWith("Canceled:",StringComparison.OrdinalIgnoreCase) &&
+                !a.Subject.StartsWith("Cancelled:",StringComparison.OrdinalIgnoreCase) &&
+                (a.Invitees.Count>0 || a.Organizer!=null || ExtractUrl((a.Details??"")+" "+(a.Location??"")).Length>0)).OrderBy(a => a.StartTime).FirstOrDefault();
             Current = next is null ? null : new(string.IsNullOrWhiteSpace(next.Subject) ? "Meeting" : next.Subject, next.StartTime, ExtractUrl((next.Details ?? "") + " " + (next.Location ?? ""))) { End = next.StartTime + next.Duration };
             SetStatus(Models.IntegrationState.Ready, Current is null ? "No upcoming meetings" : "Connected"); Changed?.Invoke(this, Current);
         }

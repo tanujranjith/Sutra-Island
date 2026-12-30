@@ -299,6 +299,7 @@ internal sealed class ScreenshotPreview : Window
 
     private void BeginEditing()
     {
+        ++_receipt;
         _editing=true;
         _autoClose.Stop();
         CloseCopiedToast();
@@ -680,10 +681,19 @@ internal sealed class ScreenshotPreview : Window
         var visual=new DrawingVisual();using(var dc=visual.RenderOpen()){dc.DrawRectangle(_ink.Background,null,new Rect(0,0,_image.PixelWidth,_image.PixelHeight));_ink.Strokes.Draw(dc);}
         var image=new RenderTargetBitmap(_image.PixelWidth,_image.PixelHeight,96,96,PixelFormats.Pbgra32);image.Render(visual);image.Freeze();return image;
     }
+    private int _receipt;
+    private async void ReturnAfterReceipt()
+    {
+        if(_owner==null || !_editing)return;
+        var revision=++_receipt;
+        await Task.Delay(950);
+        if(_owner!=null && _receipt==revision && !_suppressDismiss && !_morph.IsMouseCaptureWithin) Close();
+    }
+
     public async Task<bool> CopyAsync()
     {
         if(_image is null||_copying)return false;_copying=true;
-        try { var image=RenderImage();for(var attempt=0;attempt<5;attempt++){try{_copy(image);_copied?.Invoke(image);SetStatus($"Copied · {image.PixelWidth} × {image.PixelHeight} · local only");return true;}catch(System.Runtime.InteropServices.COMException){await Task.Delay(50);}}SetStatus("Clipboard is busy. Your image is still here; choose Copy to retry.");return false; }
+        try { var image=RenderImage();for(var attempt=0;attempt<5;attempt++){try{_copy(image);_copied?.Invoke(image);SetStatus($"Copied · {image.PixelWidth} × {image.PixelHeight} · local only");ReturnAfterReceipt();return true;}catch(System.Runtime.InteropServices.COMException){await Task.Delay(50);}}SetStatus("Clipboard is busy. Your image is still here; choose Copy to retry.");return false; }
         catch(Exception){SetStatus("Could not copy this image. Your preview is still available; try again or save it locally.");return false;}
         finally {_copying=false;}
     }
@@ -703,7 +713,7 @@ internal sealed class ScreenshotPreview : Window
     private async void Save()
     {
         _suppressDismiss=true;_autoClose.Stop();
-        try{var dialog=new Microsoft.Win32.SaveFileDialog { Filter="PNG image|*.png",FileName="Sutra screenshot "+DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss")+".png" };if(dialog.ShowDialog((Window?)_owner??this)!=true)return;var image=RenderImage();await Task.Run(()=>{var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));using var file=File.Create(dialog.FileName);encoder.Save(file);});SetStatus("Saved locally.");}
+        try{var dialog=new Microsoft.Win32.SaveFileDialog { Filter="PNG image|*.png",FileName="Sutra screenshot "+DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss")+".png" };if(dialog.ShowDialog((Window?)_owner??this)!=true)return;var image=RenderImage();await Task.Run(()=>{var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));using var file=File.Create(dialog.FileName);encoder.Save(file);});SetStatus("Saved locally.");ReturnAfterReceipt();}
         catch(Exception){SetStatus("Could not save that file. Choose another location and try again.");}
         finally{_suppressDismiss=false;if(OnScreen&&!_editing&&!_morph.IsMouseOver)_autoClose.Start();}
     }

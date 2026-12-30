@@ -58,8 +58,10 @@ internal static partial class UpgradeVerification
         {
             check(island.OpenWorkspaceMenu(keyboard: true) && island.WorkspaceBubbles.IsVisible,
                 $"The Island opens its four workspace actions for {tab}");
+            if(tab==WorkspaceTab.Tray) await CaptureSutraAsync(island,output,"workspace-menu");
             island.SelectWorkspaceTool(tab);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await CaptureSutraAsync(island,output,"workspace-"+tab);
             check(island.WorkspaceMenuOpen && integrated.IsVisible && !island.WorkspaceBubbles.IsVisible,
                 $"The {tab} panel replaces the bubbles inside the Island");
         }
@@ -71,6 +73,7 @@ internal static partial class UpgradeVerification
               island.WorkspacePanelHost.IsVisible && island.WorkspaceBubbles.Columns == 4 &&
               Equals(island.WorkspaceTransfersBubble.Content, "Copy path"),
               "A file has four actions under the open tray");
+        await CaptureSutraAsync(island,output,"file-menu");
         island.WorkspaceCaptureBubble.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         await settings.FlushAsync();
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

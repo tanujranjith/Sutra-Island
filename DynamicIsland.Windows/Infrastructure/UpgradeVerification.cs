@@ -386,6 +386,10 @@ internal static partial class UpgradeVerification
             Check(!vm.MeetingDue, "Later appointments stay out of the activity row");
             Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddMinutes(4), ""));
             Check(vm.MeetingDue, "An imminent meeting activates the meeting orb");
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.MeetingOrb.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await CaptureSutraAsync(window,output,"meeting");
+            window.OrbitClose.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddHours(-2), ""));
             Check(!vm.MeetingDue, "Ended meetings are removed");
             Invoke("OnMediaChanged", null, MediaInfo.Empty);
@@ -393,8 +397,11 @@ internal static partial class UpgradeVerification
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             var dashboard = window.GraphiteDeck;
             Check(vm.IsExpanded && dashboard.Actions.Children.Count == 4, "Idle dashboard opens with four actions");
-            Invoke("OnMediaChanged", null, new MediaInfo { Title="Paused fixture", SourceAppName="Player", PlaybackState=MediaPlaybackState.Paused });
-            Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Fixture") { Hours=["10:00 20°","11:00 21°"] });
+            await CaptureSutraAsync(window,output,"idle-actions");
+            dashboard.Open("Edit");
+            dashboard.CloseDrawer();
+            Invoke("OnMediaChanged", null, new MediaInfo { Title="Midnight Crossing", Artist="Sutra", SourceAppName="Music", PlaybackState=MediaPlaybackState.Paused,CanPlayPause=true,CanPrevious=true,CanNext=true,Duration=TimeSpan.FromSeconds(251),Position=TimeSpan.FromSeconds(92) });
+            Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Seattle") { Hours=["10 AM   20°","11 AM   21°","Noon   23°","1 PM   23°"] });
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(dashboard.MediaPane.IsVisible && !dashboard.QuickPanel.IsVisible, "Paused sessions retain the player");
             settings.AlbumBackdrop = true;
@@ -408,6 +415,10 @@ internal static partial class UpgradeVerification
             }
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             settings.ShowVolume=true;
+            settings.ShowWorldClocks=true;
+            settings.WorldClockZones="Eastern Standard Time,Pacific Standard Time,India Standard Time";
+            Invoke("OnBatteryChanged",null,new BatteryState(true,84,true,true));
+            for(int i=0;i<30;i++) vm.Performance.Enqueue((Environment.TickCount64-30000+1000*i,new SystemStats(32+i%7*5,57+i%9,"1.2 MB/s",1e6+4e5*Math.Sin(i))));
             settings.ShowSystemMonitor=true;
             settings.ShowCountdown=false;
             settings.ShowNextMeeting=false;
@@ -425,6 +436,7 @@ internal static partial class UpgradeVerification
             vm.IsExpanded = false;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(window.CompactWash.IsVisible && window.CompactWash.Source==vm.AlbumWash,"Compact mode uses the same blurred colors");
+            await CaptureSutraAsync(window,output,"compact-wash");
             settings.AlbumBackdrop = false;
             vm.ApplySettings();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -432,12 +444,20 @@ internal static partial class UpgradeVerification
             vm.IsExpanded = true;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(!window.MediaBackdrop.IsVisible,"Disabling album colors clears the expanded background");
+            Invoke("OnAirPodsChanged",null,new AirPodsState{IsAvailable=true,IsConnected=true,ModelName="AirPods Pro",DeviceName="AirPods Pro",LeftBatteryPercent=87,RightBatteryPercent=74,CaseBatteryPercent=53,LastUpdated=DateTimeOffset.Now});
+            await CaptureSutraAsync(window,output,"oled-player");
             foreach (var panel in new[] { "Performance", "World clocks", "Battery", "Sources", "Weather" })
             {
                 dashboard.Open(panel);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Check(panel=="Sources" ? dashboard.InlinePanel.IsVisible && dashboard.InlineRows.Children.Count>0 :
                     dashboard.HasDrawer && dashboard.Strip.Children.Count >= (panel=="Weather" ? 3 : 1), $"The {panel} drawer has live content");
+                await CaptureSutraAsync(window,output,"drawer-"+panel.Replace(" ","-").ToLowerInvariant());
+                if(panel=="Performance")
+                {
+                    ((System.Windows.Controls.Button)dashboard.Strip.Children[0]).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    await CaptureSutraAsync(window,output,"drawer-graph");
+                }
                 dashboard.CloseDrawer();
             }
             window.ToggleFromShortcut();
@@ -458,6 +478,7 @@ internal static partial class UpgradeVerification
             appearanceWindow.Close();
             window.AdjustPlacement();
             Check(window.PlacementEditor.IsVisible && window.PlacementEditor.Width==settings.IslandWidth, "Placement opens at the current size");
+            await CaptureSutraAsync(window,output,"placement");
             window.PlacementDone(window,new RoutedEventArgs());
             Check(!window.PlacementEditor.IsVisible, "Done dismisses placement");
             var markup = new ScreenshotPreview(_=>{});
@@ -482,12 +503,15 @@ internal static partial class UpgradeVerification
             await CaptureSutraAsync(window,output,"volume");
             window.OpenCompactMixer.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Check(vm.IsExpanded && dashboard.InlinePanel.IsVisible && !window.GameLevel.IsVisible,"Compact volume opens the mixer beside the player");
-            vm.IsExpanded=false;
+            Check(!vm.IsExpanded && window.CompactAudio.IsVisible && dashboard.InlinePanel.IsVisible && !window.GameLevel.IsVisible,"Volume opens an attached compact mixer without expanding");
+            await CaptureSutraAsync(window,output,"compact-mixer");
+            dashboard.CloseDrawer();
+            Check(!window.CompactAudio.IsVisible,"Compact mixer restores the regular Island");
             settings.ShowObsRecording=true;
             Invoke("OnPrivacyChanged",null,new PrivacySensorState(false,false) { Recording=true });
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(window.RecordingSensor.IsVisible && vm.PrivacySourceNames.Contains("OBS Studio"), "Confirmed recording is attributed inline");
+            await CaptureSutraAsync(window,output,"privacy");
             Invoke("OnPrivacyChanged",null,PrivacySensorState.None);
             settings.ShowObsRecording=false;
             settings.QEnabled=true;
@@ -512,18 +536,22 @@ internal static partial class UpgradeVerification
             System.Windows.Controls.Button PinToggle() => (System.Windows.Controls.Button)((DockPanel)palette.HomeRows.Children[0]).Children[0];
             PressTile(PinToggle());
             var pins=(System.Windows.Controls.Primitives.UniformGrid)palette.HomeRows.Children[1];
-            PressTile((System.Windows.Controls.Button)pins.Children[0]);
+            PressTile((System.Windows.Controls.Button)((Grid)pins.Children[0]).Children[0]);
             Check(palette.HomeRows.Children.Count==4,"Select a pinned tile to swap or remove it");
             var oldPin=paletteVm.Pins[0];
             PressTile((System.Windows.Controls.Button)((WrapPanel)palette.HomeRows.Children[3]).Children[0]);
-            Check(paletteVm.Pins[0]!=oldPin,"Replacement changes the selected pin in place");
+            Check(paletteVm.Pins[0]==oldPin,"Pin replacement is a draft before Done");
             await CaptureSutraAsync(palette,output,"pin-editor");
             PressTile(PinToggle());
+            Check(paletteVm.Pins[0]!=oldPin,"Done commits the pin replacement");
             paletteVm.Query="12 in";
             Check(paletteVm.Suggestions.Count>=3 && palette.InlineAnswer.IsVisible,"A partial conversion exposes selectable equivalents");
             await CaptureSutraAsync(palette,output,"conversion");
             paletteVm.Query="2x + 3 = 11";
             Check(palette.InlineAnswer.IsVisible && palette.InlineAnswer.Content.ToString()!.Contains("4"),"Equation resolves beside the query");
+            await CaptureSutraAsync(palette,output,"algebra");
+            paletteVm.Query="";paletteVm.Query="48 * 25 + 80";
+            await CaptureSutraAsync(palette,output,"calculator");
             paletteVm.Query="apps";
             await Task.Delay(2000);
             Check(palette.HomeRows.IsVisible && !palette.SuggestionList.IsVisible,"Apps uses its own searchable surface");

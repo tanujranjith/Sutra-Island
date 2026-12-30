@@ -108,6 +108,10 @@ public partial class IslandWindow : Window
         _qScreen = qScreen;
         InitializeActivityBubbles();
         InitializeOrbits();
+        PreviewKeyDown += (_,key)=> {
+            if(key.Key==Key.Escape && CompactAudio.IsVisible) {GraphiteDeck.CloseDrawer(); key.Handled=true;}
+        };
+        Deactivated+=(_,_)=>{if(CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();};
         GraphiteDeck.DrawerChanged += () => { if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
@@ -859,7 +863,7 @@ public partial class IslandWindow : Window
         var statsSpace = _viewModel.IsStatsStyle ? StatsDashboardExtraHeight : 0d;
         var qSpace = _viewModel.ShowQSurface ? QSurfaceExtraHeight : 0d;
         // AirPods and widgets now share one 64-DIP accessory lane.
-        var accessorySpace = (_viewModel.ShowGraphiteAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? 110d : 0d);
+        var accessorySpace = (_viewModel.ShowGraphiteAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? GraphiteDeck.Drawer.Height+14 : 0d);
         // Compact dimensions are user-controlled and deliberately independent from the expanded
         // canvas.  Previously this method ignored IslandWidth/IslandHeight and used a preset for
         // both states, so adjusting the mini island could distort the expanded layout.
@@ -1112,9 +1116,10 @@ public partial class IslandWindow : Window
         // Give Q its own bounded layout viewport. Without an explicit height, the parent Grid can
         // arrange the response card at its natural text height and clip the prompt/footer below it.
         var qHeight = q ? expandedHeight : double.NaN;
-        var side = q && expandedWidth>=940 && _viewModel.Media.HasSession && _viewModel.ShowMedia && !_viewModel.QShowCompactComparison;
+        var side = q && expandedWidth>=760 && _viewModel.Media.HasSession && _viewModel.ShowMedia;
         QPlayer.Visibility=side?Visibility.Visible:Visibility.Collapsed;
-        QShell.Margin=new Thickness(side?208:0,0,0,0);
+        QPlayer.Width=expandedWidth>=940 ? 194 : 150;
+        QShell.Margin=new Thickness(side?QPlayer.Width+14:0,0,0,0);
         if (q) FitAssistantComposer(expandedWidth-QShell.Margin.Left, expandedHeight);
         QContent.Height = qHeight;
         QContent.MaxHeight = q ? qHeight : double.PositiveInfinity;
@@ -1781,18 +1786,18 @@ public partial class IslandWindow : Window
         _collapseTimer.Stop();
         _idleTimer.Stop();
         SetDimmed(false);
-        if (MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
+        if (CompactAudio.IsVisible || MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
         if (QuoteShelf.IsMouseOver || QuoteRoll.IsMouseOver) return;
         RememberEmojiField();
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
         if (_viewModel.CompactVoiceVisible) { _viewModel.SetCompactVoiceHovered(true); return; }
-        if (_orbit == null && _peekId == null && !_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
+        if (_orbit == null && _peekId == null && !_timerPanelOpen && !_edgeWatch.IsEnabled && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
             RequestMainExpansion();
     }
 
     private void Pill_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
+        if (CompactAudio.IsVisible || MarkupHost.Child!=null || GameLevel.IsVisible || WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
         _viewModel.SetCompactVoiceHovered(false);
         if (_viewModel.CompactVoiceVisible) return; // the orb manages its own hold; never dim it
         if (_viewModel.IsExpanded && _viewModel.ShowQSurface) return;
@@ -2139,7 +2144,7 @@ public partial class IslandWindow : Window
 
     private void Pill_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (MarkupHost.Child!=null || GameLevel.IsVisible) return;
+        if (CompactAudio.IsVisible || MarkupHost.Child!=null || GameLevel.IsVisible) return;
         if (WorkspaceMenuOpen) { CloseWorkspaceMenu(); e.Handled = true; return; }
         if (_flowOverlayActive || _viewModel.CompactVoiceVisible) { e.Handled = true; return; }
         if (!_timerPanelOpen && _viewModel.IsCompact)

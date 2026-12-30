@@ -123,7 +123,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
 
     internal List<string> Pins => _settings.PaletteFavorites;
     internal IEnumerable<string> Recents => _settings.PaletteRecentQueries.Concat(
-        CommandCatalog.All.Where(c => _settings.PaletteRecents.Contains(c.Id.ToString())).Select(c => c.Name))
+        _settings.PaletteRecents.Select(id=>CommandCatalog.All.FirstOrDefault(c=>c.Id.ToString()==id)?.Name).OfType<string>())
         .Distinct(StringComparer.OrdinalIgnoreCase).Take(4);
     internal async Task SavePinsAsync()
     {
@@ -232,9 +232,10 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
                 var id = match.Command.Id.ToString();
                 // Keep private prompts, searches, dictation and user-entered labels out of persisted history.
                 var query = match.Command.Id is PaletteCommand.Volume or PaletteCommand.Seek or PaletteCommand.Focus
-                    or PaletteCommand.Convert or PaletteCommand.Timer && _query.Length <= 80 &&
+                    or PaletteCommand.Convert or PaletteCommand.Timer or PaletteCommand.Alarm or PaletteCommand.CancelAlarm && _query.Length <= 80 &&
                     _query.All(c => char.IsLetterOrDigit(c) || " .:%+-".Contains(c)) &&
-                    !_query.Contains(" for ", StringComparison.OrdinalIgnoreCase) ? _query.Trim() : match.Command.Name;
+                    (!_query.Contains(" for ", StringComparison.OrdinalIgnoreCase) ||
+                     System.Text.RegularExpressions.Regex.IsMatch(_query,@"(?i) for \d+(?:[.:]\d+)?\s*(?:hours?|minutes?|seconds?|mins?|[hms])?$")) ? _query.Trim() : match.Command.Name;
                 if (query.Length > 0)
                 {
                     var recents = _settings.PaletteRecentQueries;
