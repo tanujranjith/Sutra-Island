@@ -64,6 +64,7 @@ public partial class IslandWindow
         if (_orbit != null) { EndActivity(); return; }
         if (_peekId == null) return;
         _peekId = null;
+        CompactStatusLane.Opacity=StatsStatusLane.Opacity=1;
         _peekOpening = false;
         BeginAnimation(PeekClockProperty, null);
         SetValue(PeekClockProperty, 0d);
@@ -135,6 +136,7 @@ public partial class IslandWindow
 
         // Tangent curves fill the gap between the two round edges before the card grows.
         var neck = Ease((join - .08) / .92);
+        CompactStatusLane.Opacity = StatsStatusLane.Opacity = 1 - Ease(join/.28);
         PeekBridge.Visibility = neck > 0 && expand < .32 ? Visibility.Visible : Visibility.Collapsed;
         if (PeekBridge.Visibility == Visibility.Visible)
         {

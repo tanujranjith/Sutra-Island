@@ -53,6 +53,23 @@ public partial class IslandWindow
         _levelUntil=Environment.TickCount64+1600;
     }
 
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct ForegroundInput
+    {
+        public uint Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public int Left, Top, Right, Bottom;
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetGUIThreadInfo(uint thread,ref ForegroundInput state);
+
+    private static bool CanRevealAtEdge()
+    {
+        var state=new ForegroundInput { Size=(uint)System.Runtime.InteropServices.Marshal.SizeOf<ForegroundInput>() };
+        return GetGUIThreadInfo(0,ref state) && state.Capture==IntPtr.Zero && state.MoveSize==IntPtr.Zero &&
+            state.MenuOwner==IntPtr.Zero && Forms.Control.MouseButtons==Forms.MouseButtons.None && Forms.Cursor.Current!=null;
+    }
+
     private void WatchFullscreenEdge()
     {
         if (_hiddenForCapture || _flowOverlayActive || _settingsWindowOpen || !_sourceReady) return;
@@ -62,8 +79,8 @@ public partial class IslandWindow
         var screen = Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).Bounds;
         var pt = Forms.Cursor.Position;
         var clip = Forms.Cursor.Clip;
-        var atEdge = clip.Contains(screen) && Forms.Cursor.Current != null && pt.Y >= screen.Top && pt.Y < screen.Top + 4
-            && Math.Abs(pt.X - screen.Left - screen.Width / 2) < 76;
+        var atEdge = clip.Contains(screen) && pt.Y >= screen.Top && pt.Y < screen.Top + 4
+            && Math.Abs(pt.X - screen.Left - screen.Width / 2) < 76 && CanRevealAtEdge();
         if (!atEdge) _edgeStart = 0;
         else if (_edgeStart == 0) _edgeStart = now;
         else if (now - _edgeStart >= 300)

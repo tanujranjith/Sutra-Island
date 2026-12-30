@@ -490,6 +490,16 @@ internal static partial class UpgradeVerification
             Check(window.RecordingSensor.IsVisible && vm.PrivacySourceNames.Contains("OBS Studio"), "Confirmed recording is attributed inline");
             Invoke("OnPrivacyChanged",null,PrivacySensorState.None);
             settings.ShowObsRecording=false;
+            settings.QEnabled=true;
+            settings.QAutoExpandIsland=true;
+            await vm.StartChatAsync();
+            window.ApplySettings();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(window.QContent.IsVisible && (window.ExpandedContent.Width<940 || window.QPlayer.IsVisible),
+                "Expanded Assistant leaves the player available on a wide display");
+            await CaptureSutraAsync(window,output,"assistant-player");
+            vm.ClearQ();
+            vm.IsExpanded=false;
             var launcher = new CommandPalette.CommandRunner(vm,media,new PaletteAudioFixture(),timers,timerVm,new SutraPaletteHost(vm,window));
             var paletteVm = new CommandPaletteViewModel(launcher,settings);
             var palette = new CommandPaletteWindow(paletteVm,()=>true,vm) { ShowActivated=false };
@@ -498,6 +508,17 @@ internal static partial class UpgradeVerification
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(palette.HomeRows.IsVisible && paletteVm.Pins.Count>0,"Command palette opens to editable pins");
             await CaptureSutraAsync(palette,output,"palette");
+            void PressTile(System.Windows.Controls.Button tile) => tile.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            System.Windows.Controls.Button PinToggle() => (System.Windows.Controls.Button)((DockPanel)palette.HomeRows.Children[0]).Children[0];
+            PressTile(PinToggle());
+            var pins=(System.Windows.Controls.Primitives.UniformGrid)palette.HomeRows.Children[1];
+            PressTile((System.Windows.Controls.Button)pins.Children[0]);
+            Check(palette.HomeRows.Children.Count==4,"Select a pinned tile to swap or remove it");
+            var oldPin=paletteVm.Pins[0];
+            PressTile((System.Windows.Controls.Button)((WrapPanel)palette.HomeRows.Children[3]).Children[0]);
+            Check(paletteVm.Pins[0]!=oldPin,"Replacement changes the selected pin in place");
+            await CaptureSutraAsync(palette,output,"pin-editor");
+            PressTile(PinToggle());
             paletteVm.Query="12 in";
             Check(paletteVm.Suggestions.Count>=3 && palette.InlineAnswer.IsVisible,"A partial conversion exposes selectable equivalents");
             await CaptureSutraAsync(palette,output,"conversion");

@@ -140,6 +140,32 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
     public void SetPreferredApp(string? appId) =>
         _preferredApp = string.IsNullOrWhiteSpace(appId) ? "Automatic" : appId;
 
+    internal async Task<bool> ResumeSessionAsync(Choice target)
+    {
+        if (!Choices.Any(c=>ReferenceEquals(c.Session,target.Session))) return false;
+        var previous=_selectedSession;
+        var paused=false;
+        try
+        {
+            if (previous!=null && Current.IsPlaying && !ReferenceEquals(previous,target.Session))
+            {
+                paused=await previous.TryPauseAsync();
+                if (!paused) return false;
+            }
+            if (await target.Session.TryPlayAsync())
+            {
+                Choose(target);
+                return true;
+            }
+        }
+        catch (Exception ex) { _log.Debug($"Playback handoff unavailable: {ex.GetType().Name}"); }
+        if (paused && previous!=null)
+        {
+            try { await previous.TryPlayAsync(); } catch (Exception) { }
+        }
+        return false;
+    }
+
     public Task TogglePlayPauseAsync() => RunCommandAsync("Play/pause", async session =>
         { await session.TryTogglePlayPauseAsync(); });
 

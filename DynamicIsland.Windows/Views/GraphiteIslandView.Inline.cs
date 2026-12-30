@@ -93,16 +93,20 @@ public partial class GraphiteIslandView
         if(panel=="Up next")
         {
             InlineTitle.Text="Up next   ·   Windows sessions";
-            Row("Next track in "+Vm.Media.SourceAppName,()=>Vm.NextCommand.Execute(null)).IsEnabled=Vm.Media.CanNext;
-            foreach(var source in Vm.MediaChoices)
-                Row("Play   ·   "+source.Title,async ()=>{
-                    try
-                    {
-                        if(await source.Session.TryPlayAsync()) await Choose(source);
-                        else if(revision==_generation) InlineRows.Children.Add(Label("Playback unavailable"));
-                    }
-                    catch(Exception) { if(revision==_generation) InlineRows.Children.Add(Label("Session unavailable")); }
+            if(Vm.UpNext.Count==0)
+                Row("Next track in "+Vm.Media.SourceAppName,()=>Vm.NextCommand.Execute(null)).IsEnabled=Vm.Media.CanNext;
+            else
+            {
+                var first=Vm.UpNext[0];
+                Row("Play next   ·   "+first.Title,async ()=>{
+                    if (await Vm.PlaySessionAsync(first)) { if(revision==_generation) CloseDrawer(); }
+                    else if(revision==_generation) InlineTitle.Text="Session unavailable";
                 });
+                foreach (var queued in Vm.UpNext)
+                    Row("Remove   ·   "+queued.Title,()=>{Vm.QueueSession(queued);Go("Up next");});
+            }
+            foreach(var source in Vm.MediaChoices.Where(s=>!Vm.UpNext.Any(q=>ReferenceEquals(q.Session,s.Session))))
+                Row("+   Queue   ·   "+source.Title,()=>{ Vm.QueueSession(source); Go("Up next"); });
             InlineRows.Children.Add(Label("Island favorites   ·   Select to copy"));
             foreach(var track in Vm.Settings.SavedMedia ?? [])
                 Row(track,()=>{try { System.Windows.Clipboard.SetText(track); InlineTitle.Text="Copied track"; }

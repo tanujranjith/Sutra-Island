@@ -700,7 +700,9 @@
                     </Grid>
                     <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0,2,0" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}">
                         <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=RecordingSensor}" Value="True"><Setter Property="Text" Value="OBS recording"/></DataTrigger>
                             <DataTrigger Binding="{Binding IsMouseOver, ElementName=CameraSensor}" Value="True"><Setter Property="Text" Value="{Binding CameraDetail}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=RecordingSensor}" Value="True"><Setter Property="Text" Value="OBS recording"/></DataTrigger>
                             <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=CameraSensor}" Value="True"><Setter Property="Text" Value="{Binding CameraDetail}"/></DataTrigger>
                             <DataTrigger Binding="{Binding IsMouseOver, ElementName=MicSensor}" Value="True"><Setter Property="Text" Value="{Binding MicDetail}"/></DataTrigger>
                             <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=MicSensor}" Value="True"><Setter Property="Text" Value="{Binding MicDetail}"/></DataTrigger>
@@ -708,6 +710,8 @@
                     </TextBlock>
                     <StackPanel x:Name="CompactMediaSlot" Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=RecordingSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=RecordingSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
                             <DataTrigger Binding="{Binding IsMouseOver, ElementName=CameraSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
                             <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=CameraSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
                             <DataTrigger Binding="{Binding IsMouseOver, ElementName=MicSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
@@ -2081,7 +2085,7 @@
             </Button>
             <Button x:Name="TrayOrb" Tag="Tray" AutomationProperties.Name="Drop Tray" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="ActivityClick" MouseEnter="ActivityEnter">
                 <Button.RenderTransform><TranslateTransform x:Name="TrayX"/></Button.RenderTransform>
-                <TextBlock Text="&#xE7B8;" FontFamily="Segoe Fluent Icons" Foreground="#98CFFF" FontSize="18"/>
+                <TextBlock Text="&#xE7B8;" FontFamily="Segoe Fluent Icons" Foreground="#98CFFF" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Button>
             <Button x:Name="MeetingOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="ActivityClick" Tag="Meeting" MouseEnter="ActivityEnter" AutomationProperties.Name="Show current or upcoming meeting" ToolTip="{Binding MeetingTitle}">
                 <Button.RenderTransform><TranslateTransform x:Name="MeetingX"/></Button.RenderTransform>

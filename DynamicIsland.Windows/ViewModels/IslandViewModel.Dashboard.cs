@@ -18,6 +18,49 @@ public sealed partial class IslandViewModel
         Settings.DashboardActions = actions;
         return PersistSettingsAsync();
     }
+    private readonly List<MediaSessionService.Choice> _upNext=[];
+    private bool _switchingSource;
+    internal IReadOnlyList<MediaSessionService.Choice> UpNext => _upNext;
+    internal void QueueSession(MediaSessionService.Choice choice)
+    {
+        var index=_upNext.FindIndex(c=>ReferenceEquals(c.Session,choice.Session));
+        if (index>=0) _upNext.RemoveAt(index);
+        else _upNext.Add(choice);
+        (NextCommand as Infrastructure.RelayCommand)?.RaiseCanExecuteChanged();
+    }
+    internal async Task<bool> PlaySessionAsync(MediaSessionService.Choice choice)
+    {
+        if (_switchingSource) return false;
+        _switchingSource=true;
+        try
+        {
+            if (!await _mediaService.ResumeSessionAsync(choice)) return false;
+            _upNext.RemoveAll(c=>ReferenceEquals(c.Session,choice.Session));
+            Settings.SelectedMediaApp=choice.Id;
+            await PersistSettingsAsync();
+            return true;
+        }
+        catch (Exception) { return false; }
+        finally
+        {
+            _switchingSource=false;
+            (NextCommand as Infrastructure.RelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+    private async Task PlayNextAsync()
+    {
+        while (_upNext.Count>0)
+        {
+            var next=_upNext[0];
+            if (MediaChoices.Any(c=>ReferenceEquals(c.Session,next.Session)))
+            {
+                await PlaySessionAsync(next);
+                return;
+            }
+            _upNext.RemoveAt(0);
+        }
+        await _mediaService.NextAsync();
+    }
     internal string WeatherRange => _weather?.Range ?? "";
     internal IReadOnlyList<string> HourGlyphs => _weather?.HourGlyphs ?? [];
     internal string TrackKey => $"{MediaTitle}  ·  {MediaArtist}";

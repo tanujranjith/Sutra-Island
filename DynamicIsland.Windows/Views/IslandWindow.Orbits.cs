@@ -140,6 +140,7 @@ public partial class IslandWindow
         PeekDial.Visibility=PeekControls.Visibility=Visibility.Visible;
         OrbitBadge.Background=null;
         original.Opacity=1;
+        CompactStatusLane.Opacity=StatsStatusLane.Opacity=1;
         TransferRows.Children.Clear();
         RefreshActivityLayout();
     }

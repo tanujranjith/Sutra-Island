@@ -150,7 +150,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
         PreviousCommand = new RelayCommand(() => _ = _mediaService.PreviousAsync(), () => Media.CanPrevious);
         PlayPauseCommand = new RelayCommand(() => _ = _mediaService.TogglePlayPauseAsync(), () => Media.CanPlayPause);
-        NextCommand = new RelayCommand(() => _ = _mediaService.NextAsync(), () => Media.CanNext);
+        NextCommand = new RelayCommand(() => _ = PlayNextAsync(), () => Media.CanNext || UpNext.Count>0);
         SeekBackCommand = new RelayCommand(() => _ = _mediaService.SeekByAsync(TimeSpan.FromSeconds(-SeekBackSeconds)), () => CanSeek);
         SeekForwardCommand = new RelayCommand(() => _ = _mediaService.SeekByAsync(TimeSpan.FromSeconds(SeekForwardSeconds)), () => CanSeek);
         ToggleMuteCommand = new RelayCommand(() => _audioService.ToggleMuted(),

@@ -15,7 +15,6 @@ internal static partial class UpgradeVerification
         vm.Settings.AnimationIntensity=AnimationIntensity.Normal;
         vm.Settings.ExpandOnHover=false;
         vm.Settings.StackActivityBubbles=false;
-        vm.Settings.PinnedGlance=IslandGlance.None;
         vm.IsExpanded=false;
         vm.ApplySettings();island.ApplySettings();
         await island.SetWorkspacePinAsync(IslandGlance.Clock);
@@ -43,7 +42,12 @@ internal static partial class UpgradeVerification
         await CaptureSutraAsync(island,output,"stopwatch");
         Click(island.ActivityPrimary);
         Click(island.OrbitClose);
-        await Task.Delay(800);
+        elapsed.Restart();
+        while(elapsed.ElapsedMilliseconds<800)
+        {
+            await Task.Delay(24);
+            await CaptureSutraAsync(island,output,$"return-{frame++:000}");
+        }
         check(!island.TimerPeek.IsVisible && timers.IsStopwatchRunning,"Dismissal reverses the shelf without resetting the stopwatch");
         timers.StopwatchResetCommand.Execute(null);
         vm.Settings.AnimationIntensity=AnimationIntensity.Reduced;

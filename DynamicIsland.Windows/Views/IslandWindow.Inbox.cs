@@ -14,7 +14,7 @@ public partial class IslandWindow
         {
             var y = (target.Height - popup.Height) / 2;
             return [
-                new(new Point(target.Width + 8 + (_bubbleLayout.Count > 0 ? _bubbleLayout.Span + 12 : 0) + offset.X, y), PopupPrimaryAxis.Vertical),
+                new(new Point(ServiceLeft(target.Width,popup.Width) + offset.X, y), PopupPrimaryAxis.Vertical),
                 new(new Point(-popup.Width - 8 - offset.X, y), PopupPrimaryAxis.Vertical)
             ];
         };
@@ -35,6 +35,7 @@ public partial class IslandWindow
         if (show)
             AutomationProperties.SetName(InboxBubble, $"Open notifications, {_viewModel.UnseenCount} new");
         InboxBubblePopup.IsOpen = show;
+        RefreshActivityLayout();
     }
 
     private void InboxBubble_Opened(object? sender, EventArgs args) => ApplyUpdatePopupCaptureAffinity(InboxBubble);

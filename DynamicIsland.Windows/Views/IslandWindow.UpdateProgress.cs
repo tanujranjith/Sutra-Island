@@ -136,7 +136,7 @@ public partial class IslandWindow
             return [new(new Point((target.Width - popup.Width) / 2, 0), PopupPrimaryAxis.Horizontal)];
         var y = (target.Height - popup.Height) / 2;
         return [
-            new(new Point(target.Width + 8 + (_bubbleLayout.Count > 0 ? _bubbleLayout.Span + 12 : 0) + offset.X, y), PopupPrimaryAxis.Vertical),
+            new(new Point(ServiceLeft(target.Width,popup.Width) + offset.X, y), PopupPrimaryAxis.Vertical),
             new(new Point(-popup.Width - 8 - offset.X, y), PopupPrimaryAxis.Vertical)
         ];
     }

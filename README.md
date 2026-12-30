@@ -2,11 +2,17 @@
 
 Sutra Island is a Windows desktop companion: a compact, always-on-top island that expands into media controls, system information, timers, and other live activities. It also includes Sutra Assistant and a searchable command palette.
 
-Built with C#, WPF, and .NET 10. The current source version is **2.0.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
+Built with C#, WPF, and .NET 10. The current source version is **2.1.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
 
 ![Graphite island with fixture media](media/graphite-island.png)
 
 The screenshots show the native interface with illustrative verification data. Some predate the 1.11 media layout. Click a gallery image to view it at full size. Older images in `media/` are retained as historical references.
+
+## New in 2.1
+
+Hover over a live activity for its controls or click to keep them open. Click the volume readout for the mixer, the artist for media sessions, and the heart to save the current track title on this PC. The **Up next** list queues Windows sessions for the Next button. Provider queues and likes remain unchanged.
+
+Try **Ctrl+Alt+K** for editable pins, app search and live calculations. Type **apps** or **12 in**. The appearance gallery supports undo across Compare and Desktop previews. Recording indicators support OBS Studio through an opt-in check of the current local recording log.
 
 ## Using the island
 
@@ -113,7 +119,7 @@ In assistant chat, Enter sends the prompt and Shift+Enter inserts a new line.
 
 Download **Sutra-Island-Setup** from the [latest release](../../releases/latest) for a guided installation with local voices included. The self-contained **DynamicIsland.exe** is also available as a portable option; on its first spoken reply it downloads the approximately 126 MB local voice model. Once installed, voice synthesis runs offline. Each release includes `SHA256SUMS.txt` for verifying the downloads.
 
-Starting with v1.4.7, open **Settings → Advanced → App Updates** and select **Check for updates**. When a new stable GitHub release is available, choose **Update and restart**. Island verifies the download, replaces its executable in place, and reopens with your existing settings. Users on older versions need to install an updater-enabled release once.
+Starting with v1.4.7, open **Settings → Advanced → App Updates** and select **Check for updates**. When a new stable GitHub release is available, choose **Download update → Restart Island**. Version 2.1.0 also offers **Roll back to 2.0.0** in this section. Island verifies the download, replaces its executable in place, and reopens with your existing settings. Users on older versions need to install an updater-enabled release once.
 
 Starting with v1.4.8, Island also checks shortly after startup and every six hours while it runs. When it finds a newer stable release, it sends a Windows notification. Click the notification to open **App Updates**, where you can choose when to install.
 
