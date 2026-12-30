@@ -1,6 +1,6 @@
 # Multi-monitor behavior · 2 of 7
 
-Three motion previews, pending selection. Each starts in Notes on the left, activates Albums on the right, opens that display’s dashboard, pauses and resumes one media session, then returns to Notes.
+Approved. A is the default. B and C are options in Settings. Each starts in Notes on the left, activates Albums on the right, opens that display’s dashboard, pauses and resumes one media session, then returns to Notes.
 
 [Compare A, B and C together](Compare-ABC.mp4)
 
