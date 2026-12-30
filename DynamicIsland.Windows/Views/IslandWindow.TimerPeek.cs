@@ -20,7 +20,7 @@ public partial class IslandWindow
 
     private void BeginTimerPeek()
     {
-        if (!_viewModel.ShowTimerOrb || _viewModel.HasUrgentAlert || _timerPanelOpen ||
+        if (_orbit != null || !_viewModel.ShowTimerOrb || _viewModel.HasUrgentAlert || _timerPanelOpen ||
             WorkspaceMenuOpen || _flowOverlayActive || _viewModel.ShowBanner ||
             _viewModel.DisplayTimer is not { } timer) return;
         _peekId ??= timer.Id;
@@ -37,14 +37,14 @@ public partial class IslandWindow
 
     private void MoveTimerPeek(bool open)
     {
-        if (_peekId == null || _peekOpening == open) return;
+        if ((_peekId == null && _orbit == null) || _peekOpening == open) return;
         _peekOpening = open;
         var from = (double)GetValue(PeekClockProperty);
-        var to = open ? FullMs : 0;
+        var to = open ? JoinTime + GrowTime : 0;
         if (_viewModel.IsReducedMotion || Math.Abs(from - to) < .1)
         {
             BeginAnimation(PeekClockProperty, null);
-            if (open) SetValue(PeekClockProperty, FullMs);
+            if (open) { SetValue(PeekClockProperty, to); FinishJoin(); }
             else HideTimerPeek();
             return;
         }
@@ -54,15 +54,17 @@ public partial class IslandWindow
         {
             if (_peekOpening != open) return;
             if (!open) HideTimerPeek();
-            else if (!TimerPeek.IsMouseOver && !CompactTimerOrb.IsMouseOver) MoveTimerPeek(false);
+            else if (!FinishJoin() && !TimerPeek.IsMouseOver && !CompactTimerOrb.IsMouseOver) MoveTimerPeek(false);
         };
         BeginAnimation(PeekClockProperty, motion);
     }
 
     private void HideTimerPeek()
     {
+        if (_orbit != null) { EndActivity(); return; }
         if (_peekId == null) return;
         _peekId = null;
+        CompactStatusLane.Opacity=StatsStatusLane.Opacity=1;
         _peekOpening = false;
         BeginAnimation(PeekClockProperty, null);
         SetValue(PeekClockProperty, 0d);
@@ -73,7 +75,7 @@ public partial class IslandWindow
     }
 
     private void TimerPeek_Enter(object sender, System.Windows.Input.MouseEventArgs e) => MoveTimerPeek(true);
-    private void TimerPeek_Leave(object sender, System.Windows.Input.MouseEventArgs e) => MoveTimerPeek(false);
+    private void TimerPeek_Leave(object sender, System.Windows.Input.MouseEventArgs e) { if (_orbit != null) _leaveDelay.Start(); else if (!_latched) MoveTimerPeek(false); }
 
     private void RefreshTimerPeek()
     {
@@ -98,7 +100,7 @@ public partial class IslandWindow
 
     private void PaintTimerPeek(double ms)
     {
-        if (_peekId == null) return;
+        if (_peekId == null && _orbit == null) return;
         static double Ease(double x)
         {
             x = Math.Clamp(x, 0, 1);
@@ -112,20 +114,20 @@ public partial class IslandWindow
             element.Height = h;
         }
 
-        var join = Ease(ms / JoinMs);
-        var expand = Ease((ms - JoinMs) / ExpandMs);
+        var join = Ease(ms / JoinTime);
+        var expand = GrowTime == 0 ? 0 : Ease((ms - JoinTime) / GrowTime);
         var center = ActualWidth / 2;
         var radius = CompactTimerOrb.Width / 2;
         var cy = CompactTimerOrb.Margin.Top + radius;
-        var initial = center + TimerOrbTranslate.X;
+        var initial = center + (_orbit == null ? TimerOrbTranslate.X : _originX);
         var edge = center + GlassShell.VisibleSize.Width / 2;
         var orb = initial + (edge + radius - 3 - initial) * join;
         var start = center - GlassShell.VisibleSize.Width / 2;
-        var width = Math.Max(360, initial + radius - start);
+        var width = _orbit == null ? Math.Max(360, initial + radius - start) : Math.Min(ActualWidth - 12, Math.Max(412, GlassShell.VisibleSize.Width + 56));
         var left = start + (center - width / 2 - start) * expand;
         var right = orb + radius + (center + width / 2 - orb - radius) * expand;
         var height = Math.Max(cy - 8, radius) * 2;
-        height += (160 - height) * expand;
+        height += ((_orbit == null ? 160 : _activityHeight) - height) * expand;
         var top = cy - Math.Max(cy - 8, radius);
         Place(PeekHit, Math.Min(left, initial - radius), top, Math.Max(initial + radius, right) - left, height);
         Place(PeekSurface, left, top, right - left, height);
@@ -134,6 +136,7 @@ public partial class IslandWindow
 
         // Tangent curves fill the gap between the two round edges before the card grows.
         var neck = Ease((join - .08) / .92);
+        CompactStatusLane.Opacity = StatsStatusLane.Opacity = 1 - Ease(join/.28);
         PeekBridge.Visibility = neck > 0 && expand < .32 ? Visibility.Visible : Visibility.Collapsed;
         if (PeekBridge.Visibility == Visibility.Visible)
         {
@@ -152,6 +155,18 @@ public partial class IslandWindow
             }
             path.Freeze();
             PeekBridge.Data = path;
+        }
+
+        if (_orbit != null)
+        {
+            Place(OrbitBadge, orb-radius, cy-radius, 2*radius, 2*radius);
+            OrbitBadge.Opacity = 1 - Ease(expand/.62);
+            ActivityBody.Width = Math.Max(1,width-44);
+            Canvas.SetLeft(ActivityBody,center-width/2+22);
+            Canvas.SetTop(ActivityBody,top+17);
+            ActivityBody.Opacity = Ease((expand-.48)/.52);
+            ActivityBody.IsHitTestVisible = expand>.9;
+            return;
         }
 
         var size = 2 * radius + (126 - 2 * radius) * expand;

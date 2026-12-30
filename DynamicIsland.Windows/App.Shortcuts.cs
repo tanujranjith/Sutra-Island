@@ -29,7 +29,7 @@ public partial class App
                 "timer"=>ToggleDefaultTimer,
                 "emoji"=>()=>_islandWindow?.ToggleEmoji(),
                 "focus"=>ToggleFocus,
-                "note"=>()=>_islandWindow?.ShowWorkspace(WorkspaceTab.Capture),
+                "note"=>()=>_islandWindow?.OpenNoteShortcut(),
                 "settings"=>ShowSettings,
                 _=>throw new InvalidOperationException()
             };

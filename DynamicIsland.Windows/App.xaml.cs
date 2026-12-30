@@ -222,7 +222,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _calendar = new CalendarService(_log);
         _notifications = new NotificationListenerService(_log);
         _notificationHistory = new NotificationHistoryService(_log);
-        _privacy = new PrivacySensorService(_log);
+        _privacy = new PrivacySensorService(_log) { MonitorRecording=()=>_settings.ShowPrivacyIndicators && _settings.ShowObsRecording };
         _clipboard = new ClipboardService(_log);
         _clipboard.ConfigureScreenshotHistory(_settings.RememberIslandScreenshots, _settings.IslandScreenshotHistoryLimit);
         _qScreen = new ScreenContextService(_log);
@@ -759,6 +759,26 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     }
 
     // Use the same image-aware history from the island menu and command palette.
+    internal async Task DashboardToolAsync(string tool)
+    {
+        if (tool == "Capture") { _islandWindow?.OpenNoteShortcut(); return; }
+        if (tool == "Dictate")
+        {
+            if (_flow == null || _settings?.FlowEnabled != true) { ShowSettings(); return; }
+            if (_islandViewModel != null) _islandViewModel.IsExpanded=false;
+            _flow.DashboardDictation();
+            return;
+        }
+        if (tool=="Calculator")
+        {
+            await OpenCommandPaletteAsync();
+            if (_paletteViewModel!=null) _paletteViewModel.Query="0";
+            _paletteWindow?.QueryBox.SelectAll();
+            return;
+        }
+        await OpenCommandPaletteAsync(tool.ToLowerInvariant());
+    }
+
     private Task ShowClipboardAsync() => OpenCommandPaletteAsync("clipboard");
 
     // Pin the island open while any settings window is visible so live size/appearance edits are visible.
@@ -807,7 +827,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     internal async Task BackupBeforeRollbackAsync()
     {
         await _settingsService!.SaveConfirmedAsync(_settings!);
-        IslandRollback.BackupPreferences("before-rollback-to-1.12.0");
+        IslandRollback.BackupPreferences("before-rollback-to-2.0.0");
     }
 
     internal void RestartForUpdate()

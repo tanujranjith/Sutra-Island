@@ -289,7 +289,8 @@ public partial class DesktopPreviewWindow : Window
         else { if (!AdvanceSetup) _discard(); Finish(); }
     }
 
-    private void Done_Click(object sender, RoutedEventArgs e) => Finish();
+    internal bool Accepted { get; private set; }
+    private void Done_Click(object sender, RoutedEventArgs e) { Accepted=true; Finish(); }
 
     private void Finish()
     {

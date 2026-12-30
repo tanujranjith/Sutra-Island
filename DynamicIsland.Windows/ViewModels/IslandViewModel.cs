@@ -150,7 +150,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
         PreviousCommand = new RelayCommand(() => _ = _mediaService.PreviousAsync(), () => Media.CanPrevious);
         PlayPauseCommand = new RelayCommand(() => _ = _mediaService.TogglePlayPauseAsync(), () => Media.CanPlayPause);
-        NextCommand = new RelayCommand(() => _ = _mediaService.NextAsync(), () => Media.CanNext);
+        NextCommand = new RelayCommand(() => _ = PlayNextAsync(), () => Media.CanNext || UpNext.Count>0);
         SeekBackCommand = new RelayCommand(() => _ = _mediaService.SeekByAsync(TimeSpan.FromSeconds(-SeekBackSeconds)), () => CanSeek);
         SeekForwardCommand = new RelayCommand(() => _ = _mediaService.SeekByAsync(TimeSpan.FromSeconds(SeekForwardSeconds)), () => CanSeek);
         ToggleMuteCommand = new RelayCommand(() => _audioService.ToggleMuted(),
@@ -582,11 +582,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     // ===== Mic / camera in-use indicators (read from the Windows privacy consent store) =====
     public bool ShowCameraInUse => Settings.ShowPrivacyIndicators && _privacy.Camera;
     public bool ShowMicInUse => Settings.ShowPrivacyIndicators && _privacy.Microphone;
-    public bool ShowPrivacyInUse => ShowCameraInUse || ShowMicInUse;
+    public bool ShowRecording => Settings.ShowPrivacyIndicators && Settings.ShowObsRecording && _privacy.Recording;
+    public bool ShowPrivacyInUse => ShowCameraInUse || ShowMicInUse || ShowRecording;
     public string CameraDetail => "Camera · " + FormatAppList(_privacy.CameraApps);
     public string MicDetail => "Mic · " + FormatAppList(_privacy.MicrophoneApps);
     public bool InlineSensors => !NarrowCompact && !IsStatsStyle && ShowCompactMediaContent && ShowCompactStatusContent;
-    public string PrivacyActivityText => (ShowCameraInUse, ShowMicInUse) switch
+    public string PrivacyActivityText => ShowRecording ? "OBS recording" : (ShowCameraInUse, ShowMicInUse) switch
     {
         (true, true) => "Camera and microphone in use",
         (true, false) => "Camera in use",
@@ -602,7 +603,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         {
             if (!ShowPrivacyInUse) return Array.Empty<string>();
             return _privacy.CameraApps
-                .Concat(_privacy.MicrophoneApps)
+                .Concat(_privacy.MicrophoneApps).Concat(ShowRecording ? new[] {"OBS Studio"} : Array.Empty<string>())
                 .Where(a => !string.IsNullOrWhiteSpace(a))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(a => a, StringComparer.OrdinalIgnoreCase)
@@ -621,6 +622,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         {
             if (!ShowPrivacyInUse) return PrivacyActivityText;
             var parts = new List<string>();
+            if (ShowRecording) parts.Add("Recording · OBS Studio");
             if (ShowCameraInUse) parts.Add("Camera: " + FormatAppList(_privacy.CameraApps));
             if (ShowMicInUse) parts.Add("Microphone: " + FormatAppList(_privacy.MicrophoneApps));
             var sources = string.Join("  •  ", parts);
@@ -635,10 +637,10 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         if (apps.Count > 3) text += $" +{apps.Count - 3} more";
         return text;
     }
-    public string PrivacyActivityGlyph => ShowCameraInUse
+    public string PrivacyActivityGlyph => ShowRecording ? "\uE7C8" : ShowCameraInUse
         ? char.ConvertFromUtf32(0xE714)
         : char.ConvertFromUtf32(0xE720);
-    public MediaBrush PrivacyIndicatorBrush => FrozenBrush(ShowCameraInUse ? "#FF30D158" : "#FFFF9F0A");
+    public MediaBrush PrivacyIndicatorBrush => FrozenBrush(ShowRecording ? "#FFFF525A" : ShowCameraInUse ? "#FF30D158" : "#FFFF9F0A");
     public int PrivacySeq => _privacySeq;
 
     // ===== AirPods =====
@@ -1107,6 +1109,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         set { }
     }
     public bool ShowMediaTimes => Media.HasSession && Media.Duration.TotalSeconds > 0;
+    public string CompactStatusText => Media.IsPlaying && ShowMediaTimes ? MediaTimeRemaining : ClockTimeText;
     public string MediaElapsedText => ShowMediaTimes ? FormatClockTime(Media.Position) : string.Empty;
     public string MediaTotalText => ShowMediaTimes ? FormatClockTime(Media.Duration) : string.Empty;
     public string MediaTimeRemaining
@@ -1615,7 +1618,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
         // The normal playing update changes only position and UpdatedAt. Refresh just the
         // progress/time bindings instead of re-evaluating the entire island twice per second.
-        RaiseMany(nameof(MediaProgress), nameof(MediaElapsedText), nameof(MediaTimeRemaining),
+        RaiseMany(nameof(MediaProgress), nameof(CompactStatusText), nameof(MediaElapsedText), nameof(MediaTimeRemaining),
             nameof(MediaTrailingTimeText));
     });
     private void OnAudioChanged(object? sender, AudioState value) => OnUi(() =>
@@ -1714,7 +1717,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         var changed = value != _privacy;
         _privacy = value;
         if (changed && ShowPrivacyInUse) _privacySeq++;
-        RaiseMany(nameof(CameraDetail), nameof(MicDetail), nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse),
+        RaiseMany(nameof(CameraDetail), nameof(MicDetail), nameof(ShowRecording), nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse),
             nameof(PrivacyActivityText), nameof(PrivacyActivityGlyph), nameof(PrivacyIndicatorBrush), nameof(PrivacySeq),
             nameof(PrivacyCameraApps), nameof(PrivacyMicApps), nameof(PrivacySourceNames),
             nameof(PrivacySourceText), nameof(PrivacyDetailText), nameof(HasPrivacySource),
@@ -1756,7 +1759,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _now = value;
         if (dateChanged) RaiseMany(nameof(DateText), nameof(DateLongText), nameof(DateToolTip), nameof(CompactDateText));
         UpdateWorldClockValues();
-        RaiseMany(nameof(ClockText), nameof(ClockTimeText), nameof(ClockAmPm),
+        RaiseMany(nameof(ClockText), nameof(CompactStatusText), nameof(ClockTimeText), nameof(ClockAmPm),
             nameof(CompactPrimaryText), nameof(CompactSecondaryText),
             nameof(CountdownText), nameof(WorldClocks), nameof(MeetingWhen));
     });
@@ -1791,7 +1794,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private void RaiseMediaPresentationChanged()
     {
         RaiseMany(nameof(CompactMediaTitle), nameof(CompactMediaSubtitle), nameof(MediaTitle), nameof(MediaArtist), nameof(PlaybackLabel), nameof(IsPlaying), nameof(PlayPauseGlyph),
-            nameof(MediaProgress), nameof(ShowMediaTimes), nameof(MediaElapsedText), nameof(MediaTotalText),
+            nameof(MediaProgress), nameof(ShowMediaTimes), nameof(CompactStatusText), nameof(MediaElapsedText), nameof(MediaTotalText),
             nameof(MediaTimeRemaining), nameof(MediaTrailingTimeText), nameof(ShowNowPlaying), nameof(ShowExplicitBadge),
             nameof(CanSeek), nameof(SeekBackTooltip), nameof(SeekForwardTooltip),
             nameof(PrimaryActivity), nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText),
@@ -1960,7 +1963,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         RaiseBatteryProperties();
         RaiseFocusModeProperties();
         RaiseMany(nameof(ShowClock), nameof(ShowDate), nameof(ShowCompactDate), nameof(ShowCompactBattery), nameof(DateToolTip), nameof(ShowClockOrDate), nameof(ShowTimerAlarm), nameof(DebugOverlay), nameof(IsReducedMotion),
-            nameof(CameraDetail), nameof(MicDetail), nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse), nameof(PrivacyActivityText), nameof(PrivacyActivityGlyph),
+            nameof(CameraDetail), nameof(MicDetail), nameof(ShowRecording), nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse), nameof(PrivacyActivityText), nameof(PrivacyActivityGlyph),
             nameof(PrivacyIndicatorBrush), nameof(PrivacySourceText), nameof(PrivacyDetailText), nameof(HasPrivacySource),
             nameof(PrivacyCameraApps), nameof(PrivacyMicApps), nameof(PrivacySourceNames),
             nameof(ShowWeather), nameof(WeatherGlyph), nameof(WeatherTempText), nameof(WeatherDescText), nameof(WeatherCityText),

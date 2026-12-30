@@ -121,6 +121,7 @@ public partial class IslandWindow
                 scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
             }
         }
+        if (JoinServiceBubble(UpdateBubble, Expand)) return;
         if (_viewModel.IsReducedMotion) { Expand(); return; }
         UpdateBubble.IsEnabled = false;
         var join = new DoubleAnimation(0, -54, TimeSpan.FromMilliseconds(210))
@@ -135,7 +136,7 @@ public partial class IslandWindow
             return [new(new Point((target.Width - popup.Width) / 2, 0), PopupPrimaryAxis.Horizontal)];
         var y = (target.Height - popup.Height) / 2;
         return [
-            new(new Point(target.Width + 8 + (_bubbleLayout.Count > 0 ? _bubbleLayout.Span + 12 : 0) + offset.X, y), PopupPrimaryAxis.Vertical),
+            new(new Point(ServiceLeft(target.Width,popup.Width) + offset.X, y), PopupPrimaryAxis.Vertical),
             new(new Point(-popup.Width - 8 - offset.X, y), PopupPrimaryAxis.Vertical)
         ];
     }
@@ -170,7 +171,7 @@ public partial class IslandWindow
         SyncInbox();
     }
 
-    private bool CanShowUpdatePopup() => _peekId == null && IsLoaded && IsVisible && !_hiddenForCapture && !_expandAnimating && !WorkspaceMenuOpen &&
+    private bool CanShowUpdatePopup() => MarkupHost?.Child==null && _peekId == null && IsLoaded && IsVisible && !_hiddenForCapture && !_expandAnimating && !WorkspaceMenuOpen &&
         !_timerPanelOpen && NotifBanner.Visibility != Visibility.Visible && UrgentAlertStrip.Visibility != Visibility.Visible;
 
     private static CustomPopupPlacement[] PlaceUpdateProgressCard(Size popup, Size target, Point offset)

@@ -1,0 +1,307 @@
+using ButtonBase = System.Windows.Controls.Primitives.ButtonBase;
+using HorizontalAlignment = System.Windows.HorizontalAlignment;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using DynamicIsland.Windows.Infrastructure.CommandPalette;
+using DynamicIsland.Windows.Services;
+using DynamicIsland.Windows.ViewModels;
+using Button = System.Windows.Controls.Button;
+using Image = System.Windows.Controls.Image;
+using Brushes = System.Windows.Media.Brushes;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+
+namespace DynamicIsland.Windows.Views;
+
+public partial class CommandPaletteWindow
+{
+    private readonly WindowsLauncher _launcher = new();
+    private readonly List<(string Expression,string Value)> _answers = [];
+    private bool _editingPins, _appsMode, _startingApp;
+    private string? _swapPin;
+    private int _generation, _appIndex, _page;
+    private WindowsAppEntry[] _matches = [];
+    private readonly List<Button> _appButtons = [];
+    private const int PageSize = 15;
+
+    private Button Tile(string title, Action action, string? glyph=null)
+    {
+        var panel = new StackPanel();
+        if (glyph != null)
+            panel.Children.Add(new TextBlock { Text=glyph, FontFamily=new("Segoe Fluent Icons"),
+                FontSize=20,Margin=new(0,4,0,6), HorizontalAlignment=HorizontalAlignment.Center, Foreground=Brushes.Lavender });
+        panel.Children.Add(new TextBlock { Text=title, TextTrimming=TextTrimming.CharacterEllipsis,
+            MaxWidth=glyph==null?500:92, TextAlignment=TextAlignment.Center });
+        var button = new Button { Content=panel, Style=(Style)FindResource("SearchPill"), Margin=new(3),
+            Padding=new(7,6,7,6), ToolTip=title };
+        System.Windows.Automation.AutomationProperties.SetName(button,title);
+        button.Click+=(_,_)=>action();
+        return button;
+    }
+
+    private void Header(string title, string? action=null, Action? run=null)
+    {
+        var row = new DockPanel { Margin=new(6,4,4,2) };
+        if (action!=null && run!=null)
+        {
+            var edit = Tile(action,run);
+            DockPanel.SetDock(edit,Dock.Right);
+            row.Children.Add(edit);
+        }
+        row.Children.Add(new TextBlock {Text=title, Foreground=Brushes.LightGray, VerticalAlignment=VerticalAlignment.Center});
+        HomeRows.Children.Add(row);
+    }
+
+    private void SelectQuery(string text)
+    {
+        _editingPins=false;
+        _swapPin=null;
+        RecallCommand(text);
+        QueryBox.Focus();
+    }
+
+    private void RefreshHome()
+    {
+        var generation = ++_generation;
+        var query = _viewModel.Query.Trim();
+        _appsMode = !_viewModel.HasPanel && (query.Equals("apps",StringComparison.OrdinalIgnoreCase) ||
+            query.StartsWith("apps ",StringComparison.OrdinalIgnoreCase));
+        var home = query.Length==0 && !_viewModel.HasPanel;
+        if (!home) { _editingPins=false; _swapPin=null; }
+        _matches=[];
+        _appButtons.Clear();
+        _page=_appIndex=0;
+        HomeRows.Children.Clear();
+        HomeScroll.ScrollToTop();
+        var answer = _viewModel.SelectedSuggestion?.IsCalculation==true && !_viewModel.HasPanel;
+        var history = (home && !_editingPins || answer && _viewModel.Suggestions.Count==1) && _answers.Count>0;
+        HomeScroll.Visibility=home || _appsMode || history ? Visibility.Visible : Visibility.Collapsed;
+        SuggestionHost.Visibility=home || _appsMode || answer && _viewModel.Suggestions.Count==1 ? Visibility.Collapsed : Visibility.Visible;
+        ShowAnswer();
+        if (_appsMode) { _=LoadAppsAsync(query[4..].Trim(),generation); return; }
+        if (home)
+        {
+            Header(_editingPins ? (_swapPin==null?"Drag to reorder or select a pin to replace":"Choose a replacement below") : "Pinned",
+                _editingPins?"Done":"Edit",()=>{ _editingPins=!_editingPins; _swapPin=null; RefreshHome(); QueryBox.Focus(); });
+            var pins=new UniformGrid {Columns=5};
+            HomeRows.Children.Add(pins);
+            foreach(var id in _viewModel.Pins.Distinct())
+            {
+                var cmd=CommandCatalog.All.FirstOrDefault(c=>c.Id.ToString()==id);
+                if(cmd==null) continue;
+                var tile=Tile(cmd.Name,()=>{
+                    if (_editingPins) { _swapPin=_swapPin==id?null:id; RefreshHome(); return; }
+                    SelectQuery(cmd.Name);
+                    if(cmd.Id!=PaletteCommand.ListApps) _=ExecuteAsync();
+                    else RecallCommand("apps ");
+                },new CommandPaletteSuggestion(cmd).Glyph);
+                if (_editingPins) WirePin(tile,id);
+                pins.Children.Add(tile);
+            }
+            if (_editingPins)
+            {
+                if (_swapPin is string remove)
+                    HomeRows.Children.Add(Tile("Remove selected pin",()=>{_viewModel.Pins.Remove(remove); SavePins();}));
+                var options=new WrapPanel();
+                foreach(var cmd in CommandCatalog.All.Where(c=>!_viewModel.Pins.Contains(c.Id.ToString())))
+                    options.Children.Add(Tile(cmd.Name,()=>{
+                        var slot=_swapPin==null?-1:_viewModel.Pins.IndexOf(_swapPin);
+                        if(slot<0) _viewModel.Pins.Add(cmd.Id.ToString());
+                        else _viewModel.Pins[slot]=cmd.Id.ToString();
+                        SavePins();
+                    }));
+                HomeRows.Children.Add(options);
+                return;
+            }
+            Header(_viewModel.Recents.Any()?"Recent":"Try a command", "All commands", ()=>{ SelectQuery("help"); _=ExecuteAsync(); });
+            var recent=new WrapPanel();
+            foreach(var q in _viewModel.Recents.DefaultIfEmpty("timer 10 minutes"))
+                recent.Children.Add(Tile(q,()=>SelectQuery(q)));
+            HomeRows.Children.Add(recent);
+        }
+        if (history)
+        {
+            Header("Calculations this session", "Clear", ()=>{_answers.Clear(); RefreshHome();});
+            foreach(var entry in _answers.Take(3))
+                HomeRows.Children.Add(Tile(entry.Expression+"    =    "+entry.Value,()=>SelectQuery(entry.Expression)));
+        }
+    }
+
+    private void WirePin(Button tile,string id)
+    {
+        if(_swapPin==id) tile.Background=Brushes.DarkSlateBlue;
+        System.Windows.Point? start=null;
+        tile.PreviewMouseLeftButtonDown+=(_,e)=>start=e.GetPosition(this);
+        tile.PreviewMouseLeftButtonUp+=(_,_)=>start=null;
+        tile.PreviewMouseMove+=(_,e)=>{
+            if(start is not {} origin || e.LeftButton!=MouseButtonState.Pressed || (e.GetPosition(this)-origin).Length<6) return;
+            start=null;
+            tile.ReleaseMouseCapture();
+            DragDrop.DoDragDrop(tile,new System.Windows.DataObject("Sutra.Pin",id), System.Windows.DragDropEffects.Move);
+        };
+        tile.AllowDrop=true;
+        tile.Drop+=(_,e)=>{
+            var pins=_viewModel.Pins;
+            if(e.Data.GetData("Sutra.Pin") is not string source || source==id || !pins.Contains(source)) return;
+            var index=pins.IndexOf(id);
+            pins.Remove(source);
+            pins.Insert(index,source);
+            SavePins();
+            e.Handled=true;
+        };
+    }
+
+    private async void SavePins()
+    {
+        _swapPin=null;
+        try { await _viewModel.SavePinsAsync(); }
+        catch(Exception) { Header("Couldn't save your pins. Try again."); }
+    }
+
+    private void ShowAnswer()
+    {
+        var value=_viewModel.HasPanel? null : _viewModel.SelectedSuggestion?.CalculationValue;
+        OpenGoogleSearch.Visibility=OpenAiSearch.Visibility=value==null?Visibility.Visible:Visibility.Collapsed;
+        InlineAnswer.Visibility=value!=null?Visibility.Visible:Visibility.Collapsed;
+        if(value==null) return;
+        InlineAnswer.Content="=  "+value;
+        InlineAnswer.ToolTip=value+"   ·   Enter to copy";
+        if(SystemParameters.ClientAreaAnimation)
+        {
+            var move=new TranslateTransform();
+            InlineAnswer.RenderTransform=move;
+            move.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(5,0,TimeSpan.FromMilliseconds(115)));
+        }
+    }
+
+    private void CopyInline(object sender,RoutedEventArgs e) => _=ExecuteAsync();
+    private void RememberAnswer(string value)
+    {
+        var expression=_viewModel.SelectedSuggestion?.Description ?? _viewModel.Query;
+        _answers.RemoveAll(item=>item.Expression==expression);
+        _answers.Insert(0,(expression,value));
+        if(_answers.Count>12) _answers.RemoveAt(12);
+        RefreshHome();
+        InlineAnswer.Content="✓   Copied   "+value;
+    }
+
+    private async Task LoadAppsAsync(string filter,int generation)
+    {
+        Header("Loading installed apps…");
+        try
+        {
+            await Task.Delay(95);
+            if(generation!=_generation) return;
+            var apps=await _launcher.GetAppsAsync();
+            if(generation!=_generation) return;
+            _matches=apps.Where(a=>a.Name.Contains(filter,StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(a=>a.Name.Equals(filter,StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(a=>a.Name.StartsWith(filter,StringComparison.OrdinalIgnoreCase))
+                .ThenBy(a=>a.Name).ToArray();
+            RenderApps();
+        }
+        catch(Exception) { if(generation==_generation) {HomeRows.Children.Clear(); Header("Couldn't load apps. Type apps to retry.");} }
+    }
+
+    private void RenderApps()
+    {
+        HomeRows.Children.Clear();
+        _appButtons.Clear();
+        var visible=_matches.Skip(_page*PageSize).Take(PageSize).ToArray();
+        Header(_matches.Length==0 ? "No matching apps" : _matches.Length==1 ? "Enter to open" :
+            $"Installed apps    {_page*PageSize+1}–{_page*PageSize+visible.Length} of {_matches.Length}");
+        var filtered=_viewModel.Query.Trim().Length>4;
+        var grid=new UniformGrid {Columns=filtered?1:5};
+        HomeRows.Children.Add(grid);
+        var images = new List<Image>();
+        foreach(var app in visible)
+        {
+            var tile=Tile(app.Name,()=>_=LaunchAsync(app),"\uE71D");
+            if (filtered && tile.Content is StackPanel row)
+            {
+                row.Orientation=System.Windows.Controls.Orientation.Horizontal;
+                ((TextBlock)row.Children[1]).MaxWidth=390;
+                ((TextBlock)row.Children[1]).VerticalAlignment=VerticalAlignment.Center;
+            }
+            var image=new Image {Width=24,Height=24,Margin=filtered?new(0,0,12,0):new(0,0,0,4)};
+            images.Add(image);
+            grid.Children.Add(tile);
+            _appButtons.Add(tile);
+        }
+        SelectApp(0);
+        if(_matches.Length>PageSize)
+        {
+            var pages=new WrapPanel();
+            if(_page>0) pages.Children.Add(Tile("Previous",()=>{_page--;RenderApps();}));
+            if((_page+1)*PageSize<_matches.Length) pages.Children.Add(Tile("Next",()=>{_page++;RenderApps();}));
+            HomeRows.Children.Add(pages);
+        }
+        _=ShowIconsAsync(visible,images,_appButtons.ToArray());
+    }
+
+    private static async Task ShowIconsAsync(WindowsAppEntry[] apps,List<Image> images,Button[] buttons)
+    {
+        if(apps.Length==0) return;
+        try
+        {
+            var icons=await WindowsLauncher.IconsAsync(apps.Select(a=>a.Id).ToArray());
+            for(int i=0;i<icons.Length;i++)
+                if(icons[i]!=null && buttons[i].Content is StackPanel panel)
+                {
+                    images[i].Source=icons[i];
+                    panel.Children.RemoveAt(0);
+                    panel.Children.Insert(0,images[i]);
+                }
+        }
+        catch(Exception) { /* Keep the app glyph when the shell has no icons. */ }
+    }
+
+    private void SelectApp(int index)
+    {
+        if(_appButtons.Count==0) return;
+        _appIndex=Math.Clamp(index,0,_appButtons.Count-1);
+        for(int i=0;i<_appButtons.Count;i++)
+            if(i==_appIndex) _appButtons[i].Background=Brushes.DarkSlateBlue;
+            else _appButtons[i].ClearValue(BackgroundProperty);
+    }
+
+    private async Task LaunchAsync(WindowsAppEntry app)
+    {
+        if(_startingApp) return;
+        _startingApp=true;
+        var result=await _launcher.OpenInstalledAsync(app);
+        _startingApp=false;
+        if (result.Success && _appsMode && IsVisible)
+        {
+            HomeRows.Children.Clear();
+            Header("✓   Opened "+app.Name);
+            var version=_generation;
+            await Task.Delay(600);
+            if (version==_generation) SafeClose();
+        }
+        else if (_appsMode) Header(result.Message);
+    }
+
+    private bool HomeKey(Key key,KeyEventArgs e)
+    {
+        if (key==Key.Escape && (_editingPins || _viewModel.Query.Length>0))
+        {
+            SelectQuery(""); RefreshHome();
+            return e.Handled=true;
+        }
+        if (key==Key.Enter && string.IsNullOrWhiteSpace(_viewModel.Query) && Keyboard.FocusedElement==QueryBox)
+            return e.Handled=true;
+        if (Keyboard.FocusedElement is ButtonBase) return key==Key.Enter;
+        if (!_appsMode) return false;
+        if(key==Key.Enter && _appButtons.Count>0 && !e.IsRepeat) _=LaunchAsync(_matches[_page*PageSize+_appIndex]);
+        else if(key is Key.Up or Key.Down or Key.Right or Key.Left)
+            SelectApp(_appIndex+(key switch {Key.Up=>_viewModel.Query.Trim().Length>4?-1:-5,Key.Down=>_viewModel.Query.Trim().Length>4?1:5,Key.Right=>1,_=>-1}));
+        else if(key==Key.PageDown && (_page+1)*PageSize<_matches.Length) { _page++; RenderApps(); }
+        else if(key==Key.PageUp && _page>0) { _page--; RenderApps(); }
+        else if(key!=Key.Enter) return false;
+        return e.Handled=true;
+    }
+}

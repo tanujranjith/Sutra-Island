@@ -42,6 +42,17 @@ public partial class IslandWindow
                 {
                     if (hide) continue;
                     mirror = CreateDisplay(mode);
+                    mirror.ContentRendered+=(_,_)=>mirror.ToolTip="Open Island on this display";
+                    mirror.MouseLeftButtonUp+=(_,e)=>{
+                        if(e.Handled || _dragging || WorkspaceMenuOpen || _timerPanelOpen || _flowOverlayActive || _hiddenForCapture || PlacementEditor.IsVisible) return;
+                        e.Handled=true;
+                        _position.TemporaryDisplay=screen.DeviceName;
+                        mirror.Hide();
+                        if (_hiddenForFullscreen) RevealForGame();
+                        _viewModel.IsExpanded=true;
+                        ApplyLayout(false);
+                        SyncDisplays();
+                    };
                     _secondary.Add(screen.DeviceName, mirror);
                 }
                 if (hide) { mirror.Hide(); continue; }
@@ -54,6 +65,16 @@ public partial class IslandWindow
             }
         }
         catch (Exception ex) { _log.Debug($"Display layout unavailable: {ex.Message}"); }
+    }
+
+    private void RestoreDisplaySize(string device)
+    {
+        var settings=_viewModel.Settings;
+        if (settings.DisplayPlacements?.TryGetValue(device,out var placement)!=true || placement==null) return;
+        settings.IslandWidth=Math.Clamp(placement.Width,72,360);
+        settings.IslandHeight=Math.Clamp(placement.Height,38,90);
+        settings.LockPosition=placement.Locked;
+        _viewModel.ApplyLayoutSettings();
     }
 
     private Window CreateDisplay(int mode)

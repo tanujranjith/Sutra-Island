@@ -6,6 +6,17 @@ namespace DynamicIsland.Windows.Tests;
 
 public class UnitConversionParserTests
 {
+    [Fact]
+    public void FanUsesSourceDimensionAndPreservesTheExactConversionForHistory()
+    {
+        var fan = UnitConversionParser.Alternatives("12 in").ToArray();
+        Assert.Contains(("12 in to ft","1 ft"), fan);
+        Assert.Contains(("12 in to cm","30.48 cm"), fan);
+        Assert.DoesNotContain(fan, row=>row.Query.EndsWith(" to in"));
+        Assert.Empty(UnitConversionParser.Alternatives("12 in to invalid"));
+        Assert.Empty(UnitConversionParser.Alternatives("5 + 6"));
+    }
+
     [Theory]
     [InlineData("12 in to ft", "1 ft")]
     [InlineData("12 inches to feet", "1 ft")]

@@ -26,7 +26,7 @@ public partial class CommandPaletteWindow : Window
 
         // Keep the morph surface stable throughout its opening animation.
         _viewModel.CloseRequested += (_, _) => SafeClose();
-        _viewModel.SuggestionsRefreshed += (_, _) => SyncListFromViewModel();
+        _viewModel.SuggestionsRefreshed += (_, _) => { SyncListFromViewModel(); RefreshHome(); };
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         Closed += (_, _) => { StopPresentationMaintenance(); _viewModel.ClosePanel(); _viewModel.PropertyChanged -= ViewModel_PropertyChanged; };
         IsVisibleChanged += (_, _) => { if (!IsVisible) { ResetSearch(); ResetPresentationMotion(); _viewModel.Reset(); } };
@@ -41,6 +41,7 @@ public partial class CommandPaletteWindow : Window
         {
             // Handle can be created after Loaded in some layered-window paths.
             ApplyCaptureAffinity();
+            RefreshHome();
             SyncListFromViewModel();
             if (!IsPriming) { QueryBox.Focus(); Keyboard.Focus(QueryBox); }
         };
@@ -84,6 +85,7 @@ public partial class CommandPaletteWindow : Window
             { e.Handled = true; _ = ExecuteAsync(); }
             return;
         }
+        if (HomeKey(key,e)) return;
         if (Infrastructure.IslandKeys.Is("favorite",e))
         { e.Handled = true; _ = _viewModel.ToggleFavoriteAsync(); return; }
         switch (key)
@@ -127,7 +129,8 @@ public partial class CommandPaletteWindow : Window
             try
             {
                 System.Windows.Clipboard.SetText(value);
-                _viewModel.ReportCalculationCopied();
+                RememberAnswer(value);
+                if (_viewModel.Suggestions.Count>1) _viewModel.ReportCalculationCopied();
             }
             catch
             {
@@ -151,7 +154,9 @@ public partial class CommandPaletteWindow : Window
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if(e.PropertyName==nameof(CommandPaletteViewModel.Query) && !_applyingHistory) _commandHistory.StopBrowsing();
+        if (e.PropertyName == nameof(CommandPaletteViewModel.SelectedIndex)) ShowAnswer();
         if (e.PropertyName != nameof(CommandPaletteViewModel.Panel)) return;
+        RefreshHome();
         Dispatcher.BeginInvoke(() =>
         {
             if (!IsVisible) return;

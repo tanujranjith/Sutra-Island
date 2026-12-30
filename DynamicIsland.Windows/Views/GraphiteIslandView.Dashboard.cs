@@ -21,16 +21,25 @@ public partial class GraphiteIslandView
     private int _generation;
     private string _panel = "";
     private string[]? _draft;
-    private long _seekAt;
-    private double _origin;
+    private double _origin, _lastFraction;
+    private readonly DispatcherTimer _hold = new() {Interval=TimeSpan.FromMilliseconds(460)};
+    private bool _fine;
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(1) };
-    private static readonly string[] Tools = ["Timer","Workspace","Assistant","Screenshot","Emoji","Settings","Mixer","Sources","Wi-Fi","Battery","Weather","Performance","World clocks"];
+    private static readonly string[] Tools = ["Timer","Workspace","Assistant","Screenshot","Emoji","Settings","Mixer","Sources","Wi-Fi","Battery","Weather","Performance","World clocks","Focus","Dictate","Clipboard","Capture","Calculator","Alarms"];
     internal bool HasDrawer => Drawer?.Visibility == Visibility.Visible;
     internal event Action? DrawerChanged;
 
     private void InitDashboard()
     {
         Loaded += (_,_) => SyncActions();
+        _hold.Tick+=(_,_)=>{
+            _hold.Stop();
+            if (!SeekTrack.IsMouseCaptured) return;
+            _fine=true;
+            _origin=Mouse.GetPosition(SeekTrack).X/Math.Max(1,SeekTrack.ActualWidth);
+            _fineStart=_lastFraction;
+            PaintTime(_fineStart);
+        };
         DataContextChanged += (_,e) =>
         {
             if (e.OldValue is IslandViewModel old) System.ComponentModel.PropertyChangedEventManager.RemoveHandler(old, Changed, "");
@@ -71,6 +80,7 @@ public partial class GraphiteIslandView
     private void SyncActions()
     {
         if (DataContext is not IslandViewModel vm) return;
+        SyncHeart();
         bool idle = vm.ShowMedia && !vm.Media.HasSession;
         MediaPane.SetCurrentValue(VisibilityProperty, idle || !vm.ShowMedia ? Visibility.Collapsed : Visibility.Visible);
         QuickPanel.Visibility = idle ? Visibility.Visible : Visibility.Collapsed;
@@ -81,7 +91,7 @@ public partial class GraphiteIslandView
         foreach (var i in Enumerable.Range(0,4))
         {
             string tool = slots[i];
-            var tile = Tile(tool, () => Run(tool), double.NaN);
+            var tile = ActionTile(tool, () => Run(tool));
             tile.AllowDrop = _draft != null;
             tile.DragOver += (_,e) => { e.Effects = e.Data.GetDataPresent("Sutra.Action") ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None; e.Handled=true; };
             tile.Drop += (_,e) =>
@@ -109,6 +119,9 @@ public partial class GraphiteIslandView
             case "Assistant": Assistant_Click(this,e); break;
             case "Screenshot": Screenshot_Click(this,e); break;
             case "Emoji": Emoji_Click(this,e); break;
+            case "Focus": case "Dictate": case "Clipboard": case "Capture": case "Calculator": case "Alarms":
+                if (System.Windows.Application.Current is App app) _=app.DashboardToolAsync(tool);
+                break;
             default: Open(tool); break;
         }
     }
@@ -133,7 +146,8 @@ public partial class GraphiteIslandView
         Strip.Children.Add(Label("Drag to a slot"));
         foreach(var tool in Tools.Except(_draft!))
         {
-            var item = Tile(tool,()=>{},100);
+            var item = ActionTile(tool,()=>{});
+            item.Width=110;
             item.PreviewMouseMove += (_,args) =>
             {
                 if (args.LeftButton == MouseButtonState.Pressed)
@@ -148,7 +162,10 @@ public partial class GraphiteIslandView
     private void Close_Click(object sender, RoutedEventArgs e) => CloseDrawer();
     internal void CloseDrawer()
     {
-        if (!HasDrawer) return;
+        if (!HasDrawer && InlinePanel.Visibility!=Visibility.Visible) return;
+        InlinePanel.Visibility=Visibility.Collapsed;
+        InlineRows.Children.Clear();
+        MediaPane.IsHitTestVisible=QuickPanel.IsHitTestVisible=SystemPane.IsHitTestVisible=true;
         ++_generation;
         _refresh.Stop();
         Drawer.Visibility = Visibility.Collapsed;
@@ -167,6 +184,17 @@ public partial class GraphiteIslandView
         if (toggle || DataContext is not IslandViewModel vm) return;
         int generation = ++_generation;
         _panel = panel;
+        if (panel is "Sources" or "Up next" or "Mixer" or "Outputs")
+        {
+            InlinePanel.SetValue(Grid.ColumnProperty,panel is "Mixer" or "Outputs" ? 1 : 0);
+            InlinePanel.Visibility=Visibility.Visible;
+            InlineTitle.Text=panel;
+            SystemPane.IsHitTestVisible=Grid.GetColumn(InlinePanel)==0;
+            MediaPane.IsHitTestVisible=QuickPanel.IsHitTestVisible=Grid.GetColumn(InlinePanel)!=0;
+            try { await ShowInline(panel,generation); }
+            catch { if(generation==_generation) InlineRows.Children.Add(Label(panel+" unavailable")); }
+            return;
+        }
         Drawer.Visibility = Visibility.Visible;
         DrawerChanged?.Invoke();
         try
@@ -175,7 +203,16 @@ public partial class GraphiteIslandView
             {
                 case "Weather":
                     Strip.Children.Add(Label(vm.ShowWeather ? vm.WeatherCityText : "Configure weather in Settings"));
-                    foreach(var hour in vm.HourlyWeather) Strip.Children.Add(Label(hour));
+                    if (vm.WeatherRange.Length>0) Strip.Children.Add(Label(vm.WeatherRange));
+                    for(int i=0;i<vm.HourlyWeather.Count;i++)
+                    {
+                        var box=new StackPanel();
+                        if (vm.HourGlyphs.Count>i) box.Children.Add(new TextBlock { Text=vm.HourGlyphs[i], FontFamily=new("Segoe Fluent Icons"), Foreground=vm.AccentBrush, FontSize=19,TextAlignment=TextAlignment.Center });
+                        box.Children.Add(Label(vm.HourlyWeather[i]));
+                        Strip.Children.Add(box);
+                    }
+                    if (vm.Media.PlaybackState==Models.MediaPlaybackState.Paused && vm.Media.CanPlayPause)
+                        Strip.Children.Insert(1,Tile("Continue listening",()=>vm.PlayPauseCommand.Execute(null),154));
                     if (vm.ShowWeather && vm.HourlyWeather.Count == 0) Strip.Children.Add(Label("Hourly forecast unavailable"));
                     break;
                 case "Performance": Graphs(); _refresh.Start(); break;
@@ -193,25 +230,6 @@ public partial class GraphiteIslandView
                     Strip.Children.Add(Tile("Now",()=> { if (_citySlider != null) _citySlider.Value=0; },64));
                     RefreshCities();
                     _refresh.Start();
-                    break;
-                case "Mixer":
-                    if (vm.ShowVolume) Level("Master", vm.Audio.MasterVolumePercent, vm.MasterLevel);
-                    var apps = await Task.Run(()=>SessionMixer.Read());
-                    if (generation != _generation) return;
-                    foreach (var app in apps)
-                    {
-                        Level(app.Name,app.Level,level=> SetSession(app,level,null,generation));
-                        var muted = app.Muted;
-                        Button? toggleMute = null;
-                        toggleMute = Tile(muted ? "Unmute" : "Mute", () =>
-                        {
-                            muted = !muted;
-                            SetSession(app,null,muted,generation);
-                            toggleMute!.Content = Label(muted ? "Unmute" : "Mute");
-                        },76);
-                        Strip.Children.Add(toggleMute);
-                    }
-                    if (apps.Count == 0) Strip.Children.Add(Label("No app audio sessions"));
                     break;
                 case "Wi-Fi":
                     Strip.Children.Add(Tile("Wi-Fi settings",()=> { try { Process.Start(new ProcessStartInfo("ms-settings:network-wifi"){UseShellExecute=true}); } catch { } }));
@@ -240,15 +258,6 @@ public partial class GraphiteIslandView
                         Strip.Children.Add(entry);
                     }
                     break;
-                case "Sources":
-                    void Option(string id,string caption) => Strip.Children.Add(Tile(caption,async () =>
-                    {
-                        try { await vm.SwitchSource(id); if (generation == _generation) CloseDrawer(); }
-                        catch { if (generation == _generation) Strip.Children.Add(Label("Couldn’t save source")); }
-                    },180));
-                    Option("Automatic","Automatic");
-                    foreach (var source in vm.MediaChoices) Option(source.Id,$"{source.Title}\n{source.Status}");
-                    break;
             }
         }
         catch { if (generation == _generation) Strip.Children.Add(Label($"{panel} unavailable")); }
@@ -259,15 +268,15 @@ public partial class GraphiteIslandView
         try
         {
             var result = await Task.Run(()=> SessionMixer.Read(session.Id,level,mute));
-            if (revision == _generation && result.Count == 0) Strip.Children.Insert(0,Label("Session ended"));
+            if (revision == _generation && result.Count == 0) InlineRows.Children.Insert(0,Label("Session ended"));
         }
-        catch { if (revision == _generation) Strip.Children.Insert(0,Label("Couldn’t adjust volume")); }
+        catch { if (revision == _generation) InlineRows.Children.Insert(0,Label("Couldn’t adjust volume")); }
     }
     private void Level(string name,int percent,Action<int> commit)
     {
         var title = Label($"{name} · {percent}%");
-        var slider = new Slider { Maximum=100, Value=percent, Margin=new Thickness(8,6,8,0), IsMoveToPointEnabled=true };
-        var box = new StackPanel { Width=164 };
+        var slider = new Slider { Style=(Style)FindResource("AudioRail"), Maximum=100, Value=percent, Margin=new Thickness(8,6,8,0), IsMoveToPointEnabled=true };
+        var box = new StackPanel { Margin=new Thickness(7,8,7,2) };
         slider.ValueChanged += (_,_) =>
         {
             title.Text = $"{name} · {slider.Value:0}%";
@@ -275,7 +284,7 @@ public partial class GraphiteIslandView
         };
         slider.LostMouseCapture += (_,_) => commit((int)Math.Round(slider.Value));
         slider.PreviewMouseLeftButtonUp += (_,_) => { if (!slider.IsMouseCaptureWithin) commit((int)Math.Round(slider.Value)); };
-        box.Children.Add(title); box.Children.Add(slider); Strip.Children.Add(box);
+        box.Children.Add(title); box.Children.Add(slider); InlineRows.Children.Add(box);
     }
 
     private int? _metric;
@@ -285,7 +294,7 @@ public partial class GraphiteIslandView
         string[] captions = ["CPU  " + Vm.CpuText, "Memory  " + Vm.RamText, "Network  " + Vm.NetText];
         for (int index=0; index<3; index++)
         {
-            if (_metric != null && _metric != index) continue;
+            if (_metric != null && _metric != index) { var other=index; Strip.Children.Add(Tile(captions[other],()=>{_metric=other;Graphs();},128));continue; }
             int selected = index;
             double width = _metric == null ? 164 : 443;
             var button = Tile(captions[index],()=> { _metric = _metric == selected ? null : selected; Graphs(); },width+24);
@@ -302,6 +311,7 @@ public partial class GraphiteIslandView
             button.Content = box;
             Strip.Children.Add(button);
         }
+        if (_metric!=null) Strip.Children.Add(Tile("Grid",()=>{_metric=null;Graphs();},72));
         Strip.Children.Add(Label("30 s"));
     }
 
@@ -320,7 +330,7 @@ public partial class GraphiteIslandView
             Strip.Children.Add(ring);
             Strip.Children.Add(Label(name + (charging ? "\nCharging" : "")));
         }
-        if (Vm.ShowBattery) Add("PC", Vm.Battery.Percentage, Vm.IsCharging);
+        if (Vm.ShowBattery) Add(!Vm.IsCharging && Vm.Battery.MinutesRemaining>0 ? "PC\n"+Vm.BatteryTimeText : "PC", Vm.Battery.Percentage, Vm.IsCharging);
         if (Vm.ShowAirPods)
         {
             Strip.Children.Add(Label(Vm.AirPodsName));
@@ -333,6 +343,7 @@ public partial class GraphiteIslandView
     }
 
     private Slider? _citySlider;
+    private readonly Dictionary<(string,int),double> _hands=new();
     private void RefreshCities()
     {
         if (_citySlider == null) return;
@@ -342,28 +353,43 @@ public partial class GraphiteIslandView
             var clock = new Grid { Width=48, Height=48 };
             var night = time.Hour < 6 || time.Hour >= 18;
             clock.Children.Add(new System.Windows.Shapes.Ellipse { Fill=night ? System.Windows.Media.Brushes.MidnightBlue : System.Windows.Media.Brushes.WhiteSmoke });
-            void Hand(int length, double angle) => clock.Children.Add(new System.Windows.Shapes.Line
+            void Hand(int length, double angle)
             {
-                Stroke=night? System.Windows.Media.Brushes.White : System.Windows.Media.Brushes.Black,
-                StrokeThickness=2, X1=24, Y1=24, X2=24, Y2=24-length, RenderTransform=new RotateTransform(angle,24,24)
-            });
+                var rotation=new RotateTransform(angle,24,24);
+                if (!Vm.IsReducedMotion && _hands.TryGetValue((label,length),out var previous) && previous!=angle)
+                {
+                    var delta=Math.IEEERemainder(angle-previous,360);
+                    rotation.BeginAnimation(RotateTransform.AngleProperty,new System.Windows.Media.Animation.DoubleAnimation(
+                        angle-delta,angle,TimeSpan.FromMilliseconds(150)));
+                }
+                _hands[(label,length)]=angle;
+                clock.Children.Add(new System.Windows.Shapes.Line
+                {
+                    Stroke=night? System.Windows.Media.Brushes.White : System.Windows.Media.Brushes.Black,
+                    StrokeThickness=2, X1=24,Y1=24,X2=24,Y2=24-length,RenderTransform=rotation
+                });
+            }
             Hand(12,time.Hour*30+time.Minute*.5); Hand(18,time.Minute*6);
             Strip.Children.Add(clock);
-            Strip.Children.Add(Label($"{label}\n{time:ddd HH:mm}"));
+            var day=(time.Date-DateTime.Now.Date).Days;
+            var offset=day switch { -1=>"Yesterday",0=>"Today",1=>"Tomorrow",_=>time.ToString("ddd") };
+            Strip.Children.Add(Label($"{label}\n{offset}  {time:HH:mm}"));
         }
         if (Strip.Children.Count==2) Strip.Children.Add(Label("Add cities in Settings"));
     }
 
     private readonly System.Windows.Controls.ToolTip _timestamp = new() { Placement=System.Windows.Controls.Primitives.PlacementMode.Relative };
+    private double _fineStart;
     private double Fraction(MouseEventArgs e)
     {
         var relative=e.GetPosition(SeekTrack).X/Math.Max(1,SeekTrack.ActualWidth);
-        return Math.Clamp(Environment.TickCount64-_seekAt>460 ? _origin+(relative-_origin)/5 : relative,0,1);
+        return Math.Clamp(_fine ? _fineStart+(relative-_origin)/5 : relative,0,1);
     }
     private void SeekStart(object sender,MouseButtonEventArgs e)
     {
         if (!Vm.CanSeek || !SeekTrack.CaptureMouse()) return;
-        _seekAt=Environment.TickCount64;
+        _fine=false;
+        _hold.Start();
         _origin=Fraction(e);
         SeekFill.Height=9;
         _timestamp.PlacementTarget=SeekTrack;
@@ -374,16 +400,22 @@ public partial class GraphiteIslandView
     private void SeekMove(object sender,MouseEventArgs e)
     {
         if (!SeekTrack.IsMouseCaptured) return;
-        var f=Fraction(e);
+        PaintTime(Fraction(e));
+        e.Handled=true;
+    }
+    private void PaintTime(double f)
+    {
+        _lastFraction=f;
         var time=Vm.Media.Duration*f;
-        _timestamp.Content=(Environment.TickCount64-_seekAt>460 ? "Fine · " : "")+time.ToString(time.TotalHours>=1?@"h\:mm\:ss":@"mm\:ss");
+        _timestamp.Content=(_fine ? "╷┊┊┊┃┊┊┊╷   ⅕×   " : "")+time.ToString(time.TotalHours>=1?@"h\:mm\:ss":@"mm\:ss");
         _timestamp.HorizontalOffset=f*SeekTrack.ActualWidth-20;
         _timestamp.VerticalOffset=-34;
         SeekFill.SetCurrentValue(System.Windows.Controls.Primitives.RangeBase.ValueProperty,f*100);
-        e.Handled=true;
     }
     private void SeekLost(object sender,MouseEventArgs e)
     {
+        _hold.Stop();
+        _fine=false;
         _timestamp.IsOpen=false;
         SeekFill.Height=4;
         SeekFill.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty)?.UpdateTarget();

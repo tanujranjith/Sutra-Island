@@ -139,7 +139,7 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
             var copied = await preview.CopyAsync();
             if (_disposed || !ReferenceEquals(preview,_preview)) return;
             preview.BeginSurfaceRestore();
-            preview.Present(anchor, workArea, reduced());
+            preview.PresentInline(island,workArea);
             if (copied) preview.ShowCopiedToast();
         }
         catch (Exception ex)
@@ -150,7 +150,7 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
                 preview.SetStatus(ex is InvalidOperationException && ex is not ObjectDisposedException && !ex.Message.Contains("HwndSource")
                     ? ex.Message
                     : "Capture failed. Try again or choose a smaller region.");
-                if (preview != previousPreview) preview.Present(anchor, workArea, reduced());
+                if (preview != previousPreview) preview.PresentInline(island,workArea);
             }
         }
         finally
@@ -167,10 +167,10 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
                 if (previousPreview != null && previousPreview == _preview)
                     previousPreview.ResumeAfterCapture();
                 var preview = _preview;
-                if (preview is { IsVisible: true }) preview.BeginSurfaceRestore();
+                if (preview is { OnScreen: true }) preview.BeginSurfaceRestore();
                 if (wasVisible) island.Show();
                 foreach (var pin in _pins) pin.Show();
-                if (preview is { IsVisible: true }) preview.EndSurfaceRestore();
+                if (preview is { OnScreen: true }) preview.EndSurfaceRestore();
                 if (restoreFocus) RestoreForeground(previousForeground, fallbackFocus);
             }
             else island.SetCaptureHidden(false);
@@ -304,14 +304,34 @@ internal sealed class ScreenshotPreview : Window
         CloseCopiedToast();
     }
 
+    private IslandWindow? _owner;
+    internal bool OnScreen => _owner!=null || IsVisible;
+
+    internal void PresentInline(IslandWindow owner, Rect area)
+    {
+        _area=area;
+        _owner=owner;
+        Content=null;
+        _morph.RevealProgress=1;
+        _morph.Focusable=true;
+        Width=Math.Min(580,area.Width-16);
+        SetZoom(1);
+        owner.ShowMarkup(_morph);
+        Closed+=(_,_)=>{
+            if(owner.MarkupHost.Child==_morph) owner.ShowMarkup(null);
+            _owner=null;
+        };
+        if(!_editing) _autoClose.Start();
+    }
+
     internal void ToggleEditor()
     {
         BeginEditing();
-        if(!_expanded) _compact=new Rect(Left,Top,Width,ActualHeight);
+        if(!_expanded) _compact=new Rect(_owner==null?Left:0,_owner==null?Top:0,Width,ActualHeight);
         _expanded=!_expanded;
         var bounds=_expanded ? Rect.Inflate(_area,-8,-8) : _compact;
-        Left=bounds.Left;
-        Top=bounds.Top;
+        if (_owner!=null) _owner.ShowMarkup(_morph,_expanded);
+        else { Left=bounds.Left; Top=bounds.Top; }
         MinWidth=MaxWidth=Width=bounds.Width;
         UpdateLayout();
         _expand.Content=_expanded ? "Compact" : "Expand";
@@ -343,13 +363,13 @@ internal sealed class ScreenshotPreview : Window
         _suppressDismiss=true;
         _autoClose.Stop();
         CloseCopiedToast();
-        Hide();
+        if(_owner==null) Hide();
     }
 
     internal void ResumeAfterCapture()
     {
-        Show();
-        if(!_editing&&!IsMouseOver)_autoClose.Start();
+        if(_owner==null) Show();
+        if(!_editing&&!_morph.IsMouseOver)_autoClose.Start();
     }
 
     private string _mark = "";
@@ -558,7 +578,7 @@ internal sealed class ScreenshotPreview : Window
         content.Children.Add(_status);SetStatus("No capture yet.");
         var card=new Border { Background=Brushes.Black,CornerRadius=new CornerRadius(20),Child=content };
         _morph.Children.Add(new ScrollViewer { Content=card,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });Content=_morph;
-        PreviewKeyDown+=(_,e)=>
+        _morph.PreviewKeyDown+=(_,e)=>
         {
             if (_caption.IsKeyboardFocusWithin)
             {
@@ -566,7 +586,7 @@ internal sealed class ScreenshotPreview : Window
                 if (e.Key is Key.Escape or Key.Enter) { CommitCaption(); e.Handled=true; }
                 return;
             }
-            if(e.Key==Key.Escape){Close();return;}
+            if(e.Key==Key.Escape){e.Handled=true;Close();return;}
             if(_image is null || Keyboard.Modifiers!=ModifierKeys.Control)return;
             switch(e.Key)
             {
@@ -577,8 +597,8 @@ internal sealed class ScreenshotPreview : Window
             }
             e.Handled=true;
         };
-        MouseEnter+=(_,_)=>_autoClose.Stop();
-        MouseLeave+=(_,_)=>{if(IsVisible&&!_editing&&!_suppressDismiss)_autoClose.Start();};
+        _morph.MouseEnter+=(_,_)=>_autoClose.Stop();
+        _morph.MouseLeave+=(_,_)=>{if(OnScreen&&!_editing&&!_suppressDismiss)_autoClose.Start();};
         _autoClose.Tick+=(_,_)=>OnPreviewTimeout();
         _toastTimer.Tick+=(_,_)=>CloseCopiedToast();
         Deactivated+=(_,_)=>{if(!_suppressDismiss&&!_editing)Close();};
@@ -589,7 +609,7 @@ internal sealed class ScreenshotPreview : Window
     internal void OnPreviewTimeout()
     {
         _autoClose.Stop();
-        if(!_editing && !_suppressDismiss && !IsMouseOver)Close();
+        if(!_editing && !_suppressDismiss && !_morph.IsMouseOver)Close();
     }
 
     private Button Button(string text,Action click)
@@ -647,8 +667,9 @@ internal sealed class ScreenshotPreview : Window
     internal void BeginSurfaceRestore() => _suppressDismiss = true;
     internal void EndSurfaceRestore()
     {
-        if(!IsVisible)return;
-        Activate();
+        if(!OnScreen)return;
+        if (_owner!=null) { _owner.Activate(); _morph.Focus(); }
+        else Activate();
         Dispatcher.BeginInvoke(() => _suppressDismiss = false, System.Windows.Threading.DispatcherPriority.Background);
     }
     internal BitmapSource RenderImage()
@@ -668,7 +689,7 @@ internal sealed class ScreenshotPreview : Window
     }
     internal void ShowCopiedToast()
     {
-        if(!IsVisible)return;
+        if(!OnScreen)return;
         _title.Visibility=Visibility.Hidden;
         CopyNotice.Visibility=Visibility.Visible;
         _toastTimer.Stop();_toastTimer.Start();
@@ -682,9 +703,9 @@ internal sealed class ScreenshotPreview : Window
     private async void Save()
     {
         _suppressDismiss=true;_autoClose.Stop();
-        try{var dialog=new Microsoft.Win32.SaveFileDialog { Filter="PNG image|*.png",FileName="Sutra screenshot "+DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss")+".png" };if(dialog.ShowDialog(this)!=true)return;var image=RenderImage();await Task.Run(()=>{var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));using var file=File.Create(dialog.FileName);encoder.Save(file);});SetStatus("Saved locally.");}
+        try{var dialog=new Microsoft.Win32.SaveFileDialog { Filter="PNG image|*.png",FileName="Sutra screenshot "+DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss")+".png" };if(dialog.ShowDialog((Window?)_owner??this)!=true)return;var image=RenderImage();await Task.Run(()=>{var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));using var file=File.Create(dialog.FileName);encoder.Save(file);});SetStatus("Saved locally.");}
         catch(Exception){SetStatus("Could not save that file. Choose another location and try again.");}
-        finally{_suppressDismiss=false;if(IsVisible&&!_editing&&!IsMouseOver)_autoClose.Start();}
+        finally{_suppressDismiss=false;if(OnScreen&&!_editing&&!_morph.IsMouseOver)_autoClose.Start();}
     }
     public void Present(Rect anchor,Rect area,bool reduced)
     {

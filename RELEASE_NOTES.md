@@ -1,3 +1,34 @@
+# Sutra Island v2.1.0
+
+## Live activities
+
+- Hover over a timer, stopwatch, focus session, meeting or transfer to bring it into the Island. Click to keep its controls open. Close the shelf to return to playback. Use the stopwatch to record a lap or pause without resetting it.
+- Focus sessions include a five-minute break and restore your previous Focus setting. Meetings appear while active or within ten minutes of starting.
+- Drop Tray appears when it has items. Open Quick Capture with **Ctrl+Alt+N** and save with **Ctrl+Enter**. Use **Ctrl+Alt+S** for selection and inline markup.
+
+## Music and desktop controls
+
+- Click the compact volume icon to open the mixer beside the player. Change the output or an app's level there. Hold the seek bar for fine adjustment.
+- Click the artist to pick a Windows playback session. The heart saves the title and artist locally. Use **Up next** to queue open Windows sessions and **Next** to switch to the next one. These controls use the sessions exposed by Windows. They do not change a streaming account's library or queue.
+- Try the expanded Assistant with music playing on a wide display. The player stays beside the conversation when there is enough room.
+- The dashboard adds weather by the clock, hourly conditions, battery runtime when available and relative dates on world clocks. The idle action editor now includes Focus, Dictate, Capture, Clipboard, Calculator and Alarms.
+- Click a secondary display's Island to open the dashboard there. Use **Adjust size and position** for display-specific sizing and locking. Fullscreen mode supports a top-edge reveal and an interactive volume control.
+- The optional OBS Studio indicator reads start and stop events from the current local OBS log. It is off by default. Other screen recorders are outside its scope.
+
+## Command palette and appearance
+
+- Open **Ctrl+Alt+K** and choose **Edit** to rearrange or replace pins. Type **apps** to browse installed apps, then narrow the results by name.
+- Type **12 in** for several equivalents or **12 in to cm** for a single answer. Arithmetic and equations update as you type. Enter copies a result. Calculation history lasts for the session.
+- Compare themes on your desktop. Choose **Done** to keep the preview or press **Esc** to return to the previous appearance.
+
+## Update and recovery
+
+Open **Settings → Advanced → Updates** and choose **Check for updates → Download update → Restart Island**. For a fresh installation, use **Sutra-Island-Setup-v2.1.0-win-x64.exe**.
+
+To switch back, choose **Roll back to 2.0.0** in Updates. Sutra verifies the cached executable or downloads a verified copy from GitHub. Settings snapshots are in `%LOCALAPPDATA%\DynamicIsland.Windows\Recovery`. Version 2.0 can ignore or remove preferences introduced in 2.1.
+
+---
+
 # Sutra Island v2.0.0
 
 ## The Island and your desktop

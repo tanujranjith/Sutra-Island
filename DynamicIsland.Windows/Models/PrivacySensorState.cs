@@ -15,7 +15,8 @@ public sealed class PrivacySensorState : IEquatable<PrivacySensorState>
 
     public bool Camera => CameraApps.Count > 0;
     public bool Microphone => MicrophoneApps.Count > 0;
-    public bool Any => Camera || Microphone;
+    public bool Recording { get; init; }
+    public bool Any => Camera || Microphone || Recording;
 
     public PrivacySensorState(IReadOnlyList<string>? cameraApps, IReadOnlyList<string>? microphoneApps)
     {
@@ -48,7 +49,7 @@ public sealed class PrivacySensorState : IEquatable<PrivacySensorState>
     {
         if (ReferenceEquals(this, other)) return true;
         if (other is null) return false;
-        return CameraApps.SequenceEqual(other.CameraApps, StringComparer.OrdinalIgnoreCase) &&
+        return Recording==other.Recording && CameraApps.SequenceEqual(other.CameraApps, StringComparer.OrdinalIgnoreCase) &&
                MicrophoneApps.SequenceEqual(other.MicrophoneApps, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -57,6 +58,7 @@ public sealed class PrivacySensorState : IEquatable<PrivacySensorState>
     public override int GetHashCode()
     {
         var hash = new HashCode();
+        hash.Add(Recording);
         foreach (var app in CameraApps) hash.Add(app.ToUpperInvariant());
         hash.Add("|");
         foreach (var app in MicrophoneApps) hash.Add(app.ToUpperInvariant());

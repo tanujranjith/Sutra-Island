@@ -178,12 +178,19 @@ public sealed class WeatherService : IDisposable
 
         var unit = fahrenheit ? "fahrenheit" : "celsius";
         var url = $"https://api.open-meteo.com/v1/forecast?latitude={g.Lat:0.####}&longitude={g.Lon:0.####}"
-                  + $"&current=temperature_2m,weather_code&temperature_unit={unit}&hourly=temperature_2m,weather_code&forecast_hours=12&timezone=auto";
+                  + $"&current=temperature_2m,weather_code&temperature_unit={unit}&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_hours=12&timezone=auto";
         using var doc = JsonDocument.Parse(await _http.GetStringAsync(url, cancellationToken));
         var current = doc.RootElement.GetProperty("current");
         var temp = current.GetProperty("temperature_2m").GetDouble();
         var code = current.GetProperty("weather_code").GetInt32();
         var (glyph, desc) = Describe(code);
+        List<string> glyphs = [];
+        var range = "";
+        if (doc.RootElement.TryGetProperty("daily",out var days) &&
+            days.TryGetProperty("temperature_2m_max",out var high) && days.TryGetProperty("temperature_2m_min",out var low) &&
+            high.GetArrayLength()>0 && low.GetArrayLength()>0 &&
+            high[0].ValueKind == JsonValueKind.Number && low[0].ValueKind == JsonValueKind.Number)
+            range = $"H {high[0].GetDouble():0}{Degree}   L {low[0].GetDouble():0}{Degree}";
         List<string> hours = [];
         if (doc.RootElement.TryGetProperty("hourly", out var hourly) &&
             hourly.TryGetProperty("time", out var times) && hourly.TryGetProperty("temperature_2m", out var temperatures)
@@ -192,10 +199,13 @@ public sealed class WeatherService : IDisposable
             for (var i = 0; i < Math.Min(times.GetArrayLength(), Math.Min(temperatures.GetArrayLength(), codes.GetArrayLength())); i++)
             {
                 if (DateTime.TryParse(times[i].GetString(), out var hour) && temperatures[i].ValueKind == JsonValueKind.Number && codes[i].ValueKind == JsonValueKind.Number)
+                {
+                    glyphs.Add(Describe(codes[i].GetInt32()).Glyph);
                     hours.Add($"{hour:HH:mm}   {temperatures[i].GetDouble():0}{Degree}\n{Describe(codes[i].GetInt32()).Desc}");
+                }
             }
         }
-        return new WeatherInfo($"{Math.Round(temp)}{Degree}", glyph, desc, g.City) { Hours = hours };
+        return new WeatherInfo($"{Math.Round(temp)}{Degree}", glyph, desc, g.City) { Hours = hours, HourGlyphs = glyphs, Range = range };
     }
 
     private async Task<(double, double, string)?> GeocodeAsync(string name, CancellationToken cancellationToken)
