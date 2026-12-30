@@ -84,6 +84,11 @@ public partial class IslandWindow
         GraphiteDeck.HeaderUpdateMeter.Value = UpdateMeter.Value;
         UpdateActions.Visibility = Visibility.Visible;
         UpdatePrimary.Content = ready ? "Restart Island" : "Retry";
+        if (JoinedService.Child == UpdateProgressCard)
+        {
+            FitJoinedService();
+            PaintTimerPeek((double)GetValue(PeekClockProperty));
+        }
         SetUpdateAccent((int)UpdateMeter.Value, ready ? System.Windows.Media.Brushes.Aquamarine : System.Windows.Media.Brushes.Orange);
     }
 

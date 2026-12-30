@@ -401,7 +401,7 @@ internal static partial class UpgradeVerification
             typeof(GraphiteIslandView).GetMethod("EditActions_Click",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(dashboard,[dashboard,new RoutedEventArgs()]);
             await CaptureSutraAsync(window,output,"idle-editor");
             dashboard.CloseDrawer();
-            Invoke("OnMediaChanged", null, new MediaInfo { Title="Midnight Crossing", Artist="Sutra", SourceAppName="Music", PlaybackState=MediaPlaybackState.Paused,CanPlayPause=true,CanPrevious=true,CanNext=true,Duration=TimeSpan.FromSeconds(251),Position=TimeSpan.FromSeconds(92) });
+            Invoke("OnMediaChanged", null, new MediaInfo { Title="Midnight Crossing", Artist="Sutra", SourceAppName="Music", PlaybackState=MediaPlaybackState.Paused,CanPlayPause=true,CanPrevious=true,CanNext=true,CanSeek=true,Duration=TimeSpan.FromSeconds(251),Position=TimeSpan.FromSeconds(92) });
             Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Seattle") { Hours=["10 AM   20°","11 AM   21°","Noon   23°","1 PM   23°"] });
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(dashboard.MediaPane.IsVisible && !dashboard.QuickPanel.IsVisible, "Paused sessions retain the player");
@@ -428,6 +428,18 @@ internal static partial class UpgradeVerification
             window.ApplySettings();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await CaptureSutraAsync(window,output,"expanded-player");
+            const BindingFlags internals=BindingFlags.NonPublic|BindingFlags.Instance;
+            typeof(GraphiteIslandView).GetField("_fine",internals)!.SetValue(dashboard,true);
+            typeof(GraphiteIslandView).GetMethod("PaintTime",internals)!.Invoke(dashboard,[.4]);
+            await CaptureSutraAsync(window,output,"seeking");
+            typeof(GraphiteIslandView).GetMethod("SeekLost",internals)!.Invoke(dashboard,[dashboard,null]);
+            foreach(var (panel,name) in new[]{("Up next","queue"),("Wi-Fi","wifi")})
+            {
+                dashboard.Open(panel);
+                await Task.Delay(320);
+                await CaptureSutraAsync(window,output,name);
+                dashboard.CloseDrawer();
+            }
             dashboard.Open("Mixer");
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(dashboard.InlinePanel.IsVisible && !dashboard.HasDrawer && dashboard.MediaPane.IsVisible,"Mixer occupies the system column while playback remains visible");
@@ -468,6 +480,11 @@ internal static partial class UpgradeVerification
                 () => { }, () => { }, secrets, registry, new CodexAccountCoordinator(themeClient.Client, log));
             var appearanceWindow = new SettingsWindow(themeEditor,vm,window) { Opacity = 0, ShowActivated = false };
             appearanceWindow.Show();
+            var desktop = new DesktopPreviewWindow(themeEditor,vm,true,window){Owner=appearanceWindow,Opacity=0,ShowActivated=false};
+            desktop.Show();
+            await Task.Delay(450);
+            await CaptureSutraAsync(desktop,output,"desktop-fit");
+            desktop.Close();
             foreach(var section in new[]{"overview","content","appearance","position","activities","polling","shortcuts","advanced"})
             {
                 typeof(SettingsWindow).GetMethod("ShowSection",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(appearanceWindow,[section]);
@@ -537,6 +554,14 @@ internal static partial class UpgradeVerification
             Check(window.QContent.IsVisible && (window.ExpandedContent.Width<940 || window.QPlayer.IsVisible),
                 "Expanded Assistant leaves the player available on a wide display");
             await CaptureSutraAsync(window,output,"assistant-player");
+            Invoke("OnQChanged",q.Snapshot with {
+                State=QRunState.Complete, Prompt="Set volume to 64% and start a five minute timer",
+                Response="Volume set to 64%. Your five minute timer is running.", Status="Done",
+                Action=new AssistantActionFeedback(2,"timer","5 minutes",AssistantActionPhase.Succeeded,"Timer started"),
+                EarlierActions=[new AssistantActionFeedback(1,"volume","64",AssistantActionPhase.Succeeded,"Volume set to 64%",64)]
+            });
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await CaptureSutraAsync(window,output,"assistant-steps");
             vm.ClearQ();
             vm.IsExpanded=false;
             var launcher = new CommandPalette.CommandRunner(vm,media,new PaletteAudioFixture(),timers,timerVm,new SutraPaletteHost(vm,window));
@@ -562,6 +587,8 @@ internal static partial class UpgradeVerification
             paletteVm.Query="12 in";
             Check(paletteVm.Suggestions.Count>=3 && palette.InlineAnswer.IsVisible,"A partial conversion exposes selectable equivalents");
             await CaptureSutraAsync(palette,output,"conversion");
+            paletteVm.Query="12 in to cm";
+            await CaptureSutraAsync(palette,output,"conversion-final");
             paletteVm.Query="2x + 3 = 11";
             Check(palette.InlineAnswer.IsVisible && palette.InlineAnswer.Content.ToString()!.Contains("4"),"Equation resolves beside the query");
             await CaptureSutraAsync(palette,output,"algebra");
@@ -571,6 +598,16 @@ internal static partial class UpgradeVerification
             await Task.Delay(2000);
             Check(palette.HomeRows.IsVisible && !palette.SuggestionList.IsVisible,"Apps uses its own searchable surface");
             await CaptureSutraAsync(palette,output,"apps");
+            var catalog=(CommandPalette.WindowsAppEntry[])typeof(CommandPaletteWindow).GetField("_matches",internals)!.GetValue(palette)!;
+            if(catalog.FirstOrDefault(a=>catalog.Count(b=>b.Name.Contains(a.Name,StringComparison.OrdinalIgnoreCase))==1) is {} app)
+            {
+                paletteVm.Query="apps "+app.Name[0];
+                await Task.Delay(400);
+                await CaptureSutraAsync(palette,output,"app-list");
+                paletteVm.Query="apps "+app.Name;
+                await Task.Delay(400);
+                await CaptureSutraAsync(palette,output,"app-inline");
+            }
             palette.Close();
             await RecordTourAsync(window,vm,timers,output,Check);
             bindingLog.Flush();
@@ -706,6 +743,8 @@ internal static partial class UpgradeVerification
         Check(Math.Abs(shell.ActualWidth - viewport.ActualWidth) < 1, "Interrupted morph returns to the expanded bounds");
         // A single rendering tick may change the mask more than once before
         // layout settles. Record every change the attached alert strip observes.
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        window.UpdateLayout();
         var lastWidth = shell.VisibleSize.Width;
         var lastHeight = shell.VisibleSize.Height;
         var monotonicCollapse = true;

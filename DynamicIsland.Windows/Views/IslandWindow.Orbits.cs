@@ -53,6 +53,13 @@ public partial class IslandWindow
             JoinedService.Visibility=Visibility.Visible;
         }
         else return;
+        FitJoinedService();
+    }
+
+    private void FitJoinedService()
+    {
+        if (JoinedService.Child == null) return;
+        JoinedService.Width = JoinedService.Height = double.NaN;
         JoinedService.Measure(new System.Windows.Size(ActivityWidth,Math.Max(96,ActualHeight-18)));
         _activityHeight=JoinedService.DesiredSize.Height;
     }

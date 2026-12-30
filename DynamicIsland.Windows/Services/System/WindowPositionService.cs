@@ -124,7 +124,7 @@ public sealed class WindowPositionService
         };
         var manual = TemporaryDisplay==null && !settings.TopNotchMode && settings.DefaultPosition == PositionMode.Manual;
         var saved = settings.DisplayPlacements?.GetValueOrDefault(screen.DeviceName);
-        var useSaved=TemporaryDisplay==null && !settings.TopNotchMode &&
+        var useSaved=settings.OtherDisplays == 0 && TemporaryDisplay==null && !settings.TopNotchMode &&
             (settings.FollowActiveScreen || settings.PreferredMonitor.StartsWith("Active",StringComparison.OrdinalIgnoreCase)) &&
             saved?.Left!=null && saved.Top!=null;
         // A top offset of zero means the visible pill touches the physical screen
@@ -221,8 +221,8 @@ public sealed class WindowPositionService
     private Forms.Screen SelectScreen(AppSettings settings)
     {
         if (TemporaryDisplay!=null && Forms.Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==TemporaryDisplay) is {} target) return target;
-        var follow = settings.FollowActiveScreen
-            || settings.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase);
+        var follow = settings.OtherDisplays == 0 && (settings.FollowActiveScreen
+            || settings.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase));
         if (follow)
         {
             if(FollowDevice!=null && Forms.Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==FollowDevice) is {} current)return current;

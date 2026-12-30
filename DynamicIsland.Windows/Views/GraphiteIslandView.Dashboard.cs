@@ -482,8 +482,11 @@ public partial class GraphiteIslandView
             ruler.Children.Add(new System.Windows.Shapes.Line{X1=135,X2=135,Y1=15,Y2=37,Stroke=Vm.AccentBrush,StrokeThickness=3});
             var readout=Label(Stamp(time)+"   ·   ⅕×");readout.Width=270;readout.Margin=new Thickness(0);
             Canvas.SetTop(readout,39);ruler.Children.Add(readout);
-            _timestamp.Background=Brushes.Black;
-            _timestamp.Content=ruler;
+            _timestamp.IsOpen=false;
+            var xInPane=SeekTrack.TranslatePoint(new System.Windows.Point(pointer,0), MediaPane).X;
+            FineSeek.Margin=new Thickness(Math.Clamp(xInPane-142,0,Math.Max(0,MediaPane.ActualWidth-284)),0,0,62);
+            FineSeek.Child=ruler;
+            FineSeek.Visibility=Visibility.Visible;
         }
         else { _timestamp.Background=Brushes.Black;_timestamp.Foreground=Brushes.White;_timestamp.Content=Stamp(time); }
         _timestamp.HorizontalOffset=pointer-(_fine?140:25);
@@ -494,6 +497,8 @@ public partial class GraphiteIslandView
     {
         _hold.Stop();
         _fine=false;
+        FineSeek.Visibility=Visibility.Collapsed;
+        FineSeek.Child=null;
         _timestamp.IsOpen=false;
         SeekFill.Height=4;
         SeekFill.GetBindingExpression(System.Windows.Controls.Primitives.RangeBase.ValueProperty)?.UpdateTarget();

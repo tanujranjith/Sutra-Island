@@ -62,6 +62,11 @@ internal static partial class UpgradeVerification
         vm.StartFocusSession(TimeSpan.FromMinutes(25));
         await Idle();
         await CaptureSutraAsync(island,output,"stack");
+        vm.Settings.StackActivityBubbles=false;
+        vm.ApplySettings();island.ApplySettings();await Idle();
+        await CaptureSutraAsync(island,output,"row");
+        vm.Settings.StackActivityBubbles=true;
+        vm.ApplySettings();island.ApplySettings();await Idle();
         Click(island.TransferOrb);
         await Idle();
         check(island.TransferRows.Children.Count==2,"Queue shows active batch without old transfers");

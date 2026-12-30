@@ -1954,7 +1954,7 @@ public partial class IslandWindow : Window
     private async void CheckFollowScreen()
     {
         var s = _viewModel.Settings;
-        var follow = s.FollowActiveScreen || s.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase);
+        var follow = s.OtherDisplays == 0 && (s.FollowActiveScreen || s.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase));
         if(_switchingScreen || _position.TemporaryDisplay!=null || _dragging || PlacementEditor.IsVisible)return;
         if (!follow)
         {
@@ -1977,7 +1977,7 @@ public partial class IslandWindow : Window
             {
                 await PlayPointMotion(false);
                 if(!IsLoaded || _viewModel.IsExpanded || _dragging || PlacementEditor.IsVisible || _position.TemporaryDisplay!=null)return;
-                if(!s.FollowActiveScreen && !s.PreferredMonitor.StartsWith("Active",StringComparison.OrdinalIgnoreCase))return;
+                if(s.OtherDisplays != 0 || (!s.FollowActiveScreen && !s.PreferredMonitor.StartsWith("Active",StringComparison.OrdinalIgnoreCase)))return;
                 dev=System.Windows.Forms.Screen.FromHandle(Interop.NativeMethods.GetForegroundWindow()).DeviceName;
             }
             _position.FollowDevice=dev;

@@ -40,6 +40,28 @@ internal static partial class UpgradeVerification
         await Film("point-close",230);await point;
         point=island.PlayPointMotion(true);
         await Film("point-open",385);await point;
+        Run("CacheTrack");
+        typeof(IslandViewModel).GetMethod("OnMediaChanged",flags)!.Invoke(vm,[null,vm.Media with {
+            Title="After the Rain", Artist="Sutra Studio", PlaybackState=MediaPlaybackState.Playing
+        }]);
+        await Film("track",425);
+        vm.IsExpanded=true;
+        await Film("expand",600);
+        vm.IsExpanded=false;
+        await Film("fold",550);
+        Run("CollapseForGame");
+        await Film("game-hide",290);
+        Run("RevealForGame");
+        Run("ShowDesktopLevel");
+        await Film("game-volume",520);
+        Run("HideLevel");
+        if(island.TrayOrb.IsVisible)
+        {
+            Press(island.TrayOrb);
+            await Film("tray-join",780);
+            island.CloseWorkspaceMenu();
+            await Task.Delay(650);
+        }
         timers.StartTimer(TimeSpan.FromSeconds(133),"Tea break");
         await Shot("orb");
         Run("BeginTimerPeek");
