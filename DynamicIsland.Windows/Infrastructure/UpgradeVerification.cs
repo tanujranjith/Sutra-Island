@@ -370,6 +370,56 @@ internal static partial class UpgradeVerification
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_WORKSPACE") == "1")
         {
             await VerifyWorkspaceAsync(window, settingsService, Check, output);
+            settings.AutoHideFullscreen = settings.ExpandOnHover = false;
+            settings.ShowMedia = settings.ShowPrivacyIndicators = settings.ShowNextMeeting = true;
+            settings.IslandWidth = 260;
+            settings.IslandVisualMode = IslandVisualMode.Apple;
+            vm.ApplySettings();
+            window.ApplySettings();
+            vm.IsExpanded = false;
+            Invoke("OnPrivacyChanged", null, new PrivacySensorState(["Camera fixture"], ["Mic fixture"]));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(window.CameraSensor.IsVisible && window.MicSensor.IsVisible && vm.CameraDetail.Contains("Camera fixture") &&
+                vm.MicDetail.Contains("Mic fixture"), "Inline camera and microphone indicators attribute active sensors");
+            Invoke("OnPrivacyChanged", null, PrivacySensorState.None);
+            Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddHours(1), ""));
+            Check(!vm.MeetingDue, "Later appointments stay out of the activity row");
+            Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddMinutes(4), ""));
+            Check(vm.MeetingDue, "An imminent meeting activates the meeting orb");
+            Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddHours(-2), ""));
+            Check(!vm.MeetingDue, "Ended meetings are removed");
+            Invoke("OnMediaChanged", null, MediaInfo.Empty);
+            window.ToggleFromShortcut();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var dashboard = window.GraphiteDeck;
+            Check(vm.IsExpanded && dashboard.Actions.Children.Count == 4, "Idle dashboard opens with four actions");
+            Invoke("OnMediaChanged", null, new MediaInfo { Title="Paused fixture", SourceAppName="Player", PlaybackState=MediaPlaybackState.Paused });
+            Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Fixture") { Hours=["10:00 20°","11:00 21°"] });
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(dashboard.MediaPane.IsVisible && !dashboard.QuickPanel.IsVisible, "Paused sessions retain the player");
+            foreach (var panel in new[] { "Performance", "World clocks", "Battery", "Sources", "Weather" })
+            {
+                dashboard.Open(panel);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Check(dashboard.HasDrawer && dashboard.Strip.Children.Count >= (panel=="Weather" ? 3 : 1), $"The {panel} drawer has live content");
+                dashboard.CloseDrawer();
+            }
+            window.ToggleFromShortcut();
+            using var themeClient = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
+            var themeEditor = new SettingsViewModel(settings, settingsService, new StartupService(log), vm.ApplySettings,
+                () => { }, () => { }, secrets, registry, new CodexAccountCoordinator(themeClient.Client, log));
+            var appearanceWindow = new SettingsWindow(themeEditor,vm,window) { Opacity = 0, ShowActivated = false };
+            appearanceWindow.Show();
+            themeEditor.AlbumBackdropIntensity = 37;
+            await themeEditor.SaveAppearanceAsync("Forest");
+            var storedTheme = (await settingsService.LoadAsync()).SavedThemes.Single(t => t.Name == "Forest");
+            Check(storedTheme.Intensity == 37, "A custom appearance survives reloading settings");
+            themeEditor.AlbumBackdropIntensity = 10;
+            themeEditor.ApplyAppearance(storedTheme);
+            Check(themeEditor.AlbumBackdropIntensity == 37, "Applying an appearance restores album intensity");
+            await themeEditor.DeleteAppearanceAsync(storedTheme);
+            Check(!(await settingsService.LoadAsync()).SavedThemes.Any(t => t.Name == "Forest"), "Removing a saved theme persists");
+            appearanceWindow.Close();
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
             window.Close();

@@ -582,9 +582,56 @@
                             </Border>
                         </StackPanel></Border>
                         <TextBlock Text="Color" Style="{StaticResource GroupLabel}" Foreground="#95D3FF"/>
+                        <Border Style="{StaticResource InsetGroup}" Margin="0,0,0,12">
+                            <StackPanel x:Name="ThemeLibrary" Margin="15,12">
+                                <TextBlock Text="Theme gallery" Style="{StaticResource RowTitle}"/>
+                                <WrapPanel Margin="0,8,0,10"><Button Tag="OLED" Click="ThemeTile_Click" Background="Transparent" BorderThickness="0" Padding="1" Margin="2,3" Cursor="Hand">
+ <StackPanel Width="92">
+  <Border CornerRadius="18" Background="Black" BorderBrush="#42424A" BorderThickness="1" Padding="8,7">
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><Image Source="{StaticResource SutraIslandLogo}" Width="18" Height="18"/><TextBlock Margin="6,0,0,0" Foreground="White" FontWeight="SemiBold" Text="9:41"/></StackPanel>
+  </Border><TextBlock Text="OLED black" Foreground="White" HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="12"/>
+ </StackPanel></Button><Button Tag="Graphite" Click="ThemeTile_Click" Background="Transparent" BorderThickness="0" Padding="1" Margin="2,3" Cursor="Hand">
+ <StackPanel Width="92">
+  <Border CornerRadius="18" Background="#303238" BorderBrush="#42424A" BorderThickness="1" Padding="8,7">
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><Image Source="{StaticResource SutraIslandLogo}" Width="18" Height="18"/><TextBlock Margin="6,0,0,0" Foreground="White" FontWeight="SemiBold" Text="9:41"/></StackPanel>
+  </Border><TextBlock Text="Graphite" Foreground="White" HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="12"/>
+ </StackPanel></Button><Button Tag="Light" Click="ThemeTile_Click" Background="Transparent" BorderThickness="0" Padding="1" Margin="2,3" Cursor="Hand">
+ <StackPanel Width="92">
+  <Border CornerRadius="18" Background="#FAFAFC" BorderBrush="#42424A" BorderThickness="1" Padding="8,7">
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><Image Source="{StaticResource SutraIslandLogo}" Width="18" Height="18"/><TextBlock Margin="6,0,0,0" Foreground="#17181A" FontWeight="SemiBold" Text="9:41"/></StackPanel>
+  </Border><TextBlock Text="Light" Foreground="White" HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="12"/>
+ </StackPanel></Button><Button Tag="Custom" Click="ThemeTile_Click" Background="Transparent" BorderThickness="0" Padding="1" Margin="2,3" Cursor="Hand">
+ <StackPanel Width="92">
+  <Border CornerRadius="18" Background="#281B42" BorderBrush="#42424A" BorderThickness="1" Padding="8,7">
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><Image Source="{StaticResource SutraIslandLogo}" Width="18" Height="18"/><TextBlock Margin="6,0,0,0" Foreground="White" FontWeight="SemiBold" Text="9:41"/></StackPanel>
+  </Border><TextBlock Text="Midnight" Foreground="White" HorizontalAlignment="Center" Margin="0,5,0,0" FontSize="12"/>
+ </StackPanel></Button></WrapPanel>
+                                <ItemsControl ItemsSource="{Binding SavedThemes}">
+                                    <ItemsControl.ItemTemplate><DataTemplate>
+                                        <DockPanel Margin="0,3">
+                                            <Button DockPanel.Dock="Right" Content="Remove" Click="SaveTheme_Click" Style="{StaticResource ActionButton}"/>
+                                            <Button Click="ThemeTile_Click" Margin="0,0,8,0" Style="{StaticResource ActionButton}">
+                                              <StackPanel Orientation="Horizontal"><Ellipse Width="12" Height="12" Fill="{Binding Accent}"/><TextBlock Margin="7,0,0,0" MaxWidth="145" TextTrimming="CharacterEllipsis" Text="{Binding Name}"/></StackPanel>
+                                            </Button>
+                                        </DockPanel>
+                                    </DataTemplate></ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <DockPanel Margin="0,8,0,0">
+                                    <Button DockPanel.Dock="Right" Click="SaveTheme_Click" Content="Save theme" Style="{StaticResource ActionButton}"/>
+                                    <TextBox x:Name="ThemeName" VerticalContentAlignment="Center" MaxLength="36" Margin="0,0,8,0" Padding="8,4" Background="#1C1D20" Foreground="White" CaretBrush="White" ToolTip="Theme name" AutomationProperties.Name="Theme name"/>
+                                </DockPanel>
+                                <TextBlock x:Name="ThemeFeedback" Foreground="#99D6FF" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                        </Border>
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Theme" Style="{StaticResource RowTitle}" /><TextBlock Text="Choose OLED for pure black." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><ComboBox AutomationProperties.Name="Theme" Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding Theme}" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Album backdrop" Style="{StaticResource RowTitle}" /><TextBlock Text="Blur album colors behind the expanded player. Compact stays untinted." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox AutomationProperties.Name="Album backdrop" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AlbumBackdrop}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Album backdrop" Style="{StaticResource RowTitle}" /><TextBlock Text="Blend cover colors into both players. Turn off for solid black with OLED." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /></StackPanel><CheckBox AutomationProperties.Name="Album backdrop" Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AlbumBackdrop}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}" IsEnabled="{Binding AlbumBackdrop}">
+                                <StackPanel>
+                                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding AlbumBackdropIntensity, StringFormat={}{0}%}" Foreground="#99D6FF"/><TextBlock Text="Backdrop intensity" Style="{StaticResource RowTitle}"/></DockPanel>
+                                    <Slider Style="{StaticResource FieldSlider}" Margin="0,8,0,0" Minimum="0" Maximum="100" AutomationProperties.Name="Backdrop intensity" Value="{Binding AlbumBackdropIntensity,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
                             <Border Style="{StaticResource PreferenceRow}"><DockPanel>
                     <TextBlock Text="Accent color" Style="{StaticResource RowTitle}" Margin="0,0,16,0"/>
 <WrapPanel HorizontalAlignment="Right">
@@ -723,6 +770,7 @@
                             <TextBlock Text="{Binding PositionOffsetHelp}" Style="{StaticResource RowDescription}" TextWrapping="Wrap" Margin="16,8,16,12" />
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Preferred monitor" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding PreferredMonitor}" ItemsSource="{Binding MonitorOptions}" SelectedItem="{Binding PreferredMonitor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Follow active screen" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FollowActiveScreen}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="On other displays" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" SelectedIndex="{Binding OtherDisplays, Mode=TwoWay}"><ComboBoxItem Content="Nothing"/><ComboBoxItem Content="Clocks"/><ComboBoxItem Content="Synced players"/></ComboBox></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Lock position" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding LockPosition}" /></Grid></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Recenter island" Style="{StaticResource RowTitle}" /><TextBlock Text="Return the island to its selected default position." Style="{StaticResource RowDescription}" /></StackPanel><Button Grid.Column="1" Content="Recenter" Command="{Binding RecenterCommand}" Style="{StaticResource ActionButton}" /></Grid></Border>
                         </StackPanel></Border>

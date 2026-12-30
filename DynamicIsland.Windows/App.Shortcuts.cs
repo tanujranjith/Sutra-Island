@@ -24,7 +24,7 @@ public partial class App
             if (!HotkeyParser.TryParse(key,out var modifiers,out var vk,out _,out _)) continue;
             Action action=item.Id switch
             {
-                "expand"=>()=>_islandViewModel?.ToggleExpandedCommand.Execute(null),
+                "expand"=>()=>_islandWindow?.ToggleFromShortcut(),
                 "mute"=>()=>_islandViewModel?.ToggleMuteCommand.Execute(null),
                 "timer"=>ToggleDefaultTimer,
                 "emoji"=>()=>_islandWindow?.ToggleEmoji(),

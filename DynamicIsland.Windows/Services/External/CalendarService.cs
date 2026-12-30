@@ -6,6 +6,7 @@ namespace DynamicIsland.Windows.Services;
 
 public sealed record MeetingInfo(string Title, DateTimeOffset Start, string JoinUrl)
 {
+    public DateTimeOffset End { get; init; } = Start.AddHours(1);
     public string CountdownText
     {
         get
@@ -72,10 +73,10 @@ public sealed partial class CalendarService : IDisposable
         _refreshing = true; var generation = _generation;
         try
         {
-            var appts = await _store.FindAppointmentsAsync(DateTimeOffset.Now.AddMinutes(-5), TimeSpan.FromHours(18));
+            var appts = await _store.FindAppointmentsAsync(DateTimeOffset.Now.AddDays(-1), TimeSpan.FromHours(42));
             if (!_enabled || generation != _generation) return;
             var next = appts.Where(a => a.StartTime + a.Duration > DateTimeOffset.Now && !a.AllDay).OrderBy(a => a.StartTime).FirstOrDefault();
-            Current = next is null ? null : new(string.IsNullOrWhiteSpace(next.Subject) ? "Meeting" : next.Subject, next.StartTime, ExtractUrl((next.Details ?? "") + " " + (next.Location ?? "")));
+            Current = next is null ? null : new(string.IsNullOrWhiteSpace(next.Subject) ? "Meeting" : next.Subject, next.StartTime, ExtractUrl((next.Details ?? "") + " " + (next.Location ?? ""))) { End = next.StartTime + next.Duration };
             SetStatus(Models.IntegrationState.Ready, Current is null ? "No upcoming meetings" : "Connected"); Changed?.Invoke(this, Current);
         }
         catch (UnauthorizedAccessException) { if (generation == _generation) { Current = null; SetStatus(Models.IntegrationState.PermissionRequired, "Calendar access was revoked.", "ms-settings:privacy-calendar"); Changed?.Invoke(this, null); } }

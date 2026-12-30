@@ -27,6 +27,13 @@ public partial class DesktopPreviewWindow : Window
 
     internal DesktopPreviewWindow(SettingsViewModel settings, IslandViewModel island, bool expanded, IslandWindow window)
     {
+        var original = settings.CaptureAppearance();
+        var originalSize = (settings.IslandWidth, settings.IslandHeight, settings.ShowRamInCompact);
+        _discard = () =>
+        {
+            settings.ApplyAppearance(original);
+            (settings.IslandWidth, settings.IslandHeight, settings.ShowRamInCompact) = originalSize;
+        };
         _island = island;
         InitializeComponent();
         if (island.IsTopNotch) PlayerFit.Margin = new Thickness(24, 0, 24, 18);
@@ -272,12 +279,14 @@ public partial class DesktopPreviewWindow : Window
         Shade.BeginAnimation(OpacityProperty, Travel(0, 1));
     }
 
+    private readonly Action _discard;
+
     private void Preview_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key != Key.Escape || e.Handled) return;
         e.Handled = true;
         if (ThemeSelector.IsDropDownOpen) ThemeSelector.IsDropDownOpen = false;
-        else Finish();
+        else { if (!AdvanceSetup) _discard(); Finish(); }
     }
 
     private void Done_Click(object sender, RoutedEventArgs e) => Finish();

@@ -7,7 +7,7 @@ namespace DynamicIsland.Windows.Views;
 public partial class GraphiteIslandView : System.Windows.Controls.UserControl
 {
     public event RoutedEventHandler? SettingsRequested, TimerRequested, AssistantRequested, RecenterRequested, OutputRequested, MenuOpened, MenuClosed;
-    public GraphiteIslandView() => InitializeComponent();
+    public GraphiteIslandView() { InitializeComponent(); InitDashboard(); }
 
     private int _wheelDelta;
     private long _wheelAt;

@@ -363,6 +363,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ===== Position / monitor =====
     public ObservableCollection<string> MonitorOptions { get; } = [];
     public string PreferredMonitor { get => _settings.PreferredMonitor; set => Set(v => _settings.PreferredMonitor = v ?? "", value); }
+    public int OtherDisplays { get => _settings.OtherDisplays; set { if (value is >=0 and <=2) Set(v => _settings.OtherDisplays = v, value); } }
     public bool FollowActiveScreen { get => _settings.FollowActiveScreen; set => Set(v => _settings.FollowActiveScreen = v, value); }
 
     // ===== Media =====
@@ -924,7 +925,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             FontOptions.Add(f);
 
         MonitorOptions.Add("Primary");
-        MonitorOptions.Add("Active (follow cursor)");
+        MonitorOptions.Add("Active (follow window)");
         try { foreach (var s in System.Windows.Forms.Screen.AllScreens) MonitorOptions.Add(s.DeviceName); } catch { }
 
         RebuildModuleOrder();

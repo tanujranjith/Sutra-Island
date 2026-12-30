@@ -491,8 +491,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush PanelBorderBrush => IsDarkTheme ? FrozenBrush("#28FFFFFF") : FrozenBrush("#280C213B");
     public ImageSource? Artwork => _artwork;
     public ImageSource? AlbumWash { get; private set; }
-    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && ShowMedia && AlbumWash is not null;
-    public double AlbumWashOpacity => IsCustomTheme || CustomTextBrush is not null ? .14 : IsDarkTheme ? 1 : .18;
+    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && Settings.AlbumBackdropIntensity > 0 && ShowMedia && AlbumWash is not null;
+    public double AlbumWashOpacity => (IsCustomTheme || CustomTextBrush is not null ? .14 : IsDarkTheme ? 1 : .18)
+        * Math.Clamp(Settings.AlbumBackdropIntensity, 0, 100) / 100d;
     public MediaBrush MediaPanelBrush => AlbumBackdropEnabled ? System.Windows.Media.Brushes.Transparent
         : Settings.Theme == ThemeMode.OLED ? System.Windows.Media.Brushes.Black : ShellControlHoverBrush;
     public MediaBrush MediaDetailBrush => AlbumBackdropEnabled && !IsCustomTheme && CustomTextBrush is null
@@ -582,6 +583,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public bool ShowCameraInUse => Settings.ShowPrivacyIndicators && _privacy.Camera;
     public bool ShowMicInUse => Settings.ShowPrivacyIndicators && _privacy.Microphone;
     public bool ShowPrivacyInUse => ShowCameraInUse || ShowMicInUse;
+    public string CameraDetail => "Camera · " + FormatAppList(_privacy.CameraApps);
+    public string MicDetail => "Mic · " + FormatAppList(_privacy.MicrophoneApps);
+    public bool InlineSensors => !NarrowCompact && !IsStatsStyle && ShowCompactMediaContent && ShowCompactStatusContent;
     public string PrivacyActivityText => (ShowCameraInUse, ShowMicInUse) switch
     {
         (true, true) => "Camera and microphone in use",
@@ -1275,7 +1279,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         RaiseLayoutProperties();
         RaiseMany(nameof(CompactMediaTitle), nameof(CompactMediaSubtitle), nameof(ShowCompactMediaContent),
             nameof(ShowCompactQContent), nameof(ShowCompactHolePunchQOutput), nameof(ShowCompactArtSurface),
-            nameof(ShowCompactStatusContent), nameof(ShowCompactEqualizer), nameof(ShowCompactDate),
+            nameof(InlineSensors), nameof(ShowCompactStatusContent), nameof(ShowCompactEqualizer), nameof(ShowCompactDate),
             nameof(ShowCompactBattery), nameof(DateToolTip));
     }
 
@@ -1564,7 +1568,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         RaiseMany(nameof(QShowThinkingBulb), nameof(QWebSourceCount), nameof(QIsSearching), nameof(QSearchUsed), nameof(QWebSources), nameof(QSearchNotice), nameof(QSearchSuggestions), nameof(QSearchStatus));
         RaiseMany(nameof(QState), nameof(AssistantMascotState), nameof(QCurrentMode), nameof(QStatusText), nameof(QHeaderStatusText), nameof(QResponse), nameof(QResponseDisplay), nameof(QPromptText), nameof(QPromptDisplay), nameof(QHasPrompt), nameof(QInlineStatusText), nameof(QShowInlineThinking), nameof(QCanStop), nameof(QCanCopyResponse), nameof(QCanRetry), nameof(QShowResponseActions), nameof(QError), nameof(QShortcuts), nameof(QHasShortcuts), nameof(QSelectedModel), nameof(QModelOptions), nameof(QReasoningEffort), nameof(QReasoningEffortOptions), nameof(QIsCodexSelected), nameof(QCodexIsConnected), nameof(QShowCodexSignOut), nameof(QCodexChipText), nameof(QCodexAccountDetails),
         nameof(QSourceText), nameof(QCompactText), nameof(IsQActive), nameof(ShowQSurface), nameof(QIsAsk), nameof(QIsSay), nameof(QIsListening),
-        nameof(QNeedsConsent), nameof(QSpeechAvailable), nameof(QSelectedProvider), nameof(QSelectedProviderLabel), nameof(ShowCompactMediaContent), nameof(ShowCompactQContent), nameof(ShowCompactHolePunchQOutput), nameof(ShowCompactArtSurface), nameof(ShowCompactStatusContent),
+        nameof(QNeedsConsent), nameof(QSpeechAvailable), nameof(QSelectedProvider), nameof(QSelectedProviderLabel), nameof(ShowCompactMediaContent), nameof(ShowCompactQContent), nameof(ShowCompactHolePunchQOutput), nameof(ShowCompactArtSurface), nameof(InlineSensors), nameof(ShowCompactStatusContent),
         nameof(PrimaryActivity), nameof(CompactGlyph), nameof(CompactPrimaryText), nameof(CompactSecondaryText), nameof(ShowCompactArt),
         nameof(ShowCompactMediaRing), nameof(ShowCompactTimerRing), nameof(ShowCompactRingTrack), nameof(ShowCompactEqualizer));
     }
@@ -1638,6 +1642,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private void OnSysStatsChanged(object? sender, SystemStats value) => OnUi(() =>
     {
         _sysStats = value;
+        var stamp = Environment.TickCount64;
+        while (Performance.TryPeek(out var first) && stamp - first.At > 30000) Performance.Dequeue();
+        Performance.Enqueue((stamp, value));
         _netHistory.Enqueue(value.NetBytesPerSec);
         while (_netHistory.Count > SparkHistoryLength) _netHistory.Dequeue();
         _netSparkline = Sparkline(_netHistory, 46, 16);
@@ -1707,7 +1714,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         var changed = value != _privacy;
         _privacy = value;
         if (changed && ShowPrivacyInUse) _privacySeq++;
-        RaiseMany(nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse),
+        RaiseMany(nameof(CameraDetail), nameof(MicDetail), nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse),
             nameof(PrivacyActivityText), nameof(PrivacyActivityGlyph), nameof(PrivacyIndicatorBrush), nameof(PrivacySeq),
             nameof(PrivacyCameraApps), nameof(PrivacyMicApps), nameof(PrivacySourceNames),
             nameof(PrivacySourceText), nameof(PrivacyDetailText), nameof(HasPrivacySource),
@@ -1953,7 +1960,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         RaiseBatteryProperties();
         RaiseFocusModeProperties();
         RaiseMany(nameof(ShowClock), nameof(ShowDate), nameof(ShowCompactDate), nameof(ShowCompactBattery), nameof(DateToolTip), nameof(ShowClockOrDate), nameof(ShowTimerAlarm), nameof(DebugOverlay), nameof(IsReducedMotion),
-            nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse), nameof(PrivacyActivityText), nameof(PrivacyActivityGlyph),
+            nameof(CameraDetail), nameof(MicDetail), nameof(ShowCameraInUse), nameof(ShowMicInUse), nameof(ShowPrivacyInUse), nameof(PrivacyActivityText), nameof(PrivacyActivityGlyph),
             nameof(PrivacyIndicatorBrush), nameof(PrivacySourceText), nameof(PrivacyDetailText), nameof(HasPrivacySource),
             nameof(PrivacyCameraApps), nameof(PrivacyMicApps), nameof(PrivacySourceNames),
             nameof(ShowWeather), nameof(WeatherGlyph), nameof(WeatherTempText), nameof(WeatherDescText), nameof(WeatherCityText),

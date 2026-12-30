@@ -18,6 +18,24 @@
             <!-- Attach live data only to the layouts currently being drawn. -->
             <Grid x:Name="CompactPreviewContent" DataContext="{x:Null}" ClipToBounds="True"
                   VerticalAlignment="Top" HorizontalAlignment="Center">
+                <views:AlbumLayer CornerRadius="{Binding IslandInnerCornerRadius}" Source="{Binding AlbumWash}" ImageStretch="Fill"
+                      ReducedMotion="{Binding IsReducedMotion}" Opacity="{Binding AlbumWashOpacity}" IsHitTestVisible="False">
+                    <views:AlbumLayer.Style>
+                        <Style TargetType="views:AlbumLayer">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding AlbumBackdropEnabled}" Value="True"/>
+                                        <Condition Binding="{Binding ShowCompactMediaContent}" Value="True"/>
+                                        <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </views:AlbumLayer.Style>
+                </views:AlbumLayer>
                 <Grid x:Name="AppleLane" Margin="14,0,16,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />

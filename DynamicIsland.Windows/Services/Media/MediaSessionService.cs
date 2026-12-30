@@ -51,6 +51,8 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
     private int _pollIntervalMilliseconds = 500;
     private string _preferredApp = "Automatic";
     private string _lastIdentity = string.Empty;
+    internal sealed record Choice(string Id, string Title, string Status);
+    internal IReadOnlyList<Choice> Choices { get; private set; } = [];
     private string[] _availableApps = [];
     private byte[]? _artwork;
     private DateTimeOffset _artworkRetryUntil = DateTimeOffset.MinValue;
@@ -318,6 +320,9 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
             catch { }
         }
 
+        Choices = candidates.OrderByDescending(c => c.Score).DistinctBy(c => c.AppId)
+            .Select(c => new Choice(c.AppId, string.Join(" ", (c.Properties.Title ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
+                $"{c.AppId.Split('!').Last()} · {c.State}")).ToArray();
         var best = candidates
             .OrderByDescending(c => c.Score)
             .ThenByDescending(c => _recentActivity.GetValueOrDefault(c.AppId))

@@ -572,7 +572,7 @@
         </Style>
     </Window.Resources>
 
-    <Grid Background="{x:Null}">
+    <Grid x:Name="IslandScene" Background="{x:Null}">
         <UniformGrid x:Name="WorkspaceBubbles" Visibility="Collapsed" Panel.ZIndex="9" Rows="1" Columns="4"
                      Height="112" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True"
                      Focusable="True" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Workspace tools">
@@ -609,6 +609,7 @@
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding AlbumBackdropEnabled}" Value="True"/>
+                                        <Condition Binding="{Binding IsCompact}" Value="True"/>
                                         <Condition Binding="{Binding ShowQSurface}" Value="False"/>
                                         <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
                                         <Condition Binding="{Binding Visibility, ElementName=ExpandedContent}" Value="Visible"/>
@@ -625,6 +626,25 @@
 
                 <Grid x:Name="CompactLane" ClipToBounds="True">
                 <!-- Compact: one calm, glanceable status strip — media, RAM, and time. -->
+                <views:AlbumLayer CornerRadius="{Binding IslandInnerCornerRadius}" Source="{Binding AlbumWash}" ImageStretch="Fill"
+                      ReducedMotion="{Binding IsReducedMotion}" Opacity="{Binding AlbumWashOpacity}" IsHitTestVisible="False">
+                    <views:AlbumLayer.Style>
+                        <Style TargetType="views:AlbumLayer">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding AlbumBackdropEnabled}" Value="True"/>
+                                        <Condition Binding="{Binding IsCompact}" Value="True"/>
+                                        <Condition Binding="{Binding ShowCompactMediaContent}" Value="True"/>
+                                        <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </views:AlbumLayer.Style>
+                </views:AlbumLayer>
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -640,7 +660,21 @@
                                           ReducedMotion="{Binding IsReducedMotion}" RenderOptions.BitmapScalingMode="HighQuality"
                                           Visibility="{Binding ShowCompactArt, Converter={StaticResource BoolToVisibility}}"/>
                     </Grid>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0,2,0" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=CameraSensor}" Value="True"><Setter Property="Text" Value="{Binding CameraDetail}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=CameraSensor}" Value="True"><Setter Property="Text" Value="{Binding CameraDetail}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=MicSensor}" Value="True"><Setter Property="Text" Value="{Binding MicDetail}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=MicSensor}" Value="True"><Setter Property="Text" Value="{Binding MicDetail}"/></DataTrigger>
+                        </Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
                     <StackPanel x:Name="CompactMediaSlot" Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=CameraSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=CameraSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=MicSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=MicSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                        </Style.Triggers></Style></StackPanel.Style>
                         <views:ScrollingMediaTitle Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}"
                             ReducedMotion="{Binding IsReducedMotion}" TextElement.FontFamily="{Binding UiFontFamily}"
                             TextElement.FontSize="{Binding MediaTitleFontSize}" TextElement.FontWeight="SemiBold"
@@ -666,7 +700,30 @@
                         <TextBlock Grid.Column="2" Grid.RowSpan="2" Text="" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource QMuted}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" />
                     </Grid>
                     <TextBlock Grid.ColumnSpan="3" Text="{Binding QCompactText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactPrimaryFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0" Visibility="{Binding ShowCompactHolePunchQOutput, Converter={StaticResource BoolToVisibility}}" />
+                    <Border Grid.ColumnSpan="3" Panel.ZIndex="1" Background="{Binding IslandSurfaceBrush}" Margin="-12,0" IsHitTestVisible="False" CornerRadius="28">
+                        <Border.Style><Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShowCompactMediaContent}" Value="True"/>
+                                <Condition Binding="{Binding ShowClock}" Value="True"/>
+                                <Condition Binding="{Binding Media.HasSession}" Value="False"/>
+                                <Condition Binding="{Binding ShowPrivacyInUse}" Value="False"/>
+                                <Condition Binding="{Binding ShowCompactRam}" Value="False"/>
+                                <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
+                                <Condition Binding="{Binding ShowBanner}" Value="False"/>
+                            </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers>
+                        </Style></Border.Style>
+                        <Viewbox StretchDirection="DownOnly" Margin="6,4"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                            <Image Width="23" Height="23" Source="{StaticResource SutraIslandLogo}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding ClockTimeText}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Foreground="{Binding PrimaryTextBrush}"/>
+                            <TextBlock Text="{Binding ClockAmPm}" FontWeight="SemiBold" FontSize="10" VerticalAlignment="Center" Margin="3,3,0,0" Foreground="{Binding SecondaryTextBrush}"/>
+                        </StackPanel></Viewbox>
+                    </Border>
                     <StackPanel x:Name="CompactStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Visibility="{Binding InlineSensors, Converter={StaticResource BoolToVisibility}}" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="CameraSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE714;" Foreground="#30D158" AutomationProperties.Name="{Binding CameraDetail}" ToolTip="{Binding CameraDetail}" Visibility="{Binding ShowCameraInUse, Converter={StaticResource BoolToVisibility}}"/>
+                            <TextBlock x:Name="MicSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE720;" Foreground="#FF9F0A" AutomationProperties.Name="{Binding MicDetail}" ToolTip="{Binding MicDetail}" Visibility="{Binding ShowMicInUse, Converter={StaticResource BoolToVisibility}}"/>
+                        </StackPanel>
                         <Grid x:Name="CompactWaveSlot">
                             <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
                         </Grid>
@@ -714,6 +771,14 @@
                 </Grid>
 
                 <!-- Stats-heavy compact mode: keep the glanceable lane, but expose the key status values. -->
+                <Border x:Name="GameLevel" Background="Black" CornerRadius="32" Padding="16,0" Panel.ZIndex="99" Visibility="Collapsed">
+                    <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" Foreground="White" VerticalAlignment="Center"/>
+                        <ProgressBar Grid.Column="1" Height="5" Minimum="0" Maximum="100" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" Foreground="White" Background="#333333" BorderThickness="0" Margin="10,0"/>
+                        <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Foreground="White" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
                 <Grid x:Name="StatsCompactContent" ToolTip="{Binding DateToolTip}" Margin="14,0" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -1854,6 +1919,7 @@
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding ShowPrivacyInUse}" Value="True" />
+                                <Condition Binding="{Binding InlineSensors}" Value="False" />
                                 <Condition Binding="{Binding IsCompact}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Visibility" Value="Visible" />
@@ -1966,6 +2032,13 @@
             <Rectangle x:Name="ActivityHitArea" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Fill="Transparent">
                 <Rectangle.RenderTransform><TranslateTransform x:Name="ActivityHitX"/></Rectangle.RenderTransform>
             </Rectangle>
+            <Button x:Name="MeetingOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="MeetingActivate" MouseEnter="MeetingActivate" AutomationProperties.Name="Show current or upcoming meeting" ToolTip="{Binding MeetingTitle}">
+                <Button.RenderTransform><TranslateTransform x:Name="MeetingX"/></Button.RenderTransform>
+                <Viewbox><Grid Width="38" Height="38">
+                    <Ellipse Stroke="#70BEFF" StrokeThickness="2"/>
+                    <TextBlock Text="&#xE787;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#70BEFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid></Viewbox>
+            </Button>
             <Button x:Name="FocusOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="FocusOrb_Click">
                 <Button.RenderTransform><TranslateTransform x:Name="FocusX"/></Button.RenderTransform>
                 <Viewbox><Grid Width="38" Height="38">

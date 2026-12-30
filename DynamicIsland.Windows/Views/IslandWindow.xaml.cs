@@ -73,6 +73,7 @@ public partial class IslandWindow : Window
     internal void SetCaptureHidden(bool hidden)
     {
         _hiddenForCapture = hidden;
+        if (hidden) foreach (var mirror in _secondary.Values) mirror.Hide();
         if (hidden) HideTimerPeek();
         if (hidden) _updateConfirmationCancellation?.Cancel();
         SyncUpdateProgressCard();
@@ -106,6 +107,7 @@ public partial class IslandWindow : Window
         _log = log;
         _qScreen = qScreen;
         InitializeActivityBubbles();
+        GraphiteDeck.DrawerChanged += () => { if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
         {
@@ -122,8 +124,9 @@ public partial class IslandWindow : Window
             _idleTimer.Stop();
             if (_viewModel.Settings.IdleDimming && !_installingUpdate && !_settingsWindowOpen && !GlassShell.IsMouseOver && !(_viewModel.IsExpanded && _viewModel.ShowQSurface)) SetDimmed(true);
         };
-        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
+        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); SyncDisplays(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
         _fullscreenTimer.Start();
+        _edgeWatch.Tick += (_, _) => WatchFullscreenEdge();
         SourceInitialized += (_, _) =>
         {
             _sourceReady = true;
@@ -136,6 +139,8 @@ public partial class IslandWindow : Window
         Loaded += (_, _) =>
         {
             StartConnectionMonitor();
+            CheckFullscreen();
+            if (_fullscreenStreak == 0) _ = PlayPointMotion(true);
             ApplyLayout(animate: false);
             ApplyFrost();
 
@@ -206,6 +211,8 @@ public partial class IslandWindow : Window
             _timerViewModel.PropertyChanged -= TimerViewModelOnPropertyChanged;
             _timerViewModel.ShowAlarmTabRequested -= TimerViewModel_ShowAlarmTabRequested;
             _fullscreenTimer.Stop();
+            CloseDisplays();
+            _edgeWatch.Stop();
             _idleTimer.Stop();
             _timerPanelLeaveTimer.Stop();
             _timerPanelAnimationGeneration++;
@@ -326,7 +333,7 @@ public partial class IslandWindow : Window
     public void ForceShow()
     {
         _fullscreenStreak = 0;
-        _hiddenForFullscreen = false;
+        EndGameMode();
         Visibility = Visibility.Visible;
         GlassShell.BeginAnimation(OpacityProperty, null);
         GlassShell.Opacity = 1;
@@ -374,6 +381,9 @@ public partial class IslandWindow : Window
     }
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        SyncGameAndTrack(e.PropertyName);
+        if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded) GraphiteDeck.CloseDrawer();
+        if (e.PropertyName == nameof(IslandViewModel.MeetingTitle)) RefreshActivityLayout();
         if (WorkspaceMenuOpen && (e.PropertyName is nameof(IslandViewModel.IsExpanded)
             or nameof(IslandViewModel.ShowQSurface) or nameof(IslandViewModel.IsQActive)
             or nameof(IslandViewModel.CompactVoiceVisible) or nameof(IslandViewModel.HasUrgentAlert)
@@ -840,7 +850,7 @@ public partial class IslandWindow : Window
         var statsSpace = _viewModel.IsStatsStyle ? StatsDashboardExtraHeight : 0d;
         var qSpace = _viewModel.ShowQSurface ? QSurfaceExtraHeight : 0d;
         // AirPods and widgets now share one 64-DIP accessory lane.
-        var accessorySpace = _viewModel.ShowGraphiteAccessories ? 76d : 0d;
+        var accessorySpace = (_viewModel.ShowGraphiteAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? 110d : 0d);
         // Compact dimensions are user-controlled and deliberately independent from the expanded
         // canvas.  Previously this method ignored IslandWidth/IslandHeight and used a preset for
         // both states, so adjusting the mini island could distort the expanded layout.
@@ -1840,7 +1850,7 @@ public partial class IslandWindow : Window
         if (!_viewModel.Settings.AutoHideFullscreen)
         {
             _fullscreenStreak = 0;
-            if (_hiddenForFullscreen) { _hiddenForFullscreen = false; Visibility = Visibility.Visible; }
+            EndGameMode();
             return;
         }
         bool fullscreen = false;
@@ -1855,7 +1865,7 @@ public partial class IslandWindow : Window
                 if (pid != (uint)Environment.ProcessId && Interop.NativeMethods.GetWindowRect(fg, out var r))
                 {
                     var screen = System.Windows.Forms.Screen.FromHandle(fg).Bounds;
-                    fullscreen = r.Left <= screen.Left && r.Top <= screen.Top
+                    fullscreen = System.Windows.Forms.Screen.FromHandle(self).Bounds == screen && r.Left <= screen.Left && r.Top <= screen.Top
                               && r.Right >= screen.Right && r.Bottom >= screen.Bottom;
                 }
             }
@@ -1866,10 +1876,11 @@ public partial class IslandWindow : Window
         // restore immediately the moment it's no longer fullscreen.
         _fullscreenStreak = fullscreen ? _fullscreenStreak + 1 : 0;
         var hide = _fullscreenStreak >= 2;
-        if (hide != _hiddenForFullscreen)
+        if (!hide) { if (_edgeWatch.IsEnabled) EndGameMode(); return; }
+        if (!_edgeWatch.IsEnabled)
         {
-            _hiddenForFullscreen = hide;
-            Visibility = hide ? Visibility.Hidden : Visibility.Visible;
+            _edgeWatch.Start();
+            WatchFullscreenEdge();
         }
     }
 

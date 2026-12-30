@@ -21,7 +21,7 @@ public sealed class SettingsService(LoggingService log)
     public async Task<AppSettings> LoadAsync()
     {
         Directory.CreateDirectory(_directory);
-        if (!File.Exists(SettingsPath)) return new AppSettings();
+        if (!File.Exists(SettingsPath)) return new AppSettings { FollowActiveScreen = true };
 
         try
         {
@@ -50,7 +50,7 @@ public sealed class SettingsService(LoggingService log)
     public AppSettings LoadSynchronously()
     {
         Directory.CreateDirectory(_directory);
-        if (!File.Exists(SettingsPath)) return new AppSettings();
+        if (!File.Exists(SettingsPath)) return new AppSettings { FollowActiveScreen = true };
 
         try
         {
@@ -147,6 +147,11 @@ public sealed class SettingsService(LoggingService log)
     private static void Normalize(AppSettings settings)
     {
         var previousSchema = settings.SchemaVersion;
+        settings.AlbumBackdropIntensity = Math.Clamp(settings.AlbumBackdropIntensity, 0, 100);
+        settings.SavedThemes = (settings.SavedThemes ?? []).Where(t => t != null &&
+            !string.IsNullOrWhiteSpace(t.Name) && Enum.IsDefined(t.Theme) &&
+            ThemeColor.TryParse(t.Surface, out _) && ThemeColor.TryParse(t.Accent, out _) &&
+            (string.IsNullOrEmpty(t.Text) || ThemeColor.TryParse(t.Text, out _))).ToList();
         if (previousSchema < 16 && settings.Theme is ThemeMode.System or ThemeMode.Dark) settings.Theme = ThemeMode.Graphite;
         if (previousSchema < 4 && settings.QMaxResponseTokens == 1200)
             settings.QMaxResponseTokens = 8192;

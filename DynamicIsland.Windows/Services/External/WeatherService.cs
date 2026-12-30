@@ -178,13 +178,24 @@ public sealed class WeatherService : IDisposable
 
         var unit = fahrenheit ? "fahrenheit" : "celsius";
         var url = $"https://api.open-meteo.com/v1/forecast?latitude={g.Lat:0.####}&longitude={g.Lon:0.####}"
-                  + $"&current=temperature_2m,weather_code&temperature_unit={unit}";
+                  + $"&current=temperature_2m,weather_code&temperature_unit={unit}&hourly=temperature_2m,weather_code&forecast_hours=12&timezone=auto";
         using var doc = JsonDocument.Parse(await _http.GetStringAsync(url, cancellationToken));
         var current = doc.RootElement.GetProperty("current");
         var temp = current.GetProperty("temperature_2m").GetDouble();
         var code = current.GetProperty("weather_code").GetInt32();
         var (glyph, desc) = Describe(code);
-        return new WeatherInfo($"{Math.Round(temp)}{Degree}", glyph, desc, g.City);
+        List<string> hours = [];
+        if (doc.RootElement.TryGetProperty("hourly", out var hourly) &&
+            hourly.TryGetProperty("time", out var times) && hourly.TryGetProperty("temperature_2m", out var temperatures)
+            && hourly.TryGetProperty("weather_code", out var codes))
+        {
+            for (var i = 0; i < Math.Min(times.GetArrayLength(), Math.Min(temperatures.GetArrayLength(), codes.GetArrayLength())); i++)
+            {
+                if (DateTime.TryParse(times[i].GetString(), out var hour) && temperatures[i].ValueKind == JsonValueKind.Number && codes[i].ValueKind == JsonValueKind.Number)
+                    hours.Add($"{hour:HH:mm}   {temperatures[i].GetDouble():0}{Degree}\n{Describe(codes[i].GetInt32()).Desc}");
+            }
+        }
+        return new WeatherInfo($"{Math.Round(temp)}{Degree}", glyph, desc, g.City) { Hours = hours };
     }
 
     private async Task<(double, double, string)?> GeocodeAsync(string name, CancellationToken cancellationToken)

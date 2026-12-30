@@ -187,7 +187,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
                 if (_islandViewModel is not null && _qScreen is not null)
                     OpenStandardChat();
             },
-            Recenter, SaveAndApplyAsync, ShutdownApplication, ToggleFocus,
+            Recenter, SaveAndApplyAsync, QuitFromTray, ToggleFocus,
             () => _settings?.FocusModeEnabled ?? false);
         _log.Info("System tray icon initialized");
 
@@ -823,6 +823,13 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         }
     }
     internal void LogUpdateFailure(Exception ex) => _log?.Error("Island update failed", ex);
+
+    private async void QuitFromTray()
+    {
+        if (_isShuttingDown) return;
+        try { if (_islandWindow is { IsVisible: true } island) await island.PlayPointMotion(false); }
+        finally { ShutdownApplication(); }
+    }
 
     private void ShutdownApplication()
     {
