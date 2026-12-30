@@ -1,5 +1,20 @@
 # Themes and personalization · 6 of 7
 
+## Combined A + B + C · For review
+
+[Watch the 17-second walkthrough at 60 fps](Sutra-Themes-ABC.mp4)
+
+| Start | Interaction |
+| --- | --- |
+| 0:00 | Choose OLED black in the gallery. Enable the optional album backdrop. |
+| 0:03 | Select Customize. The same preview moves into Compare mode. Adjust backdrop intensity from 34% to 88% and choose a peach accent. |
+| 0:09 | Enter Desktop preview. Open the floating controls, switch to mint and expand the player to check legibility. |
+| 0:14 | Select Done. The toolbar confirms the save and the compact player remains visible. |
+
+Keep the same draft across all three views. In the proposed design, Done commits the changes and Escape restores the previous theme. The video simulates saving and playback.
+
+## Individual layouts
+
 [Watch the synchronized comparison](Compare-ABC.mp4)
 
 These are design previews for the Appearance settings. They use the same OLED black base, optional album backdrop and sample player. The examples reset when the animations loop. No layout has been selected yet.
