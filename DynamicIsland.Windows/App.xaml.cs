@@ -804,6 +804,12 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         Resources[key] = brush;
     }
 
+    internal async Task BackupBeforeRollbackAsync()
+    {
+        await _settingsService!.SaveConfirmedAsync(_settings!);
+        IslandRollback.BackupPreferences("before-rollback-to-1.12.0");
+    }
+
     internal void RestartForUpdate()
     {
         _log?.Info($"Island closing for update: pid={Environment.ProcessId}, exe={Environment.ProcessPath}");

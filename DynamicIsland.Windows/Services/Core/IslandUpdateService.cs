@@ -83,7 +83,11 @@ internal static class IslandUpdateService
 
         try
         {
-            await DownloadAsync(update, download, progress).ConfigureAwait(false);
+            if (ReferenceEquals(update, IslandRollback.Previous) &&
+                await IslandRollback.TryStageLocalAsync(download).ConfigureAwait(false))
+                progress.Report(100);
+            else
+                await DownloadAsync(update, download, progress).ConfigureAwait(false);
             return new StagedUpdate(update, token, stage, download);
         }
         catch
@@ -231,6 +235,7 @@ internal static class IslandUpdateService
             parent.Dispose();
             // Copy the large executable files after the handoff. A slow disk or
             // scan cannot delay the ready signal on a previous version of Island.
+            IslandRollback.BackupPreferences($"before-update-to-{CurrentVersion.ToString(3)}");
             var pending = Path.Combine(stage, "replacement.exe");
             File.Copy(download, pending);
             backup = Path.Combine(stage, "previous.exe");
@@ -239,6 +244,7 @@ internal static class IslandUpdateService
             log.Info($"Island update replaced executable: {target}");
             using var startup = new EventWaitHandle(false, EventResetMode.ManualReset, StartupEventName(token));
             StartAndConfirmUpdate(target, token, startup, log);
+            IslandRollback.KeepPreviousApp(backup, log);
             // The new app removes the staging folder after this helper has exited.
             // Until startup succeeds, only the helper is allowed to remove the rollback copy.
             CleanStage(stage, removeBackup: true);

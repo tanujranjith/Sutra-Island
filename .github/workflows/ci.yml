@@ -37,3 +37,10 @@ jobs:
             throw "Workspace verification exited with code $($app.ExitCode)"
           }
           Get-Content (Join-Path $env:ISLAND_PREVIEW_DATA 'captures/checks.txt') -ErrorAction Stop
+      - name: Verify a stable upgrade and rollback on Windows
+        shell: pwsh
+        timeout-minutes: 9
+        run: |
+          dotnet publish .\DynamicIsland.Windows\DynamicIsland.Windows.csproj -c Release -r win-x64 --no-build -o .\artifacts\update-test
+          if ($LASTEXITCODE -ne 0) { throw "Publishing the test executable failed" }
+          .\scripts\Verify-UpdateRoundTrip.ps1 -Candidate .\artifacts\update-test\DynamicIsland.Windows.exe

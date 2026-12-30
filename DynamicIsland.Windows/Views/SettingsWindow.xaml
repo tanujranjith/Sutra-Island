@@ -1565,6 +1565,17 @@
                                 </Grid>
                             </Border>
                         </Border>
+                        <Border Style="{StaticResource InsetGroup}" Margin="0,12,0,0">
+                            <DockPanel Margin="16,12">
+                                <Button x:Name="RollbackButton" DockPanel.Dock="Right" Content="Roll back to 1.12.0"
+                                        Style="{StaticResource ActionButton}" Click="Rollback_Click" VerticalAlignment="Center"/>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Previous release"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap"
+                                               Text="Restart with the previous app. Keep current data and back up settings before switching."/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                     </StackPanel>
                     <StackPanel Tag="{Binding ElementName=AdvancedPreferences}" Visibility="{Binding IsChecked, ElementName=AdvancedPreferences, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="Google search" Style="{StaticResource GroupLabel}" />

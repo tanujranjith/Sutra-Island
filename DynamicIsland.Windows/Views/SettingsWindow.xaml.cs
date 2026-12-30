@@ -115,13 +115,56 @@ public partial class SettingsWindow : Window
     private IslandUpdateService.StagedUpdate? _stagedUpdate;
     private bool _updateFailed;
 
+    private async void Rollback_Click(object sender, RoutedEventArgs e)
+    {
+        if (!IslandUpdateButton.IsEnabled || System.Windows.Application.Current is not App app || app.IsShuttingDown) return;
+        if (System.Windows.MessageBox.Show(this,
+            "Restart Sutra Island with version 1.12.0? Current data stays in place. Newer preferences may be unavailable in the older version. A verified download is used if no local copy is available.",
+            "Roll back Sutra Island", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+            != MessageBoxResult.Yes) return;
+
+        IslandUpdateButton.IsEnabled = RollbackButton.IsEnabled = false;
+        var receiving = true;
+        try
+        {
+            IslandUpdateStatus.Text = "Preparing version 1.12.0…";
+            SettingsUpdateMeter.Value = 0;
+            SettingsUpdateMeter.Visibility = Visibility.Visible;
+            var progress = new Progress<int>(percent =>
+            {
+                if (!receiving) return;
+                SettingsUpdateMeter.Value = percent;
+                IslandUpdateStatus.Text = $"Preparing version 1.12.0… {percent}%";
+            });
+            using var previous = await IslandUpdateService.StageAsync(IslandRollback.Previous, progress);
+            receiving = false;
+            if (app.IsShuttingDown) return;
+            IslandUpdateStatus.Text = "Backing up settings and restarting…";
+            await app.BackupBeforeRollbackAsync();
+            if (app.IsShuttingDown) return;
+            await previous.RestartAsync();
+            app.RestartForUpdate();
+        }
+        catch (Exception ex)
+        {
+            app.LogUpdateFailure(ex);
+            IslandUpdateStatus.Text = "Rollback could not start. Check your connection and free disk space, then try again.";
+        }
+        finally
+        {
+            receiving = false;
+            SettingsUpdateMeter.Visibility = Visibility.Collapsed;
+            RollbackButton.IsEnabled = IslandUpdateButton.IsEnabled = !app.IsShuttingDown;
+        }
+    }
+
     private async void IslandUpdate_Click(object sender, RoutedEventArgs e)
     {
         if (System.Windows.Application.Current is not App app || app.IsShuttingDown) return;
 
         if (!IslandUpdateButton.IsEnabled) return;
         var update = _availableUpdate;
-        IslandUpdateButton.IsEnabled = false;
+        RollbackButton.IsEnabled = IslandUpdateButton.IsEnabled = false;
         try
         {
             if (update is null)
@@ -171,7 +214,7 @@ public partial class SettingsWindow : Window
                 _islandWindow.ShowUpdateResult(false);
             }
             RefreshUpdateButton();
-            IslandUpdateButton.IsEnabled = !app.IsShuttingDown;
+            RollbackButton.IsEnabled = IslandUpdateButton.IsEnabled = !app.IsShuttingDown;
         }
     }
 
