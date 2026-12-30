@@ -6,8 +6,6 @@ public enum IslandSize { Compact, Normal, Large }
 public enum IslandVisualMode { Apple, Stats }
 public enum AnimationIntensity { Reduced, Normal, Expressive }
 public enum PositionMode { TopCenter, TopLeft, TopRight, Manual, MiddleLeft, Center, MiddleRight, BottomLeft, BottomCenter, BottomRight }
-public enum QuotePlacement { Off, Compact, Expanded, Both }
-public enum QuoteRotation { Static, EveryExpand, EveryMinute, Every5Minutes, Every15Minutes, Every30Minutes, EveryHour }
 public enum QCaptureMode { ActiveWindow, ActiveMonitor }
 
 public sealed class AppSettings
@@ -30,6 +28,8 @@ public sealed class AppSettings
     public bool ShowMediaProgressRing { get; set; } = true;
     public bool ShowSongTimeRemaining { get; set; } = true;
     public bool ScrollLongTitles { get; set; } = true; // marquee long media titles that don't fit
+    public bool StackActivityBubbles { get; set; } = true;
+    public double FocusSessionDurationSeconds { get; set; }
     public bool ShowTimerRing { get; set; } = true;
     public bool ShowVolume { get; set; } = true;
     public bool ShowBattery { get; set; } = true;
@@ -109,6 +109,8 @@ public sealed class AppSettings
     public string TextColorHex { get; set; } = "";   // empty = follow theme
     public bool AdaptiveAccent { get; set; } = true; // pull accent from album art
     public bool AlbumBackdrop { get; set; } = true;
+    public int AlbumBackdropIntensity { get; set; } = 100;
+    public List<IslandAppearance> SavedThemes { get; set; } = [];
     public string FontFamilyName { get; set; } = "Segoe UI Variable Text";
     public const int MinimumIslandFontSizePercent = 80;
     public const int MaximumIslandFontSizePercent = 140;
@@ -123,6 +125,7 @@ public sealed class AppSettings
 
     // ===== Position / monitor =====
     public string PreferredMonitor { get; set; } = ""; // empty = primary; or a device name
+    public int OtherDisplays { get; set; }
     public bool FollowActiveScreen { get; set; }       // jump to the monitor with the foreground window
 
     // ===== Media =====
@@ -146,6 +149,7 @@ public sealed class AppSettings
     public bool HasOnboarded { get; set; }
 
     // ===== Quick launcher (newline-separated "Name|Path" entries) =====
+    public string[] DashboardActions { get; set; } = ["Timer", "Workspace", "Assistant", "Screenshot"];
     public bool ShowQuickLaunch { get; set; }
     public string QuickLaunchItems { get; set; } = "";
 
@@ -156,9 +160,11 @@ public sealed class AppSettings
 
     // ===== Quotes =====
     public QuotePlacement QuotePlacement { get; set; } = QuotePlacement.Off;
-    public QuoteRotation QuoteRotation { get; set; } = QuoteRotation.Static;
+    // An explicit Static (zero) in an existing file still overrides this default.
+    public QuoteRotation QuoteRotation { get; set; } = QuoteRotation.EveryHour;
     public string QuotesText { get; set; } = ""; // one quote per line, optional "| author" suffix
     public int QuoteSize { get; set; } = 100;
+    public int QuoteDisplaySeconds { get; set; } // 0 = automatic reading time for timed quotes
 
     // ===== Stocks / crypto (csv of symbols, e.g. AAPL,MSFT,BTC-USD) =====
     public bool ShowStocks { get; set; }
@@ -172,6 +178,7 @@ public sealed class AppSettings
     public bool ShowClipboard { get; set; }
     public bool RememberIslandScreenshots { get; set; } = true;
     public int IslandScreenshotHistoryLimit { get; set; } = 10;
+    public bool ShowNotificationPreviews { get; set; }
     public bool ShowNotifications { get; set; }
     public double NotificationPollSeconds { get; set; } = 1;
     // Background refresh cadences. These stay independent so faster local state updates do not
@@ -238,6 +245,8 @@ public sealed class AppSettings
     public bool FlowDoubleTap { get; set; } = true;
     public bool FlowBar { get; set; } = false;
     public bool FlowPartial { get; set; } = true;
+    // Older profiles used FlowPartial for both gestures. Inherit it until either preference changes.
+    public bool? FlowHandsFreePreview { get; set; }
     public bool FlowHistory { get; set; } = false;
     public int FlowSilence { get; set; } = 0;
     public int FlowLimit { get; set; } = 180;

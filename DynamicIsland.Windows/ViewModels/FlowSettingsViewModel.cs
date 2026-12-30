@@ -406,7 +406,26 @@ public sealed partial class FlowSettingsViewModel : ObservableObject
     public bool FlowPartial
     {
         get => _settings.FlowPartial;
-        set { if (_settings.FlowPartial == value) return; _settings.FlowPartial = value; Save(false); RaisePropertyChanged(); RaisePropertyChanged(nameof(ShortcutWarning));  }
+        set
+        {
+            if (_settings.FlowPartial == value) return;
+            _settings.FlowHandsFreePreview ??= _settings.FlowPartial;
+            _settings.FlowPartial = value;
+            Save();
+            RaisePropertyChanged();
+            RaisePropertyChanged(nameof(ShortcutWarning));
+        }
+    }
+    public bool FlowHandsFreePreview
+    {
+        get => _settings.FlowHandsFreePreview ?? _settings.FlowPartial;
+        set
+        {
+            if (FlowHandsFreePreview == value) return;
+            _settings.FlowHandsFreePreview = value;
+            Save();
+            RaisePropertyChanged();
+        }
     }
     public bool FlowHistory
     {

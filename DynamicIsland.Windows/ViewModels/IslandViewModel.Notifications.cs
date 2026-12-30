@@ -16,6 +16,23 @@ public sealed partial class IslandViewModel
     private static readonly TimeSpan NotificationIdentityRetention = TimeSpan.FromHours(24);
     private const int MaxRememberedNotificationIdentities = 512;
     private NotificationGroup? _currentGroup;
+    private readonly HashSet<Guid> _unseenNotifications = [];
+    public int UnseenCount => _unseenNotifications.Count;
+    internal bool InboxOpen { get; private set; }
+
+    internal void SetInboxOpen(bool open)
+    {
+        InboxOpen = open;
+        if (!open) return;
+        _unseenNotifications.Clear();
+        RaisePropertyChanged(nameof(UnseenCount));
+        if (Settings.NotificationHistoryEnabled)
+        {
+            _pendingNotifications.Clear();
+            if (_currentGroup != null) ClearCurrentNotificationBanner();
+        }
+    }
+
     private double _bannerSeconds;
     private bool _lastNotificationVisible;
     private DateTimeOffset _lastBannerTick = DateTimeOffset.Now;
@@ -104,7 +121,12 @@ public sealed partial class IslandViewModel
                 _deliveredNotificationSources.Count - MaxRememberedNotificationIdentities);
         _notificationService.TraceAdmission(accepted.Count);
         _bannerAcceptedAt = System.Diagnostics.Stopwatch.GetTimestamp();
-        _pendingNotifications.Enqueue(accepted);
+        // The first arrival gets a banner. Later arrivals update its badge
+        // until the inbox is viewed. Never rely on storage when history is off.
+        if (!Settings.NotificationHistoryEnabled || (!InboxOpen && UnseenCount == 0))
+            _pendingNotifications.Enqueue(accepted);
+        if (Settings.NotificationHistoryEnabled && !InboxOpen)
+            foreach (var item in accepted) _unseenNotifications.Add(item.Id);
         RefreshNotificationHistory(); PumpNotifications();
     });
 
@@ -142,6 +164,11 @@ public sealed partial class IslandViewModel
         var now = DateTimeOffset.Now;
         var elapsed = Math.Clamp((now - _lastBannerTick).TotalSeconds, 0, 2);
         _lastBannerTick = now;
+        if ((!Settings.ShowNotifications || !Settings.NotificationHistoryEnabled) && UnseenCount > 0)
+        {
+            _unseenNotifications.Clear();
+            RaisePropertyChanged(nameof(UnseenCount));
+        }
         if (!Settings.ShowNotifications) { _pendingNotifications.Clear(); _currentGroup = null; _notification = null; }
         else
         {
@@ -155,7 +182,7 @@ public sealed partial class IslandViewModel
                 _currentGroup = group; _currentNotificationHistoryItem = group.Latest;
                 _notification = new(group.Summary ? "Notifications" : group.Latest.App, group.Title,
                     group.Summary ? "Open to review received notifications." : group.Latest.Body, CreatedAt: group.Latest.CreatedAt, AppId: group.Latest.AppId);
-                _bannerSeconds = 6; _notificationSeq++; _bannerSeq++; contentChanged = true;
+                _bannerSeconds = Settings.NotificationHistoryEnabled ? 2.2 : 6; _notificationSeq++; _bannerSeq++; contentChanged = true;
             }
         }
         if (contentChanged || _lastNotificationVisible != ShowNotification)

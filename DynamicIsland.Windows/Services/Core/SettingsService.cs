@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DynamicIsland.Windows.Models;
+using DynamicIsland.Windows.Infrastructure;
 
 namespace DynamicIsland.Windows.Services;
 
@@ -12,6 +13,7 @@ public sealed class SettingsService(LoggingService log)
     };
 
     private static readonly Infrastructure.OrderedBackgroundWork _writes = new();
+    private static WorkspaceNoteCommit? _pendingNotes;
     private readonly string _directory = DynamicIsland.Windows.Infrastructure.AppDataPaths.Root;
 
     public string SettingsPath => Path.Combine(_directory, "settings.json");
@@ -19,7 +21,7 @@ public sealed class SettingsService(LoggingService log)
     public async Task<AppSettings> LoadAsync()
     {
         Directory.CreateDirectory(_directory);
-        if (!File.Exists(SettingsPath)) return new AppSettings();
+        if (!File.Exists(SettingsPath)) return new AppSettings { FollowActiveScreen = true };
 
         try
         {
@@ -48,7 +50,7 @@ public sealed class SettingsService(LoggingService log)
     public AppSettings LoadSynchronously()
     {
         Directory.CreateDirectory(_directory);
-        if (!File.Exists(SettingsPath)) return new AppSettings();
+        if (!File.Exists(SettingsPath)) return new AppSettings { FollowActiveScreen = true };
 
         try
         {
@@ -64,42 +66,92 @@ public sealed class SettingsService(LoggingService log)
         }
     }
 
-    public Task SaveAsync(AppSettings settings)
+    public Task SaveAsync(AppSettings settings) => QueueSave(settings, confirm: false);
+
+    internal Task SaveConfirmedAsync(AppSettings settings) => QueueSave(settings, confirm: true);
+
+    private Task QueueSave(AppSettings settings, bool confirm)
     {
         Normalize(settings);
         // Capture mutable UI-owned preferences before scheduling file work.
         try
         {
-            var snapshot = JsonSerializer.SerializeToUtf8Bytes(settings, JsonOptions);
-            return _writes.Enqueue(() => SaveSnapshotAsync(snapshot));
+            lock (_writes)
+            {
+                var snapshot = JsonSerializer.SerializeToUtf8Bytes(settings, JsonOptions);
+                if (_pendingNotes is not { } pending || !pending.AppliesTo(settings.CapturedNotes))
+                    return _writes.Enqueue(() => SaveSnapshotAsync(snapshot, confirm));
+
+                // A preference changed while a note was being saved. Keep that preference either
+                // way, but include the staged notes list only if the preceding write succeeds.
+                var staged = settings.Clone();
+                staged.CapturedNotes = pending.Proposed;
+                var alternate = JsonSerializer.SerializeToUtf8Bytes(staged, JsonOptions);
+                return _writes.Enqueue(() => SaveSnapshotAsync(pending.ChooseSnapshot(snapshot, alternate), confirm));
+            }
         }
         catch (Exception ex)
         {
             log.Error("Unable to save settings", ex);
+            if (confirm) throw;
             return Task.CompletedTask;
         }
     }
 
     public Task FlushAsync() => _writes.FlushAsync();
 
-    private async Task SaveSnapshotAsync(byte[] snapshot)
+    internal async Task SaveWorkspaceNotesAsync(AppSettings settings, List<CapturedNote> notes)
+    {
+        WorkspaceNoteCommit pending;
+        Task write;
+        lock (_writes)
+        {
+            if (_pendingNotes is not null) throw new InvalidOperationException("A note is still saving. Try again shortly.");
+            var staged = settings.Clone();
+            staged.CapturedNotes = notes;
+            Normalize(staged);
+            var snapshot = JsonSerializer.SerializeToUtf8Bytes(staged, JsonOptions);
+            pending = new WorkspaceNoteCommit(settings.CapturedNotes, notes);
+            write = _writes.Enqueue(() => pending.WriteAsync(() => SaveSnapshotAsync(snapshot, confirm: true)));
+            _pendingNotes = pending;
+        }
+        await write;
+        lock (_writes)
+        {
+            _pendingNotes = null;
+            settings.CapturedNotes = pending.Confirm(settings.CapturedNotes);
+        }
+    }
+
+    private async Task SaveSnapshotAsync(byte[] snapshot, bool confirm = false)
     {
         try
         {
             Directory.CreateDirectory(_directory);
             var temporary = SettingsPath + ".tmp";
+            if (confirm)
+            {
+                await WorkspaceNoteCommit.ReplaceFileAsync(SettingsPath, snapshot).ConfigureAwait(false);
+                return;
+            }
             await File.WriteAllBytesAsync(temporary, snapshot).ConfigureAwait(false);
             File.Move(temporary, SettingsPath, true);
         }
         catch (Exception ex)
         {
             log.Error("Unable to save settings", ex);
+            if (confirm) throw;
         }
     }
 
     private static void Normalize(AppSettings settings)
     {
         var previousSchema = settings.SchemaVersion;
+        settings.AlbumBackdropIntensity = Math.Clamp(settings.AlbumBackdropIntensity, 0, 100);
+        settings.SavedThemes = (settings.SavedThemes ?? []).Where(t => t != null &&
+            !string.IsNullOrWhiteSpace(t.Name) && Enum.IsDefined(t.Theme) &&
+            ThemeColor.TryParse(t.Surface, out _) && ThemeColor.TryParse(t.Accent, out _) &&
+            (string.IsNullOrEmpty(t.Text) || ThemeColor.TryParse(t.Text, out _))).ToList();
         if (previousSchema < 16 && settings.Theme is ThemeMode.System or ThemeMode.Dark) settings.Theme = ThemeMode.Graphite;
         if (previousSchema < 4 && settings.QMaxResponseTokens == 1200)
             settings.QMaxResponseTokens = 8192;
@@ -211,7 +263,9 @@ public sealed class SettingsService(LoggingService log)
             !settings.QShortcuts.Any(shortcut => string.Equals(shortcut.Name, settings.QHotkeyShortcut, StringComparison.OrdinalIgnoreCase)))
             settings.QHotkeyShortcut = "";
         if (!Enum.IsDefined(settings.QuotePlacement)) settings.QuotePlacement = QuotePlacement.Off;
-        if (!Enum.IsDefined(settings.QuoteRotation)) settings.QuoteRotation = QuoteRotation.Static;
+        if (!Enum.IsDefined(settings.QuoteRotation)) settings.QuoteRotation = QuoteRotation.EveryHour;
+        settings.QuotesText ??= "";
+        settings.QuoteDisplaySeconds = QuoteOptions.NormalizeDisplaySeconds(settings.QuoteDisplaySeconds);
         settings.QuoteSize = Math.Clamp(settings.QuoteSize, 60, 160);
     }
 

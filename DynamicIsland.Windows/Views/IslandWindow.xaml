@@ -522,9 +522,79 @@
         </Style>
 
 
+        <Style x:Key="QuoteProse" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Georgia, Cambria, Segoe UI"/>
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Setter Property="Foreground" Value="{Binding PrimaryTextBrush}"/>
+        </Style>
+        <Style x:Key="QuoteMark" TargetType="Path">
+            <Setter Property="Data" Value="M12,0 C5,3 0,7 0,14 C0,21 10,22 10,15 C10,11 7,10 5,10 Q6,6 13,3 Z M27,0 C20,3 15,7 15,14 C15,21 25,22 25,15 C25,11 22,10 20,10 Q21,6 28,3 Z"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Fill" Value="{Binding AccentBrush}"/>
+        </Style>
+        <Style x:Key="WorkspaceBubbleStyle" TargetType="views:WorkspaceBubble">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="views:WorkspaceBubble">
+                        <Grid Background="Transparent">
+                            <StackPanel x:Name="Motion" VerticalAlignment="Top">
+                                <Border Background="Black" Width="54" Height="54" CornerRadius="27" Padding="4">
+                                    <Border x:Name="Face" CornerRadius="23">
+                                        <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons"
+                                                   FontSize="21" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Border>
+                                <Border x:Name="Caption" Background="#ED07090D" CornerRadius="11" Margin="0,6,0,0"
+                                        HorizontalAlignment="Center" Padding="7,3">
+                                    <ContentPresenter TextElement.Foreground="#F9FAFE" TextElement.FontSize="12" TextElement.FontWeight="SemiBold"/>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="#99D6FF"/>
+                                <Setter TargetName="Icon" Property="Foreground" Value="#071527"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="#99D6FF"/>
+                                <Setter TargetName="Icon" Property="Foreground" Value="#071527"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="#DDF2FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
-    <Grid Background="{x:Null}">
+    <Grid x:Name="IslandScene" Background="{x:Null}">
+        <UniformGrid x:Name="WorkspaceBubbles" Visibility="Collapsed" Panel.ZIndex="9" Rows="1" Columns="4"
+                     Height="112" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True"
+                     Focusable="True" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Workspace tools">
+            <views:WorkspaceBubble x:Name="WorkspaceTrayBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Drop Tray" Tag="&#xE7B8;"/>
+            <views:WorkspaceBubble x:Name="WorkspaceTransfersBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Transfers" Tag="&#xE896;"/>
+            <views:WorkspaceBubble x:Name="WorkspacePinnedBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Pinned item" Tag="&#xE718;"/>
+            <views:WorkspaceBubble x:Name="WorkspaceCaptureBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Quick Capture" Tag="&#xE70F;"/>
+        </UniformGrid>
+        <Grid x:Name="PlacementEditor" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" Panel.ZIndex="199">
+            <Border Background="#F4000000" CornerRadius="30" BorderThickness="1" BorderBrush="#839ECC" MouseLeftButtonDown="DragGrip_MouseLeftButtonDown" Cursor="SizeAll" ToolTip="Drag to move">
+                <Viewbox StretchDirection="DownOnly" Margin="15,3">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7C2;" Foreground="#A2C7FF" FontFamily="Segoe Fluent Icons" Margin="5" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlacementSize" Foreground="White" VerticalAlignment="Center" Margin="5"/>
+                        <Button Content="Done" Padding="8,2" Background="Black" Foreground="White" Click="PlacementDone"/>
+                    </StackPanel>
+                </Viewbox>
+            </Border>
+            <Thumb Tag="Left" Cursor="SizeWE" HorizontalAlignment="Left" Width="8" Margin="4,10" DragDelta="ResizePlacement"/>
+            <Thumb Tag="Right" Cursor="SizeWE" HorizontalAlignment="Right" Width="8" Margin="4,10" DragDelta="ResizePlacement"/>
+            <Thumb Tag="Height" Cursor="SizeNS" VerticalAlignment="Bottom" Height="5" Width="28" DragDelta="ResizePlacement"/>
+        </Grid>
         <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="44" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
                            AllowDrop="True" PreviewDragOver="WorkspaceShell_DragOver" PreviewDrop="WorkspaceShell_Drop">
                 <views:NotchBorder.ContextMenu>
@@ -567,7 +637,27 @@
                                       Opacity="{Binding AlbumWashOpacity}" RenderOptions.BitmapScalingMode="Linear"/>
                 </Grid>
 
+                <Grid x:Name="CompactLane" ClipToBounds="True">
                 <!-- Compact: one calm, glanceable status strip — media, RAM, and time. -->
+                <views:AlbumLayer x:Name="CompactWash" CornerRadius="{Binding IslandInnerCornerRadius}" Source="{Binding AlbumWash}" ImageStretch="Fill"
+                      ReducedMotion="{Binding IsReducedMotion}" Opacity="{Binding AlbumWashOpacity}" IsHitTestVisible="False">
+                    <views:AlbumLayer.Style>
+                        <Style TargetType="views:AlbumLayer">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding AlbumBackdropEnabled}" Value="True"/>
+                                        <Condition Binding="{Binding IsCompact}" Value="True"/>
+                                        <Condition Binding="{Binding ShowCompactMediaContent}" Value="True"/>
+                                        <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </views:AlbumLayer.Style>
+                </views:AlbumLayer>
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -575,7 +665,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.ColumnSpan="3" Margin="-14,0,-16,0" Background="{DynamicResource QSurface}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" CornerRadius="34" IsHitTestVisible="False" Visibility="{Binding QShowCompactComparison, Converter={StaticResource BoolToVisibility}}" />
-                    <Grid Width="{Binding CompactAlbumSize}" Height="{Binding CompactAlbumSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactArtSurface, Converter={StaticResource BoolToVisibility}}">
+                    <Grid x:Name="CompactArtSlot" Width="{Binding CompactAlbumSize}" Height="{Binding CompactAlbumSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactArtSurface, Converter={StaticResource BoolToVisibility}}">
                         <Border CornerRadius="{Binding CompactIconCorner}" Background="{Binding IslandCardBrush}">
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CompactActivityMark}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                         </Border>
@@ -583,8 +673,25 @@
                                           ReducedMotion="{Binding IsReducedMotion}" RenderOptions.BitmapScalingMode="HighQuality"
                                           Visibility="{Binding ShowCompactArt, Converter={StaticResource BoolToVisibility}}"/>
                     </Grid>
-                    <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0,2,0" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=CameraSensor}" Value="True"><Setter Property="Text" Value="{Binding CameraDetail}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=CameraSensor}" Value="True"><Setter Property="Text" Value="{Binding CameraDetail}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=MicSensor}" Value="True"><Setter Property="Text" Value="{Binding MicDetail}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=MicSensor}" Value="True"><Setter Property="Text" Value="{Binding MicDetail}"/></DataTrigger>
+                        </Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <StackPanel x:Name="CompactMediaSlot" Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Visibility="{Binding ShowCompactMediaContent, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=CameraSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=CameraSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=MicSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=MicSensor}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger>
+                        </Style.Triggers></Style></StackPanel.Style>
+                        <views:ScrollingMediaTitle Text="{Binding CompactMediaTitle}" ToolTip="{Binding MediaTitle}"
+                            ReducedMotion="{Binding IsReducedMotion}" TextElement.FontFamily="{Binding UiFontFamily}"
+                            TextElement.FontSize="{Binding MediaTitleFontSize}" TextElement.FontWeight="SemiBold"
+                            TextElement.Foreground="{Binding PrimaryTextBrush}" />
                         <TextBlock Text="{Binding CompactMediaSubtitle}" ToolTip="{Binding MediaArtist}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding MediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Grid Grid.Column="0" Width="{Binding QCompactIconSize}" Height="{Binding QCompactIconSize}" VerticalAlignment="Center" Visibility="{Binding ShowCompactQContent, Converter={StaticResource BoolToVisibility}}">
@@ -606,8 +713,33 @@
                         <TextBlock Grid.Column="2" Grid.RowSpan="2" Text="" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource QMuted}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" />
                     </Grid>
                     <TextBlock Grid.ColumnSpan="3" Text="{Binding QCompactText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactPrimaryFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0" Visibility="{Binding ShowCompactHolePunchQOutput, Converter={StaticResource BoolToVisibility}}" />
+                    <Border Grid.ColumnSpan="3" Panel.ZIndex="1" Background="{Binding IslandSurfaceBrush}" Margin="-12,0" IsHitTestVisible="False" CornerRadius="28">
+                        <Border.Style><Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShowCompactMediaContent}" Value="True"/>
+                                <Condition Binding="{Binding ShowClock}" Value="True"/>
+                                <Condition Binding="{Binding Media.HasSession}" Value="False"/>
+                                <Condition Binding="{Binding ShowPrivacyInUse}" Value="False"/>
+                                <Condition Binding="{Binding ShowCompactRam}" Value="False"/>
+                                <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
+                                <Condition Binding="{Binding ShowBanner}" Value="False"/>
+                            </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers>
+                        </Style></Border.Style>
+                        <Viewbox StretchDirection="DownOnly" Margin="6,4"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+                            <Image Width="23" Height="23" Source="{StaticResource SutraIslandLogo}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding ClockTimeText}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Foreground="{Binding PrimaryTextBrush}"/>
+                            <TextBlock Text="{Binding ClockAmPm}" FontWeight="SemiBold" FontSize="10" VerticalAlignment="Center" Margin="3,3,0,0" Foreground="{Binding SecondaryTextBrush}"/>
+                        </StackPanel></Viewbox>
+                    </Border>
                     <StackPanel x:Name="CompactStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
-                        <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                        <StackPanel Visibility="{Binding InlineSensors, Converter={StaticResource BoolToVisibility}}" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="CameraSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE714;" Foreground="#30D158" AutomationProperties.Name="{Binding CameraDetail}" ToolTip="{Binding CameraDetail}" Visibility="{Binding ShowCameraInUse, Converter={StaticResource BoolToVisibility}}"/>
+                            <TextBlock x:Name="MicSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE720;" Foreground="#FF9F0A" AutomationProperties.Name="{Binding MicDetail}" ToolTip="{Binding MicDetail}" Visibility="{Binding ShowMicInUse, Converter={StaticResource BoolToVisibility}}"/>
+                        </StackPanel>
+                        <Grid x:Name="CompactWaveSlot">
+                            <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                        </Grid>
                         <Border Width="1" Height="26" Margin="{Binding CompactDividerMargin}" Background="{Binding IslandDividerBrush}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}" />
                         <StackPanel Margin="{Binding CompactRamMargin}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="RAM" FontFamily="{Binding UiFontFamily}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=8}" Foreground="{Binding SecondaryTextBrush}" HorizontalAlignment="Right" />
@@ -652,19 +784,29 @@
                 </Grid>
 
                 <!-- Stats-heavy compact mode: keep the glanceable lane, but expose the key status values. -->
+                <Border x:Name="GameLevel" Background="Black" CornerRadius="32" Padding="16,0" Panel.ZIndex="99" Visibility="Collapsed">
+                    <Grid VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" Foreground="White" VerticalAlignment="Center"/>
+                        <ProgressBar Grid.Column="1" Height="5" Minimum="0" Maximum="100" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" Foreground="White" Background="#333333" BorderThickness="0" Margin="10,0"/>
+                        <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Foreground="White" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
                 <Grid x:Name="StatsCompactContent" ToolTip="{Binding DateToolTip}" Margin="14,0" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Visibility="{Binding ShowMedia, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel x:Name="StatsMediaSlot" VerticalAlignment="Center" Visibility="{Binding ShowMedia, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding CompactPrimaryText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactPrimaryFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding CompactSecondaryText}" Margin="0,2,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactSecondaryFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Border Grid.Column="1" Width="1" Height="30" Margin="10,0" Background="{Binding IslandDividerBrush}" />
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <views:CompactEqualizerView x:Name="StatsCompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                    <StackPanel x:Name="StatsStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Grid x:Name="StatsCompactWaveSlot">
+                            <views:CompactEqualizerView x:Name="StatsCompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                        </Grid>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
                         <TextBlock Text="{Binding ClockTimeText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactClockFontSize}" Visibility="{Binding ShowClock, Converter={StaticResource BoolToVisibility}}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" HorizontalAlignment="Right" /><TextBlock Text="{Binding CompactDateText}" ToolTip="{Binding DateToolTip}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" Foreground="{Binding SecondaryTextBrush}" HorizontalAlignment="Right" Visibility="{Binding ShowCompactDate, Converter={StaticResource BoolToVisibility}}" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding ShowCompactBattery, Converter={StaticResource BoolToVisibility}}">
@@ -672,6 +814,13 @@
                             <TextBlock Text="{Binding BatteryText}" Margin="4,1,0,0" FontFamily="{Binding UiFontFamily}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9.5}" Foreground="{Binding SecondaryTextBrush}" />
                         </StackPanel>
                     </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                    <StackPanel x:Name="QuoteRoll" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Margin="14,0,0,0" Visibility="Collapsed" Background="Transparent" Focusable="True" AutomationProperties.LiveSetting="Polite">
+                        <Path Style="{StaticResource QuoteMark}" Width="15" Height="12" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="QuoteRollText" Style="{StaticResource QuoteProse}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Grid>
 
@@ -707,8 +856,8 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="86" /></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Grid.ColumnSpan="2">
-                            <TextBlock Text="{Binding MediaTitle}" MaxWidth="330" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" />
-                            <TextBlock Text="{Binding MediaArtist}" Margin="0,3,0,0" MaxWidth="340" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" />
+                            <TextBlock Text="{Binding MediaTitle}" TextWrapping="NoWrap" ToolTip="{Binding MediaTitle}" MaxWidth="330" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" />
+                            <TextBlock Text="{Binding MediaArtist}" TextWrapping="NoWrap" ToolTip="{Binding MediaArtist}" Margin="0,3,0,0" MaxWidth="340" TextTrimming="CharacterEllipsis" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" Height="34" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,0,0" Visibility="{Binding ShowMusicVisualizer, Converter={StaticResource BoolToVisibility}}">
                             <Rectangle Width="4" Height="{Binding VisualizerBar0Height}" RadiusX="2" RadiusY="2" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="1,0" />
@@ -1061,8 +1210,8 @@
                             </Border>
 
                             <StackPanel Grid.Row="1" Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding MediaTitle}" FontFamily="Segoe UI Variable Text" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding MediaArtist}" Margin="0,2,0,8" FontFamily="Segoe UI Variable Text" FontSize="12" Foreground="{StaticResource AppleSecondary}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding MediaTitle}" TextWrapping="NoWrap" ToolTip="{Binding MediaTitle}" FontFamily="Segoe UI Variable Text" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding MediaArtist}" TextWrapping="NoWrap" ToolTip="{Binding MediaArtist}" Margin="0,2,0,8" FontFamily="Segoe UI Variable Text" FontSize="12" Foreground="{StaticResource AppleSecondary}" TextTrimming="CharacterEllipsis" />
                                 <Border Height="15" Padding="0,5" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="ProgressBar_SeekStart" MouseMove="ProgressBar_SeekMove" MouseLeftButtonUp="ProgressBar_SeekEnd" LostMouseCapture="ProgressBar_SeekCancel">
                                     <ProgressBar Value="{Binding MediaProgress, Mode=OneWay}" Style="{StaticResource AppleProgress}" Foreground="{Binding AccentBrush}" Background="#FF303035" IsHitTestVisible="False" />
                                 </Border>
@@ -1275,8 +1424,8 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding MediaArtist}" Margin="0,3,0,10" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding MediaTitle}" TextWrapping="NoWrap" ToolTip="{Binding MediaTitle}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaTitleFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding MediaArtist}" TextWrapping="NoWrap" ToolTip="{Binding MediaArtist}" Margin="0,3,0,10" FontFamily="{Binding UiFontFamily}" FontSize="{Binding ExpandedMediaArtistFontSize}" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                         <Grid Height="18" Visibility="{Binding ShowMediaTimes, Converter={StaticResource BoolToVisibility}}">
                             <ProgressBar Value="{Binding MediaProgress, Mode=OneWay}" Style="{StaticResource AppleProgress}" VerticalAlignment="Center" />
                         </Grid>
@@ -1332,6 +1481,62 @@
 
                 </Grid></ScrollViewer>
 
+                <Grid x:Name="QuoteShelf" VerticalAlignment="Top" Background="Transparent" Visibility="Collapsed"
+                      MouseLeftButtonDown="QuoteShelf_MouseLeftButtonDown" Focusable="True" AutomationProperties.LiveSetting="Polite">
+                    <Border Height="1" VerticalAlignment="Top" Margin="18,0" Background="{Binding IslandDividerBrush}"/>
+                    <Grid x:Name="QuoteColumn" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Path Style="{StaticResource QuoteMark}" Width="18" Height="14" Margin="0,4,8,0" VerticalAlignment="Top"/>
+                        <ScrollViewer x:Name="QuoteScroller" Grid.Column="1" HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Disabled" CanContentScroll="False" Padding="0"
+                                      PanningMode="VerticalOnly" Focusable="False" AutomationProperties.Name="Quote">
+                            <TextBlock x:Name="QuoteProseText" Style="{StaticResource QuoteProse}" TextWrapping="Wrap"
+                                       LineStackingStrategy="BlockLineHeight" TextTrimming="WordEllipsis"/>
+                        </ScrollViewer>
+                        <Grid x:Name="QuoteFooter" Grid.Column="1" Grid.Row="1" Margin="0,5,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock x:Name="QuoteByline" VerticalAlignment="Center" Foreground="{Binding SecondaryTextBrush}"
+                                       FontFamily="{Binding UiFontFamily}" TextTrimming="CharacterEllipsis" Margin="0,0,5,0"/>
+                            <Button x:Name="QuoteToggle" Grid.Column="1" Click="QuoteToggle_Click" Padding="6,5" MinHeight="28"
+                                    FontSize="12" FontWeight="SemiBold" Cursor="Hand" Foreground="{Binding AccentBrush}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="LinkBorder" BorderThickness="1" BorderBrush="Transparent" CornerRadius="11"
+                                                Background="Transparent" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="LinkBorder" Property="Background" Value="{Binding IslandCardBrush}"/></Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="LinkBorder" Property="BorderBrush" Value="{Binding PrimaryTextBrush}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="QuoteToggleLabel"/>
+                                    <TextBlock x:Name="QuoteChevron" FontFamily="Segoe Fluent Icons" FontSize="10" VerticalAlignment="Center" Margin="7,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <Border x:Name="WorkspacePanelHost" Panel.ZIndex="16" Visibility="Collapsed" VerticalAlignment="Top"
+                        BorderBrush="{Binding IslandDividerBrush}" BorderThickness="0,1,0,0" Background="Transparent"
+                        KeyboardNavigation.TabNavigation="Cycle">
+                    <Grid>
+                        <views:WorkspacePanel x:Name="WorkspacePanel" Visibility="Collapsed"/>
+                        <StackPanel x:Name="WorkspaceSaved" Visibility="Collapsed" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                            <Border Width="22" Height="22" CornerRadius="11" Background="#62EDBA">
+                                <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons" FontSize="13" Foreground="#071527"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Margin="9,0,0,0" Text="Note saved" VerticalAlignment="Center" FontWeight="SemiBold"
+                                       FontSize="15" Foreground="{Binding PrimaryTextBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <Border x:Name="WorkspaceGlanceOverlay" Panel.ZIndex="15" Background="{Binding IslandSurfaceBrush}"
                         CornerRadius="{Binding IslandInnerCornerRadius}" Visibility="Collapsed" IsHitTestVisible="False">
                     <TextBlock x:Name="WorkspaceGlanceLabel" Margin="10,0" FontSize="12" FontWeight="SemiBold"
@@ -1401,6 +1606,14 @@
                                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
                                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
+                                <Border x:Name="FlowHoldMic" Visibility="Collapsed" Background="#36250C" Width="32" Height="32" CornerRadius="16">
+                                    <TextBlock Text="&#xE720;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="#FFB452"
+                                               FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Recording"/>
+                                </Border>
+                                <Border x:Name="FlowShortcut" Grid.Column="5" Visibility="Collapsed" Background="#1A2026"
+                                        CornerRadius="9" Padding="10,6" MaxWidth="155" VerticalAlignment="Center">
+                                    <TextBlock x:Name="FlowShortcutText" TextTrimming="CharacterEllipsis" Foreground="#99D6FF" FontSize="13" FontWeight="SemiBold"/>
+                                </Border>
                                 <Button x:Name="FlowCancel" Style="{StaticResource FlowIcon}" Visibility="Collapsed" Content="&#xE711;" Tag="Cancel" Click="FlowControl_Click" ToolTip="Cancel (Esc)" AutomationProperties.Name="Cancel recording"/>
                                 <StackPanel x:Name="FlowMode" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="10,0,0,0">
                                     <views:SutraMascotView x:Name="FlowSymbol" Width="24" Height="24" AccentMotion="True" ReducedMotion="{Binding IsReducedMotion}" IsHitTestVisible="False" Margin="3,0,3,0"/>
@@ -1411,10 +1624,15 @@
                                 </views:FlowDotMatrixView>
                                 <TextBlock x:Name="FlowClock" Visibility="Collapsed" Grid.Column="3" FontSize="14" Foreground="#EDECF5" MinWidth="36" VerticalAlignment="Center" Margin="0,0,9,0" Typography.NumeralAlignment="Tabular"/>
                                 <Button x:Name="FlowPause" Visibility="Collapsed" Grid.Column="4" Style="{StaticResource FlowIcon}" Content="&#xE769;" Tag="Pause" Click="FlowControl_Click" AutomationProperties.Name="Pause" Margin="0,0,8,0"/>
-                                <Button x:Name="FlowFinish" Visibility="Collapsed" Grid.Column="5" Style="{StaticResource FlowIcon}" Content="&#xE73E;" Tag="Finish" Click="FlowControl_Click" ToolTip="Finish" AutomationProperties.Name="Finish recording" Background="#D3B4FF" Foreground="#17131D"/>
+                                <Button x:Name="FlowFinish" Visibility="Collapsed" Grid.Column="5" Style="{StaticResource FlowIcon}" Content="&#xE73E;" Tag="Finish" Click="FlowControl_Click" ToolTip="Finish" AutomationProperties.Name="Finish recording" Background="#99D6FF" Foreground="#17131D"/>
                                 <TextBlock x:Name="FlowRecoveryHint" Grid.Column="5" Visibility="Collapsed" Text="Right-click to copy" FontSize="11" Foreground="White" Margin="0,0,15,0" VerticalAlignment="Center"/>
                             </Grid>
-                            <TextBlock x:Name="FlowCaption" Grid.Row="1" Visibility="Collapsed" Foreground="White" FontSize="15" TextTrimming="CharacterEllipsis" TextAlignment="Center" Margin="8,0,8,12"/>
+                            <ScrollViewer x:Name="FlowCaptionViewport" Grid.Row="1" Visibility="Collapsed" MaxHeight="44"
+                                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden"
+                                          Focusable="False" IsHitTestVisible="False" Margin="22,0,22,14">
+                                <TextBlock x:Name="FlowCaption" Foreground="White" FontSize="16" LineHeight="21"
+                                           TextWrapping="Wrap" TextAlignment="Center"/>
+                            </ScrollViewer>
                             <TextBlock x:Name="FlowCreatorLabel" Text="Dictating with Sutra Flow" Visibility="Collapsed" FontSize="9.5" FontWeight="SemiBold" Foreground="#CCF3EFE7" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" IsHitTestVisible="False"/>
                         </Grid>
                         <Grid x:Name="FlowReview" Visibility="Collapsed" Margin="24,12,24,17">
@@ -1429,16 +1647,27 @@
                                     <SolidColorBrush x:Key="QMuted" Color="#ABA9BC"/>
                                     <Style TargetType="ScrollBar" BasedOn="{StaticResource QScrollBar}"/>
                                 </ScrollViewer.Resources>
-                                <StackPanel>
-                                    <TextBlock x:Name="FlowOriginal" FontSize="14" Foreground="#AEACB9" TextDecorations="Strikethrough" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
-                                    <TextBlock x:Name="FlowDraft" TextWrapping="Wrap" FontSize="16" LineHeight="23" Foreground="#FAFAFE"/>
-                                </StackPanel>
+                                <Grid x:Name="FlowComparison">
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <StackPanel x:Name="FlowSourcePanel" Margin="0,0,0,14">
+                                        <TextBlock x:Name="FlowSourceLabel" Foreground="#BCC6D3" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                        <TextBlock x:Name="FlowOriginal" FontSize="16" LineHeight="23" Foreground="#CDD4DF" TextWrapping="Wrap" AutomationProperties.LabeledBy="{Binding ElementName=FlowSourceLabel}"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="FlowResultPanel" Grid.Row="1">
+                                        <TextBlock x:Name="FlowResultLabel" Foreground="#99D6FF" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                        <TextBlock x:Name="FlowDraft" TextWrapping="Wrap" FontSize="16" LineHeight="23" Foreground="#FAFAFE" AutomationProperties.LabeledBy="{Binding ElementName=FlowResultLabel}"/>
+                                    </StackPanel>
+                                </Grid>
                             </ScrollViewer>
                             <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="#32FFFFFF" Padding="0,13,0,0">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" x:Name="FlowAccept" Style="{StaticResource FlowButton}" Background="#D3B4FF" Foreground="#17131D" FontWeight="SemiBold" Padding="18,0" Click="FlowControl_Click" ToolTip="Confirm (Ctrl+Enter)">
+                                    <Button DockPanel.Dock="Right" x:Name="FlowAccept" Style="{StaticResource FlowButton}" Background="#99D6FF" Foreground="#17131D" FontWeight="SemiBold" Padding="18,0" Click="FlowControl_Click" ToolTip="Confirm (Ctrl+Enter)">
                                         <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE73E;" Foreground="#17131D" VerticalAlignment="Center"/><TextBlock x:Name="FlowAcceptLabel" Margin="8,0,0,0" Foreground="#17131D"/></StackPanel>
                                     </Button>
+                                    <Button x:Name="FlowUseOriginal" DockPanel.Dock="Left" Visibility="Collapsed" Style="{StaticResource FlowButton}"
+                                            Tag="Original" Content="Insert original" Padding="12,0" Background="#24252A"
+                                            ToolTip="Insert the original transcription without cleanup" Click="FlowControl_Click"/>
                                     <StackPanel x:Name="FlowAlternatives" Orientation="Horizontal">
                                         <Button Style="{StaticResource FlowButton}" Background="Transparent" Tag="Retry" Click="FlowControl_Click" Padding="8,0"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" VerticalAlignment="Center" Foreground="#CECBD9"/><TextBlock Text="Retry" Margin="7,0" Foreground="#CECBD9"/></StackPanel></Button>
                                         <Button Style="{StaticResource FlowButton}" Background="Transparent" Tag="Copy" Click="FlowControl_Click" Padding="8,0"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C8;" VerticalAlignment="Center" Foreground="#CECBD9"/><TextBlock Text="Copy" Margin="7,0" Foreground="#CECBD9"/></StackPanel></Button>
@@ -1495,30 +1724,96 @@
         </Popup>
 
         <Popup x:Name="UpdateProgressPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
-               AllowsTransparency="True" StaysOpen="True" Focusable="False" IsHitTestVisible="False"
-               Opened="UpdateProgressPopup_Opened">
-            <Border x:Name="UpdateProgressCard" Width="290" Height="66" CornerRadius="14"
-                    Padding="14,10" BorderThickness="1" BorderBrush="#FF5B5965" Background="#000000"
-                    AutomationProperties.Name="Sutra Island update">
-                <Border.RenderTransform><TranslateTransform x:Name="UpdateCardSlide"/></Border.RenderTransform>
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="6"/></Grid.RowDefinitions>
-                    <DockPanel Margin="0,0,0,9">
-                        <TextBlock x:Name="UpdateStageGlyph" DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons"
-                                   FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource QAccent}"/>
-                        <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
-                                   Foreground="{DynamicResource QAccent}" FontFamily="Segoe UI Variable Text"
-                                   FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
-                        <TextBlock x:Name="UpdateStageLabel" Foreground="#FFF6F4FA" FontFamily="Segoe UI Variable Text"
-                                   FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
-                    </DockPanel>
-                    <ProgressBar x:Name="UpdateMeter" Grid.Row="1" Style="{StaticResource AppleProgress}" Maximum="100"
-                                 Foreground="{DynamicResource QAccent}" AutomationProperties.Name="Update download progress"/>
-                </Grid>
-            </Border>
+               AllowsTransparency="True" StaysOpen="True" Opened="UpdateProgressPopup_Opened">
+            <Grid x:Name="UpdateRoot" TextElement.Foreground="White">
+                <Grid.Resources>
+                    <Style x:Key="ShelfButton" TargetType="Button">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Background" Value="#242428"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="24" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".6"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Grid.Resources>
+                <Button x:Name="UpdateBubble" Style="{StaticResource ShelfButton}" Width="46" Height="46" Background="Black"
+                        Click="UpdateBubble_Click" Padding="0">
+                    <Grid Width="30" Height="30">
+                        <Ellipse Stroke="#343438" StrokeThickness="2"/>
+                        <Ellipse x:Name="UpdateArc" StrokeThickness="2" RenderTransformOrigin=".5,.5">
+                            <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <TextBlock x:Name="UpdateBubbleGlyph" FontFamily="Segoe Fluent Icons" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Grid>
+                </Button>
+                <Border x:Name="UpdateProgressCard" Width="354" CornerRadius="26" Visibility="Collapsed"
+                        Padding="15,7,15,16" Background="Black" AutomationProperties.Name="Sutra Island update">
+                    <Border.RenderTransform><TranslateTransform x:Name="UpdateCardSlide"/></Border.RenderTransform>
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,7">
+                            <Border Width="32" Height="32" CornerRadius="9" Background="#222226" Margin="0,0,10,0">
+                                <Grid>
+                                    <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8D6;" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <views:AlbumLayer Source="{Binding Artwork}" CornerRadius="9"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="&#xE892;" Command="{Binding PreviousCommand}" Style="{StaticResource AppleControl}" Foreground="White" Width="32" AutomationProperties.Name="Previous track"/>
+                                <Button Content="{Binding PlayPauseGlyph}" Command="{Binding PlayPauseCommand}" Style="{StaticResource AppleControl}" Foreground="White" Width="32" AutomationProperties.Name="Play or pause"/>
+                                <Button Content="&#xE893;" Command="{Binding NextCommand}" Style="{StaticResource AppleControl}" Foreground="White" Width="32" AutomationProperties.Name="Next track"/>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CompactMediaTitle}" Foreground="White" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding CompactMediaSubtitle}" Foreground="#BBBBBF" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Height="1" Background="#242426"/>
+                        <StackPanel x:Name="OfflineBody" Visibility="Collapsed">
+                            <DockPanel Margin="2,12,2,8">
+                                <Button x:Name="OfflineMinimize" DockPanel.Dock="Left" Style="{StaticResource ShelfButton}" Width="32" Height="32" Click="CollapseUpdate_Click" AutomationProperties.Name="Minimize connection status" ToolTip="Minimize connection status" FontFamily="Segoe Fluent Icons"/>
+                                <TextBlock x:Name="OfflineCountdown" DockPanel.Dock="Right" Foreground="#C8C9CF" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="OfflineStatus" Margin="9,0" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                            </DockPanel>
+                            <DockPanel Margin="2,3">
+                                <Button x:Name="OfflineRetry" DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Width="92" Height="33" Foreground="Black" Background="White" Click="OfflineRetry_Click" Content="Retry now"/>
+                                <TextBlock x:Name="OfflineWeatherIcon" FontFamily="Segoe Fluent Icons" FontSize="22" Width="40" VerticalAlignment="Center" Foreground="White"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="OfflineReading" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="OfflineTimestamp" FontSize="11" Foreground="#C8C9CF" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                        <StackPanel x:Name="UpdateBody">
+                            <DockPanel Margin="3,10">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource ShelfButton}" Width="32" Height="32" Click="CollapseUpdate_Click" ToolTip="Minimize update" AutomationProperties.Name="Minimize update">
+                                    <TextBlock x:Name="UpdateStageGlyph" FontFamily="Segoe Fluent Icons"/>
+                                </Button>
+                                <TextBlock x:Name="UpdatePercent" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,12,0" FontWeight="SemiBold"/>
+                                <StackPanel>
+                                    <TextBlock x:Name="UpdateStageLabel" Foreground="White" FontSize="14" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                                    <TextBlock x:Name="UpdateDetail" Foreground="#CDCDD1" FontSize="11" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ProgressBar x:Name="UpdateMeter" Height="4" Margin="3,0" Style="{StaticResource AppleProgress}" Maximum="100" AutomationProperties.Name="Update download progress"/>
+                            <StackPanel x:Name="UpdateActions" Margin="0,16,0,0" HorizontalAlignment="Center" Orientation="Horizontal" Visibility="Collapsed">
+                                <Button x:Name="UpdateLater" Style="{StaticResource ShelfButton}" Content="Later" Width="86" Height="32" Click="UpdateLater_Click"/>
+                                <Button x:Name="UpdatePrimary" Style="{StaticResource ShelfButton}" Margin="8,0,0,0" Width="116" Height="32" Background="White" Foreground="Black" Click="UpdatePrimary_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Popup>
-
 
         <views:NotchBorder x:Name="UpdateConfirmation" Panel.ZIndex="12" Visibility="Collapsed"
                            HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"
@@ -1637,6 +1932,7 @@
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
                                 <Condition Binding="{Binding ShowPrivacyInUse}" Value="True" />
+                                <Condition Binding="{Binding InlineSensors}" Value="False" />
                                 <Condition Binding="{Binding IsCompact}" Value="True" />
                             </MultiDataTrigger.Conditions>
                             <Setter Property="Visibility" Value="Visible" />
@@ -1656,7 +1952,7 @@
 
         <!-- Apple-style compact timer activity. It is deliberately outside GlassShell so it remains
              a separate orb instead of changing the user's compact island width or media layout. -->
-        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="29" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="12" Background="#000000" BorderBrush="#FFFF9F0A" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
+        <Border x:Name="UrgentAlertStrip" Panel.ZIndex="29" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,0,12,0" Padding="10,6" CornerRadius="28" Background="#000000" BorderBrush="#28282B" BorderThickness="1" MaxWidth="650" Visibility="Collapsed" Opacity="0" RenderTransformOrigin="0.5,0">
             <Border.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="UrgentAlertScale" ScaleX="1" ScaleY="1" />
@@ -1664,8 +1960,119 @@
                     <TranslateTransform x:Name="UrgentAlertAnchor" />
                 </TransformGroup>
             </Border.RenderTransform>
-<DockPanel><Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissUrgentCommand}" Style="{StaticResource TimerSurfaceButton}" Width="78" Height="32" Margin="6,0,0,0" /><Button DockPanel.Dock="Right" Content="Snooze 5m" Command="{Binding SnoozeUrgentCommand}" Style="{StaticResource TimerSurfaceButton}" Width="92" Height="32" Visibility="{Binding CanSnoozeUrgent, Converter={StaticResource BoolToVisibility}}" /><TextBlock Text="{Binding UrgentAlertText}" Margin="0,0,12,0" Foreground="#FFFFC775" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /></DockPanel>
-</Border><Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" ToolTip="{Binding TimerOrbTooltip}" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
+            <Grid>
+                <Grid.Resources>
+                    <Style x:Key="AlarmAction" TargetType="Button">
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Background" Value="#26262A"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Height" Value="38"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="20" Background="{TemplateBinding Background}" Padding="8,0">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".83"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".65"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Grid.Resources>
+                <DockPanel x:Name="FinishedTimers">
+                    <Button DockPanel.Dock="Right" Content="Dismiss" Command="{Binding DismissUrgentCommand}" Style="{StaticResource AlarmAction}" Width="78" Margin="6,0,0,0"/>
+                    <TextBlock Text="{Binding UrgentAlertText}" Margin="5,0,12,0" Foreground="#FFFFC775" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Viewbox x:Name="AlarmView" Visibility="Collapsed" StretchDirection="DownOnly">
+                    <Grid x:Name="AlarmFace" Width="418" Height="54" ClipToBounds="True">
+                        <Grid x:Name="AlarmQuick">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="124"/><ColumnDefinition Width="84"/></Grid.ColumnDefinitions>
+                            <Button Style="{StaticResource AlarmAction}" Background="Transparent" Height="54" MouseEnter="AlarmExpand" Click="AlarmExpandClick" AutomationProperties.Name="Show alarm and snooze options">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons" Foreground="#FFB452" FontSize="22" VerticalAlignment="Center"/>
+                                    <StackPanel Width="123" Margin="12,0,5,0">
+                                        <TextBlock x:Name="AlarmQuickLabel" FontSize="15" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="AlarmQuickTime" Foreground="#C7C7CB" FontWeight="Normal"/>
+                                    </StackPanel>
+                                    <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="#BABAC0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Style="{StaticResource AlarmAction}" Background="#FFB452" Foreground="Black" Content="Snooze 5 min" Tag="5" Click="AlarmAction_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource AlarmAction}" Margin="8,0,0,0" Content="Stop" Tag="0" Click="AlarmAction_Click"/>
+                        </Grid>
+                        <StackPanel x:Name="AlarmFull" Visibility="Collapsed" VerticalAlignment="Top" Margin="8,8">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="&#xE7F4;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#FFB452" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Text, ElementName=AlarmQuickLabel}" Margin="8,0,0,0" FontSize="16" MaxWidth="340" TextTrimming="CharacterEllipsis" Foreground="#FFB452" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Text, ElementName=AlarmQuickTime}" HorizontalAlignment="Center" Foreground="White" FontSize="51" FontWeight="SemiBold" Margin="0,1,0,7"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="26"/><RowDefinition Height="42"/></Grid.RowDefinitions>
+                                <TextBlock Grid.ColumnSpan="2" Text="Snooze for" Foreground="#BCBCC1" HorizontalAlignment="Center"/>
+                                <Button Grid.Row="1" Margin="4,0" Style="{StaticResource AlarmAction}" Background="#FFB452" Foreground="Black" Content="5 minutes" Tag="5" Click="AlarmAction_Click"/>
+                                <Button Grid.Row="1" Grid.Column="1" Margin="4,0" Style="{StaticResource AlarmAction}" Background="#392510" Foreground="#FFB452" Content="10 minutes" Tag="10" Click="AlarmAction_Click"/>
+                                <Button Grid.Row="1" Grid.Column="2" Margin="4,0" Style="{StaticResource AlarmAction}" Background="#38191C" Foreground="#FF918D" Content="Stop alarm" Tag="0" Click="AlarmAction_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Viewbox>
+                <TextBlock x:Name="AlarmReceipt" Visibility="Collapsed" Foreground="#62EDBA" FontSize="15" FontWeight="SemiBold" Margin="18,12" AutomationProperties.LiveSetting="Polite"/>
+            </Grid>
+        </Border>
+        <Grid x:Name="ActivityGroup" Panel.ZIndex="20" MouseEnter="ActivityGroup_Changed" MouseLeave="ActivityGroup_Changed">
+            <Grid.Resources>
+                <Style x:Key="ActivityButton" TargetType="Button">
+                    <Setter Property="Cursor" Value="Hand"/>
+                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                    <Setter Property="VerticalAlignment" Value="Top"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="Black" CornerRadius="32" BorderThickness="1" BorderBrush="#34FFFFFF">
+                                    <ContentPresenter Margin="6"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Grid.Resources>
+            <Rectangle x:Name="ActivityHitArea" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Fill="Transparent">
+                <Rectangle.RenderTransform><TranslateTransform x:Name="ActivityHitX"/></Rectangle.RenderTransform>
+            </Rectangle>
+            <Button x:Name="MeetingOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="MeetingActivate" MouseEnter="MeetingActivate" AutomationProperties.Name="Show current or upcoming meeting" ToolTip="{Binding MeetingTitle}">
+                <Button.RenderTransform><TranslateTransform x:Name="MeetingX"/></Button.RenderTransform>
+                <Viewbox><Grid Width="38" Height="38">
+                    <Ellipse Stroke="#70BEFF" StrokeThickness="2"/>
+                    <TextBlock Text="&#xE787;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#70BEFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid></Viewbox>
+            </Button>
+            <Button x:Name="FocusOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="FocusOrb_Click">
+                <Button.RenderTransform><TranslateTransform x:Name="FocusX"/></Button.RenderTransform>
+                <Viewbox><Grid Width="38" Height="38">
+                    <Ellipse Stroke="#342950" StrokeThickness="3"/>
+                    <Ellipse x:Name="FocusArc" Stroke="#C2ABFF" StrokeThickness="3" RenderTransformOrigin=".5,.5" StrokeEndLineCap="Round">
+                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <TextBlock Text="&#xE708;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#C2ABFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid></Viewbox>
+            </Button>
+            <Button x:Name="TransferOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="WorkspaceTransfers_Click">
+                <Button.RenderTransform><TranslateTransform x:Name="TransferX"/></Button.RenderTransform>
+                <Viewbox><Grid Width="38" Height="38">
+                    <Ellipse Stroke="#19392F" StrokeThickness="3"/>
+                    <Ellipse x:Name="TransferArc" Stroke="#62EDBA" StrokeThickness="3" RenderTransformOrigin=".5,.5" StrokeEndLineCap="Round">
+                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#62EDBA" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid></Viewbox>
+            </Button>
+            <Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="TimerOrbTranslate" X="150" />
             </Grid.RenderTransform>
@@ -1675,8 +2082,8 @@
                 </Border.Effect>
             </Border>
             <Viewbox x:Name="TimerOrbRing" Margin="6" Stretch="Uniform"><Grid Width="38" Height="38">
-            <Ellipse Width="38" Height="38" Stroke="{Binding AccentSoftBrush}" StrokeThickness="3" Opacity="0.72" />
-            <Ellipse Width="38" Height="38" Stroke="{Binding AccentBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+            <Ellipse Width="38" Height="38" Stroke="#493827" StrokeThickness="3" Opacity="0.72" />
+            <Ellipse Width="38" Height="38" Stroke="#FFB452" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                 <Ellipse.StrokeDashArray>
                     <MultiBinding Converter="{StaticResource RingProgress}">
                         <Binding Path="TimerRemainingProgress" />
@@ -1688,9 +2095,61 @@
                 </Ellipse.RenderTransform>
             </Ellipse>
             </Grid></Viewbox>
-             <TextBlock Text="{Binding TimerOrbGlyph}" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        <TextBlock Text="{Binding TimerCountText}" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="{Binding AccentBrush}" FontWeight="Bold" FontSize="11" /></Grid>
+             <TextBlock Text="{Binding TimerOrbGlyph}" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="#FFB452" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding TimerCountText}" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="#FFB452" FontWeight="Bold" FontSize="11" /></Grid>
 
+        </Grid>
+
+        <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
+            <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>
+            <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
+            <Border x:Name="PeekSurface" Background="Black" IsHitTestVisible="False"/>
+            <Grid x:Name="PeekDial" Background="Transparent" MouseLeftButtonUp="TimerOrb_Click" Cursor="Hand" AutomationProperties.Name="Edit timer">
+                <Ellipse Fill="Black"/>
+                <Ellipse Margin="2" Stroke="#332C25" StrokeThickness="4"/>
+                <Ellipse x:Name="PeekArc" Margin="2" Stroke="#FFB452" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin=".5,.5">
+                    <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                </Ellipse>
+                <TextBlock x:Name="PeekIcon" Text="{Binding TimerOrbGlyph}" FontFamily="Segoe Fluent Icons" Foreground="#FFB452" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <StackPanel x:Name="PeekTime" VerticalAlignment="Center">
+                    <Viewbox Height="30" StretchDirection="DownOnly" Margin="8,0">
+                        <TextBlock x:Name="PeekDigits" FontSize="26" FontWeight="SemiBold" Foreground="White" Typography.NumeralAlignment="Tabular"/>
+                    </Viewbox>
+                    <TextBlock x:Name="PeekCaption" FontSize="11" HorizontalAlignment="Center" Foreground="#B8BBC3"/>
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="PeekControls" Width="177">
+                <StackPanel.Resources>
+                    <Style TargetType="Button">
+                        <Setter Property="Width" Value="42"/>
+                        <Setter Property="Height" Value="42"/>
+                        <Setter Property="Background" Value="#252528"/>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border CornerRadius="21" Background="{TemplateBinding Background}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".82"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".6"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Foreground="#FFB452" FontSize="13"><Run FontFamily="Segoe Fluent Icons" Text="&#xE916;"/>  Timer</TextBlock>
+                <TextBlock x:Name="PeekLabel" Foreground="White" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,14"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="PeekPause" FontFamily="Segoe Fluent Icons" Background="#402910" Foreground="#FFB452" Click="PeekPause_Click"/>
+                    <Button Content="&#xE711;" FontFamily="Segoe Fluent Icons" Margin="8,0" AutomationProperties.Name="Cancel timer" Click="PeekCancel_Click"/>
+                    <Button Content="+1 min" Width="72" AutomationProperties.Name="Add one minute" Click="PeekMinute_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Canvas>
         <!-- Notifications retain their real system behaviour, but use the same quiet black material. -->
         <views:NotificationMorphHost x:Name="NotifBanner" VerticalAlignment="Top" HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
             <views:NotificationMorphHost.RenderTransform>
@@ -1708,19 +2167,41 @@
             </Border>
         </views:NotificationMorphHost>
 
-        <Popup x:Name="NotificationHistoryPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True">
-            <Border Background="#000000" BorderBrush="#FF343943" BorderThickness="1" CornerRadius="16" Padding="14" Width="380"><Border.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
+        <Popup x:Name="InboxBubblePopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" StaysOpen="True" AllowsTransparency="True" Opened="InboxBubble_Opened">
+            <Button x:Name="InboxBubble" Width="48" Height="48" Cursor="Hand" Click="InboxBubble_Click">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse Fill="Black"/>
+                            <TextBlock Text="&#xEA8F;" FontFamily="Segoe Fluent Icons" FontSize="20" Foreground="#66EDBF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,5,6,0"/>
+                            <Border Background="#66EDBF" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,3,0" MinWidth="18" Height="18" Padding="3,0">
+                                <TextBlock Text="{Binding UnseenCount}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="Black"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </Popup>
+        <Popup x:Name="NotificationHistoryPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" Opened="Inbox_Opened" Closed="Inbox_Closed" StaysOpen="False" AllowsTransparency="True">
+            <Border x:Name="InboxCard" Background="Black" CornerRadius="28" Padding="18,14" Width="390" RenderTransformOrigin=".5,0"><Border.RenderTransform><ScaleTransform x:Name="InboxScale"/></Border.RenderTransform><Border.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" Margin="2,0,2,12"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Notifications" Foreground="#F0F3FA" FontSize="15" FontWeight="SemiBold" /><TextBlock Text="Recent activity" Foreground="#8995A9" FontSize="11" Margin="0,3,0,0" /></StackPanel><Button Grid.Column="1" Content="Clear" Command="{Binding ClearNotificationHistoryCommand}" Background="#FF292E38" Foreground="#C4CEE0" BorderThickness="0" Padding="12,6" VerticalAlignment="Center" /></Grid>
+                    <DockPanel DockPanel.Dock="Top" Margin="6,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="&#xE711;" Click="CloseInbox_Click" Style="{StaticResource AppleControlOnDark}" Width="32" Height="32" FontSize="13" AutomationProperties.Name="Close notifications"/>
+                        <Button DockPanel.Dock="Right" Content="Clear all" Command="{Binding ClearNotificationHistoryCommand}" Foreground="#A9BBDD" Background="Transparent" BorderThickness="0" Padding="8,4"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="16" Foreground="White" VerticalAlignment="Center"/>
+                            <Border CornerRadius="12" Background="#252529" Padding="8,2" Margin="8,0" VerticalAlignment="Center"><TextBlock Foreground="White" Text="{Binding NotificationHistory.Count}"/></Border>
+                        </StackPanel>
+                    </DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="You're all caught up." Foreground="#909DB1" FontSize="12" Margin="4,10" Visibility="{Binding ShowEmptyNotificationHistory, Converter={StaticResource BoolToVisibility}}" />
                     <ScrollViewer MaxHeight="370" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
                         <ItemsControl ItemsSource="{Binding NotificationHistory}">
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Border Background="#000000" CornerRadius="10" Padding="11,9" Margin="0,0,0,7">
+                                <Border Background="#000000" BorderBrush="#27272A" BorderThickness="0,1,0,0" Padding="6,10">
                                     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Button Tag="{Binding}" Click="OpenHistoryItem_Click" HorizontalContentAlignment="Stretch" Padding="0" BorderThickness="0" Background="Transparent" ToolTip="{Binding Body}">
                                             <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
-                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding App}" FontSize="10.5" Foreground="#A9BBDD" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="11" Foreground="#A3AFC2" TextWrapping="Wrap" MaxHeight="32" Margin="0,3,0,0" /></StackPanel>
+                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding App}" FontSize="12" Foreground="#A9BBDD" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="12" Foreground="#C5C6CE" TextWrapping="Wrap" MaxHeight="32" Margin="0,3,0,0" /></StackPanel>
                                         </Button>
                                         <Button Grid.Column="1" Content="×" Tag="{Binding}" Click="DismissHistoryItem_Click" Background="Transparent" Foreground="#919FB6" BorderThickness="0" Padding="8,2" Margin="5,0,-4,0" VerticalAlignment="Top" ToolTip="Remove from history" />
                                     </Grid>

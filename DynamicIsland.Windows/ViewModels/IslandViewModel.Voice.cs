@@ -1,5 +1,6 @@
 using DynamicIsland.Q.Core;
 using DynamicIsland.Windows.Infrastructure;
+using DynamicIsland.Windows.Services.Q;
 
 namespace DynamicIsland.Windows.ViewModels;
 
@@ -147,17 +148,21 @@ public sealed partial class IslandViewModel
                 && (!Settings.WakeRequireTraining || Settings.WakeVoiceProfile?.IsValid == true),
             Settings.VoiceReadAloud, Settings.VoiceName) ?? Task.CompletedTask;
     }
-    public async Task TrainWakeAsync(IProgress<string> progress, CancellationToken cancellationToken)
+    public Task TrainWakeAsync(IProgress<string> progress, CancellationToken cancellationToken) =>
+        TrainWakeWithProgressAsync(progress is null ? null : new WakeTrainingProgress.Messages(progress), cancellationToken);
+
+    internal async Task TrainWakeWithProgressAsync(IProgress<WakeTrainingProgress>? progress, CancellationToken cancellationToken)
     {
-        if (_wakeTraining) return;
+        if (_wakeTraining) throw new InvalidOperationException("Voice training is already in progress.");
         if (_qSpeech is not Services.Q.SpeechInputService platform || !platform.IsAvailable)
             throw new InvalidOperationException("Install the Sutra Flow speech model or an English Windows speech recognizer and allow microphone access before training.");
         _wakeTraining = true;
         try
         {
             await ConfigureVoiceAsync();
-            var profile = await platform.TrainWakeAsync(progress, cancellationToken);
+            var profile = await platform.TrainWakeWithProgressAsync(progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
+            progress?.Report(new(WakeTrainingStage.Saving, profile.SampleCount, "Saving voice profile on this PC…"));
             Settings.WakeVoiceProfile = profile;
             platform.ConfigureWakeProfile(profile, Settings.WakeConfidenceThreshold, Settings.WakeCooldownSeconds, Settings.WakeRequireTraining);
             await PersistSettingsAsync();

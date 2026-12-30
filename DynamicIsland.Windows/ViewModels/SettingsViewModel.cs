@@ -121,6 +121,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
     public bool ShowMediaProgressRing { get => _settings.ShowMediaProgressRing; set => Set(v => _settings.ShowMediaProgressRing = v, value); }
     public bool ShowSongTimeRemaining { get => _settings.ShowSongTimeRemaining; set => Set(v => _settings.ShowSongTimeRemaining = v, value); }
+    public bool StackActivityBubbles { get => _settings.StackActivityBubbles; set => Set(v => _settings.StackActivityBubbles = v, value); }
     public bool ShowTimerRing { get => _settings.ShowTimerRing; set => Set(v => _settings.ShowTimerRing = v, value); }
     public bool ShowVolume { get => _settings.ShowVolume; set => Set(v => _settings.ShowVolume = v, value); }
     public bool ShowBattery { get => _settings.ShowBattery; set => Set(v => _settings.ShowBattery = v, value); }
@@ -235,7 +236,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     public System.Windows.CornerRadius PreviewExpandedCorner => new(ClampedIslandRadius * 0.23);
     public System.Windows.CornerRadius PreviewMiniCorner => new(ClampedIslandRadius * 0.5);
     public bool ScrollLongTitles { get => _settings.ScrollLongTitles; set => Set(v => _settings.ScrollLongTitles = v, value); }
-    public AnimationIntensity AnimationIntensity { get => _settings.AnimationIntensity; set => Set(v => _settings.AnimationIntensity = v, value); }
+    public AnimationIntensity AnimationIntensity
+    {
+        get => _settings.AnimationIntensity;
+        set { Set(v => _settings.AnimationIntensity = v, value); RefreshWakeTrainingMeter(); }
+    }
     public int IslandOpeningSpeedPercent
     {
         get => _settings.IslandOpeningSpeedPercent;
@@ -358,6 +363,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ===== Position / monitor =====
     public ObservableCollection<string> MonitorOptions { get; } = [];
     public string PreferredMonitor { get => _settings.PreferredMonitor; set => Set(v => _settings.PreferredMonitor = v ?? "", value); }
+    public int OtherDisplays { get => _settings.OtherDisplays; set { if (value is >=0 and <=2) Set(v => _settings.OtherDisplays = v, value); } }
     public bool FollowActiveScreen { get => _settings.FollowActiveScreen; set => Set(v => _settings.FollowActiveScreen = v, value); }
 
     // ===== Media =====
@@ -448,16 +454,41 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ===== Quotes =====
     public Array QuotePlacementOptions => Enum.GetValues<QuotePlacement>();
-    public Array QuoteRotationOptions => Enum.GetValues<QuoteRotation>();
+    // FieldCombo displays SelectedItem.ToString(), while SelectedValue persists the original enum or integer.
+    public sealed record QuoteOption<T>(T Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
+    public IReadOnlyList<QuoteOption<QuoteRotation>> QuoteRotationOptions { get; } =
+    [
+        new(QuoteRotation.Static, "Static"),
+        new(QuoteRotation.EveryExpand, "On each expansion"),
+        new(QuoteRotation.EveryMinute, "Every minute"),
+        new(QuoteRotation.Every5Minutes, "Every 5 minutes"),
+        new(QuoteRotation.Every15Minutes, "Every 15 minutes"),
+        new(QuoteRotation.Every30Minutes, "Every 30 minutes"),
+        new(QuoteRotation.EveryHour, "Every hour")
+    ];
+    public IReadOnlyList<QuoteOption<int>> QuoteDurationOptions { get; } =
+    [
+        new(0, "Auto (5–10 seconds)"),
+        .. Enumerable.Range(5, 26).Select(s => new QuoteOption<int>(s, $"{s} seconds"))
+    ];
     public QuotePlacement QuotePlacement { get => _settings.QuotePlacement; set => Set(v => _settings.QuotePlacement = v, value); }
     public QuoteRotation QuoteRotation { get => _settings.QuoteRotation; set => Set(v => _settings.QuoteRotation = v, value); }
     public string QuotesText { get => _settings.QuotesText; set => Set(v => _settings.QuotesText = v ?? "", value); }
     public int QuoteSize { get => _settings.QuoteSize; set => SetSize(v => _settings.QuoteSize = v, value, 60, 160); }
+    public int QuoteDisplaySeconds
+    {
+        get => _settings.QuoteDisplaySeconds;
+        set => Set(v => _settings.QuoteDisplaySeconds = v, QuoteOptions.NormalizeDisplaySeconds(value));
+    }
     public bool ShowStocks { get => _settings.ShowStocks; set => Set(v => _settings.ShowStocks = v, value); }
     public string StockSymbols { get => _settings.StockSymbols; set => Set(v => _settings.StockSymbols = v ?? "", value); }
     public bool ShowWorldClocks { get => _settings.ShowWorldClocks; set => Set(v => _settings.ShowWorldClocks = v, value); }
     public string WorldClockZones { get => _settings.WorldClockZones; set => Set(v => _settings.WorldClockZones = v ?? "", value); }
     public bool ShowNextMeeting { get => _settings.ShowNextMeeting; set => Set(v => _settings.ShowNextMeeting = v, value); }
+    public bool ShowNotificationPreviews { get => _settings.ShowNotificationPreviews; set => Set(v => _settings.ShowNotificationPreviews = v, value); }
     public bool ShowNotifications { get => _settings.ShowNotifications; set => Set(v => _settings.ShowNotifications = v, value); }
     public double NotificationPollSeconds
     {
@@ -894,7 +925,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             FontOptions.Add(f);
 
         MonitorOptions.Add("Primary");
-        MonitorOptions.Add("Active (follow cursor)");
+        MonitorOptions.Add("Active (follow window)");
         try { foreach (var s in System.Windows.Forms.Screen.AllScreens) MonitorOptions.Add(s.DeviceName); } catch { }
 
         RebuildModuleOrder();
@@ -986,7 +1017,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RefreshPresets();
     }
 
-    private static readonly (string Name, IslandSize Size, int Width, int Height, int Radius)[] IslandPresets =
+    internal static readonly (string Name, IslandSize Size, int Width, int Height, int Radius)[] IslandPresets =
     [
         ("Pill", IslandSize.Normal, AppSettings.DefaultIslandWidth, AppSettings.DefaultIslandHeight, AppSettings.DefaultIslandHeight / 2),
         ("Minimal", IslandSize.Compact, 210, 54, 20),
@@ -1040,7 +1071,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private void RefreshAllAndApply()
     {
-        _wakeTrainingStatus = "";
+        ResetWakeTrainingProgress();
         RefreshWakeTraining();
         RebuildModuleOrder();
         RebuildQuickLaunch();
@@ -1069,7 +1100,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (choice != System.Windows.MessageBoxResult.OK) return;
 
         _settings.ResetToDefaults();
-        _wakeTrainingStatus = "";
+        ResetWakeTrainingProgress();
         RefreshWakeTraining();
         RebuildModuleOrder();
         RebuildQuickLaunch();

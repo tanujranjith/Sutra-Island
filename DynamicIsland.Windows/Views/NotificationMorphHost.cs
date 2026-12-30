@@ -12,6 +12,7 @@ namespace DynamicIsland.Windows.Views;
 // rounded reveal mask grow, so notification text never stretches during entry.
 public sealed class NotificationMorphHost : Grid
 {
+    internal System.Windows.Size? CompactOrigin { get; set; }
     public bool ReleaseClipWhenSettled { get; set; }
     public bool PreserveLayoutRounding { get; set; }
     public bool BlendSurfaceWithContent { get; set; }
@@ -73,6 +74,13 @@ public sealed class NotificationMorphHost : Grid
     private (Rect Bounds, double Neck, double ContentOpacity) Frame()
     {
         var progress = Math.Clamp(RevealProgress, 0, 1);
+        if (CompactOrigin is { } origin)
+        {
+            var expansion = Ease(progress / .83);
+            var span = Mix(Math.Min(ActualWidth, origin.Width), ActualWidth, expansion);
+            return (new Rect((ActualWidth - span) / 2, 0, span,
+                Mix(Math.Min(ActualHeight, origin.Height), ActualHeight, expansion)), 0, Ease((progress - .27) / .62));
+        }
         var seed = Ease(progress / (90d / 380d));
         var growth = Ease((progress - 58d / 380d) / (192d / 380d));
         var settle = Ease((progress - 230d / 380d) / (150d / 380d));
@@ -89,7 +97,7 @@ public sealed class NotificationMorphHost : Grid
         if (Children.Count == 0 || ActualWidth <= 0 || ActualHeight <= 0) return;
         var frame = Frame();
         var child = Children[0];
-        var radius = Math.Min(18, Math.Min(frame.Bounds.Width, frame.Bounds.Height) / 2);
+        var radius = Math.Min(CompactOrigin.HasValue ? 30 : 18, Math.Min(frame.Bounds.Width, frame.Bounds.Height) / 2);
         _contentClip.Rect = new Rect(frame.Bounds.X, 0, frame.Bounds.Width, frame.Bounds.Height);
         _contentClip.RadiusX = _contentClip.RadiusY = radius;
         _contentOffset.Y = frame.Bounds.Y;
@@ -126,7 +134,7 @@ public sealed class NotificationMorphHost : Grid
     private void DrawSurface(DrawingContext drawingContext, Rect bounds, double neck)
     {
         const double neckTop = -16;
-        var radius = Math.Min(18, Math.Min(bounds.Width, bounds.Height) / 2);
+        var radius = Math.Min(CompactOrigin.HasValue ? 30 : 18, Math.Min(bounds.Width, bounds.Height) / 2);
         var shoulder = Math.Min(34, bounds.Width / 2 - radius) * neck;
         if (shoulder <= 0.001 || bounds.Top <= neckTop)
         {

@@ -1,0 +1,227 @@
+<UserControl x:Class="DynamicIsland.Windows.Views.WorkspacePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Black" Foreground="#F8F9FC" FontFamily="Segoe UI Variable Text" FontSize="14"
+             Focusable="False" KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="Panel_KeyDown">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="WhenTrue"/>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#202125"/>
+            <Setter Property="Foreground" Value="#F8F9FC"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="13,4"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Body" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                CornerRadius="20" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="#99D6FF"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="White"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Body" Property="Opacity" Value=".68"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Body" Property="Opacity" Value=".5"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#F8F9FC"/>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="Foreground" Value="#F8F9FC"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                            CornerRadius="10" Margin="1" Padding="9,6">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#181A1E"/></Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Row" Property="Background" Value="#112A3C"/>
+                                            <Setter Property="Foreground" Value="#99D6FF"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="#99D6FF"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#B6BDC7"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="22,10,22,14">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Content="&#xE711;" Width="30" Padding="0" FontFamily="Segoe Fluent Icons" FontSize="12"
+                    Click="Dismiss_Click" ToolTip="Close (Esc)" AutomationProperties.Name="Close workspace panel"/>
+            <Button DockPanel.Dock="Right" Content="&#xE8A7;" Width="30" Padding="0" Margin="0,0,6,0" FontFamily="Segoe Fluent Icons"
+                    Background="Transparent" Click="Full_Click" ToolTip="Open full workspace" AutomationProperties.Name="Open full workspace"/>
+            <TextBlock x:Name="PanelIcon" FontFamily="Segoe Fluent Icons" FontSize="17" Foreground="#99D6FF" VerticalAlignment="Center" Margin="0,0,9,0"/>
+            <TextBlock x:Name="Heading" FontSize="16" FontWeight="SemiBold" Foreground="#99D6FF" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <Grid x:Name="Capture" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBox x:Name="NoteInput" AcceptsReturn="True" MaxLength="4000" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     Background="Black" BorderThickness="0" Foreground="White" Padding="0,2" FontSize="19"
+                     CaretBrush="#99D6FF" SelectionBrush="#469CD9" TextChanged="DraftChanged" AutomationProperties.Name="Quick note"/>
+            <TextBlock Text="Write a note…" FontSize="19" Foreground="#A0A7B1" IsHitTestVisible="False" Margin="2,2,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Text, ElementName=NoteInput}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBlock x:Name="NoteError" Grid.Row="1" Visibility="Collapsed" Foreground="#FFB452" FontSize="14"
+                       TextWrapping="Wrap" Margin="0,2" AutomationProperties.LiveSetting="Assertive"/>
+            <DockPanel Grid.Row="2" Margin="0,8,0,0">
+                <Button x:Name="SaveNote" Content="Save note" DockPanel.Dock="Right" Background="#99D6FF" Foreground="Black"
+                        MinWidth="100" Height="34" Click="Save_Click"/>
+                <Button x:Name="KeepEditing" Content="Keep editing" HorizontalAlignment="Left" Background="Transparent" Padding="0,3"
+                        Visibility="Collapsed" Click="KeepEditing_Click"/>
+                <ItemsControl x:Name="KeyCaps" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="5" BorderThickness="1" BorderBrush="#42454A" Background="#141518" Padding="7,2" Margin="0,0,4,0">
+                                <TextBlock Text="{Binding}" Foreground="#C1C7D3" FontSize="12" FontWeight="SemiBold"/>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Grid>
+
+        <Grid x:Name="Tray" Grid.Row="1" Visibility="Collapsed" Background="Transparent" AllowDrop="True"
+              PreviewDragOver="Tray_DragOver" PreviewDrop="Tray_Drop">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="48*"/><ColumnDefinition Width="52*"/></Grid.ColumnDefinitions>
+            <ListBox x:Name="TrayList" ContextMenuOpening="Tray_ContextMenuOpening" AutomationProperties.Name="Drop Tray items" SelectionChanged="SelectionChanged_Tray"
+                     PreviewMouseLeftButtonDown="StartDrag" PreviewMouseMove="MoveDrag">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel ToolTip="{Binding Value}">
+                            <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons" Margin="6,0,0,0" Style="{StaticResource Caption}"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Kind}" Style="{StaticResource Caption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Grid Grid.Column="1" Margin="12,0,0,0">
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Border CornerRadius="12" Background="#101317">
+                    <Grid>
+                        <TextBlock x:Name="PreviewKind" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
+                        <Image x:Name="TrayPreview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Grid>
+                </Border>
+                <DockPanel Grid.Row="1" Margin="2,6,2,0" ToolTip="{Binding SelectedItem.Value, ElementName=TrayList}">
+                    <TextBlock x:Name="TraySize" DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding SelectedItem.Label, ElementName=TrayList}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                </DockPanel>
+            </Grid>
+            <Border Grid.ColumnSpan="2" CornerRadius="14" Background="#0C1318" BorderBrush="#244256" BorderThickness="1" IsHitTestVisible="False">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasItems, ElementName=TrayList}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock HorizontalAlignment="Center" FontFamily="Segoe Fluent Icons" Text="&#xE896;" Foreground="#99D6FF" FontSize="25"/>
+                    <TextBlock HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,0" Text="Drop files, screenshots or links here"/>
+                </StackPanel>
+            </Border>
+            <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
+                <Button x:Name="Paste" DockPanel.Dock="Right" Content="Paste" Background="#99D6FF" Foreground="Black" ToolTip="Paste (Ctrl+V)" Click="Paste_Click"/>
+                <Button x:Name="Copy" DockPanel.Dock="Right" Content="Copy" IsEnabled="False" Click="Copy_Click" Margin="8,0" AutomationProperties.Name="Copy selected item"/>
+                <TextBlock Text="Drag items out to use them." Style="{StaticResource Caption}"/>
+            </DockPanel>
+        </Grid>
+
+        <Grid x:Name="Transfers" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <ListBox x:Name="TransferList" AutomationProperties.Name="Transfer progress">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Cancel" Click="CancelTransfer_Click" Margin="8,0,0,0"
+                                    Visibility="{Binding IsBusy, Converter={StaticResource WhenTrue}}" AutomationProperties.Name="{Binding Name, StringFormat=Cancel transfer of {0}}"/>
+                            <Button DockPanel.Dock="Right" Content="Open folder" Click="OpenFolder_Click" Margin="8,0,0,0"
+                                    Visibility="{Binding CanOpenFolder, Converter={StaticResource WhenTrue}}"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" ToolTip="{Binding Name}"/>
+                                <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" ToolTip="{Binding Status}"/>
+                                <ProgressBar Height="4" Margin="0,5,0,0" Background="#292C31" Foreground="#99D6FF" BorderThickness="0"
+                                             Maximum="100" Value="{Binding Percent, Mode=OneWay}" AutomationProperties.Name="{Binding Name}">
+                                    <ProgressBar.Style>
+                                        <Style TargetType="ProgressBar">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsBusy}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding IsIndeterminate}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ProgressBar.Style>
+                                </ProgressBar>
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="No transfers yet" Foreground="#B6BDC7" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock.Style><Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasItems, ElementName=TransferList}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers>
+                </Style></TextBlock.Style>
+            </TextBlock>
+            <Button x:Name="NewTransfer" Grid.Row="1" Content="New transfer ↗" HorizontalAlignment="Right" Click="Full_Click"
+                    Foreground="Black" Background="#99D6FF" Margin="0,8,0,0" ToolTip="Copy files or download a link in Workspace"/>
+        </Grid>
+
+        <DockPanel x:Name="Pinned" Grid.Row="1" Visibility="Collapsed">
+            <TextBlock DockPanel.Dock="Top" Text="Choose what stays visible in the compact Island." Style="{StaticResource Caption}" Margin="0,0,0,10"/>
+            <ListBox x:Name="Pins" SelectedValuePath="Value" SelectionChanged="Pin_Changed" AutomationProperties.Name="Pinned item">
+                <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="&#xE73E;" FontFamily="Segoe Fluent Icons" VerticalAlignment="Center"
+                                       Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource WhenTrue}}"/>
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+        <TextBlock Grid.Row="2" x:Name="Feedback" Style="{StaticResource Caption}" Margin="0,6,0,0" Visibility="Collapsed"
+                   AutomationProperties.LiveSetting="Polite" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+    </Grid>
+</UserControl>

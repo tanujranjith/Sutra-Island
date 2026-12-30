@@ -112,15 +112,18 @@ public sealed class SpeechInputService : IQSpeechInputService, IWakeWordInput, I
         finally { _gate.Release(); }
     }
 
-    public async Task<WakeVoiceProfile> TrainWakeAsync(IProgress<string>? progress, CancellationToken cancellationToken)
+    public Task<WakeVoiceProfile> TrainWakeAsync(IProgress<string>? progress, CancellationToken cancellationToken) =>
+        TrainWakeWithProgressAsync(progress is null ? null : new WakeTrainingProgress.Messages(progress), cancellationToken);
+
+    internal async Task<WakeVoiceProfile> TrainWakeWithProgressAsync(IProgress<WakeTrainingProgress>? progress, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             await StopWakeCoreAsync().ConfigureAwait(false);
-            return UseWhisper ? await _whisper!.TrainWakeAsync(progress, cancellationToken).ConfigureAwait(false)
-                : await _windows.TrainWakeAsync(progress, cancellationToken).ConfigureAwait(false);
+            return UseWhisper ? await _whisper!.TrainWakeWithProgressAsync(progress, cancellationToken).ConfigureAwait(false)
+                : await _windows.TrainWakeWithProgressAsync(progress, cancellationToken).ConfigureAwait(false);
         }
         finally { _gate.Release(); }
     }

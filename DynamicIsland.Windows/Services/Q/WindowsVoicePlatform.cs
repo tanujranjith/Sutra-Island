@@ -2,6 +2,7 @@ using System.Speech.Recognition;
 using System.Speech.Synthesis;
 using DynamicIsland.Q.Core;
 using DynamicIsland.Windows.Models;
+using DynamicIsland.Windows.Services.Flow;
 
 namespace DynamicIsland.Windows.Services.Q;
 
@@ -109,36 +110,63 @@ public class WindowsVoicePlatform(LoggingService log) : IQSpeechInputService, IW
         result.Audio.WriteToAudioStream(audio);
         return WakeDetectionPolicy.ExtractFeatures(audio.ToArray(), format.SamplesPerSecond, format.BitsPerSample, format.ChannelCount);
     }
-    public async Task<WakeVoiceProfile> TrainWakeAsync(IProgress<string>? progress, CancellationToken cancellationToken)
+    public Task<WakeVoiceProfile> TrainWakeAsync(IProgress<string>? progress, CancellationToken cancellationToken) =>
+        TrainWakeWithProgressAsync(progress is null ? null : new WakeTrainingProgress.Messages(progress), cancellationToken);
+
+    internal async Task<WakeVoiceProfile> TrainWakeWithProgressAsync(IProgress<WakeTrainingProgress>? progress, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (FlowRecorder.IsRecording) throw new InvalidOperationException("Finish Sutra Flow dictation before training the wake phrase.");
             StopWakeCore();
             using var engine = await Task.Run(CreateRecognizer, cancellationToken).ConfigureAwait(false);
             LoadWakeGrammars(engine);
             engine.InitialSilenceTimeout = TimeSpan.FromSeconds(8);
             engine.BabbleTimeout = TimeSpan.FromSeconds(5);
-            var training = new WakeTrainingSession();
+            using var training = new WakeTrainingSession();
             for (var attempt = 0; !training.IsComplete && attempt < 15; attempt++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report($"Example {training.AcceptedCount + 1} of 5 — say “Hey Sutra”, then pause.");
+                if (FlowRecorder.IsRecording) throw new InvalidOperationException("Finish Sutra Flow dictation before training the wake phrase.");
+                using var meter = new WakeTrainingMeter();
                 RecognitionResult? result;
                 var timedOut = false;
+                var interrupted = 0;
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
                 {
                     timeout.CancelAfter(TimeSpan.FromSeconds(12));
-                    try { result = await RecognizeOneAsync(engine, timeout.Token).ConfigureAwait(false); }
+                    void LevelChanged(object? _, AudioLevelUpdatedEventArgs args)
+                    {
+                        if (!FlowRecorder.IsRecording) meter.Update(args.AudioLevel / 100f);
+                        else
+                        {
+                            Interlocked.Exchange(ref interrupted, 1);
+                            try { timeout.Cancel(); } catch (ObjectDisposedException) { }
+                        }
+                    }
+                    engine.AudioLevelUpdated += LevelChanged;
+                    try
+                    {
+                        training.Report(progress, WakeTrainingProgress.Listening(training.AcceptedCount, meter));
+                        result = await RecognizeOneAsync(engine, timeout.Token).ConfigureAwait(false);
+                    }
                     catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { result = null; timedOut = true; }
+                    finally
+                    {
+                        engine.AudioLevelUpdated -= LevelChanged;
+                        meter.Stop();
+                    }
                 }
                 cancellationToken.ThrowIfCancellationRequested();
+                if (Volatile.Read(ref interrupted) != 0 || FlowRecorder.IsRecording)
+                    throw new InvalidOperationException("Finish Sutra Flow dictation before training the wake phrase.");
                 if (result is null || !WakeDetectionPolicy.IsPhrase(result.Text, result.Confidence,
                     result.Words.Select(x => (double)x.Confidence).ToArray(), result.Audio.Duration.TotalSeconds, minimumConfidence: .82))
                 {
                     log.Info($"Wake voice training: engine=Windows; attempt={attempt + 1}; acceptedCount={training.AcceptedCount}; result={(timedOut ? "timeout" : "phrase-retry")}.");
-                    progress?.Report("That was not a clear “Hey Sutra”. Try again after the next prompt.");
+                    training.Report(progress, WakeTrainingProgress.Retry(training.AcceptedCount, "That was not a clear “Hey Sutra”. Try again after the next prompt."));
                     await Task.Delay(1300, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
@@ -146,16 +174,14 @@ public class WindowsVoicePlatform(LoggingService log) : IQSpeechInputService, IW
                 if (features is null)
                 {
                     log.Info($"Wake voice training: engine=Windows; attempt={attempt + 1}; acceptedCount={training.AcceptedCount}; result=audio-retry.");
-                    progress?.Report("The microphone was too quiet or distorted. Adjust its position and try again.");
+                    training.Report(progress, WakeTrainingProgress.Retry(training.AcceptedCount, "The microphone was too quiet or distorted. Adjust its position and try again."));
                     await Task.Delay(1600, cancellationToken).ConfigureAwait(false);
                     continue;
                 }
                 var previousCount = training.AcceptedCount;
-                var update = training.Add(features, result.Audio.Duration.TotalSeconds);
+                var update = training.Add(features, result.Audio.Duration.TotalSeconds, meter);
                 log.Info($"Wake voice training: engine=Windows; attempt={attempt + 1}; acceptedCount={update.AcceptedCount}; result={(update.SampleAccepted ? "sample-kept" : "replacement-needed")}.");
-                progress?.Report(update.AcceptedCount > previousCount
-                    ? $"Example {update.AcceptedCount} of 5 captured."
-                    : $"Keeping {update.AcceptedCount} of 5 matching examples. Repeat “Hey Sutra” after the next prompt.");
+                training.Report(progress, WakeTrainingProgress.AfterExample(previousCount, update));
                 await Task.Delay(900, cancellationToken).ConfigureAwait(false);
             }
             if (training.TryCreateProfile(out var profile))

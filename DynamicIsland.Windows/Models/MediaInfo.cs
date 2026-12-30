@@ -28,5 +28,25 @@ public sealed record MediaInfo
 
     public bool HasSession => PlaybackState != MediaPlaybackState.NoSession;
     public bool IsPlaying => PlaybackState == MediaPlaybackState.Playing;
-    public string DisplayTitle => string.IsNullOrWhiteSpace(Title) ? SourceAppName : Title;
+    // Providers sometimes send entire post captions. Explicit breaks create new WPF
+    // lines even with NoWrap. Keep the original values for session identification.
+    private static string SingleLine(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        var text = System.Text.RegularExpressions.Regex.Replace(value, @"[\s\p{Cc}]+", " ").Trim();
+        // Bound text measurement and tooltips for pathological provider payloads.
+        if (text.Length <= 512) return text;
+        int end = 0;
+        while (end < 511)
+        {
+            int next = end + System.Globalization.StringInfo.GetNextTextElementLength(text, end);
+            if (next > 511) break;
+            end = next;
+        }
+        return text[..end] + "…";
+    }
+
+    public string DisplayTitle => SingleLine(Title) is { Length: > 0 } title ? title : SingleLine(SourceAppName);
+    public string DisplayArtist => string.Join("  |  ", new[] { SingleLine(SourceAppName), SingleLine(Artist) }
+        .Where(part => part.Length != 0));
 }

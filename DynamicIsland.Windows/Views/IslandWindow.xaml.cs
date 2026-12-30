@@ -73,8 +73,10 @@ public partial class IslandWindow : Window
     internal void SetCaptureHidden(bool hidden)
     {
         _hiddenForCapture = hidden;
+        if (hidden) foreach (var mirror in _secondary.Values) mirror.Hide();
+        if (hidden) HideTimerPeek();
         if (hidden) _updateConfirmationCancellation?.Cancel();
-        SyncUpdateAvailablePopup();
+        SyncUpdateProgressCard();
     }
     private void ScreenshotButton_Click(object sender,RoutedEventArgs e)=>RequestScreenshot();
     public event EventHandler? OpenQSettingsRequested;
@@ -104,11 +106,13 @@ public partial class IslandWindow : Window
         _settingsService = settingsService;
         _log = log;
         _qScreen = qScreen;
+        InitializeActivityBubbles();
+        GraphiteDeck.DrawerChanged += () => { if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
         {
             _collapseTimer.Stop();
-            if (!EmojiOpen && !_viewModel.ShowQSurface && !_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
+            if (!WorkspaceMenuOpen && !QuoteShelf.IsKeyboardFocusWithin && !_quoteFull && !EmojiOpen && !_viewModel.ShowQSurface && !_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
                 && QMenuButton?.ContextMenu?.IsOpen != true
                 && QProviderSelector?.IsDropDownOpen != true && QModelSelector?.IsDropDownOpen != true
                 && QEffortSelector?.IsDropDownOpen != true
@@ -120,8 +124,9 @@ public partial class IslandWindow : Window
             _idleTimer.Stop();
             if (_viewModel.Settings.IdleDimming && !_installingUpdate && !_settingsWindowOpen && !GlassShell.IsMouseOver && !(_viewModel.IsExpanded && _viewModel.ShowQSurface)) SetDimmed(true);
         };
-        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
+        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); SyncDisplays(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
         _fullscreenTimer.Start();
+        _edgeWatch.Tick += (_, _) => WatchFullscreenEdge();
         SourceInitialized += (_, _) =>
         {
             _sourceReady = true;
@@ -133,6 +138,9 @@ public partial class IslandWindow : Window
         };
         Loaded += (_, _) =>
         {
+            StartConnectionMonitor();
+            CheckFullscreen();
+            if (_fullscreenStreak == 0) _ = PlayPointMotion(true);
             ApplyLayout(animate: false);
             ApplyFrost();
 
@@ -166,13 +174,16 @@ public partial class IslandWindow : Window
             }, DispatcherPriority.Render);
         };
         GotKeyboardFocus += (_, _) => _viewModel.InteractionProtected = true;
-        LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(() => _viewModel.InteractionProtected = _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null);
+        LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(() => _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null);
         LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(ScheduleTimerPanelAutoClose);
         GotMouseCapture += (_, _) => _viewModel.InteractionProtected = true;
-        LostMouseCapture += (_, _) => _viewModel.InteractionProtected = _timerPanelOpen || IsKeyboardFocusWithin;
+        LostMouseCapture += (_, _) => _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin;
         InputManager.Current.PreProcessInput += OnOutputPickerInput;
+        ConfigureInbox();
         _viewModel.PropertyChanged += ViewModelOnPropertyChanged;
         InitializeCompactVoice();
+        InitializeQuotes();
+        InitializeWorkspaceMenu();
         _viewModel.NotificationGroupOpenRequested += OnNotificationGroupOpen;
         _timerViewModel.PropertyChanged += TimerViewModelOnPropertyChanged;
         _timerViewModel.ShowAlarmTabRequested += TimerViewModel_ShowAlarmTabRequested;
@@ -181,6 +192,7 @@ public partial class IslandWindow : Window
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => ApplyLayout(animate: false), DispatcherPriority.Loaded);
         IsVisibleChanged += (_, _) =>
         {
+            if (!IsVisible) HideTimerPeek();
             if (!IsVisible) _updateConfirmationCancellation?.Cancel();
             SyncUpdateProgressCard();
         };
@@ -189,6 +201,7 @@ public partial class IslandWindow : Window
         SystemEvents.PowerModeChanged += SystemEventsOnPowerModeChanged;
         Closed += (_, _) =>
         {
+            StopConnectionMonitor();
             InputManager.Current.PreProcessInput -= OnOutputPickerInput;
             SystemEvents.DisplaySettingsChanged -= SystemEventsOnDisplaySettingsChanged;
             SystemEvents.UserPreferenceChanged -= SystemEventsOnUserPreferenceChanged;
@@ -198,6 +211,8 @@ public partial class IslandWindow : Window
             _timerViewModel.PropertyChanged -= TimerViewModelOnPropertyChanged;
             _timerViewModel.ShowAlarmTabRequested -= TimerViewModel_ShowAlarmTabRequested;
             _fullscreenTimer.Stop();
+            CloseDisplays();
+            _edgeWatch.Stop();
             _idleTimer.Stop();
             _timerPanelLeaveTimer.Stop();
             _timerPanelAnimationGeneration++;
@@ -219,7 +234,7 @@ public partial class IslandWindow : Window
     {
         _fullscreenTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(_viewModel.Settings.WindowPollSeconds, 1, 10));
         Topmost = _settingsWindowOpen || _viewModel.Settings.AlwaysOnTop;
-        _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
+        _position.ApplyWindowStyles(this, _viewModel.Settings, !WorkspaceMenuOpen && !_flowOverlayActive && _viewModel.IsCompact);
         ApplyCaptureAffinity();
         ApplyLayout(animate: false);
 
@@ -230,9 +245,9 @@ public partial class IslandWindow : Window
     private void PositionShellAlerts()
     {
         if (UrgentAlertStrip.Visibility == Visibility.Visible)
-            UrgentAlertAnchor.Y = GlassShell.VisibleSize.Height + 12d;
+            UrgentAlertAnchor.Y = AlertOffset;
         if (NotifBanner.Visibility == Visibility.Visible)
-            PositionNotifBannerUnderShell();
+            PositionNotificationBanner();
         RepositionUpdateProgressCard();
     }
 
@@ -318,7 +333,7 @@ public partial class IslandWindow : Window
     public void ForceShow()
     {
         _fullscreenStreak = 0;
-        _hiddenForFullscreen = false;
+        EndGameMode();
         Visibility = Visibility.Visible;
         GlassShell.BeginAnimation(OpacityProperty, null);
         GlassShell.Opacity = 1;
@@ -366,6 +381,25 @@ public partial class IslandWindow : Window
     }
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        SyncGameAndTrack(e.PropertyName);
+        if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded && PlacementEditor.IsVisible)
+            PlacementDone(this, new RoutedEventArgs());
+        if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded) GraphiteDeck.CloseDrawer();
+        if (e.PropertyName == nameof(IslandViewModel.MeetingTitle)) RefreshActivityLayout();
+        if (WorkspaceMenuOpen && (e.PropertyName is nameof(IslandViewModel.IsExpanded)
+            or nameof(IslandViewModel.ShowQSurface) or nameof(IslandViewModel.IsQActive)
+            or nameof(IslandViewModel.CompactVoiceVisible) or nameof(IslandViewModel.HasUrgentAlert)
+            or nameof(IslandViewModel.ShowBanner) or nameof(IslandViewModel.TimerEditorOpen))
+            && ((e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded) || !CanOpenWorkspace))
+            CloseWorkspaceMenu();
+        if (e.PropertyName is nameof(IslandViewModel.UnseenCount) or nameof(IslandViewModel.InteractionProtected)
+            or nameof(IslandViewModel.FocusModeEnabled)) SyncInbox();
+        if (e.PropertyName is nameof(IslandViewModel.FocusSessionActive) or nameof(IslandViewModel.FocusSessionRemaining))
+            RefreshActivityLayout();
+        if (_peekId != null && e.PropertyName is (nameof(IslandViewModel.TimerText) or nameof(IslandViewModel.ShowTimerOrb)
+            or nameof(IslandViewModel.ShowBanner) or nameof(IslandViewModel.HasUrgentAlert) or nameof(IslandViewModel.IsExpanded)))
+            RefreshTimerPeek();
+        OnQuotePropertyChanged(e.PropertyName);
         if (e.PropertyName is nameof(IslandViewModel.QThemePalette) or nameof(IslandViewModel.IsDarkTheme)) ApplyQTheme();
         if (e.PropertyName is nameof(IslandViewModel.QCanStop) or nameof(IslandViewModel.QNeedsConsent) or nameof(IslandViewModel.QCanRetry))
             UpdateQPromptComposer();
@@ -391,7 +425,7 @@ public partial class IslandWindow : Window
         {
             if (!_viewModel.IsExpanded && EmojiOpen) SetEmojiVisible(false);
             if (_suppressExpandedAnimation) return;
-            _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
+            _position.ApplyWindowStyles(this, _viewModel.Settings, !WorkspaceMenuOpen && !_flowOverlayActive && _viewModel.IsCompact);
             // Dynamic rows (AirPods, timers, quotes) can appear while the island is compact.
             // Recompute the host HWND before expanding; animating only the inner shell leaves the
             // transparent window at its old compact-state height and clips the bottom of the pill.
@@ -523,7 +557,7 @@ public partial class IslandWindow : Window
         }
         else if (e.PropertyName == nameof(IslandViewModel.ShowBanner))
         {
-            // The banner hangs below the shell: re-anchor it and grow/shrink the HWND with it.
+            // Re-anchor to the current compact or expanded shell.
             SyncNotificationBanner();
         }
         else if (e.PropertyName == nameof(IslandViewModel.BannerApp) ||
@@ -549,7 +583,8 @@ public partial class IslandWindow : Window
 
     private void SyncUrgentAlertStrip(bool animate)
     {
-        var shouldShow = _viewModel.HasUrgentAlert;
+        SyncAlarmFace();
+        var shouldShow = _viewModel.HasUrgentAlert || _alarmReceiptActive;
         if (shouldShow == _urgentAlertVisible)
         {
             if (!shouldShow) UrgentAlertStrip.Visibility = Visibility.Collapsed;
@@ -557,7 +592,7 @@ public partial class IslandWindow : Window
         }
 
         _urgentAlertVisible = shouldShow;
-        UrgentAlertAnchor.Y = GlassShell.VisibleSize.Height + 12d;
+        UrgentAlertAnchor.Y = AlertOffset;
         UrgentAlertStrip.BeginAnimation(UIElement.OpacityProperty, null);
         UrgentAlertScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         UrgentAlertScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -576,7 +611,7 @@ public partial class IslandWindow : Window
             var fadeOut = new DoubleAnimation(0d, TimeSpan.FromMilliseconds(180));
             fadeOut.Completed += (_, _) =>
             {
-                if (_viewModel.HasUrgentAlert) return;
+                if (_viewModel.HasUrgentAlert || _alarmReceiptActive) return;
                 UrgentAlertStrip.Visibility = Visibility.Collapsed;
                 UrgentAlertScale.ScaleX = UrgentAlertScale.ScaleY = 1d;
                 UrgentAlertTranslate.Y = 0d;
@@ -726,12 +761,14 @@ public partial class IslandWindow : Window
         });
     }
 
-    // The notification banner must hang directly below the island instead of floating at a
-    // fixed offset: track the shell's live height so it stays attached in compact and
-    // expanded states (same pattern as UrgentAlertStrip).
-    private void PositionNotifBannerUnderShell()
+    private void PositionNotificationBanner()
     {
-        NotificationAnchor.Y = GlassShell.Margin.Top + GlassShell.VisibleSize.Height + 12d;
+        var size = GlassShell.VisibleSize;
+        var inline = _viewModel.ShowNotification && _viewModel.IsCompact && size.Width <= 480;
+        NotifBanner.CompactOrigin = inline ? new System.Windows.Size(size.Width, size.Height) : null;
+        NotificationAnchor.Y = GlassShell.Margin.Top + (inline ? 0 : size.Height + 12d);
+        NotifCard.MinHeight = inline ? Math.Max(58, size.Height) : 0;
+        if (inline) NotifCard.MinWidth = Math.Max(300, size.Width);
     }
 
     private void SyncNotificationBanner()
@@ -773,7 +810,7 @@ public partial class IslandWindow : Window
     private void PlayNotificationIntro()
     {
         if (!_initialLayoutStabilized) return;
-        PositionNotifBannerUnderShell();
+        PositionNotificationBanner();
         _log.Debug($"Banner entrance: seq={_viewModel.BannerSeq}, acceptedToRenderMs={_viewModel.BannerLatencyMilliseconds:0}.");
         _lastAnimatedBannerSequence = _viewModel.BannerSeq;
         var generation = ++_notificationAnimationGeneration;
@@ -800,7 +837,7 @@ public partial class IslandWindow : Window
     // HWND (and the area around the pill stays click-through). (pillCompact, pillExpanded, window)
     // Quotes add a footer only when enabled. Keep the original canvas otherwise, because a transparent
     // WPF window has to redraw its whole canvas while the island animates.
-    private const double CanvasW = 1200d, BaseCanvasH = 330d, QuoteFooterHeight = 56d;
+    private const double CanvasW = 1200d, BaseCanvasH = 330d;
     private const double QSurfaceExtraHeight = 220d;
     // The Stats dashboard is taller than the Apple activity deck (album art plus three
     // stacked tiles instead of one compact row). Reserve this space even when the user
@@ -810,12 +847,12 @@ public partial class IslandWindow : Window
         (double Width, double Height)? workArea = null)
     {
         var available = workArea ?? AvailableWorkArea;
-        var quoteSpace = _viewModel.ShowQuoteInExpanded ? QuoteFooterHeight : 0d;
+        var quoteSpace = ExpandedQuoteHeight;
         var timerSpace = _liveTimerVisible ? LiveTimerExtraHeight : 0d;
         var statsSpace = _viewModel.IsStatsStyle ? StatsDashboardExtraHeight : 0d;
         var qSpace = _viewModel.ShowQSurface ? QSurfaceExtraHeight : 0d;
         // AirPods and widgets now share one 64-DIP accessory lane.
-        var accessorySpace = _viewModel.ShowGraphiteAccessories ? 76d : 0d;
+        var accessorySpace = (_viewModel.ShowGraphiteAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? 110d : 0d);
         // Compact dimensions are user-controlled and deliberately independent from the expanded
         // canvas.  Previously this method ignored IslandWidth/IslandHeight and used a preset for
         // both states, so adjusting the mini island could distort the expanded layout.
@@ -874,7 +911,7 @@ public partial class IslandWindow : Window
             var w = _viewModel.Settings.AutoGrowPill
                 ? Math.Clamp(d.Width + 2, m.eW, Math.Max(m.eW, Math.Min(CanvasW - 24, available.Width - 24)))
                 : m.eW;
-            var h = WindowSizingPolicy.AntiClippingDimension(m.eH, d.Height + 2, m.winH - 12);
+            var h = WindowSizingPolicy.AntiClippingDimension(m.eH, d.Height + 2 + ExpandedQuoteHeight, m.winH - 12);
             return (WindowSizingPolicy.BoundedDimension(w, available.Width), WindowSizingPolicy.BoundedDimension(h, available.Height, 76));
         }
         catch { return (m.eW, m.eH); }
@@ -926,12 +963,20 @@ public partial class IslandWindow : Window
             _updateConfirmationCancellation.Cancel();
         var expanded = _viewModel.IsExpanded;
         var available = AvailableWorkArea;
+        LayoutQuote(available);
         var m = Metrics(available);
         ConfigureExpandedContent(m.eW, m.eH);
         if (!expanded && double.IsNaN(ExpandedViewport.Width))
             SizeExpandedViewport(m.eW, m.eH);
 
         var (targetPillWidth, targetPillHeight) = expanded ? ExpandedPillSize(m, available) : (m.cW, m.cH);
+        if (!expanded && _quoteShelfHeight > 0)
+        {
+            targetPillWidth = _quoteShelfWidth;
+            targetPillHeight += _quoteShelfHeight;
+        }
+        if (WorkspaceMenuOpen)
+            LayoutWorkspaceMenu(available, m.cH, ref targetPillWidth, ref targetPillHeight);
         if (OverlaySize is { } flowSize)
         {
             targetPillWidth = Math.Min(flowSize.Width, Math.Max(100, available.Width - 24));
@@ -944,21 +989,28 @@ public partial class IslandWindow : Window
                 EmojiHost.Height = targetPillHeight - GlassShell.BorderThickness.Top - GlassShell.BorderThickness.Bottom;
             }
         }
-        UpdateTimerOrbLayout(m.cW, m.cH);
-        UpdatePrivacyIndicatorLayout(targetPillWidth, targetPillHeight);
+        var headerHeight = WorkspaceMenuOpen || (!expanded && _quoteShelfHeight > 0) ? m.cH : targetPillHeight;
+        UpdateTimerOrbLayout(WorkspaceMenuOpen || (!expanded && _quoteShelfHeight > 0) ? targetPillWidth : m.cW, m.cH);
+        UpdatePrivacyIndicatorLayout(targetPillWidth, headerHeight);
         // The timer panel carries no drop shadow; keep just enough edge room for its 8px
         // top offset so the panel never clips at the HWND boundary.
         const double timerEdgePadding = 12d;
         var desiredWindowHeight = _timerPanelOpen ? Math.Max(m.winH, TimerPanelHeight + timerEdgePadding) : m.winH;
         var desiredWindowWidth = _timerPanelOpen ? Math.Max(m.winW, TimerPanelWidth + timerEdgePadding) : m.winW;
-        if (OverlaySize != null)
+        if (WorkspaceMenuOpen || OverlaySize != null || _quoteShelfHeight > 0)
             desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + 20);
+        if (WorkspaceMenuOpen)
+        {
+            desiredWindowWidth = Math.Max(desiredWindowWidth, targetPillWidth + 20);
+            if (WorkspaceChoosing)
+                desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + WorkspaceBubbles.Height + 20);
+        }
         // Keep the outgoing picker inside the native window until the mask closes.
         if (EmojiOnCanvas && !EmojiOpen)
             desiredWindowHeight = Math.Max(desiredWindowHeight, ActualHeight);
         if (NotifBanner.Visibility == Visibility.Visible && !_timerPanelOpen)
         {
-            // The notification banner hangs below the shell: reserve room for it while visible
+            // Reserve room for banners that extend below the shell
             // so the card never clips at the HWND edge (ShowBanner changes re-run ApplyLayout).
             var shellH = Math.Max(GlassShell.VisibleSize.Height, targetPillHeight);
             const double bannerReserve = 170d;
@@ -974,11 +1026,13 @@ public partial class IslandWindow : Window
         // the main island for TopLeft/TopRight layouts and makes the overlay look like its owner.
         _position.PositionInitial(this, _viewModel.Settings,
             _timerPanelOpen ? Math.Max(targetPillWidth, TimerPanelWidth) : targetPillWidth,
-            _timerPanelOpen ? Math.Max(targetPillHeight, TimerPanelHeight) : targetPillHeight);
+            _timerPanelOpen ? Math.Max(targetPillHeight, TimerPanelHeight)
+                : targetPillHeight + (WorkspaceChoosing ? WorkspaceBubbles.Height : 0));
         // The timer host may be opening or closing while the main shell is changing state. Its
         // overlay owns that transition, so the main shell must settle synchronously and never
         // inherit the timer orb's geometry.
-        AnimatePill(animate && !_timerPanelOpen, targetPillWidth, targetPillHeight, m.cW, m.cH);
+        AnimatePill(animate && !_timerPanelOpen, targetPillWidth, targetPillHeight,
+            WorkspaceMenuOpen ? targetPillWidth : m.cW, m.cH);
         if (_timerPanelOpen || _timerPanelHostShown) ApplyTimerPanelHostLayout(animate);
         SyncUpdateProgressCard();
     }
@@ -991,16 +1045,17 @@ public partial class IslandWindow : Window
         CompactTimerOrb.Margin = new Thickness(0, 8d + (compactHeight - size) / 2d, 0, 0);
         var airPodsGap = _viewModel.IsAirPodsBannerActive ? 26d : 0d;
         TimerOrbTranslate.X = compactWidth / 2d + 12d + size / 2d + airPodsGap;
+        UpdateActivityBubbles();
     }
 
     private void UpdatePrivacyIndicatorLayout(double activeWidth, double activeHeight)
     {
         // Follow the shell's trailing edge. Expanded mode keeps the orb near the top controls.
         var targetX = activeWidth / 2d + 12d;
-        if (!_viewModel.IsExpanded && !_timerPanelOpen && _viewModel.ShowTimerOrb)
+        if (!_viewModel.IsExpanded && !_timerPanelOpen && _bubbleLayout.Count > 0)
         {
             var timerOrbSize = Math.Clamp(activeHeight, 38d, 62d);
-            var timerOrbRight = TimerOrbTranslate.X + timerOrbSize / 2d;
+            var timerOrbRight = TimerOrbTranslate.X + _bubbleLayout.Span - timerOrbSize / 2d;
             // Place privacy to the right of the timer orb with a small optical gap.
             targetX = timerOrbRight + 6d + 9d;
         }
@@ -1092,7 +1147,9 @@ public partial class IslandWindow : Window
     private void SizeExpandedViewport(double width, double height)
     {
         ExpandedViewport.Width = width;
-        ExpandedViewport.Height = height;
+        ExpandedViewport.Height = Math.Max(1, height - ExpandedQuoteHeight);
+        if (ExpandedQuoteHeight > 0)
+            QuoteShelf.Margin = new Thickness(0, Math.Max(0, ExpandedViewport.Height - 2), 0, 0);
     }
 
     // A WPF effect on the layered shell composites the whole changing subtree. Keep
@@ -1126,7 +1183,7 @@ public partial class IslandWindow : Window
         var q = _viewModel.ShowQSurface;
         var target = (expanded, q, compactContent, targetW, targetH);
         var canAnimate = !_viewModel.IsReducedMotion && !_timerPanelOpen;
-        if (!_emojiRetarget && !_flowRetarget && _expandAnimating && canAnimate && _pillTarget is { } running &&
+        if (!_workspaceRetarget && !_emojiRetarget && !_flowRetarget && _expandAnimating && canAnimate && _pillTarget is { } running &&
             running.Expanded == expanded && running.Q == q && running.Compact == compactContent)
         {
             // Keep the arranged viewport stable while the outline is moving. A widget,
@@ -1173,7 +1230,9 @@ public partial class IslandWindow : Window
         SetSurfaceInMotion(GlassShell, moving: true);
         SuspendPillShadow();
 
-        var duration = _flowRetarget
+        var duration = _workspaceRetarget
+            ? TimeSpan.FromMilliseconds(targetH > current.Height ? 215 : 155)
+            : _flowRetarget
             ? TimeSpan.FromMilliseconds(targetH > current.Height ? 185 : 145)
             : MainIslandMorphDuration(expanded);
         if (emojiMotion)
@@ -1184,7 +1243,7 @@ public partial class IslandWindow : Window
                     Math.Max(Math.Abs(current.Height-targetH),Math.Abs(current.Width-targetW)),
                     Math.Max(1, EmojiHost.Height-compactH));
         }
-        else if (reversing && !_flowRetarget)
+        else if (reversing && !_flowRetarget && !_workspaceRetarget)
             duration = IslandMotion.Retarget(duration, Math.Abs(current.Width - targetW),
                 Math.Abs(ExpandedViewport.Width - compactW));
         if (crossFade)
@@ -1292,6 +1351,12 @@ public partial class IslandWindow : Window
             }
         }
 
+        CompactLane.Width = double.NaN;
+        if (!WorkspaceMenuOpen && (!QuoteVisible || _viewModel.IsExpanded))
+        {
+            CompactLane.Height = double.NaN;
+            CompactLane.VerticalAlignment = VerticalAlignment.Stretch;
+        }
         var closedEmoji = EmojiOnCanvas && !EmojiOpen;
         if (EmojiOnCanvas) SettleEmoji();
         ApplyVisualMode();
@@ -1680,17 +1745,18 @@ public partial class IslandWindow : Window
         _collapseTimer.Stop();
         _idleTimer.Stop();
         SetDimmed(false);
-        if (_flowOverlayActive || EmojiOpen) return;
+        if (WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
+        if (QuoteShelf.IsMouseOver || QuoteRoll.IsMouseOver) return;
         RememberEmojiField();
         // Hovering the compact voice orb pins it open; it never expands the island into the panel.
         if (_viewModel.CompactVoiceVisible) { _viewModel.SetCompactVoiceHovered(true); return; }
-        if (!_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
+        if (_peekId == null && !_timerPanelOpen && _viewModel.Settings.ExpandOnHover && !_viewModel.Settings.ClickThroughWhenCompact)
             RequestMainExpansion();
     }
 
     private void Pill_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (_flowOverlayActive || EmojiOpen) return;
+        if (WorkspaceMenuOpen || _flowOverlayActive || EmojiOpen) return;
         _viewModel.SetCompactVoiceHovered(false);
         if (_viewModel.CompactVoiceVisible) return; // the orb manages its own hold; never dim it
         if (_viewModel.IsExpanded && _viewModel.ShowQSurface) return;
@@ -1786,7 +1852,7 @@ public partial class IslandWindow : Window
         if (!_viewModel.Settings.AutoHideFullscreen)
         {
             _fullscreenStreak = 0;
-            if (_hiddenForFullscreen) { _hiddenForFullscreen = false; Visibility = Visibility.Visible; }
+            EndGameMode();
             return;
         }
         bool fullscreen = false;
@@ -1801,7 +1867,7 @@ public partial class IslandWindow : Window
                 if (pid != (uint)Environment.ProcessId && Interop.NativeMethods.GetWindowRect(fg, out var r))
                 {
                     var screen = System.Windows.Forms.Screen.FromHandle(fg).Bounds;
-                    fullscreen = r.Left <= screen.Left && r.Top <= screen.Top
+                    fullscreen = System.Windows.Forms.Screen.FromHandle(self).Bounds == screen && r.Left <= screen.Left && r.Top <= screen.Top
                               && r.Right >= screen.Right && r.Bottom >= screen.Bottom;
                 }
             }
@@ -1812,10 +1878,11 @@ public partial class IslandWindow : Window
         // restore immediately the moment it's no longer fullscreen.
         _fullscreenStreak = fullscreen ? _fullscreenStreak + 1 : 0;
         var hide = _fullscreenStreak >= 2;
-        if (hide != _hiddenForFullscreen)
+        if (!hide) { if (_edgeWatch.IsEnabled) EndGameMode(); return; }
+        if (!_edgeWatch.IsEnabled)
         {
-            _hiddenForFullscreen = hide;
-            Visibility = hide ? Visibility.Hidden : Visibility.Visible;
+            _edgeWatch.Start();
+            WatchFullscreenEdge();
         }
     }
 
@@ -1930,7 +1997,7 @@ public partial class IslandWindow : Window
     }
     private void OutputDevicePopup_Closed(object? sender, EventArgs e)
     {
-        _viewModel.InteractionProtected = _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null;
+        _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null;
         if (!GlassShell.IsMouseOver && !_timerPanelOpen) Pill_MouseLeave(this, null!);
     }
 
@@ -1954,7 +2021,7 @@ public partial class IslandWindow : Window
     private void IslandContextMenu_Closed(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.ContextMenu menu) _openIslandMenus.Remove(menu);
-        _viewModel.InteractionProtected=_timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null;
+        _viewModel.InteractionProtected=WorkspaceMenuOpen || _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null;
         if (_openIslandMenus.Count == 0 && !GlassShell.IsMouseOver) Pill_MouseLeave(this,null!);
     }
 
@@ -1990,7 +2057,8 @@ public partial class IslandWindow : Window
             return;
         }
         if (!_viewModel.ShowNotification) return;
-        _viewModel.OpenCurrentNotificationCommand.Execute(null);
+        if (_viewModel.Settings.NotificationHistoryEnabled) ShowHistory();
+        else _viewModel.OpenCurrentNotificationCommand.Execute(null);
         e.Handled = true;
     }
 
@@ -2004,19 +2072,34 @@ public partial class IslandWindow : Window
     private void OpenHistoryItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button { Tag: NotificationHistoryItem item })
+        {
+            NotificationHistoryPopup.IsOpen = false;
             _viewModel.OpenNotificationCommand.Execute(item);
+        }
         e.Handled = true;
     }
 
     private void DismissHistoryItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button { Tag: NotificationHistoryItem item })
-            _viewModel.DismissHistoryItemCommand.Execute(item);
+        {
+            if (!_viewModel.IsReducedMotion && sender is FrameworkElement { Parent: Grid { Parent: Border row } })
+            {
+                row.IsEnabled = false;
+                var shrink = new DoubleAnimation(row.ActualHeight, 0, TimeSpan.FromMilliseconds(180))
+                    { EasingFunction = IslandMorphEase(true) };
+                shrink.Completed += (_, _) => _viewModel.DismissHistoryItemCommand.Execute(item);
+                row.ClipToBounds = true;
+                row.BeginAnimation(HeightProperty, shrink);
+            }
+            else _viewModel.DismissHistoryItemCommand.Execute(item);
+        }
         e.Handled = true;
     }
 
     private void Pill_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (WorkspaceMenuOpen) { CloseWorkspaceMenu(); e.Handled = true; return; }
         if (_flowOverlayActive || _viewModel.CompactVoiceVisible) { e.Handled = true; return; }
         if (!_timerPanelOpen && _viewModel.IsCompact)
         {
@@ -2027,7 +2110,7 @@ public partial class IslandWindow : Window
 
     private void RequestMainExpansion()
     {
-        if (_timerPanelOpen || !_viewModel.IsCompact) return;
+        if (WorkspaceMenuOpen || _timerPanelOpen || !_viewModel.IsCompact) return;
         if (!_initialLayoutStabilized)
         {
             _mainExpansionPending = true;
@@ -2036,6 +2119,35 @@ public partial class IslandWindow : Window
         _viewModel.IsExpanded = true;
     }
 
+    internal void AdjustPlacement()
+    {
+        _viewModel.IsExpanded=false;
+        PlacementEditor.Visibility=Visibility.Visible;
+        UpdatePlacement();
+    }
+    private void UpdatePlacement()
+    {
+        var s=_viewModel.Settings;
+        PlacementEditor.Width=s.IslandWidth;
+        PlacementEditor.Height=s.IslandHeight;
+        PlacementSize.Text=$"{s.IslandWidth} × {s.IslandHeight}" + (s.LockPosition || s.TopNotchMode ? " · Fixed" : "");
+        PlacementEditor.ToolTip=s.LockPosition || s.TopNotchMode ? "Unlock position and disable notch mode in Settings to move." : "Drag to move";
+    }
+    private void ResizePlacement(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        var s=_viewModel.Settings;
+        var handle=(string)((FrameworkElement)sender).Tag;
+        if (handle=="Height") s.IslandHeight=Math.Clamp(s.IslandHeight+(int)Math.Round(e.VerticalChange),38,90);
+        else s.IslandWidth=Math.Clamp(s.IslandWidth+(int)Math.Round(e.HorizontalChange)*(handle=="Left" ? -2 : 2),72,360);
+        UpdatePlacement();
+        ApplyLayout(animate:false);
+    }
+    internal void PlacementDone(object sender, RoutedEventArgs e)
+    {
+        PlacementEditor.Visibility=Visibility.Collapsed;
+        ApplyLayoutSettings();
+        _ = _settingsService.SaveAsync(_viewModel.Settings);
+    }
     private void DragGrip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_viewModel.Settings.LockPosition || _viewModel.IsTopNotch) return;
@@ -2112,7 +2224,9 @@ public partial class IslandWindow : Window
     {
         // The orb is a live activity affordance: hovering it should reveal the full
         // timer surface just like Apple's Dynamic Island, without requiring a click.
-        if (!_timerPanelOpen) ShowTimerPanel();
+        if (_viewModel.Settings.StackActivityBubbles && _bubbleLayout.Count > 1)
+            _timerHoverDelay.Start();
+        else BeginTimerPeek();
     }
 
     private void TimerPanel_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
@@ -2128,6 +2242,7 @@ public partial class IslandWindow : Window
 
     private void TimerOrb_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        _timerHoverDelay.Stop();
         // The orb sits above the shell: hovering it opens the panel without the pointer
         // ever entering TimerPanelContent, so its leave must also arm the auto-close.
         ScheduleTimerPanelAutoClose();
@@ -2214,6 +2329,7 @@ public partial class IslandWindow : Window
 
     public void ShowTimerPanel()
     {
+        HideTimerPeek();
         if (_timerPanelClosing)
         {
             _timerPanelLeaveTimer.Stop();
@@ -2624,7 +2740,7 @@ public partial class IslandWindow : Window
         if (e.Mode == PowerModes.Resume)
             Dispatcher.BeginInvoke(() =>
             {
-                _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
+                _position.ApplyWindowStyles(this, _viewModel.Settings, !WorkspaceMenuOpen && !_flowOverlayActive && _viewModel.IsCompact);
                 _position.PositionInitial(this, _viewModel.Settings);
             });
     }

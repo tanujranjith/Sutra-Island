@@ -50,5 +50,72 @@ internal static partial class UpgradeVerification
         await copy;
         check(island.WorkspaceTransfers[0].CanOpenFolder && File.ReadAllText(copiedPath) == File.ReadAllText(path),
             "A copy completes after the panel closes and offers its destination folder");
+
+        // The verification host uses reduced motion. Exercise the same selection,
+        // focus and persistence paths as the animated menu, without frame delays.
+        var integrated = island.WorkspacePanel;
+        async Task OpenTool(WorkspaceTab tab)
+        {
+            check(island.OpenWorkspaceMenu(keyboard: true) && island.WorkspaceBubbles.IsVisible,
+                $"The Island opens its four workspace actions for {tab}");
+            island.SelectWorkspaceTool(tab);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            check(island.WorkspaceMenuOpen && integrated.IsVisible && !island.WorkspaceBubbles.IsVisible,
+                $"The {tab} panel replaces the bubbles inside the Island");
+        }
+        await OpenTool(WorkspaceTab.Tray);
+        check(integrated.TrayList.IsVisible && integrated.TrayList.Items.Count == 3, "The embedded tray shares the saved workspace");
+        var file = island.WorkspaceTray.Single(i => i.Value == path);
+        integrated.TrayList.SelectedItem = file;
+        check(island.OpenTrayActions(file, keyboard: true) && island.WorkspaceBubbles.IsVisible &&
+              island.WorkspacePanelHost.IsVisible && island.WorkspaceBubbles.Columns == 4 &&
+              Equals(island.WorkspaceTransfersBubble.Content, "Copy path"),
+              "A file has four actions under the open tray");
+        island.WorkspaceCaptureBubble.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        await settings.FlushAsync();
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        check(integrated.IsVisible && !island.WorkspaceBubbles.IsVisible && File.Exists(path) &&
+              !island.WorkspaceTray.Contains(file) && !(await settings.LoadAsync()).DropTrayItems.Contains(file),
+              "Remove returns to the tray and drops only its saved reference");
+        var web = island.WorkspaceTray.Single(i => i.Kind == TrayItemKind.Link);
+        integrated.TrayList.SelectedItem = web;
+        check(island.OpenTrayActions(web, keyboard: true) && island.WorkspaceBubbles.Columns == 3 &&
+              Equals(island.WorkspaceTransfersBubble.Content, "Copy link") && !island.WorkspaceCaptureBubble.IsVisible,
+              "Links have no folder or file path action");
+        island.CloseWorkspaceMenu();
+        check(island.OpenWorkspaceMenu(keyboard: true) && island.WorkspaceBubbles.Columns == 4 &&
+              Equals(island.WorkspaceTransfersBubble.Content, "Transfers") && island.WorkspaceCaptureBubble.IsVisible,
+              "Reopening the Island restores all four workspace actions");
+        island.CloseWorkspaceMenu();
+        await OpenTool(WorkspaceTab.Transfers);
+        check(integrated.TransferList.IsVisible && integrated.TransferList.Items.Count == 1, "The embedded transfer list shares the completed copy");
+        island.CloseWorkspaceMenu();
+        await OpenTool(WorkspaceTab.Pinned);
+        check(integrated.Pins.IsVisible && integrated.Pins.SelectedValue is IslandGlance.Stopwatch, "The embedded picker preserves the current pin");
+        island.CloseWorkspaceMenu();
+
+        const string draft = "Keep this draft when the editor is dismissed.";
+        await OpenTool(WorkspaceTab.Capture);
+        integrated.NoteInput.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, draft);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        island.CloseWorkspaceMenu();
+        await OpenTool(WorkspaceTab.Capture);
+        check(integrated.NoteInput.Text == draft && integrated.SaveNote.IsEnabled, "Returning to Quick Capture keeps the unsaved draft");
+        // Flushing the settings queue does not wait for the UI thread to acknowledge the note.
+        var acknowledged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnSaved(object? sender, EventArgs e) => acknowledged.TrySetResult();
+        integrated.NoteSaved += OnSaved;
+        try
+        {
+            integrated.SaveNote.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await acknowledged.Task.WaitAsync(TimeSpan.FromSeconds(8));
+        }
+        finally { integrated.NoteSaved -= OnSaved; }
+        check(island.WorkspaceSaved.IsVisible, "The workspace displays the save confirmation");
+        check(island.WorkspaceDraft.Text.Length == 0, "Quick Capture clears the submitted draft");
+        check((await settings.LoadAsync()).CapturedNotes.Count(n => n.Text == draft) == 1,
+              "Quick Capture persists exactly one copy of the note");
+        await Task.Delay(1400);
+        check(!island.WorkspaceMenuOpen && glance.IsVisible, "After saving, the previous pin returns");
     }
 }

@@ -7,7 +7,7 @@ namespace DynamicIsland.Windows.Views;
 public partial class GraphiteIslandView : System.Windows.Controls.UserControl
 {
     public event RoutedEventHandler? SettingsRequested, TimerRequested, AssistantRequested, RecenterRequested, OutputRequested, MenuOpened, MenuClosed;
-    public GraphiteIslandView() => InitializeComponent();
+    public GraphiteIslandView() { InitializeComponent(); InitDashboard(); }
 
     private int _wheelDelta;
     private long _wheelAt;
@@ -49,6 +49,7 @@ public partial class GraphiteIslandView : System.Windows.Controls.UserControl
     private void Emoji_Click(object sender, RoutedEventArgs e) => (Window.GetWindow(this) as IslandWindow)?.ToggleEmoji();
     private void Timer_Click(object sender, RoutedEventArgs e) => TimerRequested?.Invoke(sender, e);
     private void Assistant_Click(object sender, RoutedEventArgs e) => AssistantRequested?.Invoke(sender, e);
+    private void Placement_Click(object sender,RoutedEventArgs e) => (Window.GetWindow(this) as IslandWindow)?.AdjustPlacement();
     private void Recenter_Click(object sender, RoutedEventArgs e) => RecenterRequested?.Invoke(sender, e);
     private void Output_Click(object sender, RoutedEventArgs e) => OutputRequested?.Invoke(sender, e);
     private void Artwork_Click(object sender, MouseButtonEventArgs e) { if (DataContext is IslandViewModel vm) vm.OpenMediaAppCommand.Execute(null); }

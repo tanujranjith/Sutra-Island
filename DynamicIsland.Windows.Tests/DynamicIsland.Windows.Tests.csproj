@@ -7,6 +7,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../DynamicIsland.Windows/Models/WorkspaceItems.cs" Link="WorkspaceItems.cs" />
+    <Compile Include="../DynamicIsland.Windows/Infrastructure/TrayActions.cs" Link="TrayActions.cs" />
+    <Compile Include="../DynamicIsland.Windows/Infrastructure/ActivityBubbleLayout.cs" Link="ActivityBubbleLayout.cs" />
+    <Compile Include="../DynamicIsland.Windows/Models/OfflineRecovery.cs" Link="OfflineRecovery.cs" />
+    <Compile Include="../DynamicIsland.Windows/Infrastructure/ObservableObject.cs" Link="ObservableObject.cs" />
+    <Compile Include="../DynamicIsland.Windows/Infrastructure/WorkspaceNotes.cs" Link="WorkspaceNotes.cs" />
+    <Compile Include="../DynamicIsland.Windows/Infrastructure/SettingsPreviewLayout.cs" Link="SettingsPreviewLayout.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Core/WorkspaceTransferService.cs" Link="WorkspaceTransferService.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/AlbumBlur.cs" Link="AlbumBlur.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/MathReplyMarkup.cs" Link="MathReplyMarkup.cs" />
@@ -15,9 +21,12 @@
     <Compile Include="../DynamicIsland.Windows/Infrastructure/CommandPalette/WindowsLaunchCatalog.cs" Link="WindowsLaunchCatalog.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/OrderedBackgroundWork.cs" Link="OrderedBackgroundWork.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/CommandPalette/GoogleSearch.cs" Link="GoogleSearch.cs" />
+    <Compile Include="../DynamicIsland.Windows/Models/QuoteOptions.cs" Link="QuoteOptions.cs" />
+    <Compile Include="../DynamicIsland.Windows/ViewModels/QuotePresentation.cs" Link="QuotePresentation.cs" />
     <Compile Include="../DynamicIsland.Windows/Models/WakeVoiceProfile.cs" Link="WakeVoiceProfile.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Q/WakeDetectionPolicy.cs" Link="WakeDetectionPolicy.cs" />
     <Compile Include="../DynamicIsland.Windows/Services/Q/WakeTrainingSession.cs" Link="WakeTrainingSession.cs" />
+    <Compile Include="../DynamicIsland.Windows/Services/Q/WakeTrainingProgress.cs" Link="WakeTrainingProgress.cs" />
     <EmbeddedResource Include="Fixtures/hey-sutra-synthetic.wav" LogicalName="WakeTraining.SyntheticHeySutra.wav" />
     <Compile Include="../DynamicIsland.Windows/Services/Q/WhisperWakePolicy.cs" Link="WhisperWakePolicy.cs" />
     <Compile Include="../DynamicIsland.Windows/Infrastructure/TextPresentationCache.cs" Link="TextPresentationCache.cs" />

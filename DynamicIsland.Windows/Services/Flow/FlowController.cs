@@ -146,7 +146,7 @@ public sealed partial class FlowController : IDisposable
             !FlowWriting.Excluded(_settings,_targetApp) && _profile!="Terminal")
         {
             var choice=await _ui.InvokeAsync(()=>ReviewAsync(text,"Cleanup",token,raw)).Task.Unwrap();
-            if (choice!="Apply") throw new OperationCanceledException();
+            text = FlowWriting.ChooseCleanup(choice, raw, text);
         }
         _cleanMs = Environment.TickCount64 - start;
         if (_destination != null) _destination.CopyOnMove = _mode is "Hold" or "Hands-free";

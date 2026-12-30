@@ -1,0 +1,187 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using DynamicIsland.Windows.Models;
+using DynamicIsland.Windows.Services;
+using Point = System.Windows.Point;
+
+namespace DynamicIsland.Windows.Views;
+
+public partial class IslandWindow
+{
+    private Guid? _peekId;
+    private bool _peekOpening;
+    private const double JoinMs = 180, ExpandMs = 240, FullMs = JoinMs + ExpandMs;
+    private static readonly DependencyProperty PeekClockProperty = DependencyProperty.Register(
+        "PeekClock", typeof(double), typeof(IslandWindow), new PropertyMetadata(0d,
+            (owner, args) => ((IslandWindow)owner).PaintTimerPeek((double)args.NewValue)));
+
+    private void BeginTimerPeek()
+    {
+        if (!_viewModel.ShowTimerOrb || _viewModel.HasUrgentAlert || _timerPanelOpen ||
+            WorkspaceMenuOpen || _flowOverlayActive || _viewModel.ShowBanner ||
+            _viewModel.DisplayTimer is not { } timer) return;
+        _peekId ??= timer.Id;
+        RefreshActivityLayout();
+        _idleTimer.Stop();
+        _collapseTimer.Stop();
+        SetDimmed(false);
+        SyncUpdateProgressCard();
+        CompactTimerOrb.Opacity = 0;
+        TimerPeek.Visibility = Visibility.Visible;
+        PaintTimerPeek((double)GetValue(PeekClockProperty));
+        MoveTimerPeek(true);
+    }
+
+    private void MoveTimerPeek(bool open)
+    {
+        if (_peekId == null || _peekOpening == open) return;
+        _peekOpening = open;
+        var from = (double)GetValue(PeekClockProperty);
+        var to = open ? FullMs : 0;
+        if (_viewModel.IsReducedMotion || Math.Abs(from - to) < .1)
+        {
+            BeginAnimation(PeekClockProperty, null);
+            if (open) SetValue(PeekClockProperty, FullMs);
+            else HideTimerPeek();
+            return;
+        }
+        // One reversible clock keeps the join and expansion sequential even on a quick exit.
+        var motion = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Math.Abs(from - to)));
+        motion.Completed += (_, _) =>
+        {
+            if (_peekOpening != open) return;
+            if (!open) HideTimerPeek();
+            else if (!TimerPeek.IsMouseOver && !CompactTimerOrb.IsMouseOver) MoveTimerPeek(false);
+        };
+        BeginAnimation(PeekClockProperty, motion);
+    }
+
+    private void HideTimerPeek()
+    {
+        if (_peekId == null) return;
+        _peekId = null;
+        _peekOpening = false;
+        BeginAnimation(PeekClockProperty, null);
+        SetValue(PeekClockProperty, 0d);
+        TimerPeek.Visibility = Visibility.Collapsed;
+        CompactTimerOrb.Opacity = 1;
+        RefreshActivityLayout();
+        SyncUpdateProgressCard();
+    }
+
+    private void TimerPeek_Enter(object sender, System.Windows.Input.MouseEventArgs e) => MoveTimerPeek(true);
+    private void TimerPeek_Leave(object sender, System.Windows.Input.MouseEventArgs e) => MoveTimerPeek(false);
+
+    private void RefreshTimerPeek()
+    {
+        if (_peekId is not { } id) return;
+        if (!_viewModel.ShowTimerOrb || _viewModel.HasUrgentAlert || _viewModel.ShowBanner ||
+            _viewModel.ActiveTimer(id) is not { } timer)
+        {
+            HideTimerPeek();
+            return;
+        }
+        var paused = timer.Phase == TimerPhase.Paused;
+        PeekLabel.Text = string.IsNullOrWhiteSpace(timer.Label) ? "Countdown" : timer.Label;
+        PeekLabel.ToolTip = PeekLabel.Text;
+        PeekPause.Content = paused ? "\uE768" : "\uE769";
+        AutomationProperties.SetName(PeekPause, paused ? "Resume timer" : "Pause timer");
+        PeekCaption.Text = paused ? "paused" : "remaining";
+        var time = _viewModel.TimerRemainingFor(timer);
+        PeekDigits.Text = TimerAlarmService.FormatDuration(time);
+        var fraction = Math.Clamp(time.TotalSeconds / Math.Max(1, timer.TotalSeconds), 0, 1);
+        PeekArc.StrokeDashArray = new DoubleCollection { Math.PI * (PeekDial.Width - 8) * fraction / 4, 200 };
+    }
+
+    private void PaintTimerPeek(double ms)
+    {
+        if (_peekId == null) return;
+        static double Ease(double x)
+        {
+            x = Math.Clamp(x, 0, 1);
+            return x * x * (3 - 2 * x);
+        }
+        static void Place(FrameworkElement element, double x, double y, double w, double h)
+        {
+            Canvas.SetLeft(element, x);
+            Canvas.SetTop(element, y);
+            element.Width = w;
+            element.Height = h;
+        }
+
+        var join = Ease(ms / JoinMs);
+        var expand = Ease((ms - JoinMs) / ExpandMs);
+        var center = ActualWidth / 2;
+        var radius = CompactTimerOrb.Width / 2;
+        var cy = CompactTimerOrb.Margin.Top + radius;
+        var initial = center + TimerOrbTranslate.X;
+        var edge = center + GlassShell.VisibleSize.Width / 2;
+        var orb = initial + (edge + radius - 3 - initial) * join;
+        var start = center - GlassShell.VisibleSize.Width / 2;
+        var width = Math.Max(360, initial + radius - start);
+        var left = start + (center - width / 2 - start) * expand;
+        var right = orb + radius + (center + width / 2 - orb - radius) * expand;
+        var height = Math.Max(cy - 8, radius) * 2;
+        height += (160 - height) * expand;
+        var top = cy - Math.Max(cy - 8, radius);
+        Place(PeekHit, Math.Min(left, initial - radius), top, Math.Max(initial + radius, right) - left, height);
+        Place(PeekSurface, left, top, right - left, height);
+        PeekSurface.CornerRadius = new CornerRadius(Math.Min(32, height / 2));
+        PeekSurface.Opacity = Ease(expand / .32);
+
+        // Tangent curves fill the gap between the two round edges before the card grows.
+        var neck = Ease((join - .08) / .92);
+        PeekBridge.Visibility = neck > 0 && expand < .32 ? Visibility.Visible : Visibility.Collapsed;
+        if (PeekBridge.Visibility == Visibility.Visible)
+        {
+            var x = edge - radius;
+            var mid = (x + orb) / 2;
+            var half = radius * Math.Sqrt(neck);
+            var path = new StreamGeometry();
+            using (var p = path.Open())
+            {
+                p.BeginFigure(new Point(x, cy - radius), true, true);
+                p.BezierTo(new(mid, cy - radius), new(x + radius * .55, cy - half), new(mid, cy - half), true, true);
+                p.BezierTo(new(orb - radius * .55, cy - half), new(mid, cy - radius), new(orb, cy - radius), true, true);
+                p.LineTo(new(orb, cy + radius), true, true);
+                p.BezierTo(new(mid, cy + radius), new(orb - radius * .55, cy + half), new(mid, cy + half), true, true);
+                p.BezierTo(new(x + radius * .55, cy + half), new(mid, cy + radius), new(x, cy + radius), true, true);
+            }
+            path.Freeze();
+            PeekBridge.Data = path;
+        }
+
+        var size = 2 * radius + (126 - 2 * radius) * expand;
+        var dialX = orb + (right - 81 - orb) * expand;
+        Place(PeekDial, dialX - size / 2, cy + (top + 80 - cy) * expand - size / 2, size, size);
+        var reveal = Ease((expand - .46) / .54);
+        PeekIcon.Opacity = 1 - reveal;
+        PeekTime.Opacity = PeekControls.Opacity = reveal;
+        PeekControls.IsHitTestVisible = reveal > .9;
+        Canvas.SetLeft(PeekControls, left + 20);
+        Canvas.SetTop(PeekControls, top + 25);
+        RefreshTimerPeek();
+    }
+
+    private void PeekPause_Click(object sender, RoutedEventArgs e)
+    {
+        if (_peekId is { } id) _viewModel.ToggleTimer(id);
+        RefreshTimerPeek();
+    }
+
+    private void PeekMinute_Click(object sender, RoutedEventArgs e)
+    {
+        if (_peekId is { } id) _viewModel.ExtendTimer(id);
+        RefreshTimerPeek();
+    }
+
+    private void PeekCancel_Click(object sender, RoutedEventArgs e)
+    {
+        if (_peekId is not { } id) return;
+        HideTimerPeek();
+        _viewModel.CancelTimer(id);
+    }
+}

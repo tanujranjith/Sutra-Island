@@ -18,6 +18,26 @@ public sealed class CoreUpgradeTests
         public void Advance(int seconds) { Now = Now.AddSeconds(seconds); _stamp += TimeSpan.FromSeconds(seconds).Ticks; }
     }
     [Fact]
+    public void HoveredTimerCanBeExtendedAfterTheDisplaySwitches()
+    {
+        var clock = new Clock();
+        var engine = new TimerEngine(new(), clock);
+        var other = engine.Add(TimeSpan.FromMinutes(3), "Tea");
+        var hovered = engine.Add(TimeSpan.FromSeconds(50), "Break");
+        Assert.Equal(hovered, engine.DisplayTimer()!.Id);
+        clock.Advance(10);
+        engine.Pause(hovered);
+        Assert.Equal(other, engine.DisplayTimer()!.Id);
+        engine.AddMinute(hovered);
+        clock.Advance(5);
+        Assert.Equal(100, engine.GetRemaining(engine.DisplayTimer(hovered)!).TotalSeconds);
+        Assert.Equal(165, engine.GetRemaining(engine.DisplayTimer(other)!).TotalSeconds);
+        engine.Resume(hovered);
+        clock.Advance(1);
+        Assert.Equal(99, engine.GetRemaining(engine.DisplayTimer(hovered)!).TotalSeconds);
+    }
+
+    [Fact]
     public void IndependentTimersPauseResumeRestartAndChooseSoonest()
     {
         var clock = new Clock(); var engine = new TimerEngine(new(), clock);
@@ -56,6 +76,23 @@ public sealed class CoreUpgradeTests
         Assert.True(engine.State.Timers[0].CompletionAcknowledged);
         engine.Tick(true); Assert.Equal(3, engine.State.MissedAlerts.Count);
     }
+    [Theory]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void AlarmChoiceSchedulesTheRequestedMinuteAcrossMidnight(int minutes)
+    {
+        var clock = new Clock { Now = new DateTimeOffset(2026, 9, 7, 23, 58, 0, TimeSpan.Zero) };
+        var engine = new TimerEngine(new(), clock);
+        var alarm = new AlarmState { Phase = AlarmPhase.Ringing, RingStartedAt = clock.Now };
+        engine.State.Alarms.Add(alarm);
+        engine.Snooze(alarm.Id, minutes);
+        Assert.Equal(clock.Now.AddMinutes(minutes), alarm.SnoozeUntil);
+        clock.Advance(minutes * 60 - 1);
+        Assert.Empty(engine.Tick().Ringing);
+        clock.Advance(1);
+        Assert.Equal(new[] { alarm.Id }, engine.Tick().Ringing);
+    }
+
     [Fact]
     public void SnoozingOneAlarmDoesNotChangeAnother()
     {

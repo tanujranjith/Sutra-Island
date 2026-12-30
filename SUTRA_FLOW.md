@@ -15,7 +15,7 @@ Automatic mode requires a field that exposes its selection to Windows UI Automat
 
 Edit and Write use the provider in Cleanup even with ordinary AI cleanup turned off. Cloud providers receive the instruction and, for edits, your selection when you release the shortcut or stop recording. Enable **Settings → Sutra Flow → Controls → Ask before sending selected text** if you want an extra confirmation before sharing the selection. The final replacement preview is always required. Use a configured local Ollama provider for local writing.
 
-The Island shows a waveform, elapsed time and recording controls during hands-free listening. Live preview processes a rolling five-second window on your device. It defaults to enabled for writing and regular dictation. Existing preferences are preserved. Change each independently in Controls. The final transcript uses the full recording. Recording limits include pauses. A silence setting of 0 disables automatic finish.
+The Island shows a waveform, elapsed time and recording controls during hands-free listening. Pausing keeps the latest preview readable. Turn off both **Show controls while holding** and **Hold-to-talk preview** to use the compact shortcut, microphone and elapsed-time strip while holding. Keep **Hands-free preview** enabled for live phrases after a double-tap. Both preview settings inherit your previous dictation preview choice until you change one. Live preview processes a rolling five-second window on your device. It defaults to enabled for writing and regular dictation. Existing preferences are preserved. Change each independently in Controls. The final transcript uses the full recording. Recording limits include pauses. A silence setting of 0 disables automatic finish.
 
 ### Writing and vocabulary
 
@@ -31,7 +31,7 @@ Under **Performance**, Automatic recommends a model using processor count, memor
 
 The CPU runtime is included. Install an optional pinned Vulkan or CUDA package and restart Island to change runtimes. The loaded runtime is shown next to the hardware summary. CUDA needs compatible NVIDIA drivers and CUDA dependencies. If the chosen runtime cannot load, CPU is the fallback. Battery optimization skips extra decoding passes and warm-up, avoids background segmentation, and favors small models in Automatic.
 
-Adaptive audio reduces inter-word noise and adjusts quiet speech without discarding samples. Smart retries check low-confidence short clips with beam search. Under Cleanup, Review changes shows a comparison before insertion in supported fields. Use nearby names is off by default. It uses capitalized words in up to 240 preceding characters in verified non-password fields as local spelling hints. As with all dictation, recognized words can reach your provider if you enable Polished or writing tools.
+Adaptive audio reduces inter-word noise and adjusts quiet speech without discarding samples. Smart retries check low-confidence short clips with beam search. Under Cleanup, Review changes shows a comparison before insertion in supported fields. Choose **Insert original** for the unedited transcription or **Insert cleaned** for the suggested text. Ctrl+Enter accepts the cleaned text. Esc cancels both. Scroll to read the full original and proposed wording. Use nearby names is off by default. It uses capitalized words in up to 240 preceding characters in verified non-password fields as local spelling hints. As with all dictation, recognized words can reach your provider if you enable Polished or writing tools.
 
 ## Browser media
 

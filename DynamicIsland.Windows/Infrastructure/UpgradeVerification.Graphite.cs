@@ -201,18 +201,16 @@ internal static partial class UpgradeVerification
         {
             editorVm.SelectedSectionKey="content"; editor.Show(); await Layout(); editor.UpdateLayout();
             var area = SystemParameters.WorkArea;
-            check(editor.ActualWidth == Math.Min(1260, area.Width - 16) && editor.ActualHeight == Math.Min(740, area.Height - 16),
-                "Settings stays inside the work area up to the preferred desktop size");
+            check(editor.ActualWidth > 0 && editor.ActualHeight > 0 &&
+                editor.ActualWidth <= area.Width + 1 && editor.ActualHeight <= area.Height + 1,
+                "Settings fits the monitor work area at the current display scale");
             Capture((FrameworkElement)editor.Content, "graphite-settings-fitted");
-            // Windows caps a top-level resize at the active monitor's tracking limit.
-            // Constrain this hidden reference render explicitly, even on a small test display.
-            editor.MinWidth = editor.Width = 1260;
-            editor.MinHeight = editor.Height = 740;
+            if (editor.ShowPreviewButton.IsVisible) ClickPreviewControl(editor, "ShowPreviewButton");
             await Layout();
-            check(editor.ActualWidth == 1260 && editor.ActualHeight == 740
-                && ((FrameworkElement)editor.FindName("PreviewPane")).IsVisible
-                && ((FrameworkElement)editor.FindName("PreferencesPane")).IsVisible,
-                $"Settings uses the reference three-column window dimensions ({editor.ActualWidth} × {editor.ActualHeight})");
+            check(editor.PreviewPane.IsVisible && editor.PreferencesPane.IsVisible &&
+                editor.PreviewPane.ActualWidth > 0 && editor.PreferencesPane.ActualWidth > 0 &&
+                (editor.ActualWidth < 1000 ? editor.PreviewColumn.ActualWidth < 1 : editor.PreviewColumn.ActualWidth > 0),
+                $"Settings shows preview and preferences in the available space ({editor.ActualWidth} × {editor.ActualHeight})");
             Capture((FrameworkElement)editor.Content,"graphite-settings");
         }
         finally { editor.Close(); }

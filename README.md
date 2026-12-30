@@ -2,7 +2,7 @@
 
 Sutra Island is a Windows desktop companion: a compact, always-on-top island that expands into media controls, system information, timers, and other live activities. It also includes Sutra Assistant and a searchable command palette.
 
-Built with C#, WPF, and .NET 10. The current source version is **1.12.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
+Built with C#, WPF, and .NET 10. The current source version is **2.0.0**. See [release notes](RELEASE_NOTES.md) for changes, [Sutra Assistant](Q.md) for provider setup and privacy details, and [Sutra Flow](SUTRA_FLOW.md) for dictation.
 
 ![Graphite island with fixture media](media/graphite-island.png)
 
@@ -12,7 +12,7 @@ The screenshots show the native interface with illustrative verification data. S
 
 The floating island starts as a 230 × 44 pill. To change shape, open **Settings → Appearance → Shape presets**. **Balanced** restores the taller 230 × 62 layout. Upgrades preserve custom dimensions and Mac notch mode.
 
-Choose **Settings → Appearance → Theme → OLED** for a pure black compact Island. **Appearance → Colors → Album backdrop** softly blurs the current cover behind the expanded player. Turn it off for pure black in both sizes. New installs enable the backdrop by default. Saved preferences carry over. If the player has no artwork, the title and controls use the full media column.
+Choose **Settings → Appearance → Theme → OLED** and disable **Album backdrop** for pure black in both sizes. With the backdrop on, adjust its intensity to blend the colors of the current cover into the compact and expanded player. New installs enable the backdrop by default. Saved preferences carry over. If the player has no artwork, the title and controls use the full media column.
 
 In Sutra Assistant chat without screen capture, try “Increase volume to 6% and then unpause.” You can chain up to five controls. If a step fails, the reply shows what ran and what was skipped.
 
@@ -30,7 +30,7 @@ To set a timer, enter the hours, minutes, and seconds and press **Enter**. The d
 - **Command palette:** open with `Ctrl+Alt+K` by default to search commands and settings, control media and timers, calculate, convert units, and solve single-variable linear equations. For example, `3x+44x=1253` shows a copyable solution; nonlinear equations and systems of equations are not supported. Press Enter on a result to copy it. Use Up on an empty query to recall a previously run command.
 - **Customization:** choose visible activities, appearance, position, keyboard shortcuts, and reduced-motion behavior in Settings.
 - **Google search:** type `google <query>` in the command palette to open the results in your default browser. Language, SafeSearch, and empty-query behavior are under Settings → Advanced.
-- **Wake phrase training:** use the mascot-led setup to record five local “Hey Sutra” examples under Settings → Sutra Assistant. Matching examples are kept during training while you repeat any outliers. Training works with the installed Whisper model or Windows speech fallback; recordings are never saved. After training, say the phrase, pause for the listening dots, then ask your question.
+- **Wake phrase training** is optional at step 5 of Setup. Select **Start training** and say “Hey Sutra” five times, pausing between prompts. **Show samples** displays temporary microphone levels and matching examples. Only the voice profile is saved on this PC. Training works with local Whisper or Windows speech and leaves background listening up to you. You can skip this step and train later in Settings → Sutra Assistant.
 - **Screenshot history:** copied captures appear in Island clipboard history for the current app session. Choose whether to retain them and the capture limit under Settings → Advanced.
 
 ## Open Windows apps and Settings

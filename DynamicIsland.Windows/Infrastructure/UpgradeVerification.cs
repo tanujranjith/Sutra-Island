@@ -56,6 +56,65 @@ internal static partial class UpgradeVerification
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
         void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_QUOTES") == "1")
+        {
+            // Use persistent presentation so snapshots never depend on wall-clock timing.
+            settings.ExpandOnHover = false;
+            settings.AutoHideFullscreen = false;
+            settings.ShowRamInCompact = true;
+            settings.Theme = ThemeMode.OLED;
+            settings.QuoteRotation = QuoteRotation.Static;
+            settings.QuotePlacement = QuotePlacement.Both;
+            settings.IslandWidth = 360;
+            settings.IslandHeight = 44;
+            settings.QuotesText = "Look up. | Ada";
+            vm.IsExpanded = false;
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Capture("quote-roll");
+            Check(window.QuoteRoll.IsVisible && !window.QuoteShelf.IsVisible && window.CompactStatusLane.IsVisible
+                && window.CompactMediaSlot.Opacity == 0 && window.QuoteRollText.Text == "Look up.",
+                "A fitting quote uses the left slot and leaves status visible");
+
+            settings.IslandWidth = 72;
+            settings.IslandHeight = 38;
+            settings.QuoteSize = 160;
+            settings.QuotesText = string.Concat(Enumerable.Repeat("Watch the last light before the street turns blue. ", 20)) + "| Ada";
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Capture("quote-shelf");
+            var preview = window.QuoteScroller.ActualHeight;
+            Check(!window.QuoteRoll.IsVisible && window.QuoteShelf.IsVisible && window.QuoteToggle.IsVisible
+                && window.QuoteByline.Text == "— Ada" && window.CompactMediaSlot.Opacity == 1
+                && preview > 0 && preview <= window.QuoteProseText.LineHeight * 4 + 1,
+                "Narrow Island opens a bounded preview with attribution");
+            window.QuoteToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Capture("quote-reading");
+            Check(window.QuoteScroller.ActualHeight > preview && window.QuoteScroller.ScrollableHeight > 0
+                && window.QuoteToggleLabel.Text == "Show less", "The entire quote can be read");
+            window.QuoteToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Capture("quote-folded");
+            Check(Math.Abs(window.QuoteScroller.ActualHeight - preview) < 1, "Show less restores the preview");
+
+            settings.IslandWidth = 230;
+            settings.QuoteSize = 100;
+            vm.IsExpanded = true;
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Capture("quote-dashboard");
+            Check(window.QuoteShelf.IsVisible && !window.QuoteRoll.IsVisible
+                && window.QuoteShelf.Margin.Top + 2 >= window.ExpandedViewport.ActualHeight,
+                "The expanded quote sits below the dashboard");
+            vm.SetQuoteObscured(true);
+            await Capture("quote-interrupted");
+            Check(!window.QuoteRoll.IsVisible && !window.QuoteShelf.IsVisible,
+                "An intervening activity clears both quote surfaces");
+            bindingLog.Flush();
+            File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
+            window.Close();
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_FLOW") == "1")
         {
             var oldFlowSettings = new AppSettings { SchemaVersion = 17, FlowDoubleTap = false, FlowEditKey = "Ctrl+Shift+W" };
@@ -127,8 +186,18 @@ internal static partial class UpgradeVerification
             Check(accept.ActualWidth > 95 && accept.ActualHeight >= 30, "Confirmation action fits");
             accept.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Check(await decision.WaitAsync(TimeSpan.FromSeconds(2)) == "Apply", "Review resolves on click");
+            var original = string.Join("\n", Enumerable.Repeat("Original sentence.", 40));
+            var cleanup = flow.ReviewAsync("Cleaned up.", "Cleanup", CancellationToken.None, original);
+            await Snapshot("cleanup");
+            var useOriginal = (System.Windows.Controls.Button)window.FindName("FlowUseOriginal");
+            Check(useOriginal.IsVisible && !useOriginal.Focusable, "Cleanup offers non-activating original insertion");
+            Check(((TextBlock)window.FindName("FlowOriginal")).ActualHeight > 60 &&
+                ((ScrollViewer)window.FindName("FlowScroll")).ScrollableHeight > 0, "Original transcription scrolls in full");
+            useOriginal.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Check(await cleanup.WaitAsync(TimeSpan.FromSeconds(2)) == "Original", "Original insertion resolves explicitly");
             var draft = flow.ReviewAsync(string.Join("\n", Enumerable.Repeat("A line of a longer draft.", 55)), "Write", CancellationToken.None);
             await Snapshot("write");
+            Check(!useOriginal.IsVisible, "Drafting cannot insert the unprocessed instruction");
             Check(((ScrollViewer)window.FindName("FlowScroll")).ScrollableHeight > 0, "Long writing scrolls");
             flow.ResolveReview("Cancel");
             Check(await draft == "Cancel", "Cancel returns without applying");
@@ -301,6 +370,89 @@ internal static partial class UpgradeVerification
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_WORKSPACE") == "1")
         {
             await VerifyWorkspaceAsync(window, settingsService, Check, output);
+            settings.AutoHideFullscreen = settings.ExpandOnHover = false;
+            settings.ShowMedia = settings.ShowPrivacyIndicators = settings.ShowNextMeeting = true;
+            settings.IslandWidth = 260;
+            settings.IslandVisualMode = IslandVisualMode.Apple;
+            vm.ApplySettings();
+            window.ApplySettings();
+            vm.IsExpanded = false;
+            Invoke("OnPrivacyChanged", null, new PrivacySensorState(["Camera fixture"], ["Mic fixture"]));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(window.CameraSensor.IsVisible && window.MicSensor.IsVisible && vm.CameraDetail.Contains("Camera fixture") &&
+                vm.MicDetail.Contains("Mic fixture"), "Inline camera and microphone indicators attribute active sensors");
+            Invoke("OnPrivacyChanged", null, PrivacySensorState.None);
+            Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddHours(1), ""));
+            Check(!vm.MeetingDue, "Later appointments stay out of the activity row");
+            Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddMinutes(4), ""));
+            Check(vm.MeetingDue, "An imminent meeting activates the meeting orb");
+            Invoke("OnMeetingChanged", null, new MeetingInfo("Planning", DateTimeOffset.Now.AddHours(-2), ""));
+            Check(!vm.MeetingDue, "Ended meetings are removed");
+            Invoke("OnMediaChanged", null, MediaInfo.Empty);
+            window.ToggleFromShortcut();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var dashboard = window.GraphiteDeck;
+            Check(vm.IsExpanded && dashboard.Actions.Children.Count == 4, "Idle dashboard opens with four actions");
+            Invoke("OnMediaChanged", null, new MediaInfo { Title="Paused fixture", SourceAppName="Player", PlaybackState=MediaPlaybackState.Paused });
+            Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Fixture") { Hours=["10:00 20°","11:00 21°"] });
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(dashboard.MediaPane.IsVisible && !dashboard.QuickPanel.IsVisible, "Paused sessions retain the player");
+            settings.AlbumBackdrop = true;
+            settings.AlbumBackdropIntensity = 80;
+            vm.ApplySettings();
+            using (var art = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/settings-preview-backdrop.png"))!.Stream)
+            using (var imageBuffer = new MemoryStream())
+            {
+                art.CopyTo(imageBuffer);
+                Invoke("OnMediaChanged", null, vm.Media with { Artwork = imageBuffer.ToArray() });
+            }
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(vm.AlbumWash != null && window.MediaBackdrop.IsVisible && !window.CompactWash.IsVisible,"Album colors fill the expanded player");
+            vm.IsExpanded = false;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(window.CompactWash.IsVisible && window.CompactWash.Source==vm.AlbumWash,"Compact mode uses the same blurred colors");
+            settings.AlbumBackdrop = false;
+            vm.ApplySettings();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(!window.CompactWash.IsVisible,"Disabling album colors clears the compact background");
+            vm.IsExpanded = true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(!window.MediaBackdrop.IsVisible,"Disabling album colors clears the expanded background");
+            foreach (var panel in new[] { "Performance", "World clocks", "Battery", "Sources", "Weather" })
+            {
+                dashboard.Open(panel);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Check(dashboard.HasDrawer && dashboard.Strip.Children.Count >= (panel=="Weather" ? 3 : 1), $"The {panel} drawer has live content");
+                dashboard.CloseDrawer();
+            }
+            window.ToggleFromShortcut();
+            using var themeClient = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
+            var themeEditor = new SettingsViewModel(settings, settingsService, new StartupService(log), vm.ApplySettings,
+                () => { }, () => { }, secrets, registry, new CodexAccountCoordinator(themeClient.Client, log));
+            var appearanceWindow = new SettingsWindow(themeEditor,vm,window) { Opacity = 0, ShowActivated = false };
+            appearanceWindow.Show();
+            themeEditor.AlbumBackdropIntensity = 37;
+            await themeEditor.SaveAppearanceAsync("Forest");
+            var storedTheme = (await settingsService.LoadAsync()).SavedThemes.Single(t => t.Name == "Forest");
+            Check(storedTheme.Intensity == 37, "A custom appearance survives reloading settings");
+            themeEditor.AlbumBackdropIntensity = 10;
+            themeEditor.ApplyAppearance(storedTheme);
+            Check(themeEditor.AlbumBackdropIntensity == 37, "Applying an appearance restores album intensity");
+            await themeEditor.DeleteAppearanceAsync(storedTheme);
+            Check(!(await settingsService.LoadAsync()).SavedThemes.Any(t => t.Name == "Forest"), "Removing a saved theme persists");
+            appearanceWindow.Close();
+            window.AdjustPlacement();
+            Check(window.PlacementEditor.IsVisible && window.PlacementEditor.Width==settings.IslandWidth, "Placement opens at the current size");
+            window.PlacementDone(window,new RoutedEventArgs());
+            Check(!window.PlacementEditor.IsVisible, "Done dismisses placement");
+            var markup = new ScreenshotPreview(_=>{});
+            var blank = System.Windows.Media.Imaging.BitmapSource.Create(120,80,96,96,System.Windows.Media.PixelFormats.Bgra32,null,new byte[120*80*4],480);
+            markup.SetImage(blank);
+            markup.AddArrow(new System.Windows.Point(12,10),new System.Windows.Point(72,49));
+            Check(markup.AnnotationCanvas.Strokes.Count==1 && markup.RenderImage()!=blank,"Drawing an arrow changes the captured image");
+            markup.Undo();
+            Check(markup.RenderImage()==blank,"Undo restores the original screenshot");
+            markup.Close();
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
             window.Close();

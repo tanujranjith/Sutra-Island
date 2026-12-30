@@ -187,7 +187,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
                 if (_islandViewModel is not null && _qScreen is not null)
                     OpenStandardChat();
             },
-            Recenter, SaveAndApplyAsync, ShutdownApplication, ToggleFocus,
+            Recenter, SaveAndApplyAsync, QuitFromTray, ToggleFocus,
             () => _settings?.FocusModeEnabled ?? false);
         _log.Info("System tray icon initialized");
 
@@ -419,9 +419,9 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
 
     public async Task ShowWelcomeAsync(Window? owner = null)
     {
-        if (_settings is null || _settingsService is null || _islandViewModel is null || _islandWindow is null) return;
+        if (_settingsViewModel is null || _settings is null || _settingsService is null || _islandViewModel is null || _islandWindow is null) return;
         if (_welcomeWindow is { IsVisible: true }) { _welcomeWindow.Activate(); return; }
-        var welcome = new WelcomeWindow(_settings, _islandViewModel, _islandWindow, _flow);
+        var welcome = new WelcomeWindow(_settings, _islandViewModel, _islandWindow, _flow, _settingsViewModel);
         _welcomeWindow = welcome;
         if (owner is { IsVisible: true }) { welcome.Owner = owner; welcome.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -804,6 +804,12 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         Resources[key] = brush;
     }
 
+    internal async Task BackupBeforeRollbackAsync()
+    {
+        await _settingsService!.SaveConfirmedAsync(_settings!);
+        IslandRollback.BackupPreferences("before-rollback-to-1.12.0");
+    }
+
     internal void RestartForUpdate()
     {
         _log?.Info($"Island closing for update: pid={Environment.ProcessId}, exe={Environment.ProcessPath}");
@@ -817,6 +823,13 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         }
     }
     internal void LogUpdateFailure(Exception ex) => _log?.Error("Island update failed", ex);
+
+    private async void QuitFromTray()
+    {
+        if (_isShuttingDown) return;
+        try { if (_islandWindow is { IsVisible: true } island) await island.PlayPointMotion(false); }
+        finally { ShutdownApplication(); }
+    }
 
     private void ShutdownApplication()
     {

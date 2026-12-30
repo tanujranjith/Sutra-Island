@@ -1,3 +1,29 @@
+# Sutra Island v2.0.0
+
+## The Island and your desktop
+
+- Try **Appearance** in Settings to compare compact and expanded layouts, adjust album color intensity, save a theme, or test it on the desktop. Choose OLED and turn off the album backdrop for solid black.
+- Open the expanded Island to reach quick actions when nothing is playing. Drag a replacement onto a slot with the pencil button. Paused tracks keep their playback controls. Long media captions stay on a single line.
+- Click the volume readout to adjust master and app levels. Use the output arrow to change devices. Click the artist to change source, or drag the timeline to seek.
+- Click a status area or open the **…** menu to see performance, battery, clocks, saved Wi-Fi profiles and hourly weather. Some panels require Windows permissions, compatible devices or a configured city.
+- In fullscreen mode, hover at the top center or use your expand shortcut. Volume changes briefly show the level. Choose clocks or synchronized playback controls for additional displays.
+- View overlapping activities in a stack or a row. Open a running timer, check a meeting within ten minutes of its start, or review notifications. Compact camera and microphone indicators show the apps Windows reports.
+
+## Workflow
+
+- Select **Adjust size and position** from the expanded menu to move and resize the Island. Use **Ctrl+Alt+S** to capture a region and mark it with arrows, text, pen or blur.
+- Use the workspace menu to preview tray files, review transfers and capture notes. Dismiss an unfinished note and return to its draft. Clipboard previews and copy confirmations are built in.
+- Set up local voice training during setup. Sutra Flow supports hold-to-talk, hands-free capture and editing by voice.
+- Update progress, retry and restart controls are available in the Island. A connection indicator lets you retry while offline.
+
+## Update and recovery
+
+Choose **Settings → Advanced → Updates → Check for updates**, then install and restart. For a fresh installation use **Sutra-Island-Setup-v2.0.0-win-x64.exe**.
+
+To switch back, choose **Settings → Advanced → Updates → Roll back to 1.12.0**. Sutra checks the cached program or downloads a verified copy. Internet access is required if the cache is unavailable. Settings snapshots are kept under `%LOCALAPPDATA%\DynamicIsland.Windows\Recovery`. Rolling back changes the app version and keeps your current data. Version 1.12.0 may ignore or drop preferences introduced in 2.0.
+
+---
+
 # Sutra Island v1.12.0
 
 ## Adaptive album blur

@@ -120,6 +120,14 @@ internal static partial class UpgradeVerification
                 "Timer reduced motion: closing settles immediately");
             check(host.UseLayoutRounding && host.SnapsToDevicePixels && ReferenceEquals(host.Clip, stableClip),
                 "Timer reduced motion: retains pixel alignment and the reusable clip");
+            orb.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount)
+                { RoutedEvent = UIElement.MouseEnterEvent });
+            window.UpdateLayout();
+            check(window.TimerPeek.IsVisible && window.PeekControls.IsHitTestVisible && !vm.TimerEditorOpen,
+                "Reduced-motion hover reveals timer controls without opening the editor");
+            window.TimerPeek.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount)
+                { RoutedEvent = UIElement.MouseLeaveEvent });
+            check(!window.TimerPeek.IsVisible && orb.Opacity == 1, "Leaving restores the detached timer");
         }
         finally
         {

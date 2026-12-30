@@ -48,7 +48,7 @@ public sealed partial class FlowController
             _hook.AcceptReview = () => decision.TrySetResult(proposal.Confirmation);
             var result = await decision.Task;
             // Never type into the destination while a physical confirm chord is down.
-            if (result == "Apply")
+            if (result is "Apply" or "Original")
             {
                 for (var i = 0; i < 100 && (GetAsyncKeyState(0x11) < 0 || GetAsyncKeyState(0x0D) < 0); i++)
                     await Task.Delay(20, token);

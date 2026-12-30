@@ -102,6 +102,12 @@ internal static partial class UpgradeVerification
             check(editorVm.WakeTrainingStatus.Contains("No voice training yet")
                 && FeatureLogicalDescendants(editor).OfType<TextBlock>().Any(text => text.Text == editorVm.WakeTrainingStatus),
                 "The training section clearly explains that no voice has been enrolled");
+            var trainingSteps = Bound<WakeTrainingSteps>(WakeTrainingSteps.AcceptedCountProperty, nameof(SettingsViewModel.WakeTrainingAcceptedCount));
+            var enableWake = (Button)editor.FindName("EnableTrainedWake");
+            var originalWakePreference = editorVm.WakeListeningEnabled;
+            check(trainingSteps is { AcceptedCount: 0, Listening: false, Retry: false, Level: 0 }
+                && !enableWake.IsVisible,
+                "An empty profile starts with no matches, no microphone activity and no completion action");
             editor.OpenSearch(nameof(SettingsViewModel.TrainWakeCommand)); await Layout();
             check(editorVm.SelectedSectionKey == "q" && trainingButtons.Single(button => button.Command == editorVm.TrainWakeCommand).IsVisible,
                 "Settings search opens the training action in the assistant section");
@@ -131,6 +137,10 @@ internal static partial class UpgradeVerification
                     && editorVm.TrainWakeCommand.CanExecute(null) && editorVm.ResetWakeTrainingCommand.CanExecute(null)
                     && !editorVm.CancelWakeTrainingCommand.CanExecute(null),
                     "Settings recognizes new saved training and enables retraining and reset without microphone input");
+                check(trainingSteps.AcceptedCount == WakeDetectionPolicy.RequiredSamples
+                    && editorVm.WakeListeningEnabled == originalWakePreference
+                    && enableWake.IsVisible == !originalWakePreference,
+                    "All matches appear after training without changing the user's wake listening preference");
                 syntheticProfile.Version = 1;
                 await persistence.SaveAsync(vm.Settings);
                 check((await persistence.LoadAsync()).WakeVoiceProfile is { Version: 1, IsValid: true },

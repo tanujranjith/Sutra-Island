@@ -60,7 +60,10 @@ internal static partial class UpgradeVerification
         dismiss.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         check(!vm.ShowNotification, "Click: keyboard/button activation dismisses the focused notification");
         vm.InteractionProtected = false; Invoke("PumpNotifications");
-        check(vm.ShowNotification && vm.NotificationTitle == next.Title, "Click: a genuinely new queued notification appears after dismissal");
+        check(!vm.ShowNotification && vm.UnseenCount == 1 && vm.NotificationHistory.Any(item => item.Title == next.Title),
+            "Click: the second arrival remains in the inbox without replaying the banner");
+        vm.ClearNotificationHistoryCommand.Execute(null);
+        Invoke("OnNotificationBatch", null, new NotificationInfo[] { first with { Id = 8102, Title = "Timer interruption" } });
         vm.TimerEditorOpen = true;
         check(!vm.ShowNotification, "Click: opening the timer editor still suppresses ordinary banners");
         vm.TimerEditorOpen = false;

@@ -69,7 +69,7 @@ internal static class IslandUpdateService
         throw new InvalidDataException("The latest Island release does not have a verifiable Windows update yet.");
     }
 
-    internal static async Task PrepareRestartAsync(IslandUpdate update, IProgress<int> progress)
+    internal static async Task<StagedUpdate> StageAsync(IslandUpdate update, IProgress<int> progress)
     {
         var target = Environment.ProcessPath ?? throw new InvalidOperationException("Island's executable path is unavailable.");
         if (Path.GetFileNameWithoutExtension(target).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
@@ -83,7 +83,39 @@ internal static class IslandUpdateService
 
         try
         {
-            await DownloadAsync(update, download, progress).ConfigureAwait(false);
+            if (ReferenceEquals(update, IslandRollback.Previous) &&
+                await IslandRollback.TryStageLocalAsync(download).ConfigureAwait(false))
+                progress.Report(100);
+            else
+                await DownloadAsync(update, download, progress).ConfigureAwait(false);
+            return new StagedUpdate(update, token, stage, download);
+        }
+        catch
+        {
+            CleanStage(stage);
+            throw;
+        }
+    }
+
+    internal sealed class StagedUpdate(IslandUpdate update, Guid token, string stage, string download) : IDisposable
+    {
+        private bool _consumed;
+
+        public void Dispose()
+        {
+            if (!_consumed) CleanStage(stage);
+            _consumed = true;
+        }
+
+        internal async Task RestartAsync()
+        {
+            ObjectDisposedException.ThrowIf(_consumed, this);
+            // Later may leave the file on disk for hours. Hold a read lock
+            // from the second digest check until Windows loads the helper.
+            using var file = new FileStream(download, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+            if (file.Length != update.Size ||
+                !CryptographicOperations.FixedTimeEquals(await SHA256.HashDataAsync(file).ConfigureAwait(false), update.Sha256))
+                throw new InvalidDataException("The saved update changed. Download it again.");
             using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, ReadyEventName(token));
             using var approval = new EventWaitHandle(false, EventResetMode.ManualReset, ApprovalEventName(token));
             using var helper = Start(download, useShell: false, ApplyArgument, Environment.ProcessId.ToString(), token.ToString("N"), ApprovalArgument);
@@ -112,11 +144,7 @@ internal static class IslandUpdateService
                 throw new UpdateHandoffException("Island is still running. Try again or download the installer from the GitHub release page.");
             }
             approval.Set();
-        }
-        catch
-        {
-            CleanStage(stage);
-            throw;
+            _consumed = true; // The helper now owns cleanup.
         }
     }
 
@@ -207,6 +235,7 @@ internal static class IslandUpdateService
             parent.Dispose();
             // Copy the large executable files after the handoff. A slow disk or
             // scan cannot delay the ready signal on a previous version of Island.
+            IslandRollback.BackupPreferences($"before-update-to-{CurrentVersion.ToString(3)}");
             var pending = Path.Combine(stage, "replacement.exe");
             File.Copy(download, pending);
             backup = Path.Combine(stage, "previous.exe");
@@ -215,6 +244,7 @@ internal static class IslandUpdateService
             log.Info($"Island update replaced executable: {target}");
             using var startup = new EventWaitHandle(false, EventResetMode.ManualReset, StartupEventName(token));
             StartAndConfirmUpdate(target, token, startup, log);
+            IslandRollback.KeepPreviousApp(backup, log);
             // The new app removes the staging folder after this helper has exited.
             // Until startup succeeds, only the helper is allowed to remove the rollback copy.
             CleanStage(stage, removeBackup: true);

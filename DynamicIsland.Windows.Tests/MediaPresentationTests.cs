@@ -96,4 +96,34 @@ public class MediaPresentationTests
         var curr = Base with { CanSeek = false };
         Assert.True(MediaPresentation.HasPresentationChanged(prev, curr));
     }
+
+    [Fact]
+    public void MultilineVideoCaptionCannotAddRowsToPlayer()
+    {
+        const string raw = "  First line.\r\n\r\nA very long post\n\nHis answer:\u2028Next paragraph.  ";
+        var media = Base with { Title = raw, Artist = "Channel\u2029Name", SourceAppName = "Microsoft\tEdge" };
+        Assert.Equal("First line. A very long post His answer: Next paragraph.", media.DisplayTitle);
+        Assert.Equal("Microsoft Edge  |  Channel Name", media.DisplayArtist);
+        Assert.Equal(raw, media.Title);
+    }
+
+    [Fact]
+    public void BlankTitleUsesSingleLineSourceAndOmitsEmptyArtist()
+    {
+        var media = Base with { Title = "\r\n", SourceAppName = "Web\u0085Player", Artist = "\t" };
+        Assert.Equal("Web Player", media.DisplayTitle);
+        Assert.Equal("Web Player", media.DisplayArtist);
+    }
+
+    [Theory]
+    [InlineData("🎧")]
+    [InlineData("e\u0301")]
+    [InlineData("👩‍💻")]
+    public void OversizeCaptionIsBoundedWithoutSplittingGraphemes(string cluster)
+    {
+        string prefix = new('x', 510);
+        var media = Base with { Title = prefix + cluster + new string('x', 10000) };
+        Assert.Equal(prefix + "…", media.DisplayTitle);
+        Assert.Equal(cluster, (media with { Title = cluster }).DisplayTitle);
+    }
 }

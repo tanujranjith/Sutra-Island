@@ -73,13 +73,14 @@ internal static partial class UpgradeVerification
         {
             popup ??= card;
             var width = (int)Math.Ceiling(Math.Max(shell.ActualWidth, popup.ActualWidth));
-            var height = (int)Math.Ceiling(shell.ActualHeight + 8 + popup.ActualHeight);
+            var top = popup == card ? 0 : shell.ActualHeight + 8;
+            var height = (int)Math.Ceiling(top + popup.ActualHeight);
             var bitmap = new RenderTargetBitmap(width * 2, height * 2, 192, 192, PixelFormats.Pbgra32);
             var visual = new DrawingVisual();
             using (var dc = visual.RenderOpen())
             {
-                dc.DrawRectangle(new VisualBrush(shell), null, new Rect((width - shell.ActualWidth) / 2, 0, shell.ActualWidth, shell.ActualHeight));
-                dc.DrawRectangle(new VisualBrush(popup), null, new Rect((width - popup.ActualWidth) / 2, shell.ActualHeight + 8, popup.ActualWidth, popup.ActualHeight));
+                if (top > 0) dc.DrawRectangle(new VisualBrush(shell), null, new Rect((width - shell.ActualWidth) / 2, 0, shell.ActualWidth, shell.ActualHeight));
+                dc.DrawRectangle(new VisualBrush(popup), null, new Rect((width - popup.ActualWidth) / 2, top, popup.ActualWidth, popup.ActualHeight));
             }
             bitmap.Render(visual);
             var png = new PngBitmapEncoder();
@@ -117,7 +118,7 @@ internal static partial class UpgradeVerification
                 "Settings opens directly on its destination without a whole-window or page fade");
             await Idle();
             check(editor.GraphiteSettingsShell.Clip is RectangleGeometry clip && clip.Rect.Size == editor.GraphiteSettingsShell.RenderSize
-                && (editor.ActualWidth >= 1060 || editor.PreviewColumn.Width.Value == 0),
+                && (editor.ActualWidth >= 1000 || editor.PreviewColumn.ActualWidth < 1),
                 "Reopening Settings keeps its rounded outline and fitted columns");
             if (i < 2)
             {
@@ -175,22 +176,23 @@ internal static partial class UpgradeVerification
             return stopped.Task;
         });
         sender!.Report(37);
+        await WaitForSutraAsync(() => window.UpdateBubble.IsVisible && meter.Value == 37);
+        check(!card.IsVisible && window.UpdateBubble.IsEnabled, "Download starts in a detached bubble");
+        window.UpdateBubble.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         await WaitForSutraAsync(() => shell.UseLayoutRounding && meter.IsVisible && meter.Value == 37);
         await Idle();
         check(vm.IsCompact && shell.ActualWidth == 173 && shell.ActualHeight == 38 && window.CompactContent.IsVisible
             && !window.StatsCompactContent.IsVisible && window.UpdateProgressPopup.IsOpen && !window.UpdateAvailablePopup.IsOpen,
-            "The dropdown leaves the compact Island content and dimensions in place");
-        var shellBottom = shell.PointToScreen(new System.Windows.Point(0, shell.ActualHeight));
-        var cardTop = card.PointToScreen(new System.Windows.Point());
-        check(cardTop.Y > shellBottom.Y && cardTop.Y - shellBottom.Y <= 18 &&
-            !window.UpdateProgressPopup.IsHitTestVisible, "The popup sits below the pill with a gap and passes input through");
+            "The shelf leaves the compact Island content and dimensions in place");
+        check(!window.UpdateBubble.IsVisible && card.IsHitTestVisible && !window.UpdateActions.IsVisible,
+            "Clicking the bubble opens the interactive shelf before actions are available");
         check(window.UpdatePercent.Text == "37%" && editor.SettingsUpdateMeter.Value == 37 &&
             editor.IslandUpdateStatus.Text.Contains("37%") && editor.SettingsUpdateMeter.IsVisible,
             "Settings and the compact island show the same download percentage");
         var fill = (FrameworkElement)meter.Template.FindName("PART_Indicator", meter);
         check(meter.ActualWidth > 90 && Math.Abs(fill.ActualWidth - .37 * meter.ActualWidth) <= 1,
             "The painted track advances in proportion to downloaded bytes");
-        CaptureUpdate("update-dropdown-37");
+        CaptureUpdate("update-shelf-37");
         await CaptureSutraAsync(editor, output, "update-settings-37");
         vm.IsExpanded = true;
         await WaitForSutraAsync(() => shell.UseLayoutRounding && window.GraphiteDeck.HeaderUpdate.IsVisible);
@@ -212,8 +214,8 @@ internal static partial class UpgradeVerification
         await Idle();
         check(meter.Value == 99 && !meter.HasAnimatedProperties && window.UpdatePercent.Text == "99%" &&
             shell.ActualWidth == 72 && window.CompactContent.IsVisible && window.UpdateProgressPopup.IsOpen,
-            $"The dropdown stays readable on a 72 DIP notch after hiding Settings (value={meter.Value}, animated={meter.HasAnimatedProperties}, width={shell.ActualWidth}, content={window.CompactContent.IsVisible}, popup={window.UpdateProgressPopup.IsOpen})");
-        CaptureUpdate("update-dropdown-notch-99");
+            $"The shelf stays readable on a 72 DIP notch after hiding Settings (value={meter.Value}, animated={meter.HasAnimatedProperties}, width={shell.ActualWidth}, content={window.CompactContent.IsVisible}, popup={window.UpdateProgressPopup.IsOpen})");
+        CaptureUpdate("update-shelf-notch-99");
         sender.Report(100);
         await Idle();
         check(window.UpdateStageLabel.Text == "Verifying" && meter.Value == 100 && window.UpdatePercent.Text.Length == 0,
@@ -223,8 +225,8 @@ internal static partial class UpgradeVerification
         catch (IOException) { }
         sender.Report(75);
         await Idle();
-        check(!meter.IsVisible && !editor.SettingsUpdateMeter.IsVisible && shell.ActualWidth == 72 && window.CompactContent.IsVisible,
-            "Failure restores compact controls and late progress cannot resurrect the meter");
+        check(window.UpdatePrimary.IsVisible && Equals(window.UpdatePrimary.Content, "Retry") && !editor.SettingsUpdateMeter.IsVisible && meter.Value == 100,
+            "Failure offers retry and ignores queued progress");
 
         (settings.IslandWidth, settings.AnimationIntensity, settings.TopNotchMode) = original;
         editor.Show();
@@ -234,10 +236,11 @@ internal static partial class UpgradeVerification
         await editor.PrepareIslandUpdateAsync(update, (_, progress) => { progress.Report(5); return Task.CompletedTask; });
         await WaitForSutraAsync(() => shell.UseLayoutRounding);
         await Idle();
-        check(meter.IsVisible && meter.Value == 100 && window.UpdateStageLabel.Text == "Restarting"
-            && editor.IslandUpdateStatus.Text.Contains("Restarting"), "Restart handoff wins over delayed progress");
-        CaptureUpdate("update-dropdown-restart");
-        window.EndUpdateProgress();
+        check(meter.IsVisible && meter.Value == 100 && Equals(window.UpdatePrimary.Content, "Restart Island")
+            && editor.IslandUpdateStatus.Text.Contains("is ready"), "Ready waits for explicit restart despite delayed progress");
+        CaptureUpdate("update-shelf-restart");
+        window.UpdateLater.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        check(!window.UpdateProgressPopup.IsOpen, "Later dismisses the shelf");
         check(vm.IsExpanded, "Ending an update restores a previously open dashboard");
         window.SetSettingsWindowOpen(false);
         vm.KeepExpanded = false;

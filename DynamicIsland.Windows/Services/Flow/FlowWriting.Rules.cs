@@ -3,6 +3,21 @@ namespace DynamicIsland.Windows.Services.Flow;
 
 internal static partial class FlowWriting
 {
+    internal static bool PreviewEnabled(string mode, bool hold, bool? handsFree, bool writing) => mode switch
+    {
+        "Hands-free" => handsFree ?? hold,
+        "Edit" or "Write" or "Writing" => writing,
+        _ => hold
+    };
+
+    // Only cleanup review offers a choice of texts. Fail closed on dismiss or stale commands.
+    internal static string ChooseCleanup(string decision, string original, string cleaned) => decision switch
+    {
+        "Apply" => cleaned,
+        "Original" => original,
+        _ => throw new OperationCanceledException()
+    };
+
     internal static IEnumerable<(string Key,string Value)> Pairs(string? lines) =>
         (lines ?? "").Split('\n').Select(l => l.Split('=',2,StringSplitOptions.TrimEntries))
         .Where(p => p.Length==2 && p[0].Length>0 && p[1].Length>0)
