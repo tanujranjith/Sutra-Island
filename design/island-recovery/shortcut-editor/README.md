@@ -1,5 +1,5 @@
 # Editing quick actions
-Three motion studies for the approved idle layout B. Each replaces Dictate with Capture. Selection pending.
+Three motion studies for the approved idle layout B. Each replaces Dictate with Capture. Approved C · Drag from drawer. A and B are archived alternatives.
 ## A · Inline swap
 ![Inline swap](A-Swap.gif)
 ## B · Grid
