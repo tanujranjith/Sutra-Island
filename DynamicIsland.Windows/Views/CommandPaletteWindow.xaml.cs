@@ -130,7 +130,7 @@ public partial class CommandPaletteWindow : Window
             {
                 System.Windows.Clipboard.SetText(value);
                 RememberAnswer(value);
-                _viewModel.ReportCalculationCopied();
+                if (_viewModel.Suggestions.Count>1) _viewModel.ReportCalculationCopied();
             }
             catch
             {

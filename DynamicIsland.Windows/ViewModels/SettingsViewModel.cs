@@ -513,6 +513,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public Array NotificationFilterOptions => Enum.GetValues<NotificationFilter>();
     public NotificationFilter NotificationFilterMode { get => _settings.NotificationFilterMode; set => Set(v => _settings.NotificationFilterMode = v, value); }
     public string NotificationAppFilter { get => _settings.NotificationAppFilter; set => Set(v => _settings.NotificationAppFilter = v ?? "", value); }
+    public bool ShowObsRecording { get=>_settings.ShowObsRecording; set=>Set(v=>_settings.ShowObsRecording=v,value); }
     public bool ShowPrivacyIndicators { get => _settings.ShowPrivacyIndicators; set => Set(v => _settings.ShowPrivacyIndicators = v, value); }
     public bool QEnabled { get => _settings.QEnabled; set => Set(v => _settings.QEnabled = v, value); }
     private QActivationShortcuts ActivationKeys => QActivationPolicy.Resolve(_settings.QActivationKeys, _settings.QActivationHotkey);

@@ -222,7 +222,7 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         _calendar = new CalendarService(_log);
         _notifications = new NotificationListenerService(_log);
         _notificationHistory = new NotificationHistoryService(_log);
-        _privacy = new PrivacySensorService(_log);
+        _privacy = new PrivacySensorService(_log) { MonitorRecording=()=>_settings.ShowPrivacyIndicators && _settings.ShowObsRecording };
         _clipboard = new ClipboardService(_log);
         _clipboard.ConfigureScreenshotHistory(_settings.RememberIslandScreenshots, _settings.IslandScreenshotHistoryLimit);
         _qScreen = new ScreenContextService(_log);

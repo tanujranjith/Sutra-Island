@@ -407,6 +407,14 @@ internal static partial class UpgradeVerification
                 Invoke("OnMediaChanged", null, vm.Media with { Artwork = imageBuffer.ToArray() });
             }
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            settings.ShowVolume=true;
+            settings.ShowSystemMonitor=true;
+            settings.ShowCountdown=false;
+            settings.ShowNextMeeting=false;
+            Invoke("OnAudioChanged",null,new AudioState {Availability=AudioAvailability.Available,MasterVolumePercent=64,OutputDeviceName="Speakers"});
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await CaptureSutraAsync(window,output,"expanded-player");
             dashboard.Open("Mixer");
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -455,11 +463,16 @@ internal static partial class UpgradeVerification
             var markup = new ScreenshotPreview(_=>{});
             var blank = System.Windows.Media.Imaging.BitmapSource.Create(120,80,96,96,System.Windows.Media.PixelFormats.Bgra32,null,new byte[120*80*4],480);
             markup.SetImage(blank);
+            markup.PresentInline(window,new Rect(0,0,1024,768));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(window.MarkupHost.IsVisible && !markup.IsVisible,"Markup renders inside the Island with no extra visible HWND");
             markup.AddArrow(new System.Windows.Point(12,10),new System.Windows.Point(72,49));
             Check(markup.AnnotationCanvas.Strokes.Count==1 && markup.RenderImage()!=blank,"Drawing an arrow changes the captured image");
             markup.Undo();
             Check(markup.RenderImage()==blank,"Undo restores the original screenshot");
+            await CaptureSutraAsync(window,output,"markup");
             markup.Close();
+            Check(!window.MarkupHost.IsVisible,"Closing markup restores the Island");
             await VerifyReleaseInteractions(window,vm,timerVm,output,Check);
             var launcher = new CommandPalette.CommandRunner(vm,media,new PaletteAudioFixture(),timers,timerVm,new SutraPaletteHost(vm,window));
             var paletteVm = new CommandPaletteViewModel(launcher,settings);

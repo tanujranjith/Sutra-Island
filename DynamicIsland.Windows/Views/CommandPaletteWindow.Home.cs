@@ -116,7 +116,7 @@ public partial class CommandPaletteWindow
                 HomeRows.Children.Add(options);
                 return;
             }
-            Header("Recent", "All commands", ()=>{ SelectQuery("help"); _=ExecuteAsync(); });
+            Header(_viewModel.Recents.Any()?"Recent":"Try a command", "All commands", ()=>{ SelectQuery("help"); _=ExecuteAsync(); });
             var recent=new WrapPanel();
             foreach(var q in _viewModel.Recents.DefaultIfEmpty("timer 10 minutes"))
                 recent.Children.Add(Tile(q,()=>SelectQuery(q)));
@@ -213,13 +213,20 @@ public partial class CommandPaletteWindow
         var visible=_matches.Skip(_page*PageSize).Take(PageSize).ToArray();
         Header(_matches.Length==0 ? "No matching apps" : _matches.Length==1 ? "Enter to open" :
             $"Installed apps    {_page*PageSize+1}–{_page*PageSize+visible.Length} of {_matches.Length}");
-        var grid=new UniformGrid {Columns=_matches.Length==1?1:5};
+        var filtered=_viewModel.Query.Trim().Length>4;
+        var grid=new UniformGrid {Columns=filtered?1:5};
         HomeRows.Children.Add(grid);
         var images = new List<Image>();
         foreach(var app in visible)
         {
             var tile=Tile(app.Name,()=>_=LaunchAsync(app),"\uE71D");
-            var image=new Image {Width=24,Height=24,Margin=new(0,0,0,4)};
+            if (filtered && tile.Content is StackPanel row)
+            {
+                row.Orientation=System.Windows.Controls.Orientation.Horizontal;
+                ((TextBlock)row.Children[1]).MaxWidth=390;
+                ((TextBlock)row.Children[1]).VerticalAlignment=VerticalAlignment.Center;
+            }
+            var image=new Image {Width=24,Height=24,Margin=filtered?new(0,0,12,0):new(0,0,0,4)};
             images.Add(image);
             grid.Children.Add(tile);
             _appButtons.Add(tile);
@@ -267,7 +274,14 @@ public partial class CommandPaletteWindow
         _startingApp=true;
         var result=await _launcher.OpenInstalledAsync(app);
         _startingApp=false;
-        if (result.Success) SafeClose();
+        if (result.Success && _appsMode && IsVisible)
+        {
+            HomeRows.Children.Clear();
+            Header("✓   Opened "+app.Name);
+            var version=_generation;
+            await Task.Delay(600);
+            if (version==_generation) SafeClose();
+        }
         else if (_appsMode) Header(result.Message);
     }
 
@@ -278,11 +292,13 @@ public partial class CommandPaletteWindow
             SelectQuery(""); RefreshHome();
             return e.Handled=true;
         }
+        if (key==Key.Enter && string.IsNullOrWhiteSpace(_viewModel.Query) && Keyboard.FocusedElement==QueryBox)
+            return e.Handled=true;
         if (Keyboard.FocusedElement is ButtonBase) return key==Key.Enter;
         if (!_appsMode) return false;
         if(key==Key.Enter && _appButtons.Count>0 && !e.IsRepeat) _=LaunchAsync(_matches[_page*PageSize+_appIndex]);
         else if(key is Key.Up or Key.Down or Key.Right or Key.Left)
-            SelectApp(_appIndex+(key switch {Key.Up=>-5,Key.Down=>5,Key.Right=>1,_=>-1}));
+            SelectApp(_appIndex+(key switch {Key.Up=>_viewModel.Query.Trim().Length>4?-1:-5,Key.Down=>_viewModel.Query.Trim().Length>4?1:5,Key.Right=>1,_=>-1}));
         else if(key==Key.PageDown && (_page+1)*PageSize<_matches.Length) { _page++; RenderApps(); }
         else if(key==Key.PageUp && _page>0) { _page--; RenderApps(); }
         else if(key!=Key.Enter) return false;

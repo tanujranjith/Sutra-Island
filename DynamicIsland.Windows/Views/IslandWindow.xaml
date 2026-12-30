@@ -756,6 +756,7 @@
                     </Border>
                     <StackPanel x:Name="CompactStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Visibility="{Binding InlineSensors, Converter={StaticResource BoolToVisibility}}" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="RecordingSensor" Focusable="True" Padding="4,7" Text="●" FontSize="14" Foreground="#FF525A" AutomationProperties.Name="OBS Studio recording" ToolTip="Recording · OBS Studio" Visibility="{Binding ShowRecording, Converter={StaticResource BoolToVisibility}}"/>
                             <TextBlock x:Name="CameraSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE714;" Foreground="#30D158" AutomationProperties.Name="{Binding CameraDetail}" ToolTip="{Binding CameraDetail}" Visibility="{Binding ShowCameraInUse, Converter={StaticResource BoolToVisibility}}"/>
                             <TextBlock x:Name="MicSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE720;" Foreground="#FF9F0A" AutomationProperties.Name="{Binding MicDetail}" ToolTip="{Binding MicDetail}" Visibility="{Binding ShowMicInUse, Converter={StaticResource BoolToVisibility}}"/>
                         </StackPanel>
@@ -1586,6 +1587,7 @@
                                         ReducedMotion="{Binding IsReducedMotion}" Palette="{Binding QThemePalette}" />
 
                 <!-- Flow shares the shell's reveal mask, position and animation clock. -->
+                <Border x:Name="MarkupHost" Visibility="Collapsed" Panel.ZIndex="510" Background="Black"/>
                 <Border x:Name="EmojiHost" Visibility="Collapsed" Panel.ZIndex="490" Background="#000000"/>
                 <Border x:Name="FlowOverlay" Panel.ZIndex="500" Margin="-1" Visibility="Collapsed" Opacity="0"
                         IsHitTestVisible="False" Background="#000000" TextElement.Foreground="#F7F6FB"

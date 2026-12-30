@@ -210,6 +210,7 @@ public sealed class AppSettings
     public string NotificationAppFilter { get; set; } = ""; // comma-separated app display names (substring match)
 
     // ===== Privacy sensors (mic/camera in-use indicator) =====
+    public bool ShowObsRecording { get; set; }
     public bool ShowPrivacyIndicators { get; set; } = true;
 
     // ===== Q visual assistant =====

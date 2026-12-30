@@ -216,6 +216,7 @@ public partial class SettingsWindow
             Owner = this, TransitionSource = expanded ? ExpandedBox : CompactBox
         };
         preview.ShowDialog();
+        FinishTheme(preview.Accepted);
         if (!IsVisible) return;
         UpdateDimensions();
         ((Button)sender).Focus();

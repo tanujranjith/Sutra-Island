@@ -16,6 +16,7 @@ public sealed class PrivacySensorService(LoggingService log, Func<PrivacySensorS
         Interval = TimeSpan.FromSeconds(3)
     };
 
+    internal Func<bool>? MonitorRecording { get; init; }
     public event EventHandler<PrivacySensorState>? Changed;
     public PrivacySensorState Current { get; private set; } = PrivacySensorState.None;
     private bool _started;
@@ -54,7 +55,7 @@ public sealed class PrivacySensorService(LoggingService log, Func<PrivacySensorS
         _polling = true;
         try
         {
-            var next = await Task.Run(() => readState?.Invoke() ?? new PrivacySensorState(ActiveCameraApps(), ActiveApps("microphone")));
+            var next = await Task.Run(() => readState?.Invoke() ?? new PrivacySensorState(ActiveCameraApps(), ActiveApps("microphone")) { Recording=MonitorRecording?.Invoke()==true && RecordingStatus.ReadObs() });
             if (_disposed || next == Current) return;
             Current = next;
             log.Info($"Privacy activity changed: camera={next.Camera}, microphone={next.Microphone}.");

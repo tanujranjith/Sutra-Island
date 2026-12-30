@@ -113,7 +113,7 @@ public partial class IslandWindow : Window
         _collapseTimer.Tick += (_, _) =>
         {
             _collapseTimer.Stop();
-            if (!WorkspaceMenuOpen && !QuoteShelf.IsKeyboardFocusWithin && !_quoteFull && !EmojiOpen && !_viewModel.ShowQSurface && !_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
+            if (MarkupHost.Child==null && !WorkspaceMenuOpen && !QuoteShelf.IsKeyboardFocusWithin && !_quoteFull && !EmojiOpen && !_viewModel.ShowQSurface && !_timerPanelOpen && OutputDevicePopup?.IsOpen != true && _openIslandMenus.Count == 0 && !GlassShell.IsMouseOver && !_dragging && !_viewModel.PinExpanded
                 && QMenuButton?.ContextMenu?.IsOpen != true
                 && QProviderSelector?.IsDropDownOpen != true && QModelSelector?.IsDropDownOpen != true
                 && QEffortSelector?.IsDropDownOpen != true
@@ -125,7 +125,7 @@ public partial class IslandWindow : Window
             _idleTimer.Stop();
             if (_viewModel.Settings.IdleDimming && !_installingUpdate && !_settingsWindowOpen && !GlassShell.IsMouseOver && !(_viewModel.IsExpanded && _viewModel.ShowQSurface)) SetDimmed(true);
         };
-        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); SyncDisplays(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
+        _fullscreenTimer.Tick += (_, _) => { _viewModel.InteractionProtected = MarkupHost.Child!=null || WorkspaceMenuOpen || _timerPanelOpen || OutputDevicePopup.IsOpen || _openIslandMenus.Count > 0 || IsKeyboardFocusWithin || Mouse.Captured is not null; CheckFullscreen(); _viewModel.VisualizerSurfaceVisible = IsVisible && !_hiddenForFullscreen; CheckFollowScreen(); SyncDisplays(); EnsureHealthy(); _qScreen.RememberForeground(new System.Windows.Interop.WindowInteropHelper(this).Handle); };
         _fullscreenTimer.Start();
         _edgeWatch.Tick += (_, _) => WatchFullscreenEdge();
         SourceInitialized += (_, _) =>
@@ -175,10 +175,10 @@ public partial class IslandWindow : Window
             }, DispatcherPriority.Render);
         };
         GotKeyboardFocus += (_, _) => _viewModel.InteractionProtected = true;
-        LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(() => _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null);
+        LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(() => _viewModel.InteractionProtected = MarkupHost.Child!=null || WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null);
         LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(ScheduleTimerPanelAutoClose);
         GotMouseCapture += (_, _) => _viewModel.InteractionProtected = true;
-        LostMouseCapture += (_, _) => _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin;
+        LostMouseCapture += (_, _) => _viewModel.InteractionProtected = MarkupHost.Child!=null || WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin;
         InputManager.Current.PreProcessInput += OnOutputPickerInput;
         ConfigureInbox();
         _viewModel.PropertyChanged += ViewModelOnPropertyChanged;
@@ -966,6 +966,17 @@ public partial class IslandWindow : Window
         finally { _inAutoGrow = false; }
     }
 
+    private bool _markupLarge;
+    internal void ShowMarkup(FrameworkElement? surface,bool expanded=false)
+    {
+        _markupLarge=expanded;
+        MarkupHost.Child=surface;
+        MarkupHost.Visibility=surface==null ? Visibility.Collapsed : Visibility.Visible;
+        _position.ApplyWindowStyles(this,_viewModel.Settings,surface==null && _viewModel.IsCompact);
+        if (surface!=null) { _collapseTimer.Stop(); _idleTimer.Stop(); SetDimmed(false); }
+        ApplyLayout(true);
+    }
+
     private void ApplyLayout(bool animate)
     {
         if (_updateConfirmationCancellation is not null && !CanShowUpdateConfirmation())
@@ -998,6 +1009,11 @@ public partial class IslandWindow : Window
                 EmojiHost.Height = targetPillHeight - GlassShell.BorderThickness.Top - GlassShell.BorderThickness.Bottom;
             }
         }
+        if (MarkupHost.Child!=null)
+        {
+            targetPillWidth=Math.Min(_markupLarge?available.Width-24:580,available.Width-16);
+            targetPillHeight=Math.Min(_markupLarge?available.Height-32:490,available.Height-24);
+        }
         var headerHeight = WorkspaceMenuOpen || (!expanded && _quoteShelfHeight > 0) ? m.cH : targetPillHeight;
         UpdateTimerOrbLayout(WorkspaceMenuOpen || (!expanded && _quoteShelfHeight > 0) ? targetPillWidth : m.cW, m.cH);
         UpdatePrivacyIndicatorLayout(targetPillWidth, headerHeight);
@@ -1006,6 +1022,11 @@ public partial class IslandWindow : Window
         const double timerEdgePadding = 12d;
         var desiredWindowHeight = _timerPanelOpen ? Math.Max(m.winH, TimerPanelHeight + timerEdgePadding) : m.winH;
         var desiredWindowWidth = _timerPanelOpen ? Math.Max(m.winW, TimerPanelWidth + timerEdgePadding) : m.winW;
+        if (MarkupHost.Child!=null)
+        {
+            desiredWindowWidth=Math.Max(desiredWindowWidth,targetPillWidth+12);
+            desiredWindowHeight=Math.Max(desiredWindowHeight,targetPillHeight+18);
+        }
         if (WorkspaceMenuOpen || OverlaySize != null || _quoteShelfHeight > 0)
             desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + 20);
         if (WorkspaceMenuOpen)
@@ -2013,7 +2034,7 @@ public partial class IslandWindow : Window
     }
     private void OutputDevicePopup_Closed(object? sender, EventArgs e)
     {
-        _viewModel.InteractionProtected = WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null;
+        _viewModel.InteractionProtected = MarkupHost.Child!=null || WorkspaceMenuOpen || _timerPanelOpen || IsKeyboardFocusWithin || Mouse.Captured is not null;
         if (!GlassShell.IsMouseOver && !_timerPanelOpen) Pill_MouseLeave(this, null!);
     }
 

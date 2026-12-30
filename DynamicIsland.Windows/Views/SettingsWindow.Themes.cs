@@ -7,9 +7,23 @@ namespace DynamicIsland.Windows.Views;
 
 public partial class SettingsWindow
 {
+    private IslandAppearance? _galleryOriginal;
+    private void FinishTheme(bool keep)
+    {
+        if(_galleryOriginal==null || DataContext is not SettingsViewModel editor) return;
+        if(!keep) editor.ApplyAppearance(_galleryOriginal);
+        _galleryOriginal=null;
+        ThemeDraftBar.Visibility=Visibility.Collapsed;
+        ThemeFeedback.Text=keep ? "Appearance applied" : "Previous appearance restored";
+        UpdatePreviewPane();
+    }
+    private void FinishTheme_Click(object sender,RoutedEventArgs e) => FinishTheme(sender is FrameworkElement {Tag:"keep"});
+
     private void ThemeTile_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not SettingsViewModel editor || sender is not FrameworkElement button) return;
+        _galleryOriginal ??= editor.CaptureAppearance();
+        ThemeDraftBar.Visibility=Visibility.Visible;
         if (button.DataContext is IslandAppearance profile)
             editor.ApplyAppearance(profile);
         else if (button.Tag is string id && Enum.TryParse<Models.ThemeMode>(id, out var mode))

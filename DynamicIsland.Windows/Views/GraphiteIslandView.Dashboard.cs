@@ -146,7 +146,8 @@ public partial class GraphiteIslandView
         Strip.Children.Add(Label("Drag to a slot"));
         foreach(var tool in Tools.Except(_draft!))
         {
-            var item = Tile(tool,()=>{},100);
+            var item = ActionTile(tool,()=>{});
+            item.Width=110;
             item.PreviewMouseMove += (_,args) =>
             {
                 if (args.LeftButton == MouseButtonState.Pressed)
@@ -210,6 +211,8 @@ public partial class GraphiteIslandView
                         box.Children.Add(Label(vm.HourlyWeather[i]));
                         Strip.Children.Add(box);
                     }
+                    if (vm.Media.PlaybackState==Models.MediaPlaybackState.Paused && vm.Media.CanPlayPause)
+                        Strip.Children.Insert(1,Tile("Continue listening",()=>vm.PlayPauseCommand.Execute(null),154));
                     if (vm.ShowWeather && vm.HourlyWeather.Count == 0) Strip.Children.Add(Label("Hourly forecast unavailable"));
                     break;
                 case "Performance": Graphs(); _refresh.Start(); break;
@@ -308,6 +311,7 @@ public partial class GraphiteIslandView
             button.Content = box;
             Strip.Children.Add(button);
         }
+        if (_metric!=null) Strip.Children.Add(Tile("Grid",()=>{_metric=null;Graphs();},72));
         Strip.Children.Add(Label("30 s"));
     }
 
