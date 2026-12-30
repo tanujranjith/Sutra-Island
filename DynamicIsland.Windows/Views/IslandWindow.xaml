@@ -1955,7 +1955,7 @@
         </Border>
 
         <!-- Compact privacy stays minimal; expanded privacy moves into the island's Live Activity region. -->
-        <Grid x:Name="PrivacyIndicatorDot" Width="18" Height="18" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="21" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False" ToolTip="{Binding PrivacyDetailText}" AutomationProperties.Name="{Binding PrivacyDetailText}">
+        <Grid x:Name="PrivacyIndicatorDot" Focusable="True" Width="18" Height="18" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="21" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="True" ToolTip="{Binding PrivacyDetailText}" AutomationProperties.Name="{Binding PrivacyDetailText}">
             <Grid.Style>
                 <Style TargetType="Grid">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -2152,6 +2152,7 @@
             <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>
             <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
             <Border x:Name="PeekSurface" Background="Black" IsHitTestVisible="False"/>
+            <Border x:Name="JoinedService" Visibility="Collapsed" TextElement.Foreground="White" Background="Black" CornerRadius="26"/>
             <Border x:Name="OrbitBadge" Visibility="Collapsed" CornerRadius="80" IsHitTestVisible="False"/>
             <StackPanel x:Name="ActivityBody" Visibility="Collapsed" TextElement.Foreground="White">
                 <DockPanel Margin="4,0,4,8">

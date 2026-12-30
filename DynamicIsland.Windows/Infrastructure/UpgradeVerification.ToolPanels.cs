@@ -24,7 +24,9 @@ internal static partial class UpgradeVerification
         check(vm.Island.FocusSessionActive && vm.Island.Settings.FocusModeEnabled,"Focus continues in quiet mode after closing the palette");
         await Open("focus"); await CaptureSutraAsync(window,output,"command-focus"); vm.Island.EndFocusSession();
         check(!vm.Island.FocusSessionActive && !vm.Island.Settings.FocusModeEnabled,"Ending focus restores the previous disabled setting");
-        vm.Island.SetFocusMode(true); vm.Island.StartFocusSession(TimeSpan.FromSeconds(1)); await WaitForSutraAsync(()=>!vm.Island.FocusSessionActive);
+        vm.Island.SetFocusMode(true); vm.Island.StartFocusSession(TimeSpan.FromSeconds(1)); await WaitForSutraAsync(()=>vm.Island.Settings.FocusOnBreak);
+        check(vm.Island.Settings.FocusModeEnabled,"The scheduled break restores quiet mode");
+        vm.Island.EndFocusSession();
         check(!vm.Island.FocusSessionActive && vm.Island.Settings.FocusModeEnabled,"Focus expiry preserves a previously enabled quiet mode"); vm.Island.SetFocusMode(false);
         await Open("clipboard"); await vm.RefreshClipsAsync();
         check(vm.Clips.Count==2,"Clipboard panel loads recent text on demand"); vm.ClipFilter="indented";

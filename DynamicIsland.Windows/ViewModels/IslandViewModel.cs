@@ -586,7 +586,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public bool ShowPrivacyInUse => ShowCameraInUse || ShowMicInUse || ShowRecording;
     public string CameraDetail => "Camera · " + FormatAppList(_privacy.CameraApps);
     public string MicDetail => "Mic · " + FormatAppList(_privacy.MicrophoneApps);
-    public bool InlineSensors => !NarrowCompact && !IsStatsStyle && ShowCompactMediaContent && ShowCompactStatusContent;
+    public bool InlineSensors => !IsStatsStyle && ShowCompactMediaContent && ShowCompactStatusContent;
     public string PrivacyActivityText => ShowRecording ? "OBS recording" : (ShowCameraInUse, ShowMicInUse) switch
     {
         (true, true) => "Camera and microphone in use",

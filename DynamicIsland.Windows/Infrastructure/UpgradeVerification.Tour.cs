@@ -1,0 +1,91 @@
+using System.Reflection;
+using System.Windows;
+using System.Windows.Threading;
+using DynamicIsland.Windows.Views;
+using DynamicIsland.Windows.ViewModels;
+using DynamicIsland.Windows.Models;
+using DynamicIsland.Windows.Services;
+using Button=System.Windows.Controls.Button;
+
+namespace DynamicIsland.Windows.Infrastructure;
+
+internal static partial class UpgradeVerification
+{
+    // Isolated Windows run. Capture real controls with local test data and no external actions.
+    private static async Task RecordTourAsync(IslandWindow island, IslandViewModel vm, TimerAlarmService timers,
+        string output, Action<bool,string> check)
+    {
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        object? Run(string name,params object[] args)=>typeof(IslandWindow).GetMethod(name,flags)!.Invoke(island,args);
+        void Press(Button b)=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        async Task Shot(string name)
+        {
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await CaptureSutraAsync(island,output,name);
+        }
+        async Task Film(string name,int duration)
+        {
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            do
+            {
+                await Shot($"{name}-{timer.ElapsedMilliseconds:0000}");
+                await Task.Delay(23);
+            }while(timer.ElapsedMilliseconds<duration);
+        }
+        vm.IsExpanded=false;
+        vm.Settings.AnimationIntensity=AnimationIntensity.Normal;
+        vm.ApplySettings();island.ApplySettings();
+        await Task.Delay(550);
+        var point=island.PlayPointMotion(false);
+        await Film("point-close",230);await point;
+        point=island.PlayPointMotion(true);
+        await Film("point-open",385);await point;
+        timers.StartTimer(TimeSpan.FromSeconds(133),"Tea break");
+        await Shot("orb");
+        Run("BeginTimerPeek");
+        await Film("countdown",520);
+        check(island.PeekControls.IsVisible,"Timer merges before exposing its controls");
+        Run("MoveTimerPeek",false);
+        await Film("detach",525);
+        timers.CancelTimer();
+        vm.Settings.AnimationIntensity=AnimationIntensity.Reduced;
+        vm.ApplySettings();island.ApplySettings();
+        timers.SetAlarm(9,30,false,"Stand-up");
+        var alarm=timers.State.Alarms.Last();
+        alarm.Phase=AlarmPhase.Ringing;
+        alarm.RingStartedAt=DateTimeOffset.Now;
+        timers.SelectAlarm(alarm.Id);
+        await Shot("ring");
+        Run("ExpandAlarm");
+        await Shot("snooze");
+        timers.DismissAlarm(alarm.Id);
+        timers.DeleteAlarm(alarm.Id);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        foreach(int mode in new[]{1,2})
+        {
+            var mirror=(Window)Run("CreateDisplay",mode)!;
+            try {mirror.Show();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);await CaptureSutraAsync(mirror,output,$"display-{mode}");}
+            finally {mirror.Close();}
+        }
+        island.BeginUpdateProgress(new Version(2,2,0));
+        island.ReportUpdateProgress(64);
+        await WaitForSutraAsync(()=>island.UpdateBubble.IsVisible);
+        Press(island.UpdateBubble);
+        await Shot("update-progress");
+        check(island.UpdateProgressCard.IsVisible && island.JoinedService.IsVisible,"Update joins the Island in place");
+        island.ShowUpdateResult(false);
+        await Shot("update-retry");
+        island.ShowUpdateResult(true);
+        await Shot("update-ready");
+        island.EndUpdateProgress();
+        var state=(OfflineRecovery)typeof(IslandWindow).GetField("_connection",flags)!.GetValue(island)!;
+        var now=Environment.TickCount64;
+        state.Observe(false,now);Run("SyncUpdateProgressCard");
+        await WaitForSutraAsync(()=>island.UpdateBubble.IsVisible);
+        Press(island.UpdateBubble);
+        await Shot("offline");
+        state.Observe(true,now+2000);Run("SyncUpdateProgressCard");
+        await Shot("reconnected");
+        state.Observe(true,now+5000);Run("SyncUpdateProgressCard");
+    }
+}

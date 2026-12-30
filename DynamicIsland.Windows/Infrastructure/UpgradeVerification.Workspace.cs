@@ -69,6 +69,8 @@ internal static partial class UpgradeVerification
         check(integrated.TrayList.IsVisible && integrated.TrayList.Items.Count == 3, "The embedded tray shares the saved workspace");
         var file = island.WorkspaceTray.Single(i => i.Value == path);
         integrated.TrayList.SelectedItem = file;
+        await WaitForSutraAsync(()=>integrated.PreviewKind.Text.Contains("Sutra transfer"));
+        await CaptureSutraAsync(island,output,"tray-text");
         check(island.OpenTrayActions(file, keyboard: true) && island.WorkspaceBubbles.IsVisible &&
               island.WorkspacePanelHost.IsVisible && island.WorkspaceBubbles.Columns == 4 &&
               Equals(island.WorkspaceTransfersBubble.Content, "Copy path"),

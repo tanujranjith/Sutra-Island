@@ -24,6 +24,7 @@ internal static partial class UpgradeVerification
         vm.ApplySettings(); window.ApplySettings();
         for (uint attempt = 0; attempt < 3; attempt++)
         {
+            vm.ClearNotificationHistoryCommand.Execute(null);
             Keyboard.ClearFocus();
             vm.InteractionProtected = false;
             var note = new NotificationInfo("Click fixture", $"Dismiss this notification {attempt}", "Focus must not cancel the click",

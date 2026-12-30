@@ -88,6 +88,13 @@ public partial class IslandWindow
             if (_hiddenForFullscreen) RevealForGame();
             _peekUntil = now + 1050;
         }
+        if (_viewModel.IsExpanded && !_viewModel.PinExpanded && !_viewModel.InteractionProtected &&
+            !_viewModel.ShowQSurface && !GlassShell.IsMouseOver && !_timerPanelOpen && !_hiddenForFullscreen &&
+            now>=Math.Max(_peekUntil,_levelUntil))
+        {
+            _viewModel.IsExpanded=false;
+            _peekUntil=now+320;
+        }
         if (CompactAudio.IsVisible || _hiddenForFullscreen || _viewModel.IsExpanded || _timerPanelOpen || _viewModel.InteractionProtected) return;
         if (IsMouseOver && _levelUntil == 0) _peekUntil = now + 450;
         if (now >= Math.Max(_peekUntil, _levelUntil)) CollapseForGame();

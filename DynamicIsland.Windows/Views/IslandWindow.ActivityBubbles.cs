@@ -40,16 +40,19 @@ public partial class IslandWindow
         UpdatePrivacyIndicatorLayout(metrics.cW, metrics.cH);
     }
 
-    private double _serviceX;
+    private double _serviceX,_inboxX;
     private void RepositionServiceBubbles()
     {
         // The native popups retain their own focus and capture rules but use the
         // last slot of the same fan as the in-window activities.
         var x=_bubbleLayout.Center(Math.Max(0,_bubbleLayout.Count-1));
         if (_orbit!=null && _orbit!=InboxBubble && _orbit!=UpdateBubble)
-            x+=Math.Max(0,Math.Max(206,GlassShell.VisibleSize.Width/2+28)+_bubbleLayout.Size/2+10-_bubbleLayout.First);
-        if (Math.Abs(x-_serviceX)<.01) return;
-        _serviceX=x;
+            x+=Math.Max(0,ActivityWidth/2+_bubbleLayout.Size/2+10-_bubbleLayout.First);
+        var other=x;
+        if (InboxBubblePopup.IsOpen && UpdateProgressPopup.IsOpen && UpdateBubble.IsVisible)
+            other-= _bubbleLayout.Center(1)-_bubbleLayout.Center(0);
+        if (Math.Abs(x-_serviceX)<.01 && Math.Abs(other-_inboxX)<.01) return;
+        _serviceX=x; _inboxX=other;
         RepositionUpdateProgressCard();
     }
     private double ServiceLeft(double target,double width) =>
@@ -65,9 +68,9 @@ public partial class IslandWindow
         var meeting = compact && _viewModel.MeetingDue;
         var watch = compact && _timerViewModel.StopwatchElapsed > TimeSpan.Zero;
         var tray = compact && WorkspaceTray.Count > 0;
-        var service = (InboxBubblePopup.IsOpen && InboxBubble.Visibility==Visibility.Visible) ||
-            (UpdateProgressPopup.IsOpen && UpdateBubble.Visibility==Visibility.Visible);
-        var count = (service ? 1 : 0) + (tray ? 1 : 0) + (watch ? 1 : 0) + (meeting ? 1 : 0) + (timer ? 1 : 0) + (hasTransfer ? 1 : 0) + (focus ? 1 : 0);
+        var service = (InboxBubblePopup.IsOpen && InboxBubble.Visibility==Visibility.Visible ? 1:0) +
+            (UpdateProgressPopup.IsOpen && UpdateBubble.Visibility==Visibility.Visible ? 1:0);
+        var count = service + (tray ? 1 : 0) + (watch ? 1 : 0) + (meeting ? 1 : 0) + (timer ? 1 : 0) + (hasTransfer ? 1 : 0) + (focus ? 1 : 0);
         var size = CompactTimerOrb.Width;
         var layout = ActivityBubbleLayout.Measure(TimerOrbTranslate.X, size, count,
             _viewModel.Settings.StackActivityBubbles, ActivityGroup.IsMouseOver || InboxBubble.IsMouseOver || UpdateBubble.IsMouseOver || _peekId != null || _orbit != null,
@@ -110,7 +113,7 @@ public partial class IslandWindow
         Position(StopwatchOrb, StopwatchX, watch, slot);
         if (watch) slot++;
         Position(TrayOrb, TrayX, tray, slot);
-        if (changed || service) RepositionServiceBubbles();
+        if (changed || service>0) RepositionServiceBubbles();
 
         void Position(FrameworkElement bubble, TranslateTransform transform, bool visible, int index)
         {
@@ -121,7 +124,7 @@ public partial class IslandWindow
             // Leave room for the expanded timer dial on narrow compact presets.
             if (_peekId != null || _orbit != null)
             {
-                var half = _orbit == null ? 180 : Math.Max(206, GlassShell.VisibleSize.Width / 2 + 28);
+                var half = _orbit == null ? 180 : ActivityWidth/2;
                 if (_orbit != bubble) target += Math.Max(0, half + size / 2 + 10 - layout.First);
             }
             if (transform.GetAnimationBaseValue(TranslateTransform.XProperty) is double old && old != target)

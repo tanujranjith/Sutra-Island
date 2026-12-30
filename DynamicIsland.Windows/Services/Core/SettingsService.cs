@@ -78,7 +78,7 @@ public sealed class SettingsService(LoggingService log)
         {
             lock (_writes)
             {
-                var snapshot = JsonSerializer.SerializeToUtf8Bytes(settings, JsonOptions);
+                var snapshot = JsonSerializer.SerializeToUtf8Bytes(settings.ForPersistence(), JsonOptions);
                 if (_pendingNotes is not { } pending || !pending.AppliesTo(settings.CapturedNotes))
                     return _writes.Enqueue(() => SaveSnapshotAsync(snapshot, confirm));
 
@@ -86,7 +86,7 @@ public sealed class SettingsService(LoggingService log)
                 // way, but include the staged notes list only if the preceding write succeeds.
                 var staged = settings.Clone();
                 staged.CapturedNotes = pending.Proposed;
-                var alternate = JsonSerializer.SerializeToUtf8Bytes(staged, JsonOptions);
+                var alternate = JsonSerializer.SerializeToUtf8Bytes(staged.ForPersistence(), JsonOptions);
                 return _writes.Enqueue(() => SaveSnapshotAsync(pending.ChooseSnapshot(snapshot, alternate), confirm));
             }
         }
@@ -110,7 +110,7 @@ public sealed class SettingsService(LoggingService log)
             var staged = settings.Clone();
             staged.CapturedNotes = notes;
             Normalize(staged);
-            var snapshot = JsonSerializer.SerializeToUtf8Bytes(staged, JsonOptions);
+            var snapshot = JsonSerializer.SerializeToUtf8Bytes(staged.ForPersistence(), JsonOptions);
             pending = new WorkspaceNoteCommit(settings.CapturedNotes, notes);
             write = _writes.Enqueue(() => pending.WriteAsync(() => SaveSnapshotAsync(snapshot, confirm: true)));
             _pendingNotes = pending;

@@ -13,6 +13,8 @@ public sealed partial class SettingsViewModel
     public IReadOnlyList<IslandAppearance> SavedThemes => _settings.SavedThemes;
     internal IslandAppearance CaptureAppearance(string name = "") => IslandAppearance.Capture(_settings, name);
 
+    internal void SetAppearancePreview(IslandAppearance? original) => _settings.AppearanceBeforePreview=original;
+
     internal void ApplyAppearance(IslandAppearance theme)
     {
         theme.Apply(_settings);

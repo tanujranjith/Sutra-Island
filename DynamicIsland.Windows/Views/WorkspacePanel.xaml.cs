@@ -239,7 +239,12 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
         TrayPreview.Source = null;
         TraySize.Text = "";
         PreviewKind.Text = item?.Kind.ToString() ?? "Select an item";
-        if (item == null || item.Kind is TrayItemKind.Folder or TrayItemKind.Link) return;
+        if (item==null)return;
+        if (item.Kind==TrayItemKind.Link)
+        {
+            PreviewKind.Text=Uri.TryCreate(item.Value,UriKind.Absolute,out var url)?url.Host+"\n\n"+item.Value:item.Value;
+            return;
+        }
         var session = _session;
         var preview = await Task.Run(() => LoadPreview(item.Value));
         if (session != _session || !ReferenceEquals(item, TrayList.SelectedItem)) return;
@@ -253,10 +258,24 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
         string size = "";
         try
         {
+            if(Directory.Exists(path))
+            {
+                var children=Directory.EnumerateFileSystemEntries(path).Take(8).Select(Path.GetFileName).ToArray();
+                return (null,"Folder",children.Length==0?"Empty folder":string.Join("\n",children));
+            }
             var file = new FileInfo(path);
             if (!file.Exists) return (null, "", "File unavailable");
             size = file.Length >= 1_048_576 ? $"{file.Length / 1048576d:0.#} MB" : $"{file.Length / 1024d:0.#} KB";
             var extension = file.Extension.ToLowerInvariant();
+            if(extension is ".txt" or ".md" or ".csv" or ".json" or ".xml" or ".log" or ".cs" or ".py" or ".js" or ".html" or ".yaml" or ".yml")
+            {
+                using var reader=new StreamReader(path);
+                char[] data=new char[720];
+                int count=reader.ReadBlock(data,0,data.Length);
+                return (null,size,count==0?"Empty document":new string(data,0,count));
+            }
+            if(extension==".pdf" && file.Length<=32*1024*1024)
+                return (PdfPreview(path).GetAwaiter().GetResult(),size,"");
             if (extension is not (".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif") || file.Length > 32 * 1024 * 1024)
                 return (null, size, extension.Length is > 1 and < 12 ? extension[1..].ToUpperInvariant() : "File");
 
@@ -271,6 +290,26 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
             return (image, size, "");
         }
         catch (Exception) { return (null, size, "Preview unavailable"); }
+    }
+
+    private static async Task<BitmapSource> PdfPreview(string path)
+    {
+        var file=await global::Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+        var pdf=await global::Windows.Data.Pdf.PdfDocument.LoadFromFileAsync(file);
+        using var page=pdf.GetPage(0);
+        using var stream=new global::Windows.Storage.Streams.InMemoryRandomAccessStream();
+        var size=page.Size;
+        if(size.Width<=0 || size.Height<=0) throw new InvalidDataException();
+        double scale=512/Math.Max(size.Width,size.Height);
+        await page.RenderToStreamAsync(stream,new global::Windows.Data.Pdf.PdfPageRenderOptions
+        {
+            DestinationWidth=(uint)Math.Max(1,size.Width*scale),DestinationHeight=(uint)Math.Max(1,size.Height*scale)
+        });
+        stream.Seek(0);
+        using var contents=stream.AsStreamForRead();
+        var img=new BitmapImage();
+        img.BeginInit();img.CacheOption=BitmapCacheOption.OnLoad;img.StreamSource=contents;img.EndInit();img.Freeze();
+        return img;
     }
 
     private void Tray_ContextMenuOpening(object sender, ContextMenuEventArgs e)

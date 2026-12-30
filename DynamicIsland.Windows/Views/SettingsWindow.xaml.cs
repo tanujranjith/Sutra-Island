@@ -75,10 +75,12 @@ public partial class SettingsWindow : Window
         {
             if (IsVisible)
             {
+                _lastAppearance=settingsViewModel.CaptureAppearance();
                 if (_currentSection == "q") settingsViewModel.RefreshAvailableModels();
                 return;
             }
             StopRecordingKey();
+            FinishTheme(false);
             // The same window is reused. Never reopen on a partially faded page.
             SettlePresentation();
             _clearSearchHighlight?.Invoke();
@@ -338,6 +340,9 @@ public partial class SettingsWindow : Window
 
     private void SettingsOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (IsVisible && !_finishingTheme && _lastAppearance!=null && sender is SettingsViewModel editor &&
+            editor.CaptureAppearance()!=_lastAppearance)
+            BeginTheme(editor);
         // Never carry an unsaved credential into another provider's editor.
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SettingsViewModel.QSelectedProvider)) QApiKeyBox.Clear();
     }
@@ -503,6 +508,7 @@ public partial class SettingsWindow : Window
     // hiding this modeless window. The previous fire-and-forget command could leave the panel visible.
     private async void Done_Click(object sender, RoutedEventArgs e)
     {
+        FinishTheme(true);
         if (DataContext is SettingsViewModel settings)
             await settings.SaveAsync();
         Hide();

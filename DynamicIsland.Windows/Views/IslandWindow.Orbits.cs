@@ -30,7 +30,51 @@ public partial class IslandWindow
     private readonly DispatcherTimer _orbitTick = new(){ Interval=TimeSpan.FromMilliseconds(220) };
     private readonly DispatcherTimer _leaveDelay = new(){ Interval=TimeSpan.FromMilliseconds(185) };
     private double JoinTime => _orbit == StopwatchOrb ? 240 : JoinMs;
-    private double GrowTime => _afterJoin != null ? 0 : _orbit != null ? 320 : ExpandMs;
+    private double GrowTime => _orbit != null ? 320 : ExpandMs;
+    private bool _joinedTray;
+    private bool _returningTray;
+    private double ActivityWidth => _orbit==TrayOrb ? 620 : _orbit==UpdateBubble ? 354 :
+        _orbit==InboxBubble ? 390 : Math.Max(412,GlassShell.VisibleSize.Width+56);
+
+    private void AttachService(Button source)
+    {
+        if(source==InboxBubble)
+        {
+            NotificationHistoryPopup.Child=null;
+            JoinedService.Child=InboxCard;
+            InboxCard.MaxHeight=Math.Max(96,ActualHeight-24);
+            JoinedService.Visibility=Visibility.Visible;
+        }
+        else if(source==UpdateBubble)
+        {
+            UpdateRoot.Children.Remove(UpdateProgressCard);
+            JoinedService.Child=UpdateProgressCard;
+            UpdateProgressCard.Visibility=Visibility.Visible;
+            JoinedService.Visibility=Visibility.Visible;
+        }
+        else return;
+        JoinedService.Measure(new System.Windows.Size(ActivityWidth,Math.Max(96,ActualHeight-18)));
+        _activityHeight=JoinedService.DesiredSize.Height;
+    }
+
+    private void ReleaseService()
+    {
+        var child=JoinedService.Child;
+        JoinedService.Child=null;
+        JoinedService.Visibility=Visibility.Collapsed;
+        if(child==InboxCard)
+        {
+            InboxCard.MaxHeight=double.PositiveInfinity;
+            NotificationHistoryPopup.Child=InboxCard;
+            _viewModel.SetInboxOpen(false);
+        }
+        if(child==UpdateProgressCard)
+        {
+            UpdateProgressCard.Visibility=Visibility.Collapsed;
+            UpdateRoot.Children.Add(UpdateProgressCard);
+            UpdateBubble.Visibility=Visibility.Visible;
+        }
+    }
     private void InitializeOrbits()
     {
         _orbitTick.Tick += (_,_)=>RefreshOrbit();
@@ -72,7 +116,7 @@ public partial class IslandWindow
     private void DismissActivity(object sender,RoutedEventArgs e){_latched=false;MoveTimerPeek(false);}
     private bool JoinServiceBubble(Button source,Action complete)
     {
-        if (_viewModel.IsReducedMotion || !source.IsVisible) return false;
+        if (!source.IsVisible) return false;
         OpenOrbit(source,true,complete);
         return _orbit == source;
     }
@@ -83,7 +127,7 @@ public partial class IslandWindow
         if (!IsLoaded || _viewModel.IsExpanded || _viewModel.HasUrgentAlert || _hiddenForCapture ||
             WorkspaceMenuOpen || _timerPanelOpen || _flowOverlayActive || !source.IsVisible) return;
         HideTimerPeek();
-        if (source==TrayOrb) complete=()=>OpenWorkspaceMenu(false,WorkspaceTab.Tray);
+        if(source==TrayOrb) complete=()=>_joinedTray=OpenWorkspaceMenu(false,WorkspaceTab.Tray);
         _afterJoin=complete;
         _orbit=source;
         _latched=pinned;
@@ -104,6 +148,8 @@ public partial class IslandWindow
         PeekDial.Visibility=PeekControls.Visibility=Visibility.Collapsed;
         OrbitBadge.Visibility=TimerPeek.Visibility=Visibility.Visible;
         _activityHeight=source==TransferOrb ? 310 : source==FocusOrb ? 202 : 180;
+        if(source==TrayOrb)_activityHeight=Metrics().cH+281;
+        AttachService(source);
         ActivityBody.Visibility=complete==null ? Visibility.Visible : Visibility.Collapsed;
         ActivityPrimary.Visibility=Visibility.Visible;
         ActivitySecondary.Visibility=source==StopwatchOrb ? Visibility.Visible : Visibility.Collapsed;
@@ -124,14 +170,31 @@ public partial class IslandWindow
             _orbitTick.Start();
         }
         RefreshActivityLayout();
-        PaintTimerPeek(0);
-        MoveTimerPeek(true);
+        if(_returningTray)
+        {
+            SetValue(PeekClockProperty,JoinTime+GrowTime);
+            _peekOpening=true;
+            MoveTimerPeek(false);
+        }
+        else
+        {
+            PaintTimerPeek(0);
+            MoveTimerPeek(true);
+        }
     }
 
     private bool FinishJoin()
     {
         if (_orbit==null) return false;
-        if (_afterJoin is { } next)
+        if (_orbit==InboxBubble)
+        {
+            _viewModel.SetInboxOpen(true);
+        }
+        else if (_orbit==UpdateBubble)
+        {
+            RepositionUpdateProgressCard();
+        }
+        else if (_afterJoin is { } next)
         {
             EndActivity();
             next();
@@ -154,6 +217,7 @@ public partial class IslandWindow
         _batch.Clear();
         OrbitBadge.Background=null;
         original.Opacity=1;
+        ReleaseService();
         CompactStatusLane.Opacity=StatsStatusLane.Opacity=1;
         TransferRows.Children.Clear();
         RefreshActivityLayout();

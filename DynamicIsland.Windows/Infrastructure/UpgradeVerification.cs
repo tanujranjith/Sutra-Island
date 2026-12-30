@@ -398,7 +398,8 @@ internal static partial class UpgradeVerification
             var dashboard = window.GraphiteDeck;
             Check(vm.IsExpanded && dashboard.Actions.Children.Count == 4, "Idle dashboard opens with four actions");
             await CaptureSutraAsync(window,output,"idle-actions");
-            dashboard.Open("Edit");
+            typeof(GraphiteIslandView).GetMethod("EditActions_Click",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(dashboard,[dashboard,new RoutedEventArgs()]);
+            await CaptureSutraAsync(window,output,"idle-editor");
             dashboard.CloseDrawer();
             Invoke("OnMediaChanged", null, new MediaInfo { Title="Midnight Crossing", Artist="Sutra", SourceAppName="Music", PlaybackState=MediaPlaybackState.Paused,CanPlayPause=true,CanPrevious=true,CanNext=true,Duration=TimeSpan.FromSeconds(251),Position=TimeSpan.FromSeconds(92) });
             Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Seattle") { Hours=["10 AM   20°","11 AM   21°","Noon   23°","1 PM   23°"] });
@@ -461,11 +462,25 @@ internal static partial class UpgradeVerification
                 dashboard.CloseDrawer();
             }
             window.ToggleFromShortcut();
+            Invoke("OnAirPodsChanged",null,new AirPodsState());
             using var themeClient = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
             var themeEditor = new SettingsViewModel(settings, settingsService, new StartupService(log), vm.ApplySettings,
                 () => { }, () => { }, secrets, registry, new CodexAccountCoordinator(themeClient.Client, log));
             var appearanceWindow = new SettingsWindow(themeEditor,vm,window) { Opacity = 0, ShowActivated = false };
             appearanceWindow.Show();
+            foreach(var section in new[]{"overview","content","appearance","position","activities","polling","shortcuts","advanced"})
+            {
+                typeof(SettingsWindow).GetMethod("ShowSection",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(appearanceWindow,[section]);
+                if(section=="appearance")appearanceWindow.ComparePreviewButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await CaptureSutraAsync(appearanceWindow,output,"settings-"+section);
+            }
+            var before=themeEditor.AlbumBackdropIntensity;
+            themeEditor.AlbumBackdropIntensity = 37;
+            await settingsService.SaveAsync(settings);
+            Check((await settingsService.LoadAsync()).AlbumBackdropIntensity==before,"Unrelated saves exclude previewed colors");
+            typeof(SettingsWindow).GetMethod("FinishTheme",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(appearanceWindow,[false]);
+            Check(themeEditor.AlbumBackdropIntensity==before,"Cancel restores the original appearance");
             themeEditor.AlbumBackdropIntensity = 37;
             await themeEditor.SaveAppearanceAsync("Forest");
             var storedTheme = (await settingsService.LoadAsync()).SavedThemes.Single(t => t.Name == "Forest");
@@ -557,6 +572,7 @@ internal static partial class UpgradeVerification
             Check(palette.HomeRows.IsVisible && !palette.SuggestionList.IsVisible,"Apps uses its own searchable surface");
             await CaptureSutraAsync(palette,output,"apps");
             palette.Close();
+            await RecordTourAsync(window,vm,timers,output,Check);
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
             window.Close();

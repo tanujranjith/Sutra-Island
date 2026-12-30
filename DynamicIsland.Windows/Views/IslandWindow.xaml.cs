@@ -108,6 +108,7 @@ public partial class IslandWindow : Window
         _qScreen = qScreen;
         InitializeActivityBubbles();
         InitializeOrbits();
+        _displayEdges.Tick+=PollMirrorEdge;
         PreviewKeyDown += (_,key)=> {
             if(key.Key==Key.Escape && CompactAudio.IsVisible) {GraphiteDeck.CloseDrawer(); key.Handled=true;}
         };
@@ -390,6 +391,8 @@ public partial class IslandWindow : Window
         if (e.PropertyName==nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded && _position.TemporaryDisplay!=null)
         {
             _position.TemporaryDisplay=null;
+            if(_homeDisplay!=null) FitDisplay(_homeDisplay);
+            _homeDisplay=null;
             _lastFollowDevice="";
         }
         SyncGameAndTrack(e.PropertyName);
@@ -869,6 +872,7 @@ public partial class IslandWindow : Window
         // both states, so adjusting the mini island could distort the expanded layout.
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
+        if (_viewModel.ShowPrivacyInUse && _viewModel.InlineSensors) compactWidth=Math.Max(compactWidth,232);
         if (GameLevel.Visibility==Visibility.Visible) compactWidth=Math.Max(220,compactWidth);
         else if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
             compactWidth=Math.Min(compactWidth,Math.Max(136,compactHeight*2.8));
@@ -1938,11 +1942,28 @@ public partial class IslandWindow : Window
 
     // Follow the monitor that owns the foreground window.
     private string _lastFollowDevice = "";
-    private void CheckFollowScreen()
+    private bool _switchingScreen;
+    private string? _sizedDisplay;
+    private void FitDisplay(string device)
+    {
+        if(_sizedDisplay==device || PlacementEditor.IsVisible)return;
+        _sizedDisplay=device;
+        RestoreDisplaySize(device);
+    }
+
+    private async void CheckFollowScreen()
     {
         var s = _viewModel.Settings;
         var follow = s.FollowActiveScreen || s.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase);
-        if (!follow || s.DefaultPosition == PositionMode.Manual) return;
+        if(_switchingScreen || _position.TemporaryDisplay!=null || _dragging || PlacementEditor.IsVisible)return;
+        if (!follow)
+        {
+            _position.FollowDevice=null;
+            _lastFollowDevice="";
+            var chosen=_position.DisplayDevice(s);
+            if(_sizedDisplay!=chosen){FitDisplay(chosen); ApplyLayout(false);}
+            return;
+        }
         try
         {
             var fg = Interop.NativeMethods.GetForegroundWindow();
@@ -1951,12 +1972,22 @@ public partial class IslandWindow : Window
             if (dev == _lastFollowDevice || _viewModel.IsExpanded || _viewModel.InteractionProtected ||
                 GlassShell.IsMouseOver || _dragging || _orbit!=null || _peekId!=null || PlacementEditor.IsVisible) return;
             var moving=_lastFollowDevice.Length>0;
+            _switchingScreen=true;
+            if(moving && IsVisible && !_hiddenForFullscreen)
+            {
+                await PlayPointMotion(false);
+                if(!IsLoaded || _viewModel.IsExpanded || _dragging || PlacementEditor.IsVisible || _position.TemporaryDisplay!=null)return;
+                if(!s.FollowActiveScreen && !s.PreferredMonitor.StartsWith("Active",StringComparison.OrdinalIgnoreCase))return;
+                dev=System.Windows.Forms.Screen.FromHandle(Interop.NativeMethods.GetForegroundWindow()).DeviceName;
+            }
+            _position.FollowDevice=dev;
             _lastFollowDevice = dev;
-            RestoreDisplaySize(dev);
+            FitDisplay(dev);
             ApplyLayout(animate: false);
             if (moving && IsVisible && !_hiddenForFullscreen) _=PlayPointMotion(true);
         }
-        catch { }
+        catch (Exception ex) { _log.Debug($"Could not change display: {ex.Message}"); }
+        finally { _switchingScreen=false; }
     }
 
     // Drag-to-scrub playback, with the same direct click behaviour as before.
@@ -2202,7 +2233,10 @@ public partial class IslandWindow : Window
         var s=_viewModel.Settings;
         var id=_position.DisplayDevice(s);
         s.DisplayPlacements ??= new();
-        s.DisplayPlacements[id]=new(s.IslandWidth,s.IslandHeight,s.ManualLeftPixels,s.ManualTopPixels,s.LockPosition);
+        _sizedDisplay=id;
+        var saved=s.DisplayPlacements.GetValueOrDefault(id);
+        var manual=s.DefaultPosition==PositionMode.Manual && s.ManualMonitorDeviceName==id;
+        s.DisplayPlacements[id]=new(s.IslandWidth,s.IslandHeight,manual?s.ManualLeftPixels:saved?.Left,manual?s.ManualTopPixels:saved?.Top,s.LockPosition);
         PlacementEditor.Visibility=Visibility.Collapsed;
         ApplyLayoutSettings();
         _ = _settingsService.SaveAsync(_viewModel.Settings);

@@ -124,13 +124,16 @@ public sealed class WindowPositionService
         };
         var manual = TemporaryDisplay==null && !settings.TopNotchMode && settings.DefaultPosition == PositionMode.Manual;
         var saved = settings.DisplayPlacements?.GetValueOrDefault(screen.DeviceName);
+        var useSaved=TemporaryDisplay==null && !settings.TopNotchMode &&
+            (settings.FollowActiveScreen || settings.PreferredMonitor.StartsWith("Active",StringComparison.OrdinalIgnoreCase)) &&
+            saved?.Left!=null && saved.Top!=null;
         // A top offset of zero means the visible pill touches the physical screen
         // edge, including space occupied by the taskbar or other desktop toolbars.
         var area = vertical == 0 || manual ? screen.Bounds : screen.WorkingArea;
         var position = IslandPlacement.Place(area.Left, area.Top, area.Width, area.Height,
             widthDip * scale, visibleWidth * scale, visibleHeight * scale, 8 * scale,
             horizontal, vertical, settings.TopNotchMode ? 0 : settings.SideOffset * scale, settings.TopNotchMode ? 0 : settings.TopOffset * scale,
-            manual ? (settings.ManualMonitorDeviceName==screen.DeviceName ? settings.ManualLeftPixels : saved?.Left) : null, manual ? (settings.ManualMonitorDeviceName==screen.DeviceName ? settings.ManualTopPixels : saved?.Top) : null);
+            useSaved?saved!.Left:manual ? (settings.ManualMonitorDeviceName==screen.DeviceName ? settings.ManualLeftPixels : saved?.Left) : null, useSaved?saved!.Top:manual ? (settings.ManualMonitorDeviceName==screen.DeviceName ? settings.ManualTopPixels : saved?.Top) : null);
         var x = (int)Math.Round(position.X);
         var y = (int)Math.Round(position.Y);
         var width = (int)Math.Round(widthDip * scale);
@@ -212,6 +215,7 @@ public sealed class WindowPositionService
         PositionInitial(window, settings);
     }
 
+    internal string? FollowDevice {get;set;}
     internal string? TemporaryDisplay { get; set; }
     internal string DisplayDevice(AppSettings settings) => SelectScreen(settings).DeviceName;
     private Forms.Screen SelectScreen(AppSettings settings)
@@ -221,6 +225,7 @@ public sealed class WindowPositionService
             || settings.PreferredMonitor.StartsWith("Active", StringComparison.OrdinalIgnoreCase);
         if (follow)
         {
+            if(FollowDevice!=null && Forms.Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==FollowDevice) is {} current)return current;
             try
             {
                 var fg = NativeMethods.GetForegroundWindow();

@@ -326,6 +326,8 @@ public partial class IslandWindow
     {
         if (!WorkspaceMenuOpen) return;
         var restore = _returnToDashboard;
+        var reverse=_joinedTray;
+        _joinedTray=false;
         ResetWorkspaceMenu();
         _returnToDashboard = false;
         if (restore && IsVisible && !_flowOverlayActive && !_viewModel.IsExpanded)
@@ -337,6 +339,12 @@ public partial class IslandWindow
         _position.ApplyWindowStyles(this, _viewModel.Settings, !_flowOverlayActive && _viewModel.IsCompact);
         if (!IsVisible) { ApplyLayout(animate: false); return; }
         RefreshWorkspaceMenuLayout();
+        if(reverse && !restore && !_viewModel.IsReducedMotion && WorkspaceTray.Count>0)
+        {
+            RefreshActivityLayout();
+            _returningTray=true;
+            try { OpenOrbit(TrayOrb,true); } finally { _returningTray=false; }
+        }
         if (!GlassShell.IsMouseOver) Pill_MouseLeave(this, null!);
     }
 

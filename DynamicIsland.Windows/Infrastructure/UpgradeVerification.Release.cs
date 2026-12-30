@@ -82,6 +82,7 @@ internal static partial class UpgradeVerification
         check(!vm.FocusSessionActive,"Ending a break clears the focus session");
         Click(island.OrbitClose);
         island.OpenNoteShortcut();
+        await WaitForSutraAsync(()=>island.WorkspacePanel.NoteInput.IsVisible);
         await Idle();
         check(island.WorkspacePanel.NoteInput.IsVisible,"The note shortcut opens the embedded editor");
         await CaptureSutraAsync(island,output,"capture");
