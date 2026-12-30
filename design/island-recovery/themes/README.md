@@ -1,12 +1,14 @@
 # Themes and personalization · 6 of 7
 
-## Gallery and live editor A + B · For review
+**Approved A + B + C** · [Watch the full interaction](Sutra-Themes-ABC.mp4). Keep the floating Desktop preview editor alongside the gallery and live editor. Support named presets without overwriting built-in themes.
+
+## Gallery and live editor A + B · Archived comparison
 
 [Watch the Settings walkthrough at 60 fps](Sutra-Themes-AB.mp4)
 
 Choose OLED black, enable the album backdrop and select Customize. The gallery preview moves into Compare mode, where the compact and expanded players update together. Adjust backdrop intensity to 88%, choose a peach accent and save the result as Afterglow. The gallery shows the new preset alongside the original OLED black theme. This concept keeps the whole flow in Settings and simulates saving.
 
-## Combined A + B + C · For review
+## Combined A + B + C · Approved
 
 [Watch the 17-second walkthrough at 60 fps](Sutra-Themes-ABC.mp4)
 
@@ -23,7 +25,7 @@ Keep the same draft across all three views. In the proposed design, Done commits
 
 [Watch the synchronized comparison](Compare-ABC.mp4)
 
-These are design previews for the Appearance settings. They use the same OLED black base, optional album backdrop and sample player. The examples reset when the animations loop. No layout has been selected yet.
+These are design previews for the Appearance settings. They use the same OLED black base, optional album backdrop and sample player. The examples reset when the animations loop.
 
 ## A · Theme gallery
 

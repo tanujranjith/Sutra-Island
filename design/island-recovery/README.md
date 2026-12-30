@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Themes A + B + C](themes/Sutra-Themes-ABC.mp4) combines the preset gallery, live compact and expanded previews and a floating editor in Desktop preview. Keep one draft across all three. Save named presets in the gallery. Preserve solid OLED black independently of optional album blur and accent colors.
 * [Startup and shutdown A](startup/A-Point.gif) grows a point at the saved position into the Sutra logo and then the compact Island. Reverse on normal quit. Respect reduced motion and fullscreen suppression. Skip the animation for system or updater exits.
 * [Privacy C](privacy/C-Icons.gif) keeps active sensor icons inside the compact Island. Hover or focus an icon to see the app and sensor in place of track details. Keep playback running and restore the media details on exit. Show recording only with a confirmed recording signal.
 * [Placement C](placement/C-Adjust.gif) uses free placement in edit mode, side handles, live dimensions and a position lock. Done saves size and position for the display. Keep clicks available for dashboard expansion. Magnetic snapping and the grid picker are archived alternatives.
