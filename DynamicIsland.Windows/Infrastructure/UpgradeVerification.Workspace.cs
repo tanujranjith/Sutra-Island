@@ -101,12 +101,20 @@ internal static partial class UpgradeVerification
         island.CloseWorkspaceMenu();
         await OpenTool(WorkspaceTab.Capture);
         check(integrated.NoteInput.Text == draft && integrated.SaveNote.IsEnabled, "Returning to Quick Capture keeps the unsaved draft");
-        integrated.SaveNote.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-        await settings.FlushAsync();
-        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        check(island.WorkspaceSaved.IsVisible && island.WorkspaceDraft.Text.Length == 0 &&
-              (await settings.LoadAsync()).CapturedNotes.Count(n => n.Text == draft) == 1,
-              "The workspace acknowledges one persisted note and clears its submitted draft");
+        // Flushing the settings queue does not wait for the UI thread to acknowledge the note.
+        var acknowledged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnSaved(object? sender, EventArgs e) => acknowledged.TrySetResult();
+        integrated.NoteSaved += OnSaved;
+        try
+        {
+            integrated.SaveNote.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await acknowledged.Task.WaitAsync(TimeSpan.FromSeconds(8));
+        }
+        finally { integrated.NoteSaved -= OnSaved; }
+        check(island.WorkspaceSaved.IsVisible, "The workspace displays the save confirmation");
+        check(island.WorkspaceDraft.Text.Length == 0, "Quick Capture clears the submitted draft");
+        check((await settings.LoadAsync()).CapturedNotes.Count(n => n.Text == draft) == 1,
+              "Quick Capture persists exactly one copy of the note");
         await Task.Delay(1400);
         check(!island.WorkspaceMenuOpen && glance.IsVisible, "After saving, the previous pin returns");
     }

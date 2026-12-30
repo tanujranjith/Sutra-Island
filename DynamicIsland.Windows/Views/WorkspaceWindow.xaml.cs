@@ -122,9 +122,12 @@ public partial class WorkspaceWindow : Window
     private async void RemoveTrayItem_Click(object sender, RoutedEventArgs e)
     {
         if (TrayList.SelectedItem is not TrayItem item) return;
-        _island.WorkspaceTray.Remove(item);
-        await _island.SaveWorkspaceTrayAsync();
-        Feedback.Text = "Removed from the tray.";
+        try
+        {
+            await _island.RemoveFromTrayAsync(item);
+            Feedback.Text = "Removed from the tray.";
+        }
+        catch (Exception) { Feedback.Text = "Couldn’t save this change. Your item is still in the tray."; }
     }
 
     private async void Download_Click(object sender, RoutedEventArgs e)

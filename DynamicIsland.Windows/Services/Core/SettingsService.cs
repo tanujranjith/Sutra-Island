@@ -66,7 +66,11 @@ public sealed class SettingsService(LoggingService log)
         }
     }
 
-    public Task SaveAsync(AppSettings settings)
+    public Task SaveAsync(AppSettings settings) => QueueSave(settings, confirm: false);
+
+    internal Task SaveConfirmedAsync(AppSettings settings) => QueueSave(settings, confirm: true);
+
+    private Task QueueSave(AppSettings settings, bool confirm)
     {
         Normalize(settings);
         // Capture mutable UI-owned preferences before scheduling file work.
@@ -76,19 +80,20 @@ public sealed class SettingsService(LoggingService log)
             {
                 var snapshot = JsonSerializer.SerializeToUtf8Bytes(settings, JsonOptions);
                 if (_pendingNotes is not { } pending || !pending.AppliesTo(settings.CapturedNotes))
-                    return _writes.Enqueue(() => SaveSnapshotAsync(snapshot));
+                    return _writes.Enqueue(() => SaveSnapshotAsync(snapshot, confirm));
 
                 // A preference changed while a note was being saved. Keep that preference either
                 // way, but include the staged notes list only if the preceding write succeeds.
                 var staged = settings.Clone();
                 staged.CapturedNotes = pending.Proposed;
                 var alternate = JsonSerializer.SerializeToUtf8Bytes(staged, JsonOptions);
-                return _writes.Enqueue(() => SaveSnapshotAsync(pending.ChooseSnapshot(snapshot, alternate)));
+                return _writes.Enqueue(() => SaveSnapshotAsync(pending.ChooseSnapshot(snapshot, alternate), confirm));
             }
         }
         catch (Exception ex)
         {
             log.Error("Unable to save settings", ex);
+            if (confirm) throw;
             return Task.CompletedTask;
         }
     }

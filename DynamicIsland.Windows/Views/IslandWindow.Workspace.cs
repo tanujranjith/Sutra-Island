@@ -127,12 +127,29 @@ public partial class IslandWindow
         finally { _noteChanges.Release(); }
     }
 
-    internal void SyncTraySettings() => _viewModel.Settings.DropTrayItems = [.. WorkspaceTray];
+    private void SyncTraySettings() => _viewModel.Settings.DropTrayItems = [.. WorkspaceTray];
 
     internal Task SaveWorkspaceTrayAsync()
     {
         SyncTraySettings();
         return _settingsService.SaveAsync(_viewModel.Settings);
+    }
+
+    internal async Task RemoveFromTrayAsync(TrayItem target)
+    {
+        try
+        {
+            await TrayActions.RemoveAsync(WorkspaceTray, target, () =>
+            {
+                SyncTraySettings();
+                return _settingsService.SaveConfirmedAsync(_viewModel.Settings);
+            });
+        }
+        catch
+        {
+            SyncTraySettings();
+            throw;
+        }
     }
 
     internal static bool SupportsWorkspaceDrop(IDataObject data) =>

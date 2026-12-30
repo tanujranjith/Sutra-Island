@@ -324,7 +324,7 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
                     Process.Start(explorer);
                     break;
                 case TrayAction.Remove:
-                    await TrayActions.RemoveAsync(island.WorkspaceTray, item, island.SaveWorkspaceTrayAsync);
+                    await island.RemoveFromTrayAsync(item);
                     if (session != _session) return;
                     TrayList.SelectedIndex = Math.Min(index, TrayList.Items.Count - 1);
                     FocusTray();
@@ -334,7 +334,6 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
         }
         catch (Exception)
         {
-            if (action == TrayAction.Remove) island.SyncTraySettings();
             if (session != _session) return;
             if (action == TrayAction.Remove) TrayList.SelectedItem = item;
             Report("Couldn’t complete that action. Try again.");
