@@ -23,3 +23,17 @@ jobs:
         run: dotnet test .\DynamicIsland.Windows.Tests\DynamicIsland.Windows.Tests.csproj -c Release -m:1
       - name: Build app
         run: dotnet build .\DynamicIsland.Windows\DynamicIsland.Windows.csproj -c Release -r win-x64
+      - name: Verify workspace menus in the Windows app
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $env:ISLAND_PREVIEW = '1'
+          $env:ISLAND_VERIFY_WORKSPACE = '1'
+          $env:ISLAND_PREVIEW_DATA = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          $exe = '.\DynamicIsland.Windows\bin\Release\net10.0-windows10.0.19041.0\win-x64\DynamicIsland.Windows.exe'
+          $app = Start-Process -FilePath $exe -ArgumentList '--verify-upgrades' -PassThru -Wait
+          if ($app.ExitCode -ne 0) {
+            Get-Content (Join-Path $env:ISLAND_PREVIEW_DATA 'verification-error.txt') -ErrorAction SilentlyContinue
+            throw "Workspace verification exited with code $($app.ExitCode)"
+          }
+          Get-Content (Join-Path $env:ISLAND_PREVIEW_DATA 'captures/checks.txt') -ErrorAction Stop
