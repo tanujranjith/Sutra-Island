@@ -1,0 +1,27 @@
+# Themes and personalization · 6 of 7
+
+[Watch the synchronized comparison](Compare-ABC.mp4)
+
+These are design previews for the Appearance settings. They use the same OLED black base, optional album backdrop and sample player. The examples reset when the animations loop. No layout has been selected yet.
+
+## A · Theme gallery
+
+Pick a preset below a wide live preview. The demo tries Light and Midnight, returns to OLED black and turns the album backdrop on and off. Each tile shows the idle clock while the main preview shows the player.
+
+![Theme gallery](A-Gallery.gif)
+
+## B · Side-by-side editor
+
+Use the existing live preview panel in Compare mode. Adjust the album backdrop intensity, try a new accent and see the compact and expanded players respond together. A track change shows how the background follows the artwork while the manual accent stays fixed.
+
+![Side-by-side editor](B-Split.gif)
+
+## C · Desktop palette
+
+In Desktop preview, open the floating controls, turn on the album backdrop and choose a mint accent. Expand the player to inspect it over the current wallpaper. Done closes the palette. The palette is only visible during editing.
+
+![Desktop palette](C-Desktop.gif)
+
+## Implementation notes
+
+Preserve existing theme choices. Keep the base theme, album backdrop and accent independent. With OLED black selected and the backdrop off, use solid #000000. When enabled, blur colors from the current cover inside the player and restore the base on missing artwork. Maintain legibility across light and dark surfaces. Preview temporary changes and let Escape cancel them. A backdrop intensity control and the floating editor require new implementation.
