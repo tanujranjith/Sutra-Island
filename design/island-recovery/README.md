@@ -7,6 +7,7 @@ This branch preserves the design decisions and available preview material from t
 Keep conversion in the command palette. Typing `12 in` reveals several units. Completing `12 in to cm` narrows the list to one result. Enter copies the selected result with a brief confirmation. Escape returns to the palette. This supersedes the separate orb concepts. The revised interaction still needs implementation.
 
 ## Approved behavior
+* [Concurrent activities A + C](concurrent-activities/Stack-to-Row.gif) stack by default, then open into a straight horizontal row on hover. Settings → Live activities → System also offers an always-visible row. Preserve the selected activity and all ongoing progress.
 * [Compact idle A](compact-idle/A-Clock.gif) shows the Sutra logo and time in a small OLED-black pill when there is no media session. Click to open the approved Quick Actions dashboard. Paused media keeps its player. Native implementation pending.
 * [Quick Action editor C](shortcut-editor/C-Drag.gif) expands a drawer above the footer. Drag an available action onto a slot to replace it. Return the displaced shortcut to the drawer. Keep the other three slots in place. Native implementation pending.
 * [Idle layout B](idle/B-Shortcuts.gif) shows four customizable quick actions in the expanded player area only when there is no media session. Keep paused sessions visible and the dashboard fixed. Native implementation pending.

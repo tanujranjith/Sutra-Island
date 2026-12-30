@@ -1,6 +1,10 @@
 # Multiple live activities around the compact clock
 
-Three design previews for a running timer, file transfer and Focus session. Pending selection. In each, the timer joins the clock in 180 ms before its controls expand. Leaving the timer restores the other activities to their previous positions.
+Three design previews for a running timer, file transfer and Focus session. Approved A and modified C. The split and curved fan are archived alternatives. In each, the timer joins the clock in 180 ms before its controls expand. Leaving the timer restores the other activities to their previous positions.
+
+## Default · Stack to straight row
+Hover to spread out, then select an activity. Collapse the row when the pointer leaves. Turn off “Stack activity bubbles” in Settings → Live activities → System to keep the row visible.
+![Stack to row](Stack-to-Row.gif)
 
 ## A · Row
 Keep all three targets separate on the right.
