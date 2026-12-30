@@ -1,5 +1,7 @@
 # Right-click menus · 7 of 7
 
+**Approved B · Merging bubbles** for both levels. A and C are archived alternatives.
+
 [Compare A, B and C in sync](Compare-ABC.mp4)
 
 Each design shows the same two interactions. Right-click the Island and choose Drop Tray. Right-click Ridge.jpg and choose Copy path. The tray confirms the copy, then clicking outside returns to the compact player. The file and clipboard action are simulated.
@@ -24,6 +26,6 @@ The player expands to reveal a row of workspace tools. Right-clicking a file kee
 
 ## Interaction notes
 
-The previously approved workspace menu remains the baseline until a new selection is made. The existing workspace commands are Drop Tray, Transfers, Pinned item and Quick Capture. Preserve the dedicated menus for text editing and providers. Support Shift+F10, keyboard focus, Escape, reduced motion and fallback placement at display edges. Remove means taking an item out of the tray and must leave the source file intact. Offer Copy path only for an item with a known local path. Confirm copying only after the clipboard write succeeds.
+The existing workspace commands are Drop Tray, Transfers, Pinned item and Quick Capture. Preserve the dedicated menus for text editing and providers. Support Shift+F10, keyboard focus, Escape, reduced motion and fallback placement at display edges. Remove means taking an item out of the tray and must leave the source file intact. Offer Copy path only for an item with a known local path. Confirm copying only after the clipboard write succeeds.
 
 These previews do not change the Windows app.
