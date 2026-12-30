@@ -352,9 +352,69 @@ internal sealed class ScreenshotPreview : Window
         if(!_editing&&!IsMouseOver)_autoClose.Start();
     }
 
+    private string _mark = "";
+    private readonly System.Windows.Controls.TextBox _caption = new()
+    {
+        Width=200, FontSize=16, Padding=new Thickness(5), Foreground=Brushes.White, Background=Brushes.Black,
+        MaxLength=180, Visibility=Visibility.Collapsed
+    };
+    private readonly System.Windows.Shapes.Line _arrowLine = new() { Visibility=Visibility.Collapsed, Stroke=Brushes.OrangeRed, StrokeThickness=5, IsHitTestVisible=false };
+    private void MarkTool(string mark)
+    {
+        BeginEditing();
+        CommitCaption();
+        _mark=mark;
+        _ink.EditingMode=InkCanvasEditingMode.None;
+        _selection.Visibility=Visibility.Visible;
+        _drawButton!.Tag=_blurButton!.Tag=null;
+        SetStatus(mark=="Text" ? "Click to place text. Press Enter to apply." : "Drag to point an arrow.");
+    }
+
+    private void CommitCaption()
+    {
+        if (_caption.Visibility!=Visibility.Visible) return;
+        _caption.Visibility=Visibility.Collapsed;
+        var text=_caption.Text.Trim();
+        _caption.Clear();
+        if (text.Length==0 || _image==null) return;
+        var label = new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture,
+            System.Windows.FlowDirection.LeftToRight,new Typeface("Segoe UI Semibold"),_caption.FontSize,Brushes.White,1)
+            { MaxTextWidth=Math.Max(30,_ink.Width-Canvas.GetLeft(_caption)-10) };
+        int w=(int)Math.Ceiling(label.Width)+10, h=(int)Math.Ceiling(label.Height)+8;
+        if ((long)w*h>16000000) { SetStatus("Try a shorter label."); return; }
+        var visual=new DrawingVisual();
+        using(var dc=visual.RenderOpen())
+        {
+            dc.DrawRoundedRectangle(Brushes.Black,null,new Rect(0,0,w,h),6,6);
+            dc.DrawText(label,new System.Windows.Point(5,4));
+        }
+        var patch=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        patch.Render(visual); patch.Freeze();
+        _blurs.Push((_ink.Strokes.Count,new Int32Rect((int)Canvas.GetLeft(_caption),(int)Canvas.GetTop(_caption),w,h),patch));
+        UpdateBackground();
+    }
+
+    internal void AddArrow(System.Windows.Point start,System.Windows.Point end)
+    {
+        var vector=end-start;
+        if (vector.Length<5) return;
+        var length=Math.Min(28,vector.Length*.35);
+        vector.Normalize();
+        var tail=end-vector*length;
+        var side=new System.Windows.Vector(-vector.Y,vector.X)*(length*.5);
+        var points=new StylusPointCollection();
+        foreach(var pt in new[]{ start,end,tail+side,end,tail-side }) points.Add(new StylusPoint(pt.X,pt.Y));
+        var pen=_ink.DefaultDrawingAttributes.Clone();
+        pen.FitToCurve=false;
+        _ink.Strokes.Add(new Stroke(points,pen));
+    }
+
     internal void SelectTool(bool blur)
     {
         BeginEditing();
+        CommitCaption();
+        if (_mark.Length>0) _selection.Visibility=Visibility.Collapsed;
+        _mark="";
         var draw=!blur && _ink.EditingMode!=InkCanvasEditingMode.Ink;
         blur=blur && !_selection.IsVisible;
         _ink.EditingMode=draw ? InkCanvasEditingMode.Ink : InkCanvasEditingMode.None;
@@ -439,27 +499,51 @@ internal sealed class ScreenshotPreview : Window
         layers.Children.Add(_ink);
         layers.Children.Add(_selection);
         _selection.Children.Add(_outline);
+        _selection.Children.Add(_arrowLine);
+        _selection.Children.Add(_caption);
+        _caption.LostKeyboardFocus+=(_,_)=>CommitCaption();
         _selection.Cursor=System.Windows.Input.Cursors.Cross;
         _selection.MouseLeftButtonDown+=(_,e)=>{
+            if(_caption.IsMouseOver)return;
+            CommitCaption();
             _start=e.GetPosition(_selection);
+            if (_mark=="Text")
+            {
+                _caption.FontSize=Math.Clamp(_ink.Width/50,18,52);
+                _caption.Width=Math.Min(_ink.Width,12*_caption.FontSize);
+                Canvas.SetLeft(_caption,Math.Min(_start.X,_ink.Width-_caption.Width));
+                Canvas.SetTop(_caption,Math.Max(0,Math.Min(_start.Y,_ink.Height-_caption.FontSize*1.8)));
+                _caption.Visibility=Visibility.Visible;
+                _caption.Focus();
+                e.Handled=true;
+                return;
+            }
             _selection.CaptureMouse();
             e.Handled=true;
         };
         _selection.MouseMove+=(_,e)=>{
             if(!_selection.IsMouseCaptured)return;
             var r=SelectionBounds(e);
+            if(_mark=="Arrow")
+            {
+                var point=e.GetPosition(_selection);
+                _arrowLine.X1=_start.X;_arrowLine.Y1=_start.Y;
+                _arrowLine.X2=point.X;_arrowLine.Y2=point.Y;
+                _arrowLine.Visibility=Visibility.Visible;
+                return;
+            }
             Canvas.SetLeft(_outline,r.Left);
             Canvas.SetTop(_outline,r.Top);
             _outline.Width=r.Width;
             _outline.Height=r.Height;
             _outline.Visibility=Visibility.Visible;
         };
-        _selection.LostMouseCapture+=(_,_)=>_outline.Visibility=Visibility.Collapsed;
+        _selection.LostMouseCapture+=(_,_)=>_arrowLine.Visibility=_outline.Visibility=Visibility.Collapsed;
         _selection.MouseLeftButtonUp+=(_,e)=>{
             if(!_selection.IsMouseCaptured)return;
             var r=SelectionBounds(e);
             _selection.ReleaseMouseCapture();
-            Blur(r);
+            if (_mark=="Arrow") AddArrow(_start,e.GetPosition(_selection)); else Blur(r);
         };
         _imageView=new Viewbox { Child=layers };
         _viewport.Content=_imageView;
@@ -468,6 +552,7 @@ internal sealed class ScreenshotPreview : Window
         var actions=new WrapPanel {Visibility=Visibility.Collapsed};_actions=actions;
         void Action(string title,Action action){var button=Button(title,action);button.IsEnabled=false;if(title=="Copy")button.Tag="primary";button.Padding=new Thickness(8,9,8,9);if(title=="Blur")_blurButton=button;if(title=="Draw")_drawButton=button;_imageButtons.Add(button);actions.Children.Add(button);}
         Action("Copy",()=>{_ = CopyAsync();});Action("Save PNG",Save);Action("Draw",()=>SelectTool(false));
+        Action("Arrow",()=>MarkTool("Arrow")); Action("Text",()=>MarkTool("Text"));
         Action("Blur",()=>SelectTool(true));
         Action("Undo",Undo);Action("Pin",()=>{_suppressDismiss=true;try{pin(RenderImage());}catch(Exception){SetStatus("Could not pin this image. Try a smaller region.");}finally{Dispatcher.BeginInvoke(()=>_suppressDismiss=false,System.Windows.Threading.DispatcherPriority.Background);}});content.Children.Add(actions);
         content.Children.Add(_status);SetStatus("No capture yet.");
@@ -475,6 +560,12 @@ internal sealed class ScreenshotPreview : Window
         _morph.Children.Add(new ScrollViewer { Content=card,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });Content=_morph;
         PreviewKeyDown+=(_,e)=>
         {
+            if (_caption.IsKeyboardFocusWithin)
+            {
+                if (e.Key==Key.Escape) _caption.Clear();
+                if (e.Key is Key.Escape or Key.Enter) { CommitCaption(); e.Handled=true; }
+                return;
+            }
             if(e.Key==Key.Escape){Close();return;}
             if(_image is null || Keyboard.Modifiers!=ModifierKeys.Control)return;
             switch(e.Key)
@@ -544,6 +635,8 @@ internal sealed class ScreenshotPreview : Window
     {
         _image=image;_ink.Strokes.Clear();_ink.EditingMode=InkCanvasEditingMode.None;_ink.Width=image.PixelWidth;_ink.Height=image.PixelHeight;_ink.Background=new ImageBrush(image) { Stretch=Stretch.Fill };
         _blurs.Clear();
+        _selection.Visibility=Visibility.Collapsed;
+        _mark=""; _caption.Clear(); _caption.Visibility=Visibility.Collapsed;
         _viewport.Visibility=_expand.Visibility=Visibility.Visible;
         SetZoom(1);_actions.Visibility=Visibility.Visible;
         foreach(var button in _imageButtons)button.IsEnabled=true;
@@ -560,6 +653,7 @@ internal sealed class ScreenshotPreview : Window
     }
     internal BitmapSource RenderImage()
     {
+        CommitCaption();
         if(_image is null)throw new InvalidOperationException("Capture an image first.");
         if(_ink.Strokes.Count==0 && _blurs.Count==0)return _image;
         var visual=new DrawingVisual();using(var dc=visual.RenderOpen()){dc.DrawRectangle(_ink.Background,null,new Rect(0,0,_image.PixelWidth,_image.PixelHeight));_ink.Strokes.Draw(dc);}

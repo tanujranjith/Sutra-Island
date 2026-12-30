@@ -12,7 +12,7 @@ The screenshots show the native interface with illustrative verification data. S
 
 The floating island starts as a 230 × 44 pill. To change shape, open **Settings → Appearance → Shape presets**. **Balanced** restores the taller 230 × 62 layout. Upgrades preserve custom dimensions and Mac notch mode.
 
-Choose **Settings → Appearance → Theme → OLED** for a pure black compact Island. **Appearance → Colors → Album backdrop** softly blurs the current cover behind the expanded player. Turn it off for pure black in both sizes. New installs enable the backdrop by default. Saved preferences carry over. If the player has no artwork, the title and controls use the full media column.
+Choose **Settings → Appearance → Theme → OLED** and disable **Album backdrop** for pure black in both sizes. With the backdrop on, adjust its intensity to blend the colors of the current cover into the compact and expanded player. New installs enable the backdrop by default. Saved preferences carry over. If the player has no artwork, the title and controls use the full media column.
 
 In Sutra Assistant chat without screen capture, try “Increase volume to 6% and then unpause.” You can chain up to five controls. If a step fails, the reply shows what ran and what was skipped.
 

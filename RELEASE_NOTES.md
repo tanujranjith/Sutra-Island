@@ -11,6 +11,7 @@
 
 ## Workflow
 
+- Select **Adjust size and position** from the expanded menu to move and resize the Island. Use **Ctrl+Alt+S** to capture a region and mark it with arrows, text, pen or blur.
 - Use the workspace menu to preview tray files, review transfers and capture notes. Dismiss an unfinished note and return to its draft. Clipboard previews and copy confirmations are built in.
 - Set up local voice training during setup. Sutra Flow supports hold-to-talk, hands-free capture and editing by voice.
 - Update progress, retry and restart controls are available in the Island. A connection indicator lets you retry while offline.

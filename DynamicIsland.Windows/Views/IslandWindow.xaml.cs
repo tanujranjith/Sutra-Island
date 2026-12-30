@@ -382,6 +382,8 @@ public partial class IslandWindow : Window
     private void ViewModelOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         SyncGameAndTrack(e.PropertyName);
+        if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded && PlacementEditor.IsVisible)
+            PlacementDone(this, new RoutedEventArgs());
         if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded) GraphiteDeck.CloseDrawer();
         if (e.PropertyName == nameof(IslandViewModel.MeetingTitle)) RefreshActivityLayout();
         if (WorkspaceMenuOpen && (e.PropertyName is nameof(IslandViewModel.IsExpanded)
@@ -2117,6 +2119,35 @@ public partial class IslandWindow : Window
         _viewModel.IsExpanded = true;
     }
 
+    internal void AdjustPlacement()
+    {
+        _viewModel.IsExpanded=false;
+        PlacementEditor.Visibility=Visibility.Visible;
+        UpdatePlacement();
+    }
+    private void UpdatePlacement()
+    {
+        var s=_viewModel.Settings;
+        PlacementEditor.Width=s.IslandWidth;
+        PlacementEditor.Height=s.IslandHeight;
+        PlacementSize.Text=$"{s.IslandWidth} × {s.IslandHeight}" + (s.LockPosition || s.TopNotchMode ? " · Fixed" : "");
+        PlacementEditor.ToolTip=s.LockPosition || s.TopNotchMode ? "Unlock position and disable notch mode in Settings to move." : "Drag to move";
+    }
+    private void ResizePlacement(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        var s=_viewModel.Settings;
+        var handle=(string)((FrameworkElement)sender).Tag;
+        if (handle=="Height") s.IslandHeight=Math.Clamp(s.IslandHeight+(int)Math.Round(e.VerticalChange),38,90);
+        else s.IslandWidth=Math.Clamp(s.IslandWidth+(int)Math.Round(e.HorizontalChange)*(handle=="Left" ? -2 : 2),72,360);
+        UpdatePlacement();
+        ApplyLayout(animate:false);
+    }
+    internal void PlacementDone(object sender, RoutedEventArgs e)
+    {
+        PlacementEditor.Visibility=Visibility.Collapsed;
+        ApplyLayoutSettings();
+        _ = _settingsService.SaveAsync(_viewModel.Settings);
+    }
     private void DragGrip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (_viewModel.Settings.LockPosition || _viewModel.IsTopNotch) return;

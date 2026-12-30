@@ -196,6 +196,8 @@ public sealed class WindowPositionService
         settings.SideOffset = 0;
         settings.TopOffset = 0;
         settings.ManualMonitorDeviceName = screen.DeviceName;
+        settings.FollowActiveScreen = false;
+        settings.PreferredMonitor = screen.DeviceName;
     }
 
     public void Recenter(Window window, AppSettings settings)

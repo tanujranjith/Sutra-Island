@@ -397,6 +397,27 @@ internal static partial class UpgradeVerification
             Invoke("OnWeatherChanged", null, new WeatherInfo("20°","", "Clear", "Fixture") { Hours=["10:00 20°","11:00 21°"] });
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(dashboard.MediaPane.IsVisible && !dashboard.QuickPanel.IsVisible, "Paused sessions retain the player");
+            settings.AlbumBackdrop = true;
+            settings.AlbumBackdropIntensity = 80;
+            vm.ApplySettings();
+            using (var art = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/settings-preview-backdrop.png"))!.Stream)
+            using (var imageBuffer = new MemoryStream())
+            {
+                art.CopyTo(imageBuffer);
+                Invoke("OnMediaChanged", null, vm.Media with { Artwork = imageBuffer.ToArray() });
+            }
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(vm.AlbumWash != null && window.MediaBackdrop.IsVisible && !window.CompactWash.IsVisible,"Album colors fill the expanded player");
+            vm.IsExpanded = false;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(window.CompactWash.IsVisible && window.CompactWash.Source==vm.AlbumWash,"Compact mode uses the same blurred colors");
+            settings.AlbumBackdrop = false;
+            vm.ApplySettings();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(!window.CompactWash.IsVisible,"Disabling album colors clears the compact background");
+            vm.IsExpanded = true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(!window.MediaBackdrop.IsVisible,"Disabling album colors clears the expanded background");
             foreach (var panel in new[] { "Performance", "World clocks", "Battery", "Sources", "Weather" })
             {
                 dashboard.Open(panel);
@@ -420,6 +441,18 @@ internal static partial class UpgradeVerification
             await themeEditor.DeleteAppearanceAsync(storedTheme);
             Check(!(await settingsService.LoadAsync()).SavedThemes.Any(t => t.Name == "Forest"), "Removing a saved theme persists");
             appearanceWindow.Close();
+            window.AdjustPlacement();
+            Check(window.PlacementEditor.IsVisible && window.PlacementEditor.Width==settings.IslandWidth, "Placement opens at the current size");
+            window.PlacementDone(window,new RoutedEventArgs());
+            Check(!window.PlacementEditor.IsVisible, "Done dismisses placement");
+            var markup = new ScreenshotPreview(_=>{});
+            var blank = System.Windows.Media.Imaging.BitmapSource.Create(120,80,96,96,System.Windows.Media.PixelFormats.Bgra32,null,new byte[120*80*4],480);
+            markup.SetImage(blank);
+            markup.AddArrow(new System.Windows.Point(12,10),new System.Windows.Point(72,49));
+            Check(markup.AnnotationCanvas.Strokes.Count==1 && markup.RenderImage()!=blank,"Drawing an arrow changes the captured image");
+            markup.Undo();
+            Check(markup.RenderImage()==blank,"Undo restores the original screenshot");
+            markup.Close();
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
             window.Close();

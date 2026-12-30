@@ -581,6 +581,20 @@
             <views:WorkspaceBubble x:Name="WorkspacePinnedBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Pinned item" Tag="&#xE718;"/>
             <views:WorkspaceBubble x:Name="WorkspaceCaptureBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Quick Capture" Tag="&#xE70F;"/>
         </UniformGrid>
+        <Grid x:Name="PlacementEditor" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" Panel.ZIndex="199">
+            <Border Background="#F4000000" CornerRadius="30" BorderThickness="1" BorderBrush="#839ECC" MouseLeftButtonDown="DragGrip_MouseLeftButtonDown" Cursor="SizeAll" ToolTip="Drag to move">
+                <Viewbox StretchDirection="DownOnly" Margin="15,3">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7C2;" Foreground="#A2C7FF" FontFamily="Segoe Fluent Icons" Margin="5" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PlacementSize" Foreground="White" VerticalAlignment="Center" Margin="5"/>
+                        <Button Content="Done" Padding="8,2" Background="Black" Foreground="White" Click="PlacementDone"/>
+                    </StackPanel>
+                </Viewbox>
+            </Border>
+            <Thumb Tag="Left" Cursor="SizeWE" HorizontalAlignment="Left" Width="8" Margin="4,10" DragDelta="ResizePlacement"/>
+            <Thumb Tag="Right" Cursor="SizeWE" HorizontalAlignment="Right" Width="8" Margin="4,10" DragDelta="ResizePlacement"/>
+            <Thumb Tag="Height" Cursor="SizeNS" VerticalAlignment="Bottom" Height="5" Width="28" DragDelta="ResizePlacement"/>
+        </Grid>
         <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="44" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
                            AllowDrop="True" PreviewDragOver="WorkspaceShell_DragOver" PreviewDrop="WorkspaceShell_Drop">
                 <views:NotchBorder.ContextMenu>
@@ -609,7 +623,6 @@
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding AlbumBackdropEnabled}" Value="True"/>
-                                        <Condition Binding="{Binding IsCompact}" Value="True"/>
                                         <Condition Binding="{Binding ShowQSurface}" Value="False"/>
                                         <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
                                         <Condition Binding="{Binding Visibility, ElementName=ExpandedContent}" Value="Visible"/>
@@ -626,7 +639,7 @@
 
                 <Grid x:Name="CompactLane" ClipToBounds="True">
                 <!-- Compact: one calm, glanceable status strip — media, RAM, and time. -->
-                <views:AlbumLayer CornerRadius="{Binding IslandInnerCornerRadius}" Source="{Binding AlbumWash}" ImageStretch="Fill"
+                <views:AlbumLayer x:Name="CompactWash" CornerRadius="{Binding IslandInnerCornerRadius}" Source="{Binding AlbumWash}" ImageStretch="Fill"
                       ReducedMotion="{Binding IsReducedMotion}" Opacity="{Binding AlbumWashOpacity}" IsHitTestVisible="False">
                     <views:AlbumLayer.Style>
                         <Style TargetType="views:AlbumLayer">

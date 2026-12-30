@@ -97,7 +97,7 @@ public partial class IslandWindow
         Run(ScaleTransform.ScaleXProperty, .012, Math.Clamp(GlassShell.ActualHeight / Math.Max(1,GlassShell.ActualWidth),.05,1));
         Run(ScaleTransform.ScaleYProperty, .06, .87);
         await Task.Delay(duration);
-        if (opening && root.RenderTransform == scale) root.RenderTransform = Transform.Identity;
+        if ((opening || !_hiddenForFullscreen) && root.RenderTransform == scale) root.RenderTransform = Transform.Identity;
     }
 
     private void HideLevel()
