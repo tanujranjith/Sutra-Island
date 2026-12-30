@@ -65,6 +65,27 @@ internal static partial class UpgradeVerification
         }
         await OpenTool(WorkspaceTab.Tray);
         check(integrated.TrayList.IsVisible && integrated.TrayList.Items.Count == 3, "The embedded tray shares the saved workspace");
+        var file = island.WorkspaceTray.Single(i => i.Value == path);
+        integrated.TrayList.SelectedItem = file;
+        check(island.OpenTrayActions(file, keyboard: true) && island.WorkspaceBubbles.IsVisible &&
+              island.WorkspacePanelHost.IsVisible && island.WorkspaceBubbles.Columns == 4 &&
+              Equals(island.WorkspaceTransfersBubble.Content, "Copy path"),
+              "A file has four actions under the open tray");
+        island.WorkspaceCaptureBubble.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        await settings.FlushAsync();
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        check(integrated.IsVisible && !island.WorkspaceBubbles.IsVisible && File.Exists(path) &&
+              !island.WorkspaceTray.Contains(file) && !(await settings.LoadAsync()).DropTrayItems.Contains(file),
+              "Remove returns to the tray and drops only its saved reference");
+        var web = island.WorkspaceTray.Single(i => i.Kind == TrayItemKind.Link);
+        integrated.TrayList.SelectedItem = web;
+        check(island.OpenTrayActions(web, keyboard: true) && island.WorkspaceBubbles.Columns == 3 &&
+              Equals(island.WorkspaceTransfersBubble.Content, "Copy link") && !island.WorkspaceCaptureBubble.IsVisible,
+              "Links have no folder or file path action");
+        island.CloseWorkspaceMenu();
+        check(island.OpenWorkspaceMenu(keyboard: true) && island.WorkspaceBubbles.Columns == 4 &&
+              Equals(island.WorkspaceTransfersBubble.Content, "Transfers") && island.WorkspaceCaptureBubble.IsVisible,
+              "Reopening the Island restores all four workspace actions");
         island.CloseWorkspaceMenu();
         await OpenTool(WorkspaceTab.Transfers);
         check(integrated.TransferList.IsVisible && integrated.TransferList.Items.Count == 1, "The embedded transfer list shares the completed copy");

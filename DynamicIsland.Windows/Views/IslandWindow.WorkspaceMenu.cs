@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using DynamicIsland.Windows.Infrastructure;
+using DynamicIsland.Windows.Models;
 
 namespace DynamicIsland.Windows.Views;
 
@@ -15,6 +16,9 @@ public partial class IslandWindow
     private int _workspaceGeneration;
     private bool _workspaceRetarget;
     private WorkspaceBubble[] _workspaceButtons = [];
+    private TrayItem? _actionItem;
+    private IReadOnlyList<TrayAction> _trayActions = [];
+    private int ChoiceCount => _actionItem == null ? _workspaceButtons.Length : _trayActions.Count;
     internal bool WorkspaceMenuOpen => _workspaceStage != WorkspaceStage.Closed;
     private bool WorkspaceChoosing => _workspaceStage is WorkspaceStage.Choices or WorkspaceStage.Joining;
 
@@ -26,7 +30,7 @@ public partial class IslandWindow
             button.Click += (_, e) =>
             {
                 e.Handled = true;
-                SelectWorkspaceTool((WorkspaceTab)Array.IndexOf(_workspaceButtons, button));
+                SelectWorkspaceChoice(Array.IndexOf(_workspaceButtons, button));
             };
             void Lift(object? sender, RoutedEventArgs e)
             {
@@ -102,40 +106,107 @@ public partial class IslandWindow
             try { _viewModel.IsExpanded = false; }
             finally { _suppressExpandedAnimation = false; }
         }
+        ShowWorkspaceChoices(keyboard);
+        return true;
+    }
+
+    internal bool OpenTrayActions(TrayItem item, bool keyboard)
+    {
+        if (_workspaceStage != WorkspaceStage.Panel || _workspaceTab != WorkspaceTab.Tray ||
+            TrayActions.IndexOfOriginal(WorkspaceTray, item) < 0) return false;
+        _trayActions = TrayActions.For(item);
+        _actionItem = item;
+        _workspaceStage = WorkspaceStage.Choices;
+        ++_workspaceGeneration;
+        WorkspacePanel.IsHitTestVisible = false;
+        ShowWorkspaceChoices(keyboard);
+        return true;
+    }
+
+    private void ShowWorkspaceChoices(bool keyboard)
+    {
+        WorkspaceBubbles.Columns = ChoiceCount;
+        for (int i = 0; i < _workspaceButtons.Length; i++)
+        {
+            var button = _workspaceButtons[i];
+            button.Visibility = i < ChoiceCount ? Visibility.Visible : Visibility.Collapsed;
+            if (i >= ChoiceCount) continue;
+            var (caption, glyph, color) = _actionItem == null ? i switch
+            {
+                0 => ("Drop Tray", "\uE7B8", "#99D6FF"),
+                1 => ("Transfers", "\uE896", "#62EDBA"),
+                2 => ("Pinned item", "\uE718", "#C6AFFF"),
+                _ => ("Quick Capture", "\uE70F", "#FFB452")
+            } : _trayActions[i] switch
+            {
+                TrayAction.Open => ("Open", "\uE8A7", "#99D6FF"),
+                TrayAction.CopyPath => ("Copy path", "\uE71B", "#62EDBA"),
+                TrayAction.CopyLink => ("Copy link", "\uE71B", "#62EDBA"),
+                TrayAction.ShowInFolder => ("Show in folder", "\uE838", "#FFB452"),
+                _ => ("Remove", "\uE738", "#FF726E")
+            };
+            button.Content = caption;
+            button.Tag = glyph;
+            button.Foreground = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(color)!;
+            button.ToolTip = caption == "Remove" ? "Remove from tray only" : caption;
+        }
         WorkspaceBubbles.Visibility = Visibility.Visible;
         WorkspaceBubbles.IsHitTestVisible = true;
         RefreshWorkspaceMenuLayout();
         if (!IsActive && !AppDataPaths.IsPreview) Activate();
         if (keyboard) _workspaceButtons[0].Focus();
         else WorkspaceBubbles.Focus();
-        for (int i = 0; i < _workspaceButtons.Length; i++)
+        for (int i = 0; i < ChoiceCount; i++)
         {
             var button = _workspaceButtons[i];
             button.Move(-55, 0);
             button.Move(keyboard && i == 0 ? 10 : 24, _viewModel.IsReducedMotion ? 0 : 380, 75 + 42 * i);
         }
-        return true;
     }
 
-    internal async void SelectWorkspaceTool(WorkspaceTab tab)
+    internal void SelectWorkspaceTool(WorkspaceTab tab)
     {
-        if (_workspaceStage != WorkspaceStage.Choices || !Enum.IsDefined(tab)) return;
+        if (_actionItem == null && Enum.IsDefined(tab)) SelectWorkspaceChoice((int)tab);
+    }
+
+    private void ReturnToTray()
+    {
+        ++_workspaceGeneration;
+        _workspaceStage = WorkspaceStage.Panel;
+        WorkspaceBubbles.Visibility = Visibility.Collapsed;
+        _actionItem = null;
+        _trayActions = [];
+        WorkspacePanel.IsHitTestVisible = true;
+        RefreshWorkspaceMenuLayout();
+        WorkspacePanel.FocusTray();
+    }
+
+    private async void SelectWorkspaceChoice(int index)
+    {
+        if (_workspaceStage != WorkspaceStage.Choices || index < 0 || index >= ChoiceCount) return;
         _workspaceStage = WorkspaceStage.Joining;
-        _workspaceTab = tab;
         var generation = ++_workspaceGeneration;
         WorkspaceBubbles.IsHitTestVisible = false;
         if (!_viewModel.IsReducedMotion)
         {
-            for (int i = 0; i < _workspaceButtons.Length; i++)
-                _workspaceButtons[i].Move(-55, i == (int)tab ? 315 : 172, i == (int)tab ? 42 : 0);
+            for (int i = 0; i < ChoiceCount; i++)
+                _workspaceButtons[i].Move(-55, i == index ? 315 : 172, i == index ? 42 : 0);
             // The selected bubble crosses the rim before the shell starts opening.
             await Task.Delay(357);
             if (generation != _workspaceGeneration) return;
         }
+        if (_actionItem is { } item)
+        {
+            var action = _trayActions[index];
+            ReturnToTray();
+            await WorkspacePanel.ExecuteTrayActionAsync(item, action);
+            return;
+        }
+        _workspaceTab = (WorkspaceTab)index;
         _workspaceStage = WorkspaceStage.Panel;
         WorkspaceBubbles.Visibility = Visibility.Collapsed;
         WorkspacePanelHost.Visibility = WorkspacePanel.Visibility = Visibility.Visible;
-        WorkspacePanel.Open(this, tab);
+        WorkspacePanel.Open(this, _workspaceTab);
         RefreshWorkspaceMenuLayout();
         RevealWorkspacePage(WorkspacePanel);
     }
@@ -174,17 +245,26 @@ public partial class IslandWindow
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
-            CloseWorkspaceMenu();
+            if (_actionItem != null) ReturnToTray();
+            else CloseWorkspaceMenu();
+            return;
+        }
+        if (_workspaceStage == WorkspaceStage.Panel && _workspaceTab == WorkspaceTab.Tray &&
+            (e.Key == Key.Apps || (e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)) &&
+            WorkspacePanel.TrayList.IsKeyboardFocusWithin && WorkspacePanel.TrayList.SelectedItem is TrayItem selected)
+        {
+            e.Handled = OpenTrayActions(selected, true);
             return;
         }
         if (_workspaceStage != WorkspaceStage.Choices) return;
         int index = Array.FindIndex(_workspaceButtons, b => b.IsKeyboardFocused);
         int next = e.Key switch
         {
-            Key.Left or Key.Up => index <= 0 ? 3 : index - 1,
-            Key.Right or Key.Down => (index + 1) % 4,
+            Key.Left or Key.Up => index <= 0 ? ChoiceCount - 1 : index - 1,
+            Key.Right or Key.Down => (index + 1) % ChoiceCount,
             Key.Home => 0,
-            Key.End => 3,
+            Key.End => ChoiceCount - 1,
+            Key.Tab => (index + (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? ChoiceCount - 1 : 1)) % ChoiceCount,
             _ => -1
         };
         if (next >= 0)
@@ -194,7 +274,7 @@ public partial class IslandWindow
         }
         else if (e.Key is Key.Enter or Key.Space)
         {
-            SelectWorkspaceTool((WorkspaceTab)Math.Max(0, index));
+            SelectWorkspaceChoice(Math.Max(0, index));
             e.Handled = true;
         }
     }
@@ -220,7 +300,10 @@ public partial class IslandWindow
     private void ResetWorkspaceMenu()
     {
         if (!WorkspaceMenuOpen) return;
-        var wasPanel = _workspaceStage == WorkspaceStage.Panel;
+        var wasPanel = _workspaceStage == WorkspaceStage.Panel || _actionItem != null;
+        _actionItem = null;
+        _trayActions = [];
+        WorkspacePanel.IsHitTestVisible = true;
         _workspaceStage = WorkspaceStage.Closed;
         SyncUpdateProgressCard();
         ++_workspaceGeneration;
@@ -236,16 +319,19 @@ public partial class IslandWindow
     private void LayoutWorkspaceMenu((double Width, double Height) available, double header,
         ref double width, ref double height)
     {
-        width = WindowSizingPolicy.BoundedDimension(480, available.Width);
+        var trayVisible = _workspaceTab == WorkspaceTab.Tray && (!WorkspaceChoosing || _actionItem != null);
+        width = WindowSizingPolicy.BoundedDimension(trayVisible ? 620 : 480, available.Width);
         CompactLane.Height = header - 2;
         CompactLane.VerticalAlignment = VerticalAlignment.Top;
         WorkspaceBubbles.Margin = new Thickness(0, GlassShell.Margin.Top + header - 1, 0, 0);
         WorkspaceBubbles.Width = width - 8;
         height = header;
-        if (WorkspaceChoosing) return;
+        if (WorkspaceChoosing && _actionItem == null) return;
         var body = _workspaceStage == WorkspaceStage.Saved ? 54 : _workspaceTab == WorkspaceTab.Capture ? 196 : 281;
         WorkspacePanelHost.Margin = new Thickness(0, header - 2, 0, 0);
-        WorkspacePanelHost.Height = WindowSizingPolicy.BoundedDimension(body, available.Height - header);
+        WorkspacePanelHost.Height = WindowSizingPolicy.BoundedDimension(body, available.Height - header - (_actionItem == null ? 0 : WorkspaceBubbles.Height));
         height += WorkspacePanelHost.Height;
+        if (_actionItem != null)
+            WorkspaceBubbles.Margin = new Thickness(0, GlassShell.Margin.Top + height - 1, 0, 0);
     }
 }

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO;
+using System.Windows.Media.Imaging;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -67,6 +69,7 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
             default:
                 Tray.Visibility = Visibility.Visible;
                 TrayList.ItemsSource = island.WorkspaceTray;
+                if (TrayList.HasItems) TrayList.SelectedIndex = 0;
                 break;
         }
 
@@ -228,9 +231,114 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
         Report(count == 0 ? "No new files, images or web links found." : count == 1 ? "Item added." : $"{count} items added.");
     }
 
-    private void SelectionChanged_Tray(object sender, SelectionChangedEventArgs e)
+    private async void SelectionChanged_Tray(object sender, SelectionChangedEventArgs e)
     {
-        if (Copy != null) Copy.IsEnabled = TrayList.SelectedItem is TrayItem;
+        if (Copy == null) return;
+        var item = TrayList.SelectedItem as TrayItem;
+        Copy.IsEnabled = item != null;
+        TrayPreview.Source = null;
+        TraySize.Text = "";
+        PreviewKind.Text = item?.Kind.ToString() ?? "Select an item";
+        if (item == null || item.Kind is TrayItemKind.Folder or TrayItemKind.Link) return;
+        var session = _session;
+        var preview = await Task.Run(() => LoadPreview(item.Value));
+        if (session != _session || !ReferenceEquals(item, TrayList.SelectedItem)) return;
+        TraySize.Text = preview.Size;
+        TrayPreview.Source = preview.Image;
+        PreviewKind.Text = preview.Caption;
+    }
+
+    private static (BitmapSource? Image, string Size, string Caption) LoadPreview(string path)
+    {
+        string size = "";
+        try
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists) return (null, "", "File unavailable");
+            size = file.Length >= 1_048_576 ? $"{file.Length / 1048576d:0.#} MB" : $"{file.Length / 1024d:0.#} KB";
+            var extension = file.Extension.ToLowerInvariant();
+            if (extension is not (".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif") || file.Length > 32 * 1024 * 1024)
+                return (null, size, extension.Length is > 1 and < 12 ? extension[1..].ToUpperInvariant() : "File");
+
+            using var stream = file.OpenRead();
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 512;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return (image, size, "");
+        }
+        catch (Exception) { return (null, size, "Preview unavailable"); }
+    }
+
+    private void Tray_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (_island == null) return;
+        var keyboard = e.CursorLeft < 0;
+        var row = e.OriginalSource is DependencyObject source
+            ? ItemsControl.ContainerFromElement(TrayList, source) as ListBoxItem : null;
+        if ((keyboard ? TrayList.SelectedItem : row?.Content) is not TrayItem item) return;
+        e.Handled = true;
+        _dragItem = null;
+        TrayList.SelectedItem = item;
+        _island.OpenTrayActions(item, keyboard);
+    }
+
+    internal void FocusTray()
+    {
+        if (TrayList.SelectedItem is { } item &&
+            TrayList.ItemContainerGenerator.ContainerFromItem(item) is ListBoxItem row) row.Focus();
+        else if (TrayList.HasItems) TrayList.Focus();
+        else Paste.Focus();
+    }
+
+    internal async Task ExecuteTrayActionAsync(TrayItem item, TrayAction action)
+    {
+        if (_island is not { } island || _tab != WorkspaceTab.Tray) return;
+        var session = _session;
+        int index = TrayActions.IndexOfOriginal(island.WorkspaceTray, item);
+        if (index < 0 || !TrayActions.For(item).Contains(action))
+        {
+            Report("This item is no longer available.");
+            return;
+        }
+
+        try
+        {
+            switch (action)
+            {
+                case TrayAction.CopyPath:
+                case TrayAction.CopyLink:
+                    Clipboard.SetText(item.Value);
+                    Report(action == TrayAction.CopyLink ? "Link copied." : "Path copied.");
+                    break;
+                case TrayAction.Open:
+                    Process.Start(new ProcessStartInfo(item.Value) { UseShellExecute = true, Verb = "open" });
+                    break;
+                case TrayAction.ShowInFolder:
+                    var explorer = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
+                    explorer.ArgumentList.Add("/select,");
+                    explorer.ArgumentList.Add(item.Value);
+                    Process.Start(explorer);
+                    break;
+                case TrayAction.Remove:
+                    await TrayActions.RemoveAsync(island.WorkspaceTray, item, island.SaveWorkspaceTrayAsync);
+                    if (session != _session) return;
+                    TrayList.SelectedIndex = Math.Min(index, TrayList.Items.Count - 1);
+                    FocusTray();
+                    Report("Removed from the tray.");
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            if (action == TrayAction.Remove) island.SyncTraySettings();
+            if (session != _session) return;
+            if (action == TrayAction.Remove) TrayList.SelectedItem = item;
+            Report("Couldn’t complete that action. Try again.");
+        }
     }
 
     private void Copy_Click(object sender, RoutedEventArgs e) => CopySelected();

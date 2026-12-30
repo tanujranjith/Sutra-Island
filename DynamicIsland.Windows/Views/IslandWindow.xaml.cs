@@ -987,6 +987,12 @@ public partial class IslandWindow : Window
         var desiredWindowWidth = _timerPanelOpen ? Math.Max(m.winW, TimerPanelWidth + timerEdgePadding) : m.winW;
         if (WorkspaceMenuOpen || OverlaySize != null || _quoteShelfHeight > 0)
             desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + 20);
+        if (WorkspaceMenuOpen)
+        {
+            desiredWindowWidth = Math.Max(desiredWindowWidth, targetPillWidth + 20);
+            if (WorkspaceChoosing)
+                desiredWindowHeight = Math.Max(desiredWindowHeight, targetPillHeight + WorkspaceBubbles.Height + 20);
+        }
         // Keep the outgoing picker inside the native window until the mask closes.
         if (EmojiOnCanvas && !EmojiOpen)
             desiredWindowHeight = Math.Max(desiredWindowHeight, ActualHeight);

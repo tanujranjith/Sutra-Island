@@ -117,18 +117,35 @@
         <Grid x:Name="Tray" Grid.Row="1" Visibility="Collapsed" Background="Transparent" AllowDrop="True"
               PreviewDragOver="Tray_DragOver" PreviewDrop="Tray_Drop">
             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <ListBox x:Name="TrayList" AutomationProperties.Name="Drop Tray items" SelectionChanged="SelectionChanged_Tray"
+            <Grid.ColumnDefinitions><ColumnDefinition Width="48*"/><ColumnDefinition Width="52*"/></Grid.ColumnDefinitions>
+            <ListBox x:Name="TrayList" ContextMenuOpening="Tray_ContextMenuOpening" AutomationProperties.Name="Drop Tray items" SelectionChanged="SelectionChanged_Tray"
                      PreviewMouseLeftButtonDown="StartDrag" PreviewMouseMove="MoveDrag">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <DockPanel ToolTip="{Binding Value}">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Kind}" Margin="8,0,0,0" Style="{StaticResource Caption}"/>
-                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons" Margin="6,0,0,0" Style="{StaticResource Caption}"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Kind}" Style="{StaticResource Caption}"/>
+                            </StackPanel>
                         </DockPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-            <Border CornerRadius="14" Background="#0C1318" BorderBrush="#244256" BorderThickness="1" IsHitTestVisible="False">
+            <Grid Grid.Column="1" Margin="12,0,0,0">
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Border CornerRadius="12" Background="#101317">
+                    <Grid>
+                        <TextBlock x:Name="PreviewKind" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Caption}"/>
+                        <Image x:Name="TrayPreview" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Grid>
+                </Border>
+                <DockPanel Grid.Row="1" Margin="2,6,2,0" ToolTip="{Binding SelectedItem.Value, ElementName=TrayList}">
+                    <TextBlock x:Name="TraySize" DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding SelectedItem.Label, ElementName=TrayList}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                </DockPanel>
+            </Grid>
+            <Border Grid.ColumnSpan="2" CornerRadius="14" Background="#0C1318" BorderBrush="#244256" BorderThickness="1" IsHitTestVisible="False">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Visibility" Value="Collapsed"/>
@@ -142,7 +159,7 @@
                     <TextBlock HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,0" Text="Drop files, screenshots or links here"/>
                 </StackPanel>
             </Border>
-            <DockPanel Grid.Row="1" Margin="0,10,0,0">
+            <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
                 <Button x:Name="Paste" DockPanel.Dock="Right" Content="Paste" Background="#99D6FF" Foreground="Black" ToolTip="Paste (Ctrl+V)" Click="Paste_Click"/>
                 <Button x:Name="Copy" DockPanel.Dock="Right" Content="Copy" IsEnabled="False" Click="Copy_Click" Margin="8,0" AutomationProperties.Name="Copy selected item"/>
                 <TextBlock Text="Drag items out to use them." Style="{StaticResource Caption}"/>

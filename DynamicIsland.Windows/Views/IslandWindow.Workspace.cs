@@ -127,9 +127,11 @@ public partial class IslandWindow
         finally { _noteChanges.Release(); }
     }
 
+    internal void SyncTraySettings() => _viewModel.Settings.DropTrayItems = [.. WorkspaceTray];
+
     internal Task SaveWorkspaceTrayAsync()
     {
-        _viewModel.Settings.DropTrayItems = [.. WorkspaceTray];
+        SyncTraySettings();
         return _settingsService.SaveAsync(_viewModel.Settings);
     }
 

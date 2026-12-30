@@ -544,7 +544,7 @@
                                 <Border Background="Black" Width="54" Height="54" CornerRadius="27" Padding="4">
                                     <Border x:Name="Face" CornerRadius="23">
                                         <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons"
-                                                   FontSize="21" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                   FontSize="21" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                 </Border>
                                 <Border x:Name="Caption" Background="#ED07090D" CornerRadius="11" Margin="0,6,0,0"
