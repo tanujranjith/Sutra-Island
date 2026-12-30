@@ -28,6 +28,8 @@ public sealed class AppSettings
     public bool ShowMediaProgressRing { get; set; } = true;
     public bool ShowSongTimeRemaining { get; set; } = true;
     public bool ScrollLongTitles { get; set; } = true; // marquee long media titles that don't fit
+    public bool StackActivityBubbles { get; set; } = true;
+    public double FocusSessionDurationSeconds { get; set; }
     public bool ShowTimerRing { get; set; } = true;
     public bool ShowVolume { get; set; } = true;
     public bool ShowBattery { get; set; } = true;

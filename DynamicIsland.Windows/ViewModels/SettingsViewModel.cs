@@ -121,6 +121,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
     public bool ShowMediaProgressRing { get => _settings.ShowMediaProgressRing; set => Set(v => _settings.ShowMediaProgressRing = v, value); }
     public bool ShowSongTimeRemaining { get => _settings.ShowSongTimeRemaining; set => Set(v => _settings.ShowSongTimeRemaining = v, value); }
+    public bool StackActivityBubbles { get => _settings.StackActivityBubbles; set => Set(v => _settings.StackActivityBubbles = v, value); }
     public bool ShowTimerRing { get => _settings.ShowTimerRing; set => Set(v => _settings.ShowTimerRing = v, value); }
     public bool ShowVolume { get => _settings.ShowVolume; set => Set(v => _settings.ShowVolume = v, value); }
     public bool ShowBattery { get => _settings.ShowBattery; set => Set(v => _settings.ShowBattery = v, value); }

@@ -105,6 +105,7 @@ public partial class IslandWindow : Window
         _settingsService = settingsService;
         _log = log;
         _qScreen = qScreen;
+        InitializeActivityBubbles();
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
         {
@@ -381,6 +382,8 @@ public partial class IslandWindow : Window
             CloseWorkspaceMenu();
         if (e.PropertyName is nameof(IslandViewModel.UnseenCount) or nameof(IslandViewModel.InteractionProtected)
             or nameof(IslandViewModel.FocusModeEnabled)) SyncInbox();
+        if (e.PropertyName is nameof(IslandViewModel.FocusSessionActive) or nameof(IslandViewModel.FocusSessionRemaining))
+            RefreshActivityLayout();
         if (_peekId != null && e.PropertyName is (nameof(IslandViewModel.TimerText) or nameof(IslandViewModel.ShowTimerOrb)
             or nameof(IslandViewModel.ShowBanner) or nameof(IslandViewModel.HasUrgentAlert) or nameof(IslandViewModel.IsExpanded)))
             RefreshTimerPeek();
@@ -1024,16 +1027,17 @@ public partial class IslandWindow : Window
         CompactTimerOrb.Margin = new Thickness(0, 8d + (compactHeight - size) / 2d, 0, 0);
         var airPodsGap = _viewModel.IsAirPodsBannerActive ? 26d : 0d;
         TimerOrbTranslate.X = compactWidth / 2d + 12d + size / 2d + airPodsGap;
+        UpdateActivityBubbles();
     }
 
     private void UpdatePrivacyIndicatorLayout(double activeWidth, double activeHeight)
     {
         // Follow the shell's trailing edge. Expanded mode keeps the orb near the top controls.
         var targetX = activeWidth / 2d + 12d;
-        if (!_viewModel.IsExpanded && !_timerPanelOpen && _viewModel.ShowTimerOrb)
+        if (!_viewModel.IsExpanded && !_timerPanelOpen && _bubbleLayout.Count > 0)
         {
             var timerOrbSize = Math.Clamp(activeHeight, 38d, 62d);
-            var timerOrbRight = TimerOrbTranslate.X + timerOrbSize / 2d;
+            var timerOrbRight = TimerOrbTranslate.X + _bubbleLayout.Span - timerOrbSize / 2d;
             // Place privacy to the right of the timer orb with a small optical gap.
             targetX = timerOrbRight + 6d + 9d;
         }
@@ -2172,7 +2176,9 @@ public partial class IslandWindow : Window
     {
         // The orb is a live activity affordance: hovering it should reveal the full
         // timer surface just like Apple's Dynamic Island, without requiring a click.
-        BeginTimerPeek();
+        if (_viewModel.Settings.StackActivityBubbles && _bubbleLayout.Count > 1)
+            _timerHoverDelay.Start();
+        else BeginTimerPeek();
     }
 
     private void TimerPanel_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
@@ -2188,6 +2194,7 @@ public partial class IslandWindow : Window
 
     private void TimerOrb_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
+        _timerHoverDelay.Stop();
         // The orb sits above the shell: hovering it opens the panel without the pointer
         // ever entering TimerPanelContent, so its leave must also arm the auto-close.
         ScheduleTimerPanelAutoClose();

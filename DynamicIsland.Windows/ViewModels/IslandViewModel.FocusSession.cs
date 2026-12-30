@@ -28,6 +28,7 @@ public sealed partial class IslandViewModel
     {
         if (duration < TimeSpan.FromSeconds(1) || duration > TimeSpan.FromHours(24)) throw new ArgumentOutOfRangeException(nameof(duration));
         if (!FocusSessionActive) Settings.FocusSessionRestoreEnabled = Settings.FocusModeEnabled;
+        Settings.FocusSessionDurationSeconds = duration.TotalSeconds;
         Settings.FocusSessionEndsAt = DateTimeOffset.UtcNow + duration;
         SetFocusMode(true); _focusSessionTimer.Start();
         _ = PersistSettingsAsync();

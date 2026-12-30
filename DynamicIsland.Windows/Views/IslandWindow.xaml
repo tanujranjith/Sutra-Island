@@ -1945,7 +1945,48 @@
                 </Viewbox>
                 <TextBlock x:Name="AlarmReceipt" Visibility="Collapsed" Foreground="#62EDBA" FontSize="15" FontWeight="SemiBold" Margin="18,12" AutomationProperties.LiveSetting="Polite"/>
             </Grid>
-        </Border><Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
+        </Border>
+        <Grid x:Name="ActivityGroup" Panel.ZIndex="20" MouseEnter="ActivityGroup_Changed" MouseLeave="ActivityGroup_Changed">
+            <Grid.Resources>
+                <Style x:Key="ActivityButton" TargetType="Button">
+                    <Setter Property="Cursor" Value="Hand"/>
+                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                    <Setter Property="VerticalAlignment" Value="Top"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="Black" CornerRadius="32" BorderThickness="1" BorderBrush="#34FFFFFF">
+                                    <ContentPresenter Margin="6"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Grid.Resources>
+            <Rectangle x:Name="ActivityHitArea" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Fill="Transparent">
+                <Rectangle.RenderTransform><TranslateTransform x:Name="ActivityHitX"/></Rectangle.RenderTransform>
+            </Rectangle>
+            <Button x:Name="FocusOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="FocusOrb_Click">
+                <Button.RenderTransform><TranslateTransform x:Name="FocusX"/></Button.RenderTransform>
+                <Viewbox><Grid Width="38" Height="38">
+                    <Ellipse Stroke="#342950" StrokeThickness="3"/>
+                    <Ellipse x:Name="FocusArc" Stroke="#C2ABFF" StrokeThickness="3" RenderTransformOrigin=".5,.5" StrokeEndLineCap="Round">
+                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <TextBlock Text="&#xE708;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#C2ABFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid></Viewbox>
+            </Button>
+            <Button x:Name="TransferOrb" Visibility="Collapsed" Style="{StaticResource ActivityButton}" Click="WorkspaceTransfers_Click">
+                <Button.RenderTransform><TranslateTransform x:Name="TransferX"/></Button.RenderTransform>
+                <Viewbox><Grid Width="38" Height="38">
+                    <Ellipse Stroke="#19392F" StrokeThickness="3"/>
+                    <Ellipse x:Name="TransferArc" Stroke="#62EDBA" StrokeThickness="3" RenderTransformOrigin=".5,.5" StrokeEndLineCap="Round">
+                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#62EDBA" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid></Viewbox>
+            </Button>
+            <Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="TimerOrbTranslate" X="150" />
             </Grid.RenderTransform>
@@ -1970,6 +2011,8 @@
             </Grid></Viewbox>
              <TextBlock Text="{Binding TimerOrbGlyph}" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="#FFB452" HorizontalAlignment="Center" VerticalAlignment="Center" />
         <TextBlock Text="{Binding TimerCountText}" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="#FFB452" FontWeight="Bold" FontSize="11" /></Grid>
+
+        </Grid>
 
         <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
             <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>

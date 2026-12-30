@@ -24,6 +24,7 @@ public partial class IslandWindow
             WorkspaceMenuOpen || _flowOverlayActive || _viewModel.ShowBanner ||
             _viewModel.DisplayTimer is not { } timer) return;
         _peekId ??= timer.Id;
+        RefreshActivityLayout();
         _idleTimer.Stop();
         _collapseTimer.Stop();
         SetDimmed(false);
@@ -67,6 +68,7 @@ public partial class IslandWindow
         SetValue(PeekClockProperty, 0d);
         TimerPeek.Visibility = Visibility.Collapsed;
         CompactTimerOrb.Opacity = 1;
+        RefreshActivityLayout();
         SyncUpdateProgressCard();
     }
 

@@ -285,9 +285,8 @@ public partial class IslandWindow
             WorkspaceGlanceOverlay.Visibility = Visibility.Collapsed;
             return;
         }
-        var active = WorkspaceTransfers.FirstOrDefault(t => t.IsBusy);
-        var text = active is not null ? (active.IsIndeterminate ? "Transferring…" : $"Transfer {active.Percent}%") :
-            _workspaceMessage ?? (WorkspacePin switch
+        RefreshActivityLayout();
+        var text = _workspaceMessage ?? (WorkspacePin switch
             {
                 IslandGlance.Timer => _viewModel.PinnedGlanceTimerText,
                 IslandGlance.Stopwatch => $"Stopwatch  {_timerViewModel.StopwatchText}",

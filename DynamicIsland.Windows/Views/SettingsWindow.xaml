@@ -736,6 +736,19 @@
                     <RadioButton x:Name="WidgetsWindows" Style="{StaticResource PageTab}" GroupName="Widgets" Content="Windows" IsChecked="False"/>
                     </WrapPanel></Border>
                     <StackPanel Tag="{Binding ElementName=WidgetsSystem}" Visibility="{Binding IsChecked, ElementName=WidgetsSystem, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="Activity bubbles" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
+                        <Border Style="{StaticResource InsetGroup}">
+                            <Border Style="{StaticResource LastPreferenceRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="Stack activity bubbles" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="Hover to spread bubbles into a row. Turn off to always show the row." TextWrapping="Wrap" Style="{StaticResource RowDescription}"/>
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="1" AutomationProperties.Name="Stack activity bubbles" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StackActivityBubbles, Mode=TwoWay}"/>
+                                </Grid>
+                            </Border>
+                        </Border>
                         <TextBlock Text="Weather &amp; system" Style="{StaticResource GroupLabel}" Margin="0,0,0,9" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Weather" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowWeather}" /></Grid></Border>
