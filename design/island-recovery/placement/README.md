@@ -1,6 +1,6 @@
 # Placement, snapping and resizing · 3 of 7
 
-Motion studies awaiting selection. [Watch all three together](Compare-ABC.mp4).
+Approved C · Free placement. A and B are archived alternatives. [Watch all three together](Compare-ABC.mp4).
 
 ## A · Magnetic edges
 Drag the grip toward the bottom right. Preview the drop position and snap just above the taskbar. Opening the Island grows the dashboard upward and to the left. Closing restores the compact position.
