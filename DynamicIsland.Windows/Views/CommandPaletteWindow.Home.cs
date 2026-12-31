@@ -34,8 +34,11 @@ public partial class CommandPaletteWindow
     {
         var panel = new StackPanel();
         if (glyph != null)
-            panel.Children.Add(new TextBlock { Text=glyph, FontFamily=new("Segoe Fluent Icons"),
-                FontSize=20,Margin=new(0,4,0,6), HorizontalAlignment=HorizontalAlignment.Center, Foreground=Brushes.Lavender });
+        {
+            var icon=ActivityIcon.Create(title,glyph,36);
+            icon.Margin=new(0,2,0,6);
+            panel.Children.Add(icon);
+        }
         panel.Children.Add(new TextBlock { Text=title, TextTrimming=TextTrimming.CharacterEllipsis,
             MaxWidth=glyph==null?500:92, TextAlignment=TextAlignment.Center });
         var button = new Button { Content=panel, Style=(Style)FindResource("SearchPill"), Margin=new(3),
@@ -51,10 +54,13 @@ public partial class CommandPaletteWindow
         if (action!=null && run!=null)
         {
             var edit = Tile(action,run);
+            edit.Background = Brushes.Transparent;
+            edit.BorderThickness = new Thickness(0);
+            edit.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(144,211,255));
             DockPanel.SetDock(edit,Dock.Right);
             row.Children.Add(edit);
         }
-        row.Children.Add(new TextBlock {Text=title, Foreground=Brushes.LightGray, VerticalAlignment=VerticalAlignment.Center});
+        row.Children.Add(new TextBlock {Text=title, FontWeight=FontWeights.SemiBold, Foreground=Brushes.LightGray, VerticalAlignment=VerticalAlignment.Center});
         HomeRows.Children.Add(row);
     }
 
@@ -111,7 +117,7 @@ public partial class CommandPaletteWindow
                     else _pinDraft=[.._viewModel.Pins];
                     _editingPins=!_editingPins; _swapPin=null; RefreshHome(); QueryBox.Focus();
                 });
-            var pins=new UniformGrid {Columns=5};
+            var pins=new UniformGrid {Columns=Math.Clamp(Pins.Count,1,5)};
             HomeRows.Children.Add(pins);
             foreach(var id in Pins.Distinct())
             {
@@ -123,7 +129,9 @@ public partial class CommandPaletteWindow
                     if(cmd.Id!=PaletteCommand.ListApps) _=ExecuteAsync();
                     else RecallCommand("apps ");
                 },new CommandPaletteSuggestion(cmd).Glyph);
-                tile.MinHeight = 76;
+                tile.MinHeight = 82;
+                tile.FontSize=14; tile.FontWeight=FontWeights.SemiBold;
+                tile.BorderThickness=new Thickness(0);
                 tile.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22,22,25));
                 if (!_editingPins) {pins.Children.Add(tile); continue;}
                 WirePin(tile,id);
@@ -152,10 +160,24 @@ public partial class CommandPaletteWindow
                 HomeRows.Children.Add(options);
                 return;
             }
-            Header(_viewModel.Recents.Any()?"Recent":"Try a command", "All commands", ()=>{ SelectQuery("help"); _=ExecuteAsync(); });
-            var recent=new WrapPanel();
+            Header(_viewModel.Recents.Any()?"Recent commands":"Try a command", "All commands", ()=>{ SelectQuery("help"); _=ExecuteAsync(); });
+            var recent=new StackPanel();
             foreach(var q in _viewModel.Recents.DefaultIfEmpty("timer 10 minutes"))
-                recent.Children.Add(Tile(q,()=>SelectQuery(q)));
+            {
+                var item=Tile(q,()=>SelectQuery(q));
+                item.Background=Brushes.Transparent;
+                item.BorderThickness=new Thickness(0);
+                item.Padding=new Thickness(6,4,8,4);
+                item.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+                var row=new DockPanel();
+                var recentIcon=ActivityIcon.Create(q.Split(' ')[0],"\uE81C",30);
+                DockPanel.SetDock(recentIcon,Dock.Left);
+                row.Children.Add(recentIcon);
+                row.Children.Add(new TextBlock {Text=q,FontSize=14,Margin=new(12,0,0,0),
+                    VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis});
+                item.Content=row;
+                recent.Children.Add(item);
+            }
             HomeRows.Children.Add(recent);
         }
         if (history)

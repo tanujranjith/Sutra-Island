@@ -6,6 +6,29 @@ namespace DynamicIsland.Windows.Tests;
 
 public class UnitConversionParserTests
 {
+    [Theory]
+    [InlineData("5 lb to kg","5","Weight","lb","kg","2.26796185 kg")]
+    [InlineData("convert 5 lbs into kilograms","5","Weight","lb","kg","2.26796185 kg")]
+    [InlineData("12 in to ft","12","Length","in","ft","1 ft")]
+    [InlineData("32 F to C","32","Temperature","°F","°C","0 °C")]
+    public void FullInputSynchronizesPanelSelectors(string input,string value,string category,string from,string to,string result)
+    {
+        Assert.True(UnitConversionParser.TryReadUnits(input,out var amount,out var dimension,out var source,out var target));
+        Assert.Equal((value,category,from,to),(amount,dimension,source,target));
+        Assert.Contains(source,UnitConversionParser.SymbolsFor(dimension));
+        Assert.Contains(target,UnitConversionParser.SymbolsFor(dimension));
+        Assert.True(UnitConversionParser.TryConvert(input,out var answer,out _));
+        Assert.Equal(result,answer);
+    }
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("5 lb to")]
+    [InlineData("5 lb to m")]
+    [InlineData("5 lb to ???")]
+    public void IncompleteOrMismatchedInputLeavesSelectorsAlone(string input) =>
+        Assert.False(UnitConversionParser.TryReadUnits(input,out _,out _,out _,out _));
+
     [Fact]
     public void FanUsesSourceDimensionAndPreservesTheExactConversionForHistory()
     {

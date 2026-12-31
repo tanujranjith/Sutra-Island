@@ -75,6 +75,11 @@ public partial class IslandWindow
         if (!_viewModel.IsExpanded && IsLoaded) ApplyLayout(true);
     }
 
+    private void LevelInput(object sender,RoutedPropertyChangedEventArgs<double> args)
+    {
+        if (sender is System.Windows.Controls.Slider { IsMouseCaptureWithin:true })
+            _viewModel.MasterLevel((int)Math.Round(args.NewValue));
+    }
     private void GameVolumeChanged(object sender,RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Slider slider)
@@ -235,7 +240,11 @@ public partial class IslandWindow
                 previous is null || _audioLevel is null || previous == _audioLevel) return;
             if (!_edgeWatch.IsEnabled) { ShowDesktopLevel();return; }
             if (_hiddenForFullscreen) RevealForGame();
-            GameLevel.Visibility = Visibility.Visible;
+            if (GameLevel.Visibility != Visibility.Visible)
+            {
+                GameLevel.Visibility = Visibility.Visible;
+                ApplyLayout(true);
+            }
             _levelUntil = Environment.TickCount64 + 1600;
         }
         if (property != nameof(IslandViewModel.Media)) return;

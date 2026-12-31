@@ -56,6 +56,153 @@ internal static partial class UpgradeVerification
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
         void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_LAYOUT") == "1")
+        {
+            // Exercise the shipping templates in a fresh preview profile, without
+            // starting media, microphone, desktop capture or audio control services.
+            settings.Theme=ThemeMode.OLED;
+            settings.ExpandOnHover=settings.AutoHideFullscreen=settings.ShowCountdown=false;
+            settings.QuotePlacement=QuotePlacement.Off;
+            settings.ShowClock=settings.ShowRamInCompact=settings.ShowVolume=true;
+            settings.ShowSystemMonitor=settings.ShowBattery=true;
+            settings.IslandWidth=191;
+            settings.IslandHeight=38;
+            settings.TopNotchMode=false;
+            vm.ApplySettings();
+            window.ApplySettings();
+            var deck=window.GraphiteDeck;
+            async Task LayoutShot(string name, Window? target=null)
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var view=target??window;
+                view.UpdateLayout();
+                await CaptureSutraAsync(view,output,name);
+                bindingLog.Flush();
+            }
+            void Level(int percent) => Invoke("OnAudioChanged",null,new AudioState {
+                Availability=AudioAvailability.Available, MasterVolumePercent=percent,OutputDeviceName="Speakers (Realtek Audio)" });
+            Level(6);
+            Invoke("OnBatteryChanged",null,new BatteryState(true,84,true,true));
+            await LayoutShot("compact");
+            Check(shell.BorderThickness.Left==0 && shell.BorderBrush==null,"The compact shell has no perimeter stroke");
+            vm.IsExpanded=true;
+            vm.KeepExpanded=true;
+            vm.ApplySettings();
+            await LayoutShot("idle");
+            Check(deck.QuickPanel.IsVisible && !deck.MediaPane.IsVisible,"No overlapping playback controls after a settings refresh");
+            typeof(GraphiteIslandView).GetMethod("EditActions_Click",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(deck,[deck,new RoutedEventArgs()]);
+            await LayoutShot("edit");
+            Check(deck.EditorDone.IsVisible && deck.ControlStrip.ComputedHorizontalScrollBarVisibility!=Visibility.Visible,
+                "The action editor keeps Done and hides the platform scrollbar");
+            Check(deck.ControlStrip.ScrollableWidth<=1,"Editor fits whole shortcut tiles");
+            deck.StripForward.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await LayoutShot("edit-page2");
+            Check(deck.StripBack.IsEnabled && deck.ControlStrip.ScrollableWidth<=1,"Paging keeps the next group inside its bounds");
+            deck.CloseDrawer();
+            Invoke("OnMediaChanged",null,new MediaInfo {Title="One line\n\n"+new string('W',200)+"\nlast line", Artist="Sutra",
+                SourceAppName="Player",PlaybackState=MediaPlaybackState.Paused,CanPlayPause=true,CanPrevious=true,CanNext=true,
+                CanSeek=true,Duration=TimeSpan.FromSeconds(251),Position=TimeSpan.FromSeconds(92)});
+            foreach (var size in new[]{IslandSize.Compact,IslandSize.Large,IslandSize.Normal})
+            {
+                settings.IslandSize=size;
+                vm.ApplySettings();
+                window.ApplySettings();
+                await LayoutShot("player-"+size);
+                Check(!deck.QuickPanel.IsVisible && deck.MediaPane.IsVisible && deck.MasterTrack.ActualWidth>36 &&
+                    window.ExpandedViewport.ScrollableWidth<=1 && window.ExpandedViewport.ScrollableHeight<=1,
+                    size+" player keeps transport and volume inside the shell");
+            }
+            using (var asset=System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/settings-preview-backdrop.png"))!.Stream)
+            using (var png=new MemoryStream())
+            {
+                asset.CopyTo(png);
+                settings.AlbumBackdrop=true;
+                settings.AlbumBackdropIntensity=75;
+                Invoke("OnMediaChanged",null,vm.Media with {Title="Midnight Crossing",Artwork=png.ToArray()});
+                vm.ApplySettings();
+                window.ApplySettings();
+            }
+            await LayoutShot("artwork");
+            Check(vm.AlbumWash!=null && window.MediaBackdrop.IsVisible,"Album artwork supplies the blurred backdrop");
+            deck.Open("Mixer");
+            await LayoutShot("mixer");
+            Check(deck.AudioTabs.IsVisible && deck.SystemPane.Opacity==0 && deck.MediaPane.Opacity==1,"Mixer replaces system controls only");
+            deck.OutputTab.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await LayoutShot("outputs");
+            deck.CloseDrawer();
+            vm.KeepExpanded=false;
+            vm.IsExpanded=false;
+            await LayoutShot("compact-artwork");
+            Check(window.CompactWash.IsVisible,"Compact playback keeps the artwork colors");
+            for(var i=1;i<=99;i++) Level(i);
+            await LayoutShot("volume");
+            Check(window.GameLevel.IsVisible && window.LevelSlider.Value==99 && window.LevelSlider.ActualWidth>120,
+                "Volume reflects the newest of 99 rapid changes");
+            window.OpenCompactMixer.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await LayoutShot("compact-mixer");
+            Check(!window.NotifBanner.IsVisible,"A warning cannot cover the mixer");
+            Check(window.CompactAudio.IsVisible && window.CompactAudio.ActualHeight<285 && deck.AudioTabs.IsVisible,
+                "Compact mixer fits its content");
+            deck.CloseDrawer();
+            var runner=new CommandPalette.CommandRunner(vm,media,new PaletteAudioFixture(),timers,timerVm,new SutraPaletteHost(vm,window));
+            var model=new CommandPaletteViewModel(runner,settings);
+            var menu=new CommandPaletteWindow(model,()=>true,vm){ShowActivated=false,Opacity=0};
+            menu.FollowIsland(window);
+            menu.PrepareForShow();
+            menu.PresentFromIsland(window.PaletteAnchorBounds,window.PaletteWorkArea,true);
+            async Task CheckCenter(string name)
+            {
+                await LayoutShot(name,menu);
+                var anchor=window.PaletteAnchorBounds;
+                var center=menu.PointToScreen(new System.Windows.Point(menu.ActualWidth/2,0));
+                var scale=VisualTreeHelper.GetDpi(window).DpiScaleX;
+                Check(Math.Abs(center.X-(anchor.Left+anchor.Width/2)*scale)<2,name+" tracks the visible Island center");
+            }
+            await CheckCenter("palette");
+            model.Query="convert";
+            await model.ExecuteAsync();
+            model.ConversionValue="5 lb to kg";
+            await CheckCenter("converter");
+            Check(model.ConversionResult=="2.26796185 kg","Conversion uses typed units");
+            model.ClosePanel();
+            settings.QEnabled=true;
+            menu.OpenStandardChat();
+            await CheckCenter("assistant");
+            menu.Close();
+            var strip=new ScreenshotPreview(_=>{});
+            strip.SetImage(BitmapSource.Create(441,30,96,96,PixelFormats.Bgra32,null,new byte[441*30*4],441*4));
+            strip.PresentInline(window,new Rect(0,0,1024,768));
+            await LayoutShot("screenshot");
+            Check(window.MarkupHost.ActualHeight is >100 and <320,"Short capture fits its toolbar");
+            strip.Close();
+            Invoke("OnMediaChanged",null,MediaInfo.Empty);
+            Level(6);
+            using var client = new AsyncDisposeAdapter(new CodexAppServerClient(log:log));
+            var editor=new SettingsViewModel(settings,settingsService,new StartupService(log),vm.ApplySettings,
+                ()=>{},()=>{},secrets,registry,new CodexAccountCoordinator(client.Client,log));
+            var options=new SettingsWindow(editor,vm,window){Opacity=0,ShowActivated=false};
+            options.Show();
+            typeof(SettingsWindow).GetMethod("ShowSection",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(options,["position"]);
+            await Task.Delay(350);
+            await LayoutShot("position",options);
+            Check(options.HorizontalOffsetTitle.IsVisible && options.VerticalOffsetTitle.IsVisible &&
+                options.HorizontalOffsetSlider.ActualWidth>50 && options.VerticalOffsetSlider.ActualWidth>50,
+                "Both position offsets have visible labels and reachable tracks");
+            var live=new DesktopPreviewWindow(editor,vm,true,window){Owner=options,Opacity=0,ShowActivated=false};
+            live.Show();
+            await Task.Delay(420);
+            await LayoutShot("preview",live);
+            live.HideControlsButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Task.Delay(420);
+            await LayoutShot("folded",live);
+            Check(live.ShowControlsButton.IsVisible && Math.Abs(live.DrawerShell.ActualWidth-202)<1 &&
+                Math.Abs(live.DrawerShell.ActualHeight-52)<1,"Folded controls leave no blank drawer");
+            live.Close(); options.Close();
+            File.WriteAllLines(Path.Combine(output,"checks.txt"),report);
+            window.Close();
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_QUOTES") == "1")
         {
             // Use persistent presentation so snapshots never depend on wall-clock timing.
@@ -98,11 +245,13 @@ internal static partial class UpgradeVerification
 
             settings.IslandWidth = 230;
             settings.QuoteSize = 100;
+            // Do not let pointer-leave dismiss the dashboard during a slow render.
+            vm.KeepExpanded = true;
             vm.IsExpanded = true;
             vm.ApplySettings();
             window.ApplySettings();
             await Capture("quote-dashboard");
-            Check(window.QuoteShelf.IsVisible && !window.QuoteRoll.IsVisible
+            Check(window.ExpandedViewport.IsVisible && window.QuoteShelf.IsVisible && !window.QuoteRoll.IsVisible
                 && window.QuoteShelf.Margin.Top + 2 >= window.ExpandedViewport.ActualHeight,
                 "The expanded quote sits below the dashboard");
             vm.SetQuoteObscured(true);

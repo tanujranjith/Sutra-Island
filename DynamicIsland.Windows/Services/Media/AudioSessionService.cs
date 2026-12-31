@@ -13,7 +13,9 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
     private readonly object _controlGate = new();
     private int _pollIntervalMilliseconds = 400;
     private readonly AutoResetEvent _levelChanged = new(false);
-    private int _pendingVolume = -1;
+    private readonly object _inputGate = new();
+    private int _pendingVolume = -1, _pendingDelta;
+    private bool _toggleMute;
     private IAudioEndpointVolume? _observed;
     private string? _observedId;
     private nint _callback;
@@ -40,11 +42,21 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
 
     // Slider drags are replaceable. Keep only the newest target and leave the
     // synchronous, verified command API intact for Assistant transactions.
-    internal void QueueMasterVolume(int percent)
+    internal void QueueMasterVolume(int percent) => QueueInput(Math.Clamp(percent,0,100),0,false);
+    internal void QueueVolumeStep(int delta) => QueueInput(-1,delta,false);
+    internal void QueueMuteToggle() => QueueInput(-1,0,true);
+
+    private void QueueInput(int absolute,int step,bool mute)
     {
-        if (_disposed) return;
-        Interlocked.Exchange(ref _pendingVolume, Math.Clamp(percent,0,100));
-        _levelChanged.Set();
+        lock (_inputGate)
+        {
+            if (_disposed) return;
+            if (absolute>=0) { _pendingVolume=absolute; _pendingDelta=0; }
+            if (_pendingVolume>=0) _pendingVolume=Math.Clamp(_pendingVolume+step,0,100);
+            else _pendingDelta=Math.Clamp(_pendingDelta+step,-100,100);
+            _toggleMute ^= mute;
+            _levelChanged.Set();
+        }
     }
 
     private void StopObserving()
@@ -87,8 +99,20 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
 
     private void ReadLevel()
     {
-        var requested = Interlocked.Exchange(ref _pendingVolume, -1);
-        if (requested >= 0) ChangeVolume(requested, relative:false);
+        int requested,delta;
+        bool toggle;
+        lock (_inputGate)
+        {
+            requested=_pendingVolume;
+            delta=_pendingDelta;
+            toggle=_toggleMute;
+            _pendingVolume=-1;
+            _pendingDelta=0;
+            _toggleMute=false;
+        }
+        if (requested>=0) ChangeVolume(requested,relative:false);
+        else if (delta!=0) ChangeVolume(delta,relative:true);
+        if (toggle) ChangeMute(null);
         if (_observed == null || _observedId != Current.OutputDeviceId) return;
         try
         {
@@ -354,8 +378,11 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
+        lock (_inputGate)
+        {
+            if (_disposed) return;
+            _disposed=true;
+        }
         if (_thread == null) { _levelChanged.Dispose(); _shutdown.Dispose(); return; }
         _shutdown.Cancel();
         _thread.Join(TimeSpan.FromSeconds(1));

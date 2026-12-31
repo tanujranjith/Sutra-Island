@@ -113,6 +113,7 @@ public partial class IslandWindow : Window
             if(key.Key==Key.Escape && CompactAudio.IsVisible) {GraphiteDeck.CloseDrawer(); key.Handled=true;}
         };
         Deactivated+=(_,_)=>{if(CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();};
+        CompactAudio.IsVisibleChanged += (_,_) => { if (IsLoaded) SyncNotificationBanner(); };
         GraphiteDeck.DrawerChanged += () => { if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
@@ -790,7 +791,7 @@ public partial class IslandWindow : Window
         var app = _viewModel.BannerApp;
         var title = _viewModel.BannerTitle;
         var body = _viewModel.BannerBody;
-        var visible = _viewModel.ShowBanner && !_viewModel.IsAirPodsBannerActive &&
+        var visible = _viewModel.ShowBanner && !CompactAudio.IsVisible && MarkupHost.Child==null && !_viewModel.IsAirPodsBannerActive &&
                       (NotificationContent.HasVisibleText(title) || NotificationContent.HasVisibleText(body));
         // Set the actual text before exposing the card. A WPF binding refresh can otherwise
         // show a 60px card containing only the dismiss control for a frame or longer.
@@ -893,15 +894,15 @@ public partial class IslandWindow : Window
             // The media header, transport controls, and the live-activity cards need 260px+
             // after their outer margins.  The smaller values clipped the entire bottom row,
             // making RAM/network/battery appear to have disappeared.
-            IslandSize.Compact => (820d, 334d + quoteSpace + timerSpace + accessorySpace),
-            IslandSize.Large => (1100d, 354d + quoteSpace + timerSpace + accessorySpace),
-            _ => (990d, 334d + quoteSpace + timerSpace + accessorySpace)
+            IslandSize.Compact => (760d, 244d + quoteSpace + timerSpace + accessorySpace),
+            IslandSize.Large => (1040d, 280d + quoteSpace + timerSpace + accessorySpace),
+            _ => (880d, 254d + quoteSpace + timerSpace + accessorySpace)
         };
         if (_viewModel.ShowQSurface) { expandedWidth = 1000; expandedHeight = 625; }
         if (_viewModel.QShowCompactComparison) { expandedWidth = Math.Max(expandedWidth, 1100); expandedHeight = Math.Max(expandedHeight, 700); }
         // The transparent HWND must be at least as tall as the pill, otherwise WPF clips
         // a correctly measured Stats dashboard at the canvas boundary.
-        var windowHeight = Math.Max(BaseCanvasH + quoteSpace + timerSpace, expandedHeight + 40d);
+        var windowHeight = Math.Max(BaseCanvasH + quoteSpace + timerSpace, expandedHeight + 104d);
         expandedWidth = WindowSizingPolicy.BoundedDimension(expandedWidth, available.Width);
         expandedHeight = WindowSizingPolicy.BoundedDimension(expandedHeight, available.Height, 76);
         return (compactWidth, compactHeight, expandedWidth, expandedHeight, Math.Min(CanvasW, available.Width), Math.Min(available.Height, Math.Max(windowHeight, expandedHeight + 64)));
@@ -984,6 +985,7 @@ public partial class IslandWindow : Window
     {
         _markupLarge=expanded;
         MarkupHost.Child=surface;
+        SyncNotificationBanner();
         ActivityGroup.Visibility=surface==null ? Visibility.Visible : Visibility.Collapsed;
         SyncUpdateProgressCard();
         MarkupHost.Visibility=surface==null ? Visibility.Collapsed : Visibility.Visible;

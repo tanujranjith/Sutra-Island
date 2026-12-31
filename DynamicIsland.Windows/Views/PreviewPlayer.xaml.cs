@@ -124,9 +124,9 @@ public partial class PreviewPlayer : System.Windows.Controls.UserControl
         var metrics = Island?.Metrics();
         var width = metrics?.eW ?? (model.Settings.IslandSize switch
         {
-            IslandSize.Compact => 820d, IslandSize.Large => 1100d, _ => 990d
+            IslandSize.Compact => 760d, IslandSize.Large => 1040d, _ => 880d
         });
-        var height = metrics?.eH ?? ((model.Settings.IslandSize == IslandSize.Large ? 354d : 334d)
+        var height = metrics?.eH ?? ((model.Settings.IslandSize switch { IslandSize.Compact => 244d, IslandSize.Large => 280d, _ => 254d })
             + (model.ShowGraphiteAccessories ? 76 : 0));
         if (_active == null) return new(width, height);
 

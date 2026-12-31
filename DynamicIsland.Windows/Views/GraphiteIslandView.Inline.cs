@@ -15,7 +15,7 @@ public partial class GraphiteIslandView
         tile.Style=(Style)FindResource("QuickAction");
         tile.Margin=new Thickness(4);
         tile.Height=78;
-        tile.SetBinding(BackgroundProperty,new System.Windows.Data.Binding("IslandCardBrush"));
+        tile.Background=System.Windows.Media.Brushes.Transparent;
         var glyph = name switch {
             "Timer"=>"\uE916", "Assistant"=>"\uE99A", "Settings"=>"\uE713", "Workspace"=>"\uE8B7",
             "Screenshot"=>"\uE722", "Emoji"=>"\uE899", "Mixer"=>"\uE767", "Sources"=>"\uE8D6",
@@ -23,9 +23,12 @@ public partial class GraphiteIslandView
             "Focus"=>"\uE708", "Dictate"=>"\uE720", "Clipboard"=>"\uE8C8", "Capture"=>"\uE70F",
             "Calculator"=>"\uE8EF","Alarms"=>"\uE7DC", _=>"\uE909" };
         var panel=new StackPanel();
-        panel.Children.Add(new TextBlock { Text=glyph, FontFamily=new("Segoe Fluent Icons"), FontSize=19,
-            Foreground=Vm.AccentBrush, Margin=new(0,0,0,7), TextAlignment=TextAlignment.Center });
-        panel.Children.Add(Label(name));
+        var icon=ActivityIcon.Create(name,glyph,40);
+        icon.Margin=new(0,0,0,6);
+        panel.Children.Add(icon);
+        var label=Label(name);
+        label.FontWeight=FontWeights.SemiBold;
+        panel.Children.Add(label);
         tile.Content=panel;
         return tile;
     }
@@ -54,30 +57,55 @@ public partial class GraphiteIslandView
         return tile;
     }
 
+    private void AudioTab_Click(object sender,RoutedEventArgs args)
+    {
+        if (sender is not Button {Tag:string next} || _panel==next) return;
+        // Reuse the same host and keep keyboard focus while switching tabs.
+        _refresh.Stop();
+        _panel=next;
+        _master=null;
+        _levels.Clear();
+        InlineRows.Children.Clear();
+        InlineScroll.ScrollToTop();
+        (MixerTab.Background,OutputTab.Background)=(OutputTab.Background,MixerTab.Background);
+        _=ShowInline(next,++_generation);
+    }
+
     private async Task ShowInline(string panel,int revision)
     {
-        void Go(string next)
-        {
-            if(_compactHost is { } host) OpenCompactAudio(host,next);
-            else { CloseDrawer(); Open(next); }
-        }
+        void Go(string next) { CloseDrawer(); Open(next); }
         if (panel=="Outputs")
         {
-            Row("Volume mixer",()=>Go("Mixer"));
-            Vm.RefreshOutputDevices();
-            foreach(var output in Vm.OutputDevices)
-                Row((output.IsCurrent?"✓   ":"")+output.Name,()=>{
+            var loading=Label("Looking for outputs…");
+            InlineRows.Children.Add(loading);
+            var devices=await Vm.ReadOutputDevicesAsync();
+            if (revision!=_generation) return;
+            InlineRows.Children.Clear();
+            foreach(var output in devices)
+            {
+                var item=Row(output.Name,()=>{
                     Vm.SelectOutputDeviceCommand.Execute(output.Id);
                     CloseDrawer();
                 });
-            if(Vm.OutputDevices.Count==0) InlineRows.Children.Add(Label("No output devices"));
+                item.Style=(Style)FindResource("QuickAction");
+                var layout=new DockPanel();
+                var mark=Label(output.IsCurrent ? "✓" : "");
+                mark.Foreground=Vm.AccentBrush;
+                DockPanel.SetDock(mark,Dock.Right);
+                layout.Children.Add(mark);
+                var title=Label(output.Name);
+                title.TextAlignment=TextAlignment.Left;
+                title.MaxWidth=double.PositiveInfinity;
+                layout.Children.Add(title);
+                item.Content=layout;
+                if(output.IsCurrent) item.Background=Vm.AccentSoftBrush;
+            }
+            if(devices.Length==0) InlineRows.Children.Add(Label("No output devices"));
             return;
         }
         if (panel=="Mixer")
         {
             _levels.Clear();
-            InlineTitle.Text = "Volume mixer";
-            _mixerOutput=Row("Output   ·   "+Vm.OutputDeviceText,()=>Go("Outputs"));
             _master=Vm.ShowVolume?Level("Master",Vm.Audio.MasterVolumePercent,Vm.MasterLevel):null;
             _baseRows=InlineRows.Children.Count;
             _refresh.Start();
@@ -128,7 +156,6 @@ public partial class GraphiteIslandView
 
     private bool _syncingLevels, _readingMixer;
     private Slider? _master;
-    private Button? _mixerOutput;
     private int _baseRows;
     private readonly Dictionary<string,(Slider Bar,Button Mute)> _levels=new();
 
@@ -144,16 +171,15 @@ public partial class GraphiteIslandView
             if (revision!=_generation || _panel!="Mixer" || InlineRows.IsMouseCaptureWithin) return;
             _syncingLevels=true;
             if (_master!=null) _master.Value=Vm.Audio.MasterVolumePercent;
-            if (_mixerOutput!=null) _mixerOutput.Content=Label("Output   ·   "+Vm.OutputDeviceText);
             if (!_levels.Keys.SequenceEqual(apps.Select(a=>a.Id)) || InlineRows.Children.Count==_baseRows)
             {
                 while(InlineRows.Children.Count>_baseRows) InlineRows.Children.RemoveAt(_baseRows);
                 _levels.Clear();
                 foreach(var app in apps)
                 {
-                    var bar=Level(app.Name,app.Level,value=>SetSession(app,value,null,revision));
-                    Button? mute=null;
-                    mute=Row("Mute",()=>SetSession(app,null,mute!.Tag is not true,revision));
+                    var mute=new Button { Style=(Style)FindResource("Icon") };
+                    mute.Click+=(_,_)=>SetSession(app,null,mute.Tag is not true,revision);
+                    var bar=Level(app.Name,app.Level,value=>SetSession(app,value,null,revision),mute);
                     _levels[app.Id]=(bar,mute);
                 }
                 if(apps.Count==0) InlineRows.Children.Add(Label("No app audio sessions"));
@@ -163,10 +189,16 @@ public partial class GraphiteIslandView
                 var (bar,mute)=_levels[app.Id];
                 bar.Value=app.Level;
                 mute.Tag=app.Muted;
-                mute.Content=Label(app.Muted?"Unmute":"Mute");
+                mute.Content=app.Muted?"\uE74F":"\uE767";
+                mute.ToolTip=(app.Muted?"Unmute ":"Mute ")+app.Name;
+                System.Windows.Automation.AutomationProperties.SetName(mute,(string)mute.ToolTip);
             }
         }
-        finally { _readingMixer=_syncingLevels=false; }
+        finally
+        {
+            _readingMixer=_syncingLevels=false;
+            if(revision!=_generation && _panel=="Mixer") RefreshMixer(_generation);
+        }
     }
 
     private static async Task ShowCover(MediaSessionService.Choice source, Image image)

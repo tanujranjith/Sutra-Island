@@ -153,12 +153,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         NextCommand = new RelayCommand(() => _ = PlayNextAsync(), () => Media.CanNext || UpNext.Count>0);
         SeekBackCommand = new RelayCommand(() => _ = _mediaService.SeekByAsync(TimeSpan.FromSeconds(-SeekBackSeconds)), () => CanSeek);
         SeekForwardCommand = new RelayCommand(() => _ = _mediaService.SeekByAsync(TimeSpan.FromSeconds(SeekForwardSeconds)), () => CanSeek);
-        ToggleMuteCommand = new RelayCommand(() => _audioService.ToggleMuted(),
+        ToggleMuteCommand = new RelayCommand(() => _audioService.QueueMuteToggle(),
             () => Audio.Availability == AudioAvailability.Available);
         AdjustVolumeCommand = new RelayCommand<string>(delta =>
         {
             if (int.TryParse(delta, out var amount))
-                _audioService.AdjustMasterVolume(amount);
+                _audioService.QueueVolumeStep(amount);
         });
         ToggleExpandedCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
         RefreshCodexAccountCommand = new RelayCommand(() => _ = _codexAccount?.RefreshAsync());
@@ -207,7 +207,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         OpenWifiSettingsCommand = new RelayCommand(() => LaunchApp("ms-settings:network-wifi"));
         OpenBluetoothSettingsCommand = new RelayCommand(() => LaunchApp("ms-settings:bluetooth"));
         ToggleFavoriteCommand = new RelayCommand(() => IsFavorite = !IsFavorite);
-        SelectOutputDeviceCommand = new RelayCommand<string>(id => { if (!string.IsNullOrEmpty(id)) _audioService.SetDefaultOutputDevice(id); });
+        SelectOutputDeviceCommand = new RelayCommand<string>(id => { if (!string.IsNullOrEmpty(id)) _=Task.Run(()=>_audioService.SetDefaultOutputDevice(id)); });
         ToggleFocusCommand = new RelayCommand(() =>
         {
             SetFocusMode(!Settings.FocusModeEnabled);
@@ -502,7 +502,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush MediaTrackBrush => AlbumBackdropEnabled
         ? FrozenBrush(IsDarkTheme ? "#52FFFFFF" : "#44000000") : ProgressTrackBrush;
     public bool InlineWorldClock => ShowWorldClocks && WorldClocks.Count == 1;
-    public bool ShowMediaFooter => ShowVolume || ShowConnectivity || ShowWeather || InlineWorldClock;
+    public bool ShowMediaFooter => ShowVolume || ShowConnectivity || InlineWorldClock;
     public bool HasArtwork => _artwork is not null;
     public bool ShowCompactArt => Settings.ShowAlbumArtInCompact && HasArtwork && PrimaryActivity == IslandActivity.Media;
     public double AlbumScale => Math.Clamp(Settings.AlbumArtScale, 70, 130) / 100.0;
@@ -1151,6 +1151,11 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     // ===== Output-device picker (populated on demand when the island's output row is clicked) =====
     public System.Collections.ObjectModel.ObservableCollection<OutputDeviceItem> OutputDevices { get; } = [];
+    internal async Task<OutputDeviceItem[]> ReadOutputDevicesAsync()
+    {
+        var devices=await Task.Run(_audioService.GetOutputDevices);
+        return devices.Select(d=>new OutputDeviceItem(d.Id,d.Name,d.Id==Audio.OutputDeviceId)).ToArray();
+    }
     public void RefreshOutputDevices()
     {
         OutputDevices.Clear();
@@ -1637,6 +1642,17 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         else
             RaiseAudioProperties();
 
+        if (_volumeWarningActive && value.MasterVolumePercent != _lastWarnedVolumePercent)
+        {
+            _lastWarnedVolumePercent=value.MasterVolumePercent;
+            if (!isAbove)
+            {
+                _volumeWarningActive=false;
+                _volumeWarningTimer.Stop();
+                RaiseMany(nameof(ShowBanner),nameof(BannerApp),nameof(BannerTitle));
+            }
+            RaisePropertyChanged(nameof(BannerBody));
+        }
         if (isAbove && !prevAbove && DateTimeOffset.Now >= _volumeWarnCooldownUntil)
             TriggerVolumeWarning(value.MasterVolumePercent);
     });

@@ -753,16 +753,14 @@
                                 <Condition Binding="{Binding ShowClock}" Value="True"/>
                                 <Condition Binding="{Binding Media.HasSession}" Value="False"/>
                                 <Condition Binding="{Binding ShowPrivacyInUse}" Value="False"/>
-                                <Condition Binding="{Binding ShowCompactRam}" Value="False"/>
+
                                 <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
                                 <Condition Binding="{Binding ShowBanner}" Value="False"/>
+                                <Condition Binding="{Binding Visibility,ElementName=QuoteRoll}" Value="Collapsed"/>
                             </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers>
                         </Style></Border.Style>
-                        <Viewbox StretchDirection="DownOnly" Margin="6,4"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-                            <Image Width="23" Height="23" Source="{StaticResource SutraIslandLogo}" Margin="0,0,8,0"/>
-                            <TextBlock Text="{Binding ClockTimeText}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Foreground="{Binding PrimaryTextBrush}"/>
-                            <TextBlock Text="{Binding ClockAmPm}" FontWeight="SemiBold" FontSize="10" VerticalAlignment="Center" Margin="3,3,0,0" Foreground="{Binding SecondaryTextBrush}"/>
-                        </StackPanel></Viewbox>
+                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                            Content="{Binding}" ContentTemplate="{StaticResource IdleClockFace}" Focusable="False"/>
                     </Border>
                     <StackPanel x:Name="CompactStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Visibility="{Binding InlineSensors, Converter={StaticResource BoolToVisibility}}" Orientation="Horizontal" VerticalAlignment="Center">
@@ -821,10 +819,10 @@
                     <Grid VerticalAlignment="Center" Height="36" RenderTransformOrigin=".5,.5">
                         <Grid.RenderTransform><ScaleTransform x:Name="LevelEntrance"/></Grid.RenderTransform>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
-                        <Button x:Name="OpenCompactMixer" Content="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" FontSize="16"
+                        <Button x:Name="OpenCompactMixer" Content="{Binding}" ContentTemplate="{StaticResource VolumeMark}" FontFamily="Segoe Fluent Icons" FontSize="16"
                                 Background="Transparent" Padding="0" Click="CompactMixer_Click" Style="{StaticResource ShelfButton}"
                                 Width="32" Height="32" ToolTip="Open volume mixer" AutomationProperties.Name="Volume mixer"/>
-                        <Slider Grid.Column="1" x:Name="LevelSlider" Height="34" Minimum="0" Maximum="100" SmallChange="1"
+                        <Slider Grid.Column="1" x:Name="LevelSlider" ValueChanged="LevelInput" Height="34" Minimum="0" Maximum="100" SmallChange="1"
                                 IsMoveToPointEnabled="True" AutomationProperties.Name="System volume" Cursor="Hand"
                                 Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" PreviewMouseLeftButtonUp="GameVolumeChanged"
                                 PreviewKeyUp="GameVolumeChanged" Margin="4,0,6,0">

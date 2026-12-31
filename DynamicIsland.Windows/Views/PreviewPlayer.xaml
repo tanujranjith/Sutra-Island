@@ -74,6 +74,22 @@
                         <TextBlock Grid.Column="2" Grid.RowSpan="2" Text="&#xE70D;" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource QMuted}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" />
                     </Grid>
                     <TextBlock Grid.ColumnSpan="3" Text="{Binding QCompactText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactPrimaryFontSize}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0" Visibility="{Binding ShowCompactHolePunchQOutput, Converter={StaticResource BoolToVisibility}}" />
+                    <Border Grid.ColumnSpan="3" Panel.ZIndex="1" Background="{Binding IslandSurfaceBrush}" Margin="-12,0" IsHitTestVisible="False" CornerRadius="28">
+                        <Border.Style><Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding ShowCompactMediaContent}" Value="True"/>
+                                <Condition Binding="{Binding ShowClock}" Value="True"/>
+                                <Condition Binding="{Binding Media.HasSession}" Value="False"/>
+                                <Condition Binding="{Binding ShowPrivacyInUse}" Value="False"/>
+
+                                <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
+                                <Condition Binding="{Binding ShowBanner}" Value="False"/>
+                            </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers>
+                        </Style></Border.Style>
+                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                            Content="{Binding}" ContentTemplate="{StaticResource IdleClockFace}" Focusable="False"/>
+                    </Border>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
                         <Grid>
                             <views:CompactEqualizerView Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />

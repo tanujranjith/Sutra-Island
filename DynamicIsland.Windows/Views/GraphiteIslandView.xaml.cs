@@ -32,7 +32,7 @@ public partial class GraphiteIslandView : System.Windows.Controls.UserControl
     {
         if (Math.Abs(width - _layoutWidth) < 0.5) return;
         _layoutWidth = width;
-        var narrow = width < 760;
+        var narrow = width < 830;
         var gutter = narrow ? 15 : 26;
         var gap = narrow ? 12 : 18;
         MediaPane.Margin = new Thickness(0, 6, gutter, 2);
@@ -40,7 +40,7 @@ public partial class GraphiteIslandView : System.Windows.Controls.UserControl
         MediaArtwork.Margin = new Thickness(0, 0, gap, 0);
         // Playback spans both columns. Leave space for the title and byline beside the art.
         var mediaWidth = Math.Max(0, width - 50) * 1.65 / 2.65;
-        MediaArtwork.MaxWidth = MediaArtwork.MaxHeight = Math.Max(48, mediaWidth - gutter - gap - 200);
+        MediaArtwork.MaxWidth = MediaArtwork.MaxHeight = Math.Clamp(mediaWidth - gutter - gap - 200, 48, narrow ? 78 : 96);
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke(sender, e);

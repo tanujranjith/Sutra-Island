@@ -125,6 +125,12 @@ public partial class GraphiteIslandView
         }
     }
 
+    private void MasterInput(object sender,RoutedPropertyChangedEventArgs<double> args)
+    {
+        if (sender is Slider {IsMouseCaptureWithin:true} && DataContext is IslandViewModel vm)
+            vm.MasterLevel((int)Math.Round(args.NewValue));
+    }
+
     private void Run(string tool)
     {
         if (_draft != null) return;
@@ -148,7 +154,7 @@ public partial class GraphiteIslandView
     {
         Open("Edit");
         if (!HasDrawer) return;
-        _editSlot = 0;
+        _editPage = _editSlot = 0;
         _draft = Actions.Children.OfType<Button>().Select(b => (string)b.ToolTip).ToArray();
         EditActions();
     }
@@ -173,6 +179,28 @@ public partial class GraphiteIslandView
             };
             Strip.Children.Add(item);
         }
+        FitEditorPage();
+    }
+
+    private int _editPage;
+    private void StripSizeChanged(object sender, System.Windows.SizeChangedEventArgs args) => FitEditorPage();
+    private void FitEditorPage()
+    {
+        if (_draft==null || Strip.Children.Count==0) return;
+        StripBack.Visibility=StripForward.Visibility=Visibility.Visible;
+        if(ControlStrip.ActualWidth<1) return;
+        int count=Strip.Children.Count;
+        int perPage=Math.Max(1,(int)(ControlStrip.ActualWidth/111));
+        _editPage=Math.Clamp(_editPage,0,(count-1)/perPage);
+        var first=_editPage*perPage;
+        for(int i=0;i<count;i++)
+        {
+            var item=(Button)Strip.Children[i];
+            item.Width=Math.Max(1,Math.Floor(ControlStrip.ActualWidth/perPage)-8);
+            item.Visibility=i>=first && i<first+perPage?Visibility.Visible:Visibility.Collapsed;
+        }
+        StripBack.IsEnabled=first>0;
+        StripForward.IsEnabled=first+perPage<count;
     }
 
     private int _editSlot;
@@ -184,7 +212,7 @@ public partial class GraphiteIslandView
     }
     private void ControlsScrolled(object sender, ScrollChangedEventArgs e)
     {
-        if (e.OriginalSource != ControlStrip) return;
+        if (e.OriginalSource != ControlStrip || _draft!=null) return;
         var scroller = ControlStrip;
         // Check the available width before adding both buttons so a resize
         // cannot leave two inactive arrows attached to a row that now fits.
@@ -196,11 +224,13 @@ public partial class GraphiteIslandView
     }
     private void ScrollActions(object sender, RoutedEventArgs e)
     {
+        if (_draft!=null) { _editPage+=sender==StripForward?1:-1; FitEditorPage(); return; }
         var step = Math.Max(112, ControlStrip.ViewportWidth - 64);
         ControlStrip.ScrollToHorizontalOffset(ControlStrip.HorizontalOffset + (sender == StripForward ? step : -step));
     }
     private void ControlsWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
     {
+        if (_draft!=null) { _editPage-=Math.Sign(e.Delta); FitEditorPage(); e.Handled=true; return; }
         if (ControlStrip.ScrollableWidth <= 0) return;
         ControlStrip.ScrollToHorizontalOffset(ControlStrip.HorizontalOffset - Math.Sign(e.Delta)*112);
         e.Handled = true;
@@ -235,6 +265,9 @@ public partial class GraphiteIslandView
         InlinePanel.Visibility=Visibility.Collapsed;
         InlineRows.Children.Clear();
         MediaPane.IsHitTestVisible=QuickPanel.IsHitTestVisible=SystemPane.IsHitTestVisible=true;
+        MediaPane.Opacity=QuickPanel.Opacity=SystemPane.Opacity=1;
+        _master=null;
+        _levels.Clear();
         ++_generation;
         _refresh.Stop();
         EditorDone.Visibility = StripBack.Visibility = StripForward.Visibility = Visibility.Collapsed;
@@ -263,6 +296,20 @@ public partial class GraphiteIslandView
             InlinePanel.SetValue(Grid.ColumnProperty,panel is "Mixer" or "Outputs" ? 1 : 0);
             InlinePanel.Visibility=Visibility.Visible;
             InlineTitle.Text=panel;
+            InlineScroll.ScrollToTop();
+            bool audio = panel is "Mixer" or "Outputs";
+            AudioTabs.Visibility=audio ? Visibility.Visible : Visibility.Collapsed;
+            InlineTitle.Visibility=audio ? Visibility.Collapsed : Visibility.Visible;
+            var selected = Vm.AccentSoftBrush;
+            MixerTab.Background=panel=="Mixer" ? selected : Brushes.Transparent;
+            OutputTab.Background=panel=="Outputs" ? selected : Brushes.Transparent;
+            // Keep the original pane measured for a stable transition. Never paint
+            // it through the rounded corners of the inline surface.
+            if (_compactHost==null)
+            {
+                SystemPane.Opacity=audio ? 0 : 1;
+                MediaPane.Opacity=QuickPanel.Opacity=audio ? 1 : 0;
+            }
             SystemPane.IsHitTestVisible=Grid.GetColumn(InlinePanel)==0;
             MediaPane.IsHitTestVisible=QuickPanel.IsHitTestVisible=Grid.GetColumn(InlinePanel)!=0;
             try { await ShowInline(panel,generation); }
@@ -347,19 +394,50 @@ public partial class GraphiteIslandView
         }
         catch { if (revision == _generation) InlineRows.Children.Insert(0,Label("Couldn’t adjust volume")); }
     }
-    private Slider Level(string name,int percent,Action<int> commit)
+    private Slider Level(string name,int percent,Action<int> commit,Button? mute=null)
     {
-        var title = Label($"{name} · {percent}%");
-        var slider = new Slider { Style=(Style)FindResource("AudioRail"), Maximum=100, Value=percent, Margin=new Thickness(8,6,8,0), IsMoveToPointEnabled=true };
-        var box = new StackPanel { Margin=new Thickness(7,8,7,2) };
+        var row=new DockPanel {Height=39, Margin=new Thickness(0,1,0,1)};
+        var caption=Label(name);
+        caption.Width=78;
+        caption.ToolTip=name;
+        caption.TextAlignment=TextAlignment.Left;
+        caption.Margin=new Thickness(4,0,6,0);
+        var value=Label($"{percent}%");
+        value.Width=40;
+        value.TextAlignment=TextAlignment.Right;
+        value.Margin=new Thickness(3,0,0,0);
+        var slider=new Slider { Style=(Style)FindResource("AudioRail"), Maximum=100, Value=percent,
+            Height=32, Margin=new Thickness(0,0,2,0), IsMoveToPointEnabled=true };
+        System.Windows.Automation.AutomationProperties.SetName(slider,name+" volume");
+        int sent=percent;
+        void Submit()
+        {
+            int target=(int)Math.Round(slider.Value);
+            if (_syncingLevels || target==sent) return;
+            sent=target;
+            commit(target);
+        }
         slider.ValueChanged += (_,_) =>
         {
-            title.Text = $"{name} · {slider.Value:0}%";
-            if (!_syncingLevels && !slider.IsMouseCaptureWithin && Mouse.LeftButton != MouseButtonState.Pressed) commit((int)Math.Round(slider.Value));
+            value.Text=$"{slider.Value:0}%";
+            if (_syncingLevels) sent=(int)Math.Round(slider.Value);
+            else if (mute==null || !slider.IsMouseCaptureWithin && Mouse.LeftButton!=MouseButtonState.Pressed) Submit();
         };
-        slider.LostMouseCapture += (_,_) => commit((int)Math.Round(slider.Value));
-        slider.PreviewMouseLeftButtonUp += (_,_) => { if (!slider.IsMouseCaptureWithin) commit((int)Math.Round(slider.Value)); };
-        box.Children.Add(title); box.Children.Add(slider); InlineRows.Children.Add(box);
+        slider.LostMouseCapture += (_,_) => Submit();
+        slider.PreviewMouseLeftButtonUp += (_,_) => Submit();
+        if (mute!=null)
+        {
+            mute.Width=30;
+            mute.Height=30;
+            mute.Margin=new Thickness(3,0,0,0);
+            DockPanel.SetDock(mute,Dock.Right);
+            row.Children.Add(mute);
+        }
+        DockPanel.SetDock(value,Dock.Right);
+        row.Children.Add(value);
+        row.Children.Add(caption);
+        row.Children.Add(slider);
+        InlineRows.Children.Add(row);
         return slider;
     }
 

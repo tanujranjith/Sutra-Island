@@ -43,11 +43,22 @@ internal static partial class UpgradeVerification
             "Date tooltip stays on the compact island instead of covering the expanded dashboard");
         var deck = (FrameworkElement)window.FindName("GraphiteDeck");
         var viewport = (System.Windows.Controls.ScrollViewer)window.FindName("ExpandedViewport");
-        check(deck.IsVisible && deck.ActualWidth >= Math.Min(800, viewport.ViewportWidth - 2)
-            && deck.ActualWidth <= viewport.ViewportWidth + 1 && deck.ActualHeight >= 300
-            && viewport.ScrollableWidth < 1, "Graphite fills its available width without hiding controls offscreen");
+        // The volume controls now share the system column. Test their bounds instead of
+        // requiring the height of the old standalone footer.
+        bool FitsViewport(FrameworkElement control)
+        {
+            var origin = control.TranslatePoint(new System.Windows.Point(), viewport);
+            return control.IsVisible && control.ActualWidth > 0 && control.ActualHeight > 0
+                && origin.X >= -1 && origin.Y >= -1
+                && origin.X + control.ActualWidth <= viewport.ViewportWidth + 1
+                && origin.Y + control.ActualHeight <= viewport.ViewportHeight + 1;
+        }
+        check(FitsViewport(deck) && deck.ActualWidth >= Math.Min(800, viewport.ViewportWidth - 2)
+            && FitsViewport(window.GraphiteDeck.MasterTrack) && FitsViewport(window.GraphiteDeck.MediaPane)
+            && viewport.ScrollableWidth < 1 && viewport.ScrollableHeight < 1,
+            "Graphite fills its available width without hiding controls offscreen");
         check(vm.InlineWorldClock && !window.LiveWidgetsStrip.IsVisible && window.GraphiteDeck.GraphiteVolumeTile.IsVisible,
-            "One clock shares the volume bar without an extra row");
+            "One clock shares the system column without an extra row");
         Capture((FrameworkElement)window.FindName("GlassShell"), "graphite-island");
         var mediaDeck=(GraphiteIslandView)deck;
         check(!mediaDeck.MediaArtwork.IsVisible, "A missing cover leaves the full width for playback");
@@ -198,9 +209,18 @@ internal static partial class UpgradeVerification
             Capture((FrameworkElement)editor.Content, "graphite-settings-fitted");
             if (editor.ShowPreviewButton.IsVisible) ClickPreviewControl(editor, "ShowPreviewButton");
             await Layout();
+            Rect PaneBounds(FrameworkElement pane) =>
+                new(pane.TranslatePoint(new System.Windows.Point(), editor), pane.RenderSize);
+            var previewBounds = PaneBounds(editor.PreviewPane);
+            var preferencesBounds = PaneBounds(editor.PreferencesPane);
+            var overlap = Rect.Intersect(previewBounds, preferencesBounds);
             check(editor.PreviewPane.IsVisible && editor.PreferencesPane.IsVisible &&
-                editor.PreviewPane.ActualWidth > 0 && editor.PreferencesPane.ActualWidth > 0 &&
-                (editor.ActualWidth < 1000 ? editor.PreviewColumn.ActualWidth < 1 : editor.PreviewColumn.ActualWidth > 0),
+                previewBounds.Width > 0 && previewBounds.Height > 0 &&
+                preferencesBounds.Width > 0 && preferencesBounds.Height > 0 &&
+                (overlap.IsEmpty || overlap.Width <= 1 || overlap.Height <= 1) &&
+                (editor.PreviewColumn.ActualWidth > 0
+                    ? previewBounds.Left >= preferencesBounds.Right - 1
+                    : previewBounds.Bottom <= preferencesBounds.Top + 1),
                 $"Settings shows preview and preferences in the available space ({editor.ActualWidth} × {editor.ActualHeight})");
             Capture((FrameworkElement)editor.Content,"graphite-settings");
         }

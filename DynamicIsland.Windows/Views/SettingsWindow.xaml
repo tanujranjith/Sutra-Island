@@ -799,8 +799,8 @@
                         <TextBlock x:Name="HorizontalOffsetTitle" Text="Horizontal offset" Style="{StaticResource RowTitle}" Margin="0,0,0,9"/>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Slider Style="{StaticResource FieldSlider}" x:Name="HorizontalOffsetSlider" AutomationProperties.Name="Horizontal offset in pixels" VerticalAlignment="Center" Minimum="{Binding HorizontalOffsetMinimum}" Maximum="{Binding HorizontalOffsetMaximum}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SideOffset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBox Grid.Column="1" AutomationProperties.Name="Horizontal offset value" Style="{StaticResource FieldText}" Width="74" Margin="12,0,0,0" Text="{Binding SideOffset, UpdateSourceTrigger=LostFocus}" ToolTip="Horizontal offset in display-scaled pixels" />
+                            <Slider Style="{StaticResource FieldSlider}" x:Name="HorizontalOffsetSlider" Width="Auto" HorizontalAlignment="Stretch" AutomationProperties.Name="Horizontal offset in pixels" VerticalAlignment="Center" Minimum="{Binding HorizontalOffsetMinimum}" Maximum="{Binding HorizontalOffsetMaximum}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SideOffset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Grid.Column="1" AutomationProperties.Name="Horizontal offset value" Style="{StaticResource FieldText}" Width="74" MinWidth="0" TextAlignment="Center" Margin="12,0,0,0" Text="{Binding SideOffset, UpdateSourceTrigger=LostFocus}" ToolTip="Horizontal offset in display-scaled pixels" />
                             <TextBlock Grid.Column="2" Margin="8,0,0,0" Text="px" VerticalAlignment="Center" Style="{StaticResource RowDescription}"/>
                         </Grid>
                     </StackPanel>
@@ -810,8 +810,8 @@
                         <TextBlock x:Name="VerticalOffsetTitle" Text="Vertical offset" Style="{StaticResource RowTitle}" Margin="0,0,0,9"/>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Slider Style="{StaticResource FieldSlider}" x:Name="VerticalOffsetSlider" AutomationProperties.Name="Vertical offset in pixels" VerticalAlignment="Center" Minimum="{Binding VerticalOffsetMinimum}" Maximum="{Binding VerticalOffsetMaximum}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TopOffset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBox Grid.Column="1" AutomationProperties.Name="Vertical offset value" Style="{StaticResource FieldText}" Width="74" Margin="12,0,0,0" Text="{Binding TopOffset, UpdateSourceTrigger=LostFocus}" ToolTip="With a top preset, 0 is the actual screen top, including the taskbar area" />
+                            <Slider Style="{StaticResource FieldSlider}" x:Name="VerticalOffsetSlider" Width="Auto" HorizontalAlignment="Stretch" AutomationProperties.Name="Vertical offset in pixels" VerticalAlignment="Center" Minimum="{Binding VerticalOffsetMinimum}" Maximum="{Binding VerticalOffsetMaximum}" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding TopOffset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Grid.Column="1" AutomationProperties.Name="Vertical offset value" Style="{StaticResource FieldText}" Width="74" MinWidth="0" TextAlignment="Center" Margin="12,0,0,0" Text="{Binding TopOffset, UpdateSourceTrigger=LostFocus}" ToolTip="With a top preset, 0 is the actual screen top, including the taskbar area" />
                             <TextBlock Grid.Column="2" Margin="8,0,0,0" Text="px" VerticalAlignment="Center" Style="{StaticResource RowDescription}"/>
                         </Grid>
                     </StackPanel>
@@ -1670,7 +1670,7 @@
                         </Border>
                         <Border Style="{StaticResource InsetGroup}" Margin="0,12,0,0">
                             <DockPanel Margin="16,12">
-                                <Button x:Name="RollbackButton" DockPanel.Dock="Right" Content="Roll back to 2.1.0"
+                                <Button x:Name="RollbackButton" DockPanel.Dock="Right" Content="Roll back to 2.2.0"
                                         Style="{StaticResource ActionButton}" Click="Rollback_Click" VerticalAlignment="Center"/>
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Style="{StaticResource RowTitle}" Text="Previous release"/>

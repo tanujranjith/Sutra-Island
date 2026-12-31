@@ -121,7 +121,7 @@ public partial class SettingsWindow : Window
     {
         if (!IslandUpdateButton.IsEnabled || System.Windows.Application.Current is not App app || app.IsShuttingDown) return;
         if (System.Windows.MessageBox.Show(this,
-            "Restart Sutra Island with version 2.1.0? Current data stays in place. Newer preferences may be unavailable in the older version. A verified download is used if no local copy is available.",
+            "Restart Sutra Island with version 2.2.0? Current data stays in place. Newer preferences may be unavailable in the older version. A verified download is used if no local copy is available.",
             "Roll back Sutra Island", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
             != MessageBoxResult.Yes) return;
 
@@ -129,14 +129,14 @@ public partial class SettingsWindow : Window
         var receiving = true;
         try
         {
-            IslandUpdateStatus.Text = "Preparing version 2.1.0…";
+            IslandUpdateStatus.Text = "Preparing version 2.2.0…";
             SettingsUpdateMeter.Value = 0;
             SettingsUpdateMeter.Visibility = Visibility.Visible;
             var progress = new Progress<int>(percent =>
             {
                 if (!receiving) return;
                 SettingsUpdateMeter.Value = percent;
-                IslandUpdateStatus.Text = $"Preparing version 2.1.0… {percent}%";
+                IslandUpdateStatus.Text = $"Preparing version 2.2.0… {percent}%";
             });
             using var previous = await IslandUpdateService.StageAsync(IslandRollback.Previous, progress);
             receiving = false;
