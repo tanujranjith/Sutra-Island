@@ -1630,8 +1630,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         var prevAbove = _prevAboveVolumeThreshold;
         _prevAboveVolumeThreshold = isAbove;
 
+        var previous = Audio;
         Audio = value;
-        RaiseAudioProperties();
+        if (previous == (value with { MasterVolumePercent = previous.MasterVolumePercent }))
+            RaiseMany(nameof(VolumeText), nameof(VolumeGlyph));
+        else
+            RaiseAudioProperties();
 
         if (isAbove && !prevAbove && DateTimeOffset.Now >= _volumeWarnCooldownUntil)
             TriggerVolumeWarning(value.MasterVolumePercent);

@@ -873,7 +873,11 @@ public partial class IslandWindow : Window
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
         if (_viewModel.ShowPrivacyInUse && _viewModel.InlineSensors) compactWidth=Math.Max(compactWidth,232);
-        if (GameLevel.Visibility==Visibility.Visible) compactWidth=Math.Max(220,compactWidth);
+        if (GameLevel.Visibility == Visibility.Visible)
+        {
+            compactWidth = Math.Min(available.Width - 16, Math.Max(280,compactWidth));
+            compactHeight = Math.Max(44,compactHeight);
+        }
         else if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
             compactWidth=Math.Min(compactWidth,Math.Max(136,compactHeight*2.8));
         // Compact voice orb: the island widens (and grows taller for an answer) without expanding.

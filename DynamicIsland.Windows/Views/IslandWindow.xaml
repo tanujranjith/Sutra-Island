@@ -817,12 +817,56 @@
                 </Grid>
 
                 <!-- Stats-heavy compact mode: keep the glanceable lane, but expose the key status values. -->
-                <Border x:Name="GameLevel" Background="Black" CornerRadius="32" Padding="16,0" Panel.ZIndex="99" Visibility="Collapsed">
-                    <Grid VerticalAlignment="Center">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Button x:Name="OpenCompactMixer" Content="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" Click="CompactMixer_Click" Style="{StaticResource ShelfButton}" Width="27" Height="27" ToolTip="Open volume mixer" AutomationProperties.Name="Volume mixer"/>
-                        <Slider Grid.Column="1" Height="20" Minimum="0" Maximum="100" IsMoveToPointEnabled="True" AutomationProperties.Name="Game volume" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" PreviewMouseLeftButtonUp="GameVolumeChanged" PreviewKeyUp="GameVolumeChanged" Margin="10,0"/>
-                        <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Foreground="White" VerticalAlignment="Center"/>
+                <Border x:Name="GameLevel" Background="Black" CornerRadius="32" Padding="10,0,15,0" Panel.ZIndex="99" Visibility="Collapsed">
+                    <Grid VerticalAlignment="Center" Height="36" RenderTransformOrigin=".5,.5">
+                        <Grid.RenderTransform><ScaleTransform x:Name="LevelEntrance"/></Grid.RenderTransform>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+                        <Button x:Name="OpenCompactMixer" Content="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons" FontSize="16"
+                                Background="Transparent" Padding="0" Click="CompactMixer_Click" Style="{StaticResource ShelfButton}"
+                                Width="32" Height="32" ToolTip="Open volume mixer" AutomationProperties.Name="Volume mixer"/>
+                        <Slider Grid.Column="1" x:Name="LevelSlider" Height="34" Minimum="0" Maximum="100" SmallChange="1"
+                                IsMoveToPointEnabled="True" AutomationProperties.Name="System volume" Cursor="Hand"
+                                Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" PreviewMouseLeftButtonUp="GameVolumeChanged"
+                                PreviewKeyUp="GameVolumeChanged" Margin="4,0,6,0">
+                            <Slider.Template>
+                                <ControlTemplate TargetType="Slider">
+                                    <Grid Background="Transparent">
+                                        <Border Background="#37373C" Height="6" CornerRadius="3" Margin="5,0"/>
+                                        <Track x:Name="PART_Track">
+                                            <Track.DecreaseRepeatButton>
+                                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
+                                                        <Border Height="6" CornerRadius="3" Margin="5,0,-5,0" Background="White"/>
+                                                    </ControlTemplate></RepeatButton.Template>
+                                                </RepeatButton>
+                                            </Track.DecreaseRepeatButton>
+                                            <Track.IncreaseRepeatButton>
+                                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
+                                                        <Border Background="Transparent"/>
+                                                    </ControlTemplate></RepeatButton.Template>
+                                                </RepeatButton>
+                                            </Track.IncreaseRepeatButton>
+                                            <Track.Thumb>
+                                                <Thumb Width="12" Height="26">
+                                                    <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                                        <Grid Background="Transparent"><Ellipse Width="10" Height="10" Fill="White"/></Grid>
+                                                    </ControlTemplate></Thumb.Template>
+                                                </Thumb>
+                                            </Track.Thumb>
+                                        </Track>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Audio.SystemMuted}" Value="True">
+                                            <Setter TargetName="PART_Track" Property="Opacity" Value=".42"/>
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Slider.Template>
+                        </Slider>
+                        <TextBlock Grid.Column="2" Text="{Binding Value,ElementName=LevelSlider,StringFormat={}{0:0}%}"
+                                   TextAlignment="Right" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold"
+                                   Typography.NumeralAlignment="Tabular" Foreground="White" VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
                 <Grid x:Name="StatsCompactContent" ToolTip="{Binding DateToolTip}" Margin="14,0" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
@@ -2147,7 +2191,7 @@
 
         </Grid>
 
-        <Border x:Name="CompactAudio" Panel.ZIndex="26" Visibility="Collapsed" Width="390" Height="238"
+        <Border x:Name="CompactAudio" Panel.ZIndex="26" Visibility="Collapsed" Width="368" MaxHeight="284"
                 VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Background="#000" Padding="9" CornerRadius="24"/>
         <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
             <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>

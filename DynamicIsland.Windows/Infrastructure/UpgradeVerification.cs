@@ -397,8 +397,16 @@ internal static partial class UpgradeVerification
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             var dashboard = window.GraphiteDeck;
             Check(vm.IsExpanded && dashboard.Actions.Children.Count == 4, "Idle dashboard opens with four actions");
+            vm.ApplySettings();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(dashboard.QuickPanel.IsVisible && !dashboard.MediaPane.IsVisible,
+                "Refreshing settings cannot paint an empty player over quick actions");
+            Check(shell.BorderThickness.Left==0 && shell.BorderBrush==null,"The Island does not paint a light perimeter");
             await CaptureSutraAsync(window,output,"idle-actions");
             typeof(GraphiteIslandView).GetMethod("EditActions_Click",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(dashboard,[dashboard,new RoutedEventArgs()]);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(dashboard.EditorDone.IsVisible && dashboard.ControlStrip.ComputedHorizontalScrollBarVisibility!=Visibility.Visible &&
+                dashboard.StripForward.IsVisible,"The action editor pages horizontally and keeps Done visible");
             await CaptureSutraAsync(window,output,"idle-editor");
             dashboard.CloseDrawer();
             Invoke("OnMediaChanged", null, new MediaInfo { Title="Midnight Crossing", Artist="Sutra", SourceAppName="Music", PlaybackState=MediaPlaybackState.Paused,CanPlayPause=true,CanPrevious=true,CanNext=true,CanSeek=true,Duration=TimeSpan.FromSeconds(251),Position=TimeSpan.FromSeconds(92) });
@@ -484,12 +492,33 @@ internal static partial class UpgradeVerification
             desktop.Show();
             await Task.Delay(450);
             await CaptureSutraAsync(desktop,output,"desktop-fit");
+            var swatchesLeft = desktop.AccentSwatches.TranslatePoint(new System.Windows.Point(),desktop).X;
+            var selectorRight = desktop.ModeSelector.TranslatePoint(new System.Windows.Point(desktop.ModeSelector.ActualWidth,0),desktop).X;
+            Check(swatchesLeft > selectorRight,"Accent swatches do not cover the preview mode switch");
+            desktop.HideControlsButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Task.Delay(350);
+            desktop.UpdateLayout();
+            Check(desktop.ShowControlsButton.IsVisible && Math.Abs(desktop.DrawerShell.ActualWidth - 202)<1 &&
+                Math.Abs(desktop.DrawerShell.ActualHeight - 52)<1,"Folded preview leaves only the 202 by 52 controls button");
+            await CaptureSutraAsync(desktop,output,"preview-folded");
+            desktop.ShowControlsButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await Task.Delay(350);
+            Check(desktop.ControlDrawer.IsVisible && desktop.DrawerShell.ActualWidth==948,"Preview expands again");
             desktop.Close();
             foreach(var section in new[]{"overview","content","appearance","position","activities","polling","shortcuts","advanced"})
             {
                 typeof(SettingsWindow).GetMethod("ShowSection",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(appearanceWindow,[section]);
                 if(section=="appearance")appearanceWindow.ComparePreviewButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                if(section=="position")
+                {
+                    appearanceWindow.UpdateLayout();
+                    Check(appearanceWindow.NavigationBrandName.IsVisible && appearanceWindow.NavigationColumn.ActualWidth>=230,
+                        "Settings keeps the complete sidebar when the preview is open");
+                    Check(appearanceWindow.HorizontalOffsetTitle.ActualWidth>110 && appearanceWindow.VerticalOffsetTitle.ActualWidth>110 &&
+                        appearanceWindow.HorizontalOffsetSlider.ActualWidth>100 && appearanceWindow.VerticalOffsetSlider.ActualWidth>100,
+                        "Position labels have their own row above both sliders");
+                }
                 await CaptureSutraAsync(appearanceWindow,output,"settings-"+section);
             }
             var before=themeEditor.AlbumBackdropIntensity;
@@ -525,6 +554,11 @@ internal static partial class UpgradeVerification
             markup.Undo();
             Check(markup.RenderImage()==blank,"Undo restores the original screenshot");
             await CaptureSutraAsync(window,output,"markup");
+            markup.SetImage(BitmapSource.Create(441,30,96,96,PixelFormats.Bgra32,null,new byte[441*30*4],441*4));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
+            Check(window.MarkupHost.ActualHeight is > 100 and < 320,"Short captures shrink the whole inline editor");
+            await CaptureSutraAsync(window,output,"markup-strip");
             markup.Close();
             Check(!window.MarkupHost.IsVisible,"Closing markup restores the Island");
             Invoke("OnMediaChanged",null,new MediaInfo {Title="Midnight Crossing",Artist="Sutra",SourceAppName="Player",PlaybackState=MediaPlaybackState.Playing,CanPlayPause=true,CanNext=true,CanPrevious=true,Duration=TimeSpan.FromMinutes(4),Position=TimeSpan.FromSeconds(66),Artwork=vm.Media.Artwork});
@@ -533,6 +567,11 @@ internal static partial class UpgradeVerification
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(window.GameLevel.IsVisible,"Changing audio reveals compact volume controls");
             await CaptureSutraAsync(window,output,"volume");
+            for(int level=3; level<=99;level+=3)
+                Invoke("OnAudioChanged",null,new AudioState { Availability=AudioAvailability.Available, MasterVolumePercent=level,OutputDeviceName="Speakers" });
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Check(window.GameLevel.IsVisible && window.LevelSlider.Value==99 && window.LevelSlider.ActualWidth>120,
+                "Rapid notifications keep one volume control open at the latest level");
             window.OpenCompactMixer.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(!vm.IsExpanded && window.CompactAudio.IsVisible && dashboard.InlinePanel.IsVisible && !window.GameLevel.IsVisible,"Volume opens an attached compact mixer without expanding");
@@ -609,6 +648,22 @@ internal static partial class UpgradeVerification
                 await Task.Delay(400);
                 await CaptureSutraAsync(palette,output,"app-inline");
             }
+            palette.Dismiss();
+            palette.PrepareForShow();
+            palette.FollowIsland(window);
+            palette.PresentFromIsland(window.PaletteAnchorBounds,window.PaletteWorkArea,true,VisualTreeHelper.GetDpi(window).DpiScaleX);
+            async Task CheckPanelPosition(string mode)
+            {
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var actual=palette.PaletteMorph.PointToScreen(new System.Windows.Point(palette.PaletteMorph.ActualWidth/2,0));
+                var center=shell.PointToScreen(new System.Windows.Point(shell.ActualWidth/2,shell.ActualHeight));
+                Check(Math.Abs(actual.X-center.X)<=2 && Math.Abs(actual.Y-center.Y-12*VisualTreeHelper.GetDpi(window).DpiScaleY)<=2,
+                    $"{mode} hugs the visible Island in screen pixels ({actual}, anchor {center})");
+            }
+            await CheckPanelPosition("Palette");
+            palette.OpenStandardChat();
+            await CheckPanelPosition("Assistant");
+            await CaptureSutraAsync(palette,output,"attached-assistant");
             palette.Close();
             await RecordTourAsync(window,vm,timers,output,Check);
             bindingLog.Flush();

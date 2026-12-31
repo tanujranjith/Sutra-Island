@@ -12,6 +12,95 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
     private Thread? _thread;
     private readonly object _controlGate = new();
     private int _pollIntervalMilliseconds = 400;
+    private readonly AutoResetEvent _levelChanged = new(false);
+    private int _pendingVolume = -1;
+    private IAudioEndpointVolume? _observed;
+    private string? _observedId;
+    private nint _callback;
+    private bool _disposed;
+
+    // Windows invokes this on a Core Audio thread. Do not query COM, take locks,
+    // release interfaces, or touch WPF from OnNotify.
+    [ComVisible(true), Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IEndpointChange
+    {
+        [PreserveSig] int OnNotify(nint data);
+    }
+
+    [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
+    private sealed class EndpointChange(AutoResetEvent signal) : IEndpointChange
+    {
+        public int OnNotify(nint data)
+        {
+            try { signal.Set(); }
+            catch (ObjectDisposedException) { }
+            return 0;
+        }
+    }
+
+    // Slider drags are replaceable. Keep only the newest target and leave the
+    // synchronous, verified command API intact for Assistant transactions.
+    internal void QueueMasterVolume(int percent)
+    {
+        if (_disposed) return;
+        Interlocked.Exchange(ref _pendingVolume, Math.Clamp(percent,0,100));
+        _levelChanged.Set();
+    }
+
+    private void StopObserving()
+    {
+        var endpoint = _observed;
+        _observed = null;
+        _observedId = null;
+        if (_callback != 0)
+        {
+            try { endpoint?.UnregisterControlChangeNotify(_callback); }
+            catch (COMException) { }
+            finally { Marshal.Release(_callback); _callback = 0; }
+        }
+        CoreAudioFactory.Release(endpoint);
+    }
+
+    private void Observe(AudioState state)
+    {
+        if (_observed != null && state.Availability == AudioAvailability.Available &&
+            state.OutputDeviceId == _observedId) return;
+        StopObserving();
+        if (state.Availability != AudioAvailability.Available) return;
+        IMMDevice? device = null;
+        try
+        {
+            (device, _observed) = CoreAudioFactory.ActivateDefault<IAudioEndpointVolume>();
+            _observedId = CoreAudioFactory.IdOf(device);
+            _callback = Marshal.GetComInterfaceForObject(new EndpointChange(_levelChanged), typeof(IEndpointChange));
+            Marshal.ThrowExceptionForHR(_observed.RegisterControlChangeNotify(_callback));
+            // Close the registration race with the level read in ReadState.
+            _levelChanged.Set();
+        }
+        catch (Exception ex)
+        {
+            StopObserving();
+            log.Debug($"Endpoint notifications unavailable. Using polling. {ex.Message}");
+        }
+        finally { CoreAudioFactory.Release(device); }
+    }
+
+    private void ReadLevel()
+    {
+        var requested = Interlocked.Exchange(ref _pendingVolume, -1);
+        if (requested >= 0) ChangeVolume(requested, relative:false);
+        if (_observed == null || _observedId != Current.OutputDeviceId) return;
+        try
+        {
+            Marshal.ThrowExceptionForHR(_observed.GetMasterVolumeLevelScalar(out var scalar));
+            Marshal.ThrowExceptionForHR(_observed.GetMute(out var muted));
+            var level = (int)Math.Round(Math.Clamp(scalar, 0, 1)*100);
+            if (Current.MasterVolumePercent == level && Current.SystemMuted == muted) return;
+            Current = Current with { MasterVolumePercent = level, SystemMuted = muted };
+            Changed?.Invoke(this, Current);
+        }
+        catch (COMException) { StopObserving(); }
+    }
 
     public event EventHandler<AudioState>? Changed;
     public AudioState Current { get; private set; } = AudioState.Unknown;
@@ -142,24 +231,44 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
 
     private void PollLoop()
     {
-        while (!_shutdown.IsCancellationRequested)
+        var token = _shutdown.Token;
+        WaitHandle[] handles = [token.WaitHandle, _levelChanged];
+        long nextPoll = 0;
+        try
         {
-            AudioState next;
-            lock (_controlGate)
+            while (!token.IsCancellationRequested)
             {
-                next = ReadState();
-                if (next != Current)
+                if (Environment.TickCount64 >= nextPoll)
                 {
-                    Current = next;
-                    Changed?.Invoke(this, next);
+                    lock (_controlGate)
+                    {
+                        var next = ReadState();
+                        Observe(next);
+                        if (next != Current)
+                        {
+                            Current = next;
+                            Changed?.Invoke(this, next);
+                        }
+                        var interval = Volatile.Read(ref _pollIntervalMilliseconds);
+                        var delay = next.ActiveAudioOutput ? interval : Math.Max(1000, (interval * 5 + 1) / 2);
+                        // Keep a short fallback when notification registration failed.
+                        if (_observed == null && next.Availability == AudioAvailability.Available)
+                            delay = Math.Min(125, delay);
+                        nextPoll = Environment.TickCount64 + delay;
+                    }
                 }
+                var wake = WaitHandle.WaitAny(handles, (int)Math.Max(0,nextPoll - Environment.TickCount64));
+                if (wake == 0) break;
+                if (wake != 1) continue;
+                lock (_controlGate) ReadLevel();
+                if (_observed == null) nextPoll = 0;
             }
-
-            // Core Audio enumeration is relatively expensive. Keep controls responsive while
-            // audio is active, but back off when the machine is silent or audio is unavailable.
-            var activeDelay = Volatile.Read(ref _pollIntervalMilliseconds);
-            var delay = next.ActiveAudioOutput ? activeDelay : Math.Max(1000, (activeDelay * 5 + 1) / 2);
-            _shutdown.Token.WaitHandle.WaitOne(delay);
+        }
+        finally
+        {
+            StopObserving();
+            _levelChanged.Dispose();
+            _shutdown.Dispose();
         }
     }
 
@@ -245,8 +354,10 @@ public sealed class AudioSessionService(LoggingService log) : IDisposable, Infra
 
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
+        if (_thread == null) { _levelChanged.Dispose(); _shutdown.Dispose(); return; }
         _shutdown.Cancel();
-        _thread?.Join(TimeSpan.FromSeconds(1));
-        _shutdown.Dispose();
+        _thread.Join(TimeSpan.FromSeconds(1));
     }
 }

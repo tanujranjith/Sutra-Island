@@ -78,5 +78,5 @@ public sealed partial class IslandViewModel
         _mediaService.Choose(choice);
         return PersistSettingsAsync();
     }
-    internal void MasterLevel(int value) => _audioService.SetMasterVolume(value);
+    internal void MasterLevel(int value) => _audioService.QueueMasterVolume(value);
 }

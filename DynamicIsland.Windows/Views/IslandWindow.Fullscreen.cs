@@ -25,7 +25,8 @@ public partial class IslandWindow
         !_viewModel.ShowPrivacyInUse && !_viewModel.ShowCompactRam && !_viewModel.CompactVoiceVisible && !_viewModel.ShowBanner &&
         !_viewModel.ShowTimerOrb && !_timerViewModel.IsStopwatchRunning && !_flowOverlayActive;
 
-    private int _audioRevision;
+    private readonly DispatcherTimer _levelTimer = new(DispatcherPriority.Background)
+        { Interval = TimeSpan.FromMilliseconds(1550) };
     private void CompactWave_Click(object sender,System.Windows.Input.MouseButtonEventArgs e)
     {
         if (_viewModel.ShowVolume) CompactMixer_Click(sender,e);
@@ -33,22 +34,47 @@ public partial class IslandWindow
     private void CompactMixer_Click(object sender,RoutedEventArgs e)
     {
         e.Handled=true;
+        var wasShowingLevel = GameLevel.IsVisible;
         HideLevel();
+        if (wasShowingLevel) ApplyLayout(true);
         if (_viewModel.ShowQSurface || _viewModel.IsExpanded || _flowOverlayActive) return;
         CompactAudio.Margin=new Thickness(0,Metrics().cH+12,0,0);
         GraphiteDeck.OpenCompactAudio(CompactAudio);
     }
-    private async void ShowDesktopLevel()
+    private void ShowDesktopLevel()
     {
-        int rev=++_audioRevision;
-        GameLevel.Visibility=Visibility.Visible;
-        ApplyLayout(true);
-        await Task.Delay(1650);
-        while (rev==_audioRevision && (GameLevel.IsMouseOver || GameLevel.IsMouseCaptureWithin)) await Task.Delay(150);
-        if(rev!=_audioRevision) return;
-        HideLevel();
-        if (!_viewModel.IsExpanded) ApplyLayout(true);
+        if (GameLevel.Visibility != Visibility.Visible)
+        {
+            GameLevel.Visibility = Visibility.Visible;
+            ApplyLayout(true);
+            if (PointMotion)
+            {
+                var open = new DoubleAnimation(.91, 1, TimeSpan.FromMilliseconds(155))
+                    { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior=FillBehavior.Stop };
+                LevelEntrance.BeginAnimation(ScaleTransform.ScaleXProperty,open);
+                LevelEntrance.BeginAnimation(ScaleTransform.ScaleYProperty,open);
+            }
+        }
+        // A held volume key extends one deadline. Do not restart the shell
+        // animation or enqueue a separate delayed continuation for each tick.
+        _levelUntil = Environment.TickCount64 + 1550;
+        _levelTimer.Stop();
+        _levelTimer.Tick -= LevelElapsed;
+        _levelTimer.Tick += LevelElapsed;
+        _levelTimer.Interval = TimeSpan.FromMilliseconds(1550);
+        _levelTimer.Start();
     }
+    private void LevelElapsed(object? sender, EventArgs e)
+    {
+        if (GameLevel.IsMouseOver || GameLevel.IsMouseCaptureWithin)
+        {
+            _levelTimer.Interval = TimeSpan.FromMilliseconds(160);
+            return;
+        }
+        HideLevel();
+        if (!_viewModel.IsExpanded && IsLoaded) ApplyLayout(true);
+    }
+
     private void GameVolumeChanged(object sender,RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Slider slider)
@@ -184,7 +210,8 @@ public partial class IslandWindow
 
     private void HideLevel()
     {
-        ++_audioRevision;
+        _levelTimer.Stop();
+        _levelTimer.Tick -= LevelElapsed;
         _levelUntil = 0;
         GameLevel.Visibility = Visibility.Collapsed;
     }

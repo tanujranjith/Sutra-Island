@@ -30,7 +30,7 @@ public partial class CommandPaletteWindow
         };
     }
 
-    private void IslandDpiChanged(object sender, DpiChangedEventArgs args) => IslandMoved(sender, args);
+    private void IslandDpiChanged(object sender, System.Windows.DpiChangedEventArgs args) => IslandMoved(sender, args);
 
     private void IslandMoved(object? sender, EventArgs args)
     {

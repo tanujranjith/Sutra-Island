@@ -76,6 +76,7 @@ public partial class GraphiteIslandView
         if (panel=="Mixer")
         {
             _levels.Clear();
+            InlineTitle.Text = "Volume mixer";
             _mixerOutput=Row("Output   ·   "+Vm.OutputDeviceText,()=>Go("Outputs"));
             _master=Vm.ShowVolume?Level("Master",Vm.Audio.MasterVolumePercent,Vm.MasterLevel):null;
             _baseRows=InlineRows.Children.Count;
