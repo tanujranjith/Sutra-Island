@@ -617,7 +617,7 @@
             <Thumb Tag="Right" Cursor="SizeWE" HorizontalAlignment="Right" Width="8" Margin="4,10" DragDelta="ResizePlacement"/>
             <Thumb Tag="Height" Cursor="SizeNS" VerticalAlignment="Bottom" Height="5" Width="28" DragDelta="ResizePlacement"/>
         </Grid>
-        <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="44" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="1" BorderBrush="{StaticResource GlassRimBrush}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
+        <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="44" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="0" BorderBrush="{x:Null}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
                            AllowDrop="True" PreviewDragOver="WorkspaceShell_DragOver" PreviewDrop="WorkspaceShell_Drop">
                 <views:NotchBorder.ContextMenu>
                     <ContextMenu Opened="IslandContextMenu_Opened" Closed="IslandContextMenu_Closed">

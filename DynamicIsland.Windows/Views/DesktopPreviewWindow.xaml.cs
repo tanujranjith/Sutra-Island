@@ -165,7 +165,13 @@ public partial class DesktopPreviewWindow : Window
         Move(DrawerShell, WidthProperty, folded ? 202 : 948, duration);
         Move(DrawerShell, HeightProperty, folded ? 52 : 218, duration, completed: () =>
         {
-            if (generation == _foldGeneration) outgoing.Visibility = Visibility.Collapsed;
+            if (generation != _foldGeneration) return;
+            outgoing.Visibility = Visibility.Collapsed;
+            // Keep the settled surface exactly the size of the visible content.
+            DrawerShell.BeginAnimation(WidthProperty, null);
+            DrawerShell.BeginAnimation(HeightProperty, null);
+            DrawerShell.Width = folded ? ShowControlsButton.Width : ControlDrawer.Width;
+            DrawerShell.Height = folded ? ShowControlsButton.Height : ControlDrawer.Height;
         });
         if (folded) ShowControlsButton.Focus();
         else HideControlsButton.Focus();
@@ -177,7 +183,7 @@ public partial class DesktopPreviewWindow : Window
     {
         var from = (double)target.GetValue(property);
         target.BeginAnimation(property, null);
-        target.SetCurrentValue(property, to);
+        target.SetValue(property, to);
         if (duration <= 0 || from == to) { completed?.Invoke(); return; }
         var motion = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(duration))
         {
@@ -187,7 +193,7 @@ public partial class DesktopPreviewWindow : Window
         if (completed != null) motion.Completed += (_, _) => completed();
         if (delay > 0)
         {
-            target.SetCurrentValue(property, from);
+            target.SetValue(property, from);
             motion.BeginTime = TimeSpan.FromMilliseconds(delay);
             motion.FillBehavior = FillBehavior.HoldEnd;
         }

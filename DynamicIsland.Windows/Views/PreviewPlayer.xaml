@@ -9,7 +9,7 @@
     </UserControl.Resources>
     <views:NotchBorder x:Name="PreviewPill" Width="230" Height="44" HorizontalAlignment="Center" VerticalAlignment="Top"
                        IsNotch="{Binding IsTopNotch}" ReducedMotion="True" CornerRadius="{Binding IslandCornerRadius}"
-                       Background="{Binding IslandSurfaceBrush}" BorderBrush="{StaticResource GlassRimBrush}" BorderThickness="1"
+                       Background="{Binding IslandSurfaceBrush}" BorderBrush="{x:Null}" BorderThickness="0"
                        ClipToBounds="True">
         <views:NotchBorder.Effect>
             <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.5" Color="#000000" Direction="90"/>
