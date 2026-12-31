@@ -45,6 +45,24 @@ public static partial class UnitConversionParser
         }
     }
 
+    // Share the palette grammar with the dedicated converter, including aliases.
+    public static bool TryReadUnits(string query, out string amount, out string category,
+        out string source, out string target)
+    {
+        amount = category = source = target = "";
+        if (query.Length > 256) return false;
+        var match = ConversionRegex().Match(query.Trim());
+        if (!match.Success ||
+            !Units.TryGetValue(Normalize(match.Groups["from"].Value), out var from) ||
+            !Units.TryGetValue(Normalize(match.Groups["to"].Value), out var to) ||
+            from.Dimension != to.Dimension) return false;
+        amount = match.Groups["value"].Value;
+        category = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(from.Dimension);
+        source = from.Symbol;
+        target = to.Symbol;
+        return true;
+    }
+
     public static bool TryConvert(string query, out string result, out string? error)
     {
         result = "";

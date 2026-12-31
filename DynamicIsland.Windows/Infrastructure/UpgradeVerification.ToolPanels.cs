@@ -52,6 +52,15 @@ internal static partial class UpgradeVerification
         vm.ClearPanelHistory(); check(vm.PanelNotifications.Count==0,"Clear notification history updates the panel immediately");
         await Open("convert"); vm.ConversionValue="2"; vm.ConversionFrom="m"; vm.ConversionTo="ft";
         check(vm.IsConvertPanel && vm.CanCopyConversion && vm.ConversionResult.Contains("ft"),"Bare convert opens a live unit converter");
+        vm.ConversionValue="5 lb to kg";
+        check(vm.CanCopyConversion && vm.ConversionCategory=="Weight" && vm.ConversionFrom=="lb" &&
+            vm.ConversionTo=="kg" && vm.ConversionResult=="2.26796185 kg","A full conversion overrides the default meter and foot selectors");
+        await Layout(); await CaptureSutraAsync(window,output,"pounds-to-kg");
+        vm.SwapConversion();
+        check(vm.ConversionValue=="5" && vm.ConversionFrom=="kg" && vm.ConversionTo=="lb" && vm.CanCopyConversion,
+            "Swapping a pasted conversion retains the number and reverses the units");
+        vm.ConversionValue="convert 5 lbs into kilograms";
+        check(vm.ConversionResult=="2.26796185 kg","The panel resolves the same unit aliases as the command line");
         vm.ConversionCategory="Temperature"; vm.ConversionFrom="°C"; vm.ConversionTo="°F"; vm.ConversionValue="100";
         check(vm.ConversionResult.Contains("212"),"Conversion category updates compatible units and temperature offsets");
         vm.SwapConversion(); check(vm.ConversionFrom=="°F" && vm.ConversionTo=="°C","Swap reverses conversion units");

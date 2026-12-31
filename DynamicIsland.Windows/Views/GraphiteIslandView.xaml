@@ -5,6 +5,20 @@
   <Style x:Key="Ink" TargetType="TextBlock"><Setter Property="Foreground" Value="{Binding PrimaryTextBrush, Mode=OneWay}"/><Setter Property="FontFamily" Value="{Binding UiFontFamily, Mode=OneWay}"/></Style>
   <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource Ink}"><Setter Property="Foreground" Value="{Binding MediaDetailBrush, Mode=OneWay}"/><Setter Property="FontSize" Value="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=11}"/></Style>
   <Style x:Key="Icon" TargetType="Button"><Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{Binding PrimaryTextBrush, Mode=OneWay}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="FontFamily" Value="Segoe Fluent Icons"/><Setter Property="FontSize" Value="15"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Chrome" BorderThickness="1" CornerRadius="22" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{Binding PrimaryTextBrush}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{Binding MediaControlBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="QuickAction" TargetType="Button" BasedOn="{StaticResource Icon}">
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="17" BorderThickness="1" BorderBrush="#18FFFFFF">
+      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{Binding AccentSoftBrush}"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{Binding AccentBrush}"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".72"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
   <Style x:Key="AudioRail" TargetType="Slider">
    <Setter Property="Height" Value="18"/>
    <Setter Property="Template">
@@ -48,10 +62,10 @@
   <Grid Grid.Row="1" Margin="25,8,25,19"><Grid.ColumnDefinitions><ColumnDefinition Width="1.65*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
    <StackPanel x:Name="QuickPanel" VerticalAlignment="Center" Margin="0,4,18,4" Visibility="Collapsed">
     <DockPanel Margin="0,0,0,10"><Button Style="{StaticResource Icon}" Content="&#xE70F;" DockPanel.Dock="Right" Click="EditActions_Click" ToolTip="Edit quick actions"/>
-     <TextBlock Text="Quick actions" Style="{StaticResource Ink}" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"/></DockPanel>
-    <UniformGrid x:Name="Actions" Rows="1" Columns="4"/>
+     <TextBlock x:Name="ActionsTitle" Text="Quick actions" Style="{StaticResource Ink}" VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold"/></DockPanel>
+    <UniformGrid x:Name="Actions" Rows="1" Columns="4" Margin="-4,2,0,0"/>
    </StackPanel>
-   <Grid x:Name="MediaPane" Margin="0,6,26,2" Visibility="{Binding ShowMedia, Converter={StaticResource BoolToVisibility}}"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Grid x:Name="MediaPane" Margin="0,6,24,2" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid x:Name="MediaArtwork" Width="{Binding ExpandedAlbumSize}" Height="{Binding ExpandedAlbumSize}"
           Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}" VerticalAlignment="Center"
@@ -86,7 +100,7 @@
    </Grid>
    <Border x:Name="FineSeek" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center"
            Background="#FF09090B" BorderBrush="#FF333336" BorderThickness="1" Padding="6,3" CornerRadius="14" IsHitTestVisible="False"/>
-   <Border x:Name="SystemPane" Grid.Column="1" BorderBrush="{Binding IslandDividerBrush, Mode=OneWay}" BorderThickness="1,0,0,0" Background="{Binding MediaPanelBrush}" Padding="20,12"><StackPanel VerticalAlignment="Center">
+   <Border x:Name="SystemPane" Grid.Column="1" CornerRadius="22" Background="{Binding MediaPanelBrush}" Padding="20,12"><StackPanel VerticalAlignment="Center">
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding ClockText, Mode=OneWay}" Style="{StaticResource Ink}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=30}" FontWeight="SemiBold" Visibility="{Binding ShowClock, Converter={StaticResource BoolToVisibility}}"/><TextBlock Text="{Binding DateText, Mode=OneWay}" Style="{StaticResource Muted}" Margin="0,4,0,0" ToolTip="{Binding DateLongText, Mode=OneWay}" Visibility="{Binding ShowDate, Converter={StaticResource BoolToVisibility}}"/></StackPanel><Grid Grid.Column="1">
         <Grid.Style><Style TargetType="Grid"><Style.Triggers>
           <DataTrigger Binding="{Binding ShowPrivacyInUse}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
@@ -115,10 +129,15 @@
   <Border x:Name="Drawer" Grid.Row="2" Margin="25,0,25,10" CornerRadius="20" Padding="12,6" Height="96" Background="{Binding MediaPanelBrush}" Visibility="Collapsed">
    <DockPanel>
     <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE711;" Click="Close_Click" ToolTip="Close panel"/>
-    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="Strip" Orientation="Horizontal" VerticalAlignment="Center"/></ScrollViewer>
+    <Button x:Name="EditorDone" DockPanel.Dock="Right" Content="Done" Style="{StaticResource Icon}" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Width="68" Height="36" Background="{Binding AccentBrush}" Foreground="Black" Margin="6,0,8,0" Click="SaveActions_Click" Visibility="Collapsed" />
+    <Button x:Name="StripBack" DockPanel.Dock="Left" Style="{StaticResource Icon}" Content="&#xE76B;" Click="ScrollActions" Visibility="Collapsed" AutomationProperties.Name="Previous controls"/>
+    <Button x:Name="StripForward" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE76C;" Click="ScrollActions" Visibility="Collapsed" AutomationProperties.Name="More controls"/>
+    <ScrollViewer x:Name="ControlStrip" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" ScrollChanged="ControlsScrolled" PreviewMouseWheel="ControlsWheel" PanningMode="HorizontalOnly">
+     <StackPanel x:Name="Strip" Orientation="Horizontal" VerticalAlignment="Center"/>
+    </ScrollViewer>
    </DockPanel>
   </Border>
-  <Border Grid.Row="3" BorderBrush="{Binding IslandDividerBrush, Mode=OneWay}" BorderThickness="0,1,0,0" Margin="25,0,25,16" Background="{Binding MediaPanelBrush}"
+  <Border Grid.Row="3" CornerRadius="19" Padding="8,4" Margin="24,0,24,16" Background="{Binding IslandCardBrush}"
           Visibility="{Binding ShowMediaFooter, Converter={StaticResource BoolToVisibility}}"><Grid Height="48"><Grid.ColumnDefinitions><ColumnDefinition><ColumnDefinition.Style><Style TargetType="ColumnDefinition"><Setter Property="Width" Value="1.7*"/><Style.Triggers><DataTrigger Binding="{Binding ShowVolume}" Value="False"><Setter Property="Width" Value="0"/></DataTrigger></Style.Triggers></Style></ColumnDefinition.Style></ColumnDefinition><ColumnDefinition><ColumnDefinition.Style><Style TargetType="ColumnDefinition"><Setter Property="Width" Value="*"/><Style.Triggers><DataTrigger Binding="{Binding ShowConnectivity}" Value="False"><Setter Property="Width" Value="0"/></DataTrigger></Style.Triggers></Style></ColumnDefinition.Style></ColumnDefinition><ColumnDefinition><ColumnDefinition.Style><Style TargetType="ColumnDefinition"><Setter Property="Width" Value="*"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding ShowWeather}" Value="False"/><Condition Binding="{Binding InlineWorldClock}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Width" Value="0"/></MultiDataTrigger></Style.Triggers></Style></ColumnDefinition.Style></ColumnDefinition></Grid.ColumnDefinitions>
    <Border x:Name="GraphiteVolumeTile" Background="Transparent" PreviewMouseWheel="VolumeTile_Wheel" ToolTip="Scroll to adjust volume" BorderBrush="{Binding IslandDividerBrush, Mode=OneWay}" BorderThickness="0" Padding="14,4" Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVisibility}}">
     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

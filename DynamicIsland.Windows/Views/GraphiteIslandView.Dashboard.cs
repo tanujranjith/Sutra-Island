@@ -88,7 +88,10 @@ public partial class GraphiteIslandView
         if (DataContext is not IslandViewModel vm) return;
         SyncHeart();
         bool idle = vm.ShowMedia && !vm.Media.HasSession;
-        MediaPane.SetCurrentValue(VisibilityProperty, idle || !vm.ShowMedia ? Visibility.Collapsed : Visibility.Visible);
+        // Both panes occupy the same cell. A second Visibility binding used to
+        // restore the empty player after an unrelated settings notification.
+        MediaPane.Visibility = vm.ShowMedia && !idle ? Visibility.Visible : Visibility.Collapsed;
+        ActionsTitle.Text = _draft == null ? "Quick actions" : "Choose a slot to replace";
         QuickPanel.Visibility = idle ? Visibility.Visible : Visibility.Collapsed;
         if (!idle) { if (_panel == "Edit") CloseDrawer(); return; }
         Actions.Children.Clear();
@@ -97,7 +100,16 @@ public partial class GraphiteIslandView
         foreach (var i in Enumerable.Range(0,4))
         {
             string tool = slots[i];
-            var tile = ActionTile(tool, () => Run(tool));
+            var tile = ActionTile(tool, () => {
+                if (_draft == null) { Run(tool); return; }
+                _editSlot = i;
+                EditActions();
+            });
+            if (_draft != null && _editSlot == i)
+            {
+                tile.Background = vm.AccentSoftBrush;
+                ActionsTitle.Text = "Replace " + tool;
+            }
             tile.AllowDrop = _draft != null;
             tile.DragOver += (_,e) => { e.Effects = e.Data.GetDataPresent("Sutra.Action") ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None; e.Handled=true; };
             tile.Drop += (_,e) =>
@@ -136,6 +148,7 @@ public partial class GraphiteIslandView
     {
         Open("Edit");
         if (!HasDrawer) return;
+        _editSlot = 0;
         _draft = Actions.Children.OfType<Button>().Select(b => (string)b.ToolTip).ToArray();
         EditActions();
     }
@@ -143,17 +156,16 @@ public partial class GraphiteIslandView
     {
         SyncActions();
         Strip.Children.Clear();
-        Strip.Children.Add(Tile("Done",async () =>
-        {
-            if (_draft == null) return;
-            try { await Vm.SaveActions(_draft); CloseDrawer(); }
-            catch { Strip.Children.Insert(0, Label("Couldn’t save")); }
-        },68));
-        Strip.Children.Add(Label("Drag to a slot"));
+        EditorDone.Visibility = Visibility.Visible;
         foreach(var tool in Tools.Except(_draft!))
         {
-            var item = ActionTile(tool,()=>{});
-            item.Width=110;
+            var item = ActionTile(tool,()=>{
+                if (_draft == null || _editSlot >= _draft.Length) return;
+                _draft[_editSlot] = tool;
+                EditActions();
+            });
+            item.Width = 104;
+            item.Height = 64;
             item.PreviewMouseMove += (_,args) =>
             {
                 if (args.LeftButton == MouseButtonState.Pressed)
@@ -161,6 +173,37 @@ public partial class GraphiteIslandView
             };
             Strip.Children.Add(item);
         }
+    }
+
+    private int _editSlot;
+    private async void SaveActions_Click(object sender, RoutedEventArgs e)
+    {
+        if (_draft is not { } draft) return;
+        try { await Vm.SaveActions(draft); if (_draft == draft) CloseDrawer(); }
+        catch { ActionsTitle.Text = "Couldn’t save actions"; }
+    }
+    private void ControlsScrolled(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource != ControlStrip) return;
+        var scroller = ControlStrip;
+        // Check the available width before adding both buttons so a resize
+        // cannot leave two inactive arrows attached to a row that now fits.
+        var full = scroller.ViewportWidth + StripBack.ActualWidth + StripForward.ActualWidth;
+        var arrows = scroller.ExtentWidth > full + 1;
+        StripBack.Visibility = StripForward.Visibility = arrows ? Visibility.Visible : Visibility.Collapsed;
+        StripBack.IsEnabled = scroller.HorizontalOffset > .5;
+        StripForward.IsEnabled = scroller.HorizontalOffset < scroller.ScrollableWidth - .5;
+    }
+    private void ScrollActions(object sender, RoutedEventArgs e)
+    {
+        var step = Math.Max(112, ControlStrip.ViewportWidth - 64);
+        ControlStrip.ScrollToHorizontalOffset(ControlStrip.HorizontalOffset + (sender == StripForward ? step : -step));
+    }
+    private void ControlsWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        if (ControlStrip.ScrollableWidth <= 0) return;
+        ControlStrip.ScrollToHorizontalOffset(ControlStrip.HorizontalOffset - Math.Sign(e.Delta)*112);
+        e.Handled = true;
     }
 
     private void OpenPanel(object sender, MouseButtonEventArgs e) { e.Handled = true; Open((string)((FrameworkElement)sender).Tag); }
@@ -194,6 +237,8 @@ public partial class GraphiteIslandView
         MediaPane.IsHitTestVisible=QuickPanel.IsHitTestVisible=SystemPane.IsHitTestVisible=true;
         ++_generation;
         _refresh.Stop();
+        EditorDone.Visibility = StripBack.Visibility = StripForward.Visibility = Visibility.Collapsed;
+        ControlStrip.ScrollToLeftEnd();
         Drawer.Visibility = Visibility.Collapsed;
         Strip.Children.Clear();
         _citySlider = null;

@@ -12,6 +12,10 @@ public partial class GraphiteIslandView
     private Button ActionTile(string name,Action run)
     {
         var tile=Tile(name,run,double.NaN);
+        tile.Style=(Style)FindResource("QuickAction");
+        tile.Margin=new Thickness(4);
+        tile.Height=78;
+        tile.SetBinding(BackgroundProperty,new System.Windows.Data.Binding("IslandCardBrush"));
         var glyph = name switch {
             "Timer"=>"\uE916", "Assistant"=>"\uE99A", "Settings"=>"\uE713", "Workspace"=>"\uE8B7",
             "Screenshot"=>"\uE722", "Emoji"=>"\uE899", "Mixer"=>"\uE767", "Sources"=>"\uE8D6",
@@ -20,7 +24,7 @@ public partial class GraphiteIslandView
             "Calculator"=>"\uE8EF","Alarms"=>"\uE7DC", _=>"\uE909" };
         var panel=new StackPanel();
         panel.Children.Add(new TextBlock { Text=glyph, FontFamily=new("Segoe Fluent Icons"), FontSize=19,
-            Foreground=Vm.AccentBrush, Margin=new(0,0,0,5), TextAlignment=TextAlignment.Center });
+            Foreground=Vm.AccentBrush, Margin=new(0,0,0,7), TextAlignment=TextAlignment.Center });
         panel.Children.Add(Label(name));
         tile.Content=panel;
         return tile;
