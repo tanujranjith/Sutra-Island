@@ -267,7 +267,7 @@ internal sealed class ScreenshotPreview : Window
     private readonly Action<BitmapSource> _copy;
     private readonly Action<BitmapSource>? _copied;
     private readonly Viewbox _imageView;
-    private readonly WrapPanel _actions;
+    private readonly System.Windows.Controls.Primitives.UniformGrid _actions;
     private readonly System.Windows.Threading.DispatcherTimer _autoClose = new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly System.Windows.Threading.DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromMilliseconds(2600) };
     internal Border CopyNotice { get; } = new()
@@ -313,6 +313,7 @@ internal sealed class ScreenshotPreview : Window
         _area=area;
         _owner=owner;
         Content=null;
+        _morph.Margin = new Thickness(0);
         _morph.RevealProgress=1;
         _morph.Focusable=true;
         Width=Math.Min(580,area.Width-16);
@@ -331,8 +332,7 @@ internal sealed class ScreenshotPreview : Window
         if(!_expanded) _compact=new Rect(_owner==null?Left:0,_owner==null?Top:0,Width,ActualHeight);
         _expanded=!_expanded;
         var bounds=_expanded ? Rect.Inflate(_area,-8,-8) : _compact;
-        if (_owner!=null) _owner.ShowMarkup(_morph,_expanded);
-        else { Left=bounds.Left; Top=bounds.Top; }
+        if (_owner==null) { Left=bounds.Left; Top=bounds.Top; }
         MinWidth=MaxWidth=Width=bounds.Width;
         UpdateLayout();
         _expand.Content=_expanded ? "Compact" : "Expand";
@@ -340,6 +340,7 @@ internal sealed class ScreenshotPreview : Window
         System.Windows.Automation.AutomationProperties.SetName(_expand,(string)_expand.Content);
         _zoomBar.Visibility=_expanded ? Visibility.Visible : Visibility.Collapsed;
         SetZoom(1);
+        _owner?.ShowMarkup(_morph,_expanded);
     }
 
     internal void SetZoom(double zoom)
@@ -570,8 +571,35 @@ internal sealed class ScreenshotPreview : Window
         _viewport.Content=_imageView;
         content.Children.Add(_viewport);
         _ink.DefaultDrawingAttributes=new DrawingAttributes { Color=Colors.OrangeRed,Width=5,Height=5,FitToCurve=true };
-        var actions=new WrapPanel {Visibility=Visibility.Collapsed};_actions=actions;
-        void Action(string title,Action action){var button=Button(title,action);button.IsEnabled=false;if(title=="Copy")button.Tag="primary";button.Padding=new Thickness(8,9,8,9);if(title=="Blur")_blurButton=button;if(title=="Draw")_drawButton=button;_imageButtons.Add(button);actions.Children.Add(button);}
+        var actions=new System.Windows.Controls.Primitives.UniformGrid
+        {
+            Visibility=Visibility.Collapsed, Rows=1, Columns=8, Margin=new Thickness(0,8,0,0),
+            MaxWidth=680, HorizontalAlignment=System.Windows.HorizontalAlignment.Stretch
+        };
+        _actions=actions;
+        void Action(string title,Action action)
+        {
+            var button=Button(title,action);
+            button.IsEnabled=false;
+            button.Padding=new Thickness(2,7,2,7);
+            button.Margin=new Thickness(2);
+            if(title=="Copy") button.Tag="primary";
+            if(title=="Blur") _blurButton=button;
+            if(title=="Draw") _drawButton=button;
+            var glyph=title switch
+            {
+                "Copy"=>"\uE8C8", "Save PNG"=>"\uE74E", "Draw"=>"\uE70F", "Arrow"=>"\uE74A",
+                "Text"=>"\uE8D2", "Blur"=>"\uE91B", "Undo"=>"\uE7A7", _=>"\uE718"
+            };
+            var face=new StackPanel();
+            face.Children.Add(new TextBlock{Text=glyph,FontFamily=new FontFamily("Segoe Fluent Icons"),
+                FontSize=16,TextAlignment=TextAlignment.Center,Margin=new Thickness(0,0,0,5)});
+            face.Children.Add(new TextBlock{Text=title=="Save PNG"?"Save":title,
+                TextAlignment=TextAlignment.Center,FontSize=11});
+            button.Content=face;
+            _imageButtons.Add(button);
+            actions.Children.Add(button);
+        }
         Action("Copy",()=>{_ = CopyAsync();});Action("Save PNG",Save);Action("Draw",()=>SelectTool(false));
         Action("Arrow",()=>MarkTool("Arrow")); Action("Text",()=>MarkTool("Text"));
         Action("Blur",()=>SelectTool(true));
@@ -662,6 +690,7 @@ internal sealed class ScreenshotPreview : Window
         SetZoom(1);_actions.Visibility=Visibility.Visible;
         foreach(var button in _imageButtons)button.IsEnabled=true;
         if(_drawButton is not null)_drawButton.Tag=null;
+        _owner?.ShowMarkup(_morph,_expanded);
     }
     internal InkCanvas AnnotationCanvas => _ink;
     internal double RevealProgress => _morph.RevealProgress;

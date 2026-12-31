@@ -117,12 +117,14 @@ public partial class CommandPaletteWindow
             {
                 var cmd=CommandCatalog.All.FirstOrDefault(c=>c.Id.ToString()==id);
                 if(cmd==null) continue;
-                var tile=Tile(cmd.Name,()=>{
+                var tile=Tile(char.ToUpperInvariant(cmd.Name[0])+cmd.Name[1..],()=>{
                     if (_editingPins) { _swapPin=_swapPin==id?null:id; RefreshHome(); return; }
                     SelectQuery(cmd.Name);
                     if(cmd.Id!=PaletteCommand.ListApps) _=ExecuteAsync();
                     else RecallCommand("apps ");
                 },new CommandPaletteSuggestion(cmd).Glyph);
+                tile.MinHeight = 76;
+                tile.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22,22,25));
                 if (!_editingPins) {pins.Children.Add(tile); continue;}
                 WirePin(tile,id);
                 var holder=new Grid();

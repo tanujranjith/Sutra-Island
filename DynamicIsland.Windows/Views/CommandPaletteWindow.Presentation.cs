@@ -12,6 +12,46 @@ public partial class CommandPaletteWindow
     private int _presentationGeneration;
     private Rect? _paletteWorkArea;
     private Rect? _paletteAnchor;
+    private IslandWindow? _island;
+    private bool _placing, _placementPending;
+
+    internal void FollowIsland(IslandWindow island)
+    {
+        if (_island == island) return;
+        _island = island;
+        island.GlassShell.VisibleSizeChanged += IslandMoved;
+        island.LocationChanged += IslandMoved;
+        island.DpiChanged += IslandDpiChanged;
+        Closed += (_, _) =>
+        {
+            island.GlassShell.VisibleSizeChanged -= IslandMoved;
+            island.LocationChanged -= IslandMoved;
+            island.DpiChanged -= IslandDpiChanged;
+        };
+    }
+
+    private void IslandDpiChanged(object sender, DpiChangedEventArgs args) => IslandMoved(sender, args);
+
+    private void IslandMoved(object? sender, EventArgs args)
+    {
+        if (!IsVisible || IsPriming || IsDismissing || _placementPending) return;
+        _placementPending = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _placementPending = false;
+            if (IsVisible && !IsPriming && !IsDismissing) KeepOnScreen();
+        }, DispatcherPriority.Render);
+    }
+
+    internal static Rect PlacePanel(Rect anchor, Rect area, double width, double height)
+    {
+        double x = anchor.Left + (anchor.Width - width) / 2;
+        double y = anchor.Bottom - 2;
+        if (y + height > area.Bottom - 8 && anchor.Top - height + 2 >= area.Top + 8)
+            y = anchor.Top - height + 2;
+        return new Rect(Math.Clamp(x, area.Left + 8, Math.Max(area.Left + 8, area.Right - width - 8)),
+            Math.Clamp(y, area.Top + 8, Math.Max(area.Top + 8, area.Bottom - height - 8)), width, height);
+    }
     public bool IsDismissing { get; private set; }
     internal int HiddenWarmCount { get; private set; }
     internal double LastHiddenWarmMilliseconds { get; private set; }
@@ -71,7 +111,7 @@ public partial class CommandPaletteWindow
         IsDismissing = false; _presentationMotionEnabled = !reducedMotion;
         _paletteWorkArea = workArea;
         _paletteAnchor = anchor;
-        if (_searchMode == null) Width = FitPaletteWidth(_viewModel.PreferredPanelWidth);
+        if (_searchMode == null) Width = FitPaletteWidth(_viewModel.HasPanel ? _viewModel.PreferredPanelWidth : 640);
         // The hidden, prewarmed HWND may still use the DPI of another display.
         // Move it to the physical Island monitor before WPF measures the visible list.
         if (anchorScale is > 0 && !IsVisible)

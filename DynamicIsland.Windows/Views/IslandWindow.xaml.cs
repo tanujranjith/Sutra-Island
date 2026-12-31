@@ -1023,7 +1023,10 @@ public partial class IslandWindow : Window
         if (MarkupHost.Child!=null)
         {
             targetPillWidth=Math.Min(_markupLarge?available.Width-24:580,available.Width-16);
-            targetPillHeight=Math.Min(_markupLarge?available.Height-32:490,available.Height-24);
+            var markup = MarkupHost.Child;
+            markup.Measure(new System.Windows.Size(targetPillWidth, double.PositiveInfinity));
+            var contentHeight = Math.Ceiling(markup.DesiredSize.Height);
+            targetPillHeight=Math.Min(_markupLarge?available.Height-32:contentHeight,available.Height-24);
         }
         var headerHeight = WorkspaceMenuOpen || (!expanded && _quoteShelfHeight > 0) ? m.cH : targetPillHeight;
         UpdateTimerOrbLayout(WorkspaceMenuOpen || (!expanded && _quoteShelfHeight > 0) ? targetPillWidth : m.cW, m.cH);
@@ -2590,9 +2593,13 @@ public partial class IslandWindow : Window
         {
             var source = PresentationSource.FromVisual(this);
             var transform = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
-            var screen = GlassShell.PointToScreen(new System.Windows.Point());
-            var origin = transform.Transform(screen);
-            return new Rect(origin, GlassShell.RenderSize);
+            // During a collapse WPF retains the full expanded canvas. The clip
+            // shrinks around its midpoint, so follow the painted capsule.
+            var size = GlassShell.VisibleSize;
+            if (size.Width <= 0 || size.Height <= 0) size = GlassShell.RenderSize;
+            var point = GlassShell.PointToScreen(new System.Windows.Point(
+                (GlassShell.ActualWidth - size.Width) * .5, 0));
+            return new Rect(transform.Transform(point), size);
         }
     }
     public Rect PaletteWorkArea

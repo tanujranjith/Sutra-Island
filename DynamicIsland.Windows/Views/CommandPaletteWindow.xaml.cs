@@ -176,19 +176,39 @@ public partial class CommandPaletteWindow : Window
     }
     private void KeepOnScreen()
     {
-        var area = _paletteWorkArea ?? SystemParameters.WorkArea;
-        if (_paletteAnchor is { } anchor)
+        if (_placing || IsPriming || IsDismissing) return;
+        _placing = true;
+        try
         {
-            if (_searchMode is null && !_viewModel.HasPanel && !IsDismissing)
+            if (_island is { IsVisible: true, IsLoaded: true } owner)
             {
-                var normal = FitPaletteWidth(640);
-                if (Math.Abs(Width - normal) > .5) Width = normal;
+                _paletteAnchor = owner.PaletteAnchorBounds;
+                _paletteWorkArea = owner.PaletteWorkArea;
             }
-            Top = anchor.Bottom - 2;
-            Left = anchor.Left + (anchor.Width - ActualWidth) / 2;
+            if (_paletteAnchor is not { } anchor) return;
+            var area = _paletteWorkArea ?? SystemParameters.WorkArea;
+            var width = FitPaletteWidth(_searchMode != null ? Width : _viewModel.HasPanel ? _viewModel.PreferredPanelWidth : 640);
+            if (Math.Abs(Width-width) > .5) Width = width;
+            var p = PlacePanel(anchor, area, width, ActualHeight);
+            if (!IsVisible || _island is not { IsVisible: true } island)
+            {
+                Left = p.Left;
+                Top = p.Top;
+                return;
+            }
+            // Read the real window bounds. A prewarmed palette and the Island can
+            // start on displays with different DPI or a negative virtual origin.
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (!Interop.NativeMethods.GetWindowRect(hwnd, out var rect)) return;
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(island);
+            var position = PlacePanel(anchor,area,rect.Width/dpi.DpiScaleX,rect.Height/dpi.DpiScaleY);
+            int x = (int)Math.Round(position.Left*dpi.DpiScaleX);
+            int y = (int)Math.Round(position.Top*dpi.DpiScaleY);
+            if (x != rect.Left || y != rect.Top)
+                Interop.NativeMethods.SetWindowPos(hwnd, 0, x, y, 0, 0,
+                    Interop.NativeMethods.SwpNoActivate | Interop.NativeMethods.SwpNoZOrder | Interop.NativeMethods.SwpNoSize);
         }
-        Top = Math.Max(area.Top + 8, Math.Min(Top, area.Bottom - ActualHeight - 8));
-        Left = Math.Max(area.Left + 8, Math.Min(Left, area.Right - ActualWidth - 8));
+        finally { _placing = false; }
     }
     private void Back_Click(object sender, RoutedEventArgs e) => _viewModel.ClosePanel();
     private void VolumePreset_Click(object sender, RoutedEventArgs e)

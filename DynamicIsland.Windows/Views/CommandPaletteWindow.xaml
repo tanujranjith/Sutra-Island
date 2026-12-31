@@ -211,7 +211,7 @@
             BorderBrush="{StaticResource PaletteBorder}" BorderThickness="1">
         <DockPanel Margin="12,12,12,10">
 
-            <Border DockPanel.Dock="Top" CornerRadius="16" Background="#000000"
+            <Border DockPanel.Dock="Top" CornerRadius="16" Background="#141416"
                     BorderBrush="#FF242428" BorderThickness="1" Padding="16,12"
                     Visibility="{Binding ShowSuggestions, Converter={StaticResource PaletteBooleanToVisibility}}">
                 <Grid>
@@ -227,14 +227,20 @@
                         <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons" FontSize="17"
                                    Foreground="#A1A3AD" VerticalAlignment="Center" Margin="0,0,12,0" />
                     </StackPanel>
-                    <TextBox x:Name="QueryBox" Grid.Column="1" BorderThickness="0" Background="Transparent"
+                    <TextBlock Grid.Column="1" IsHitTestVisible="False" VerticalAlignment="Center" FontSize="15" Foreground="#A1A3AD" Text="Search commands" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style><Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=QueryBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                </Style></TextBlock.Style>
+                            </TextBlock>
+                            <TextBox x:Name="QueryBox" Grid.Column="1" BorderThickness="0" Background="Transparent"
                              Foreground="#F4F2F4" CaretBrush="#B9A5FD" FontSize="16" FontWeight="Medium"
                              Padding="0" VerticalContentAlignment="Center" AcceptsReturn="False"
                              Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Command" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="InlineLaunch" Visibility="Collapsed" MaxWidth="246" Style="{StaticResource SearchPill}" Foreground="#8FF0C4" Click="OpenOnlyMatch" AutomationProperties.Name="Open matching app"/>
-                        <Grid ClipToBounds="True" Visibility="{Binding Visibility,ElementName=InlineAnswer}">
+                        <Grid ClipToBounds="True" MaxWidth="198" Visibility="{Binding Visibility,ElementName=InlineAnswer}">
                             <TextBlock x:Name="OutgoingAnswer" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
                         <Button x:Name="InlineAnswer" Visibility="Collapsed" MaxWidth="232" Style="{StaticResource SearchPill}" Foreground="#8FF0C4" Click="CopyInline" AutomationProperties.Name="Copy current result" />
                         </Grid>

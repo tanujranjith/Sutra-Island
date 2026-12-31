@@ -318,6 +318,7 @@ public partial class CommandPaletteWindow
 
         // Size the native window once so wrapped text does not reflow on every animation frame.
         Width = target;
+        QueuePalettePlacement();
         if (!SearchMotionEnabled) return;
 
         var expanding = layout == SearchLayout.Answer;
