@@ -194,11 +194,27 @@ internal static partial class UpgradeVerification
             vm.IsExpanded=false;
             await LayoutShot("compact-artwork");
             Check(window.CompactWash.IsVisible,"Compact playback keeps the artwork colors");
+            settings.TopNotchMode=true;
+            vm.ApplySettings();
+            window.ApplySettings();
+            Level(16);
+            await LayoutShot("volume-notch");
+            var left = window.OpenCompactMixer.TranslatePoint(new System.Windows.Point(), shell).X;
+            var right = window.VolumeDrawerButton.TranslatePoint(new System.Windows.Point(window.VolumeDrawerButton.ActualWidth,0),shell).X;
+            Check(window.VolumePercent.Text=="16%" && left >= 20 && shell.ActualWidth-right >= 18 &&
+                window.LevelSlider.ActualWidth > 140, $"Notch volume leaves room on both edges ({left}, {shell.ActualWidth-right})");
+            settings.TopNotchMode=false;
+            vm.ApplySettings();
+            window.ApplySettings();
+            Level(100);
+            await LayoutShot("volume-full");
+            Check(window.VolumePercent.ActualWidth >= window.VolumePercent.DesiredSize.Width && window.VolumePercent.Text=="100%",
+                "Three-digit volume fits beside the mixer button");
             for(var i=1;i<=99;i++) Level(i);
             await LayoutShot("volume");
             Check(window.GameLevel.IsVisible && window.LevelSlider.Value==99 && window.LevelSlider.ActualWidth>120,
                 "Volume reflects the newest of 99 rapid changes");
-            window.OpenCompactMixer.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            window.VolumeDrawerButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             await LayoutShot("compact-mixer");
             Check(!window.NotifBanner.IsVisible,"A warning cannot cover the mixer");
             Check(window.CompactAudio.IsVisible && window.CompactAudio.ActualHeight<285 && deck.AudioTabs.IsVisible,

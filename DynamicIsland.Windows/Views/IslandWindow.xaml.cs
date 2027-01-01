@@ -883,8 +883,8 @@ public partial class IslandWindow : Window
         if (_viewModel.ShowPrivacyInUse && _viewModel.InlineSensors) compactWidth=Math.Max(compactWidth,232);
         if (GameLevel.Visibility == Visibility.Visible)
         {
-            compactWidth = Math.Min(available.Width - 16, Math.Max(304,compactWidth));
-            compactHeight = Math.Max(44,compactHeight);
+            compactWidth = Math.Min(available.Width - 16, Math.Max(_viewModel.IsTopNotch ? 346 : 326, compactWidth));
+            compactHeight = Math.Max(52, compactHeight);
         }
         else if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
             compactWidth=Math.Min(compactWidth,Math.Max(136,compactHeight*2.8));

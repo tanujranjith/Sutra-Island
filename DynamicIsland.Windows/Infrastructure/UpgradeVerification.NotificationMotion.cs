@@ -107,6 +107,23 @@ internal static partial class UpgradeVerification
         typeof(IslandViewModel).GetField("_bannerSeconds", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(vm, 0d);
         Invoke("PumpNotifications");
         await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
+        var previousNotch = settings.TopNotchMode;
+        settings.TopNotchMode = true;
+        vm.ApplySettings();
+        window.ApplySettings();
+        Invoke("OnAudioChanged", null, new AudioState { MasterVolumePercent = 15 });
+        Invoke("OnAudioChanged", null, new AudioState { MasterVolumePercent = 16 });
+        await Task.Delay(180);
+        window.UpdateLayout();
+        var bellLeft = window.InboxBubble.PointToScreen(new System.Windows.Point()).X;
+        var levelRight = shell.PointToScreen(new System.Windows.Point(shell.ActualWidth, 0)).X;
+        check(window.GameLevel.IsVisible && window.VolumePercent.Text == "16%" && window.InboxBubble.IsVisible &&
+            bellLeft > levelRight, $"Volume at 16% keeps the bell separate ({bellLeft-levelRight} px gap)");
+        Capture("notch-with-bell");
+        settings.TopNotchMode = previousNotch;
+        vm.ApplySettings();
+        window.ApplySettings();
+        await WaitForSutraAsync(() => !window.GameLevel.IsVisible);
         var bellHandle = ((System.Windows.Interop.HwndSource)PresentationSource.FromVisual(window.InboxBubble)).Handle;
         var islandHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
         var oldTopmost = window.Topmost;
