@@ -1,3 +1,17 @@
+# Sutra Island v2.2.5
+
+- The command palette uses the same blue for pinned actions, results, favorites and inline tools.
+- The album backdrop fills both notch corners. Check again refreshes an update offer without downloading.
+- Assign a custom Assistant shortcut in Settings → Keyboard shortcuts. Typing var, Shift + comma or Shift + period no longer opens Assistant.
+- Volume keeps the current album backdrop, accent and text colors. The notification and update bubbles follow your compact Island height.
+- Compact volume now fits the notch with space around the speaker and percentage. Use the new arrow to open the mixer and output controls.
+- Activity shortcuts and the notification bell stay above the Island when Windows refreshes its position.
+- Sutra Flow explains which models favor speed or accuracy. The Performance tab shows the active processing device and compares matching CPU and GPU tests across restarts. It identifies when the CPU handled a test instead of the selected GPU.
+
+Open Settings → Advanced → Updates → Check for updates. The Windows x64 updater uses DynamicIsland.exe. The rollback target is 2.2.4.
+
+---
+
 # Sutra Island v2.2.0
 
 ## Playback and controls
