@@ -1,3 +1,15 @@
+# Sutra Island v2.2.6
+
+- Add and edit quotes with separate fields for the quote and optional author. Existing quotes load automatically.
+- Pick world time zones, countdown dates and colors. Add notification filters and stock symbols individually.
+- Sutra Flow now has guided editors for vocabulary, app rules, spelling corrections and multiline snippets.
+- Stock cards show intraday trends when available, with red for losses and green for gains.
+- The command palette stays centered after preloading. Activity bubbles and shortcut panels open faster. Buttons have consistent pill-shaped ends.
+
+Open Settings → Advanced → Updates and select Check for updates or Check again. Download the update and restart Island when ready. Existing Windows x64 installations use DynamicIsland.exe.
+
+---
+
 # Sutra Island v2.2.5
 
 - The command palette uses the same blue for pinned actions, results, favorites and inline tools.
