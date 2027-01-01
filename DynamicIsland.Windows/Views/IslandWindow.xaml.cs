@@ -114,7 +114,7 @@ public partial class IslandWindow : Window
         };
         Deactivated+=(_,_)=>{if(CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();};
         CompactAudio.IsVisibleChanged += (_,_) => { if (IsLoaded) SyncNotificationBanner(); };
-        GraphiteDeck.DrawerChanged += () => { AccessoryLane.Visibility=GraphiteDeck.ReplacesAccessories ? Visibility.Collapsed : Visibility.Visible; if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
+        GraphiteDeck.DrawerChanged += OnDashboardDrawerChanged;
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
         {
@@ -999,6 +999,23 @@ public partial class IslandWindow : Window
         _position.ApplyWindowStyles(this,_viewModel.Settings,surface==null && _viewModel.IsCompact);
         if (surface!=null) { _collapseTimer.Stop(); _idleTimer.Stop(); SetDimmed(false); }
         ApplyLayout(true);
+    }
+
+    private void OnDashboardDrawerChanged()
+    {
+        AccessoryLane.Visibility = GraphiteDeck.ReplacesAccessories ? Visibility.Collapsed : Visibility.Visible;
+        if (!_viewModel.IsExpanded || !IsLoaded) return;
+
+        // Drawer visibility changes invalidate its parent first. The outer grid can
+        // still report the previous drawer height until WPF's next measure pass.
+        // Refresh just this path before computing the new animation target, even
+        // when auto-grow is off and there won't be a later size correction.
+        for (DependencyObject? node = GraphiteDeck.Drawer; node != null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is UIElement element) element.InvalidateMeasure();
+            if (node == ExpandedContent) break;
+        }
+        ApplyLayout(animate: true);
     }
 
     private void ApplyLayout(bool animate)

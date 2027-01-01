@@ -124,6 +124,27 @@ internal static partial class UpgradeVerification
             }
             await LayoutShot("artwork");
             Check(vm.AlbumWash!=null && window.MediaBackdrop.IsVisible,"Album artwork supplies the blurred backdrop");
+            var originalGrow = settings.AutoGrowPill;
+            foreach (var grow in new[] { false, true })
+            {
+                settings.AutoGrowPill = grow;
+                window.ApplySettings();
+                await LayoutShot($"monitor-before-{grow}");
+                var originalHeight = shell.ActualHeight;
+                var originalViewport = window.ExpandedViewport.ActualHeight;
+                deck.Open("Performance");
+                await LayoutShot($"monitor-open-{grow}");
+                Check(deck.HasDrawer && shell.ActualHeight > originalHeight + 50,
+                    $"Performance expands the player (auto-grow {grow})");
+                if (grow) deck.Open("Performance");
+                else deck.CloseDrawer();
+                await LayoutShot($"monitor-closed-{grow}");
+                Check(!deck.HasDrawer && Math.Abs(shell.ActualHeight - originalHeight) <= 1 &&
+                    Math.Abs(window.ExpandedViewport.ActualHeight - originalViewport) <= 1,
+                    $"Performance closes to original height (auto-grow {grow}). Shell {originalHeight} → {shell.ActualHeight}, viewport {originalViewport} → {window.ExpandedViewport.ActualHeight}");
+            }
+            settings.AutoGrowPill = originalGrow;
+            window.ApplySettings();
             var choicesProperty = typeof(MediaSessionService).GetProperty("Choices", BindingFlags.NonPublic | BindingFlags.Instance)!;
             var originalChoices = media.Choices;
             var originalSaved = settings.SavedMedia;
