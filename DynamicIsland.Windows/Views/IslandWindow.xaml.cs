@@ -2316,10 +2316,14 @@ public partial class IslandWindow : Window
         e.Handled = true;
     }
 
-    private void TimerOrb_Click(object sender, MouseButtonEventArgs e)
+    private void TimerOrb_Press(object sender, MouseButtonEventArgs e)
     {
-        ShowTimerPanel();
+        // A service popup disappears on press. Its release can land on PeekHit,
+        // which spans every activity during the join. Only accept a timer press.
         e.Handled = true;
+        if (sender == CompactTimerOrb ? !_viewModel.ShowTimerOrb : _peekId == null || _orbit != null)
+            return;
+        ShowTimerPanel();
     }
 
     private void TimerOrb_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)

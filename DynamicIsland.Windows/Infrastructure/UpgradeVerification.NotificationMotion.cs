@@ -120,10 +120,28 @@ internal static partial class UpgradeVerification
         Invoke("PumpNotifications");
         await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
         check(vm.UnseenCount == 8, "Eight arrivals await the pointer press");
+        // The native popup goes away on press. Resolve the release against the
+        // new visual tree at the original screen point, as Windows does.
+        window.InboxBubble.UpdateLayout();
+        var bellPoint = window.InboxBubble.PointToScreen(new System.Windows.Point(
+            window.InboxBubble.ActualWidth / 2, window.InboxBubble.ActualHeight / 2));
         var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
             Environment.TickCount, System.Windows.Input.MouseButton.Left)
             { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent };
         window.InboxBubble.RaiseEvent(press);
+        window.UpdateLayout();
+        var releaseTarget = window.InputHitTest(window.PointFromScreen(bellPoint)) as UIElement;
+        check(releaseTarget == window.PeekHit, $"Bell release hits the shared activity surface ({(releaseTarget as FrameworkElement)?.Name})");
+        releaseTarget!.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+            Environment.TickCount, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        check(!vm.TimerEditorOpen && window.TimerPeek.IsVisible,
+            "Releasing the bell keeps the inbox join active without opening the timer");
+        releaseTarget.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+            Environment.TickCount, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+        check(!vm.TimerEditorOpen && window.TimerPeek.IsVisible,
+            "A second press during the inbox animation cannot edit a timer");
         await WaitForSutraAsync(() => vm.InboxOpen && window.InboxCard.IsVisible);
         await Task.Delay(900);
         check(press.Handled && window.InboxCard.IsVisible && window.JoinedService.IsHitTestVisible &&

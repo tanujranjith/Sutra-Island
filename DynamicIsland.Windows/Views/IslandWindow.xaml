@@ -2161,7 +2161,7 @@
                     <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons" FontSize="18" Foreground="#62EDBA" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid></Viewbox>
             </Button>
-            <Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonUp="TimerOrb_Click">
+            <Grid x:Name="CompactTimerOrb" Width="54" Height="54" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="20" Visibility="{Binding ShowTimerOrb, Converter={StaticResource BoolToVisibility}}" Cursor="Hand" MouseEnter="TimerOrb_MouseEnter" MouseLeave="TimerOrb_MouseLeave" MouseLeftButtonDown="TimerOrb_Press">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="TimerOrbTranslate" X="150" />
             </Grid.RenderTransform>
@@ -2192,7 +2192,7 @@
         <Border x:Name="CompactAudio" Panel.ZIndex="26" Visibility="Collapsed" Width="368" MaxHeight="284"
                 VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Background="#000" Padding="9" CornerRadius="24"/>
         <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
-            <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonUp="TimerOrb_Click"/>
+            <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonDown="TimerOrb_Press"/>
             <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
             <Border x:Name="PeekSurface" Background="Black" IsHitTestVisible="False"/>
             <Border x:Name="JoinedService" Visibility="Collapsed" TextElement.Foreground="White" Background="Black" CornerRadius="26"/>
@@ -2222,7 +2222,7 @@
                     <StackPanel x:Name="TransferRows"/>
                 </ScrollViewer>
             </StackPanel>
-            <Grid x:Name="PeekDial" Background="Transparent" MouseLeftButtonUp="TimerOrb_Click" Cursor="Hand" AutomationProperties.Name="Edit timer">
+            <Grid x:Name="PeekDial" Background="Transparent" MouseLeftButtonDown="TimerOrb_Press" Cursor="Hand" AutomationProperties.Name="Edit timer">
                 <Ellipse Fill="Black"/>
                 <Ellipse Margin="2" Stroke="#332C25" StrokeThickness="4"/>
                 <Ellipse x:Name="PeekArc" Margin="2" Stroke="#FFB452" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin=".5,.5">

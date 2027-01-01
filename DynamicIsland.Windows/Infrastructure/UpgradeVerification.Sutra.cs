@@ -160,7 +160,30 @@ internal static partial class UpgradeVerification
                 await VerifyTimerMotionAsync(settings,vm,window,Check,output);
                 return;
             }
-            if (notificationMotionOnly) { window.Show(); await Idle(); await VerifyNotificationMotionAsync(settings, vm, window, Check, output); await VerifyNotificationClicksAsync(settings, vm, window, Check); bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog); bindingLog.Close(); bindingClosed=true; Check(!File.ReadAllText(Path.Combine(output,"sutra-bindings.log")).Contains("Error:"), "Standalone notification presentation has no WPF binding errors"); return; }
+            if (notificationMotionOnly)
+            {
+                window.Show();
+                await Idle();
+                await VerifyNotificationMotionAsync(settings, vm, window, Check, output);
+                await VerifyNotificationClicksAsync(settings, vm, window, Check);
+                vm.TimerEditorOpen = false;
+                vm.IsExpanded = false;
+                timers.StartTimer(TimeSpan.FromMinutes(5), "Timer press test");
+                await Idle();
+                Check(window.CompactTimerOrb.IsVisible, "An active timer exposes its own bubble");
+                window.CompactTimerOrb.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(
+                    System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                    { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+                Check(vm.TimerEditorOpen, "Pressing the timer bubble still opens the timer editor");
+                window.CloseTimerPanel();
+                timers.CancelTimer();
+                bindingLog.Flush();
+                PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+                bindingLog.Close();
+                bindingClosed = true;
+                Check(!File.ReadAllText(Path.Combine(output,"sutra-bindings.log")).Contains("Error:"), "Standalone notification presentation has no WPF binding errors");
+                return;
+            }
             if (graphiteOnly) { await VerifyGraphiteAsync(vm, timerVm, window, persistence, log, registry, Check, output); await VerifyGraphiteMaterialAsync(vm,window,timerVm,media,timers,persistence,log,history,Check,output); bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog); bindingLog.Close(); bindingClosed = true; Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"), "Graphite screens render without WPF binding errors"); return; }
             if (mascotOnly)
             {
