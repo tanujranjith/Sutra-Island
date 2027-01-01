@@ -73,7 +73,6 @@ public partial class GraphiteIslandView
 
     private async Task ShowInline(string panel,int revision)
     {
-        void Go(string next) { CloseDrawer(); Open(next); }
         if (panel=="Outputs")
         {
             var loading=Label("Looking for outputs…");
@@ -119,25 +118,7 @@ public partial class GraphiteIslandView
         }
         if(panel=="Up next")
         {
-            InlineTitle.Text="Up next   ·   Windows sessions";
-            if(Vm.UpNext.Count==0)
-                Row("Next track in "+Vm.Media.SourceAppName,()=>Vm.NextCommand.Execute(null)).IsEnabled=Vm.Media.CanNext;
-            else
-            {
-                var first=Vm.UpNext[0];
-                Row("Play next   ·   "+first.Title,async ()=>{
-                    if (await Vm.PlaySessionAsync(first)) { if(revision==_generation) CloseDrawer(); }
-                    else if(revision==_generation) InlineTitle.Text="Session unavailable";
-                });
-                foreach (var queued in Vm.UpNext)
-                    Row("Remove   ·   "+queued.Title,()=>{Vm.QueueSession(queued);Go("Up next");});
-            }
-            foreach(var source in Vm.MediaChoices.Where(s=>!Vm.UpNext.Any(q=>ReferenceEquals(q.Session,s.Session))))
-                Row("+   Queue   ·   "+source.Title,()=>{ Vm.QueueSession(source); Go("Up next"); });
-            InlineRows.Children.Add(Label("Island favorites   ·   Select to copy"));
-            foreach(var track in Vm.Settings.SavedMedia ?? [])
-                Row(track,()=>{try { System.Windows.Clipboard.SetText(track); InlineTitle.Text="Copied track"; }
-                    catch { InlineTitle.Text="Clipboard unavailable"; }});
+            ShowQueue(false);
             return;
         }
         Row("Automatic",()=>_=Choose(null));

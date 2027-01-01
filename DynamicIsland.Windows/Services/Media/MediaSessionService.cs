@@ -54,6 +54,8 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
     internal sealed record Choice(string Id, string Title, string Status, GlobalSystemMediaTransportControlsSession Session,
         IRandomAccessStreamReference? Thumbnail)
     {
+        internal bool SameSession(Choice other) => ReferenceEquals(this, other) ||
+            (Session is not null && ReferenceEquals(Session, other.Session));
         internal Task<byte[]?> CoverAsync() => ReadArtworkAsync(Thumbnail);
     }
     private volatile GlobalSystemMediaTransportControlsSession? _picked;
@@ -358,7 +360,7 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
 
         Choices = candidates.OrderByDescending(c => c.Score)
             .Select(c => new Choice(c.AppId, string.Join(" ", (c.Properties.Title ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
-                $"{c.AppId.Split('!').Last()} · {c.State}", c.Session,c.Properties.Thumbnail)).ToArray();
+                $"{FriendlyAppName(c.AppId)} · {c.State}", c.Session,c.Properties.Thumbnail)).ToArray();
         var pinned = _picked;
         if (pinned!=null && !candidates.Any(c=>ReferenceEquals(c.Session,pinned)))
             Interlocked.CompareExchange(ref _picked,null,pinned);

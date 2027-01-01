@@ -124,6 +124,45 @@ internal static partial class UpgradeVerification
             }
             await LayoutShot("artwork");
             Check(vm.AlbumWash!=null && window.MediaBackdrop.IsVisible,"Album artwork supplies the blurred backdrop");
+            var choicesProperty = typeof(MediaSessionService).GetProperty("Choices", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var originalChoices = media.Choices;
+            var originalSaved = settings.SavedMedia;
+            var originalPlayer = vm.Media;
+            Invoke("OnMediaChanged", null, vm.Media with { CanNext = false });
+            var edgeSession = new MediaSessionService.Choice("msedge", "Gemini Pro Next WILL BE INSANE\n" + new string('W',100),
+                "Microsoft Edge · Playing", null!, null);
+            var musicSession = new MediaSessionService.Choice("music", "Midnight Crossing", "Music · Paused", null!, null);
+            settings.SavedMedia = [];
+            choicesProperty.SetValue(media, new[] { edgeSession });
+            deck.Open("Up next");
+            await LayoutShot("queue-session");
+            Check(deck.InlinePanel.ActualHeight is > 90 and < 145 && deck.InlineRows.Children.Count == 1 && !deck.QueueSaved.IsVisible && !deck.QueueSkip.IsVisible &&
+                deck.InlineScroll.ScrollableWidth <= 1, "One session has no placeholder favorites or unavailable next action");
+            deck.CloseDrawer();
+            settings.SavedMedia = ["Midnight Crossing  ·  Nova Lane", "After Hours  ·  Luna"];
+            choicesProperty.SetValue(media, new[] { edgeSession, musicSession });
+            deck.Open("Up next");
+            void PressQueueAction(string action)
+            {
+                var row = (Grid)deck.InlineRows.Children[0];
+                var button = row.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<System.Windows.Controls.Button>())
+                    .Single(b => Equals(b.ToolTip, action));
+                button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            }
+            await LayoutShot("queue-multiple");
+            PressQueueAction("Add to queue");
+            await LayoutShot("queue-added");
+            Check(vm.UpNext.Count == 1 && deck.InlineRows.Children.Count == 2 && deck.InlineScroll.ScrollableWidth <= 1,
+                "Queuing keeps both sources visible without duplicating the queued session");
+            PressQueueAction("Remove from queue");
+            Check(vm.UpNext.Count == 0 && deck.InlineRows.Children.Count == 2, "Remove returns the session to available media");
+            deck.QueueSaved.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await LayoutShot("queue-saved");
+            Check(deck.InlineTitle.Text == "Saved tracks" && deck.InlineRows.Children.Count == 2, "Saved tracks have their own view");
+            deck.CloseDrawer();
+            choicesProperty.SetValue(media, originalChoices);
+            settings.SavedMedia = originalSaved;
+            Invoke("OnMediaChanged", null, originalPlayer);
             deck.Open("Mixer");
             await LayoutShot("mixer");
             Check(deck.AudioTabs.IsVisible && deck.SystemPane.Opacity==0 && deck.MediaPane.Opacity==1,"Mixer replaces system controls only");

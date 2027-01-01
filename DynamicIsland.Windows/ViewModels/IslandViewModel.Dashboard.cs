@@ -23,7 +23,7 @@ public sealed partial class IslandViewModel
     internal IReadOnlyList<MediaSessionService.Choice> UpNext => _upNext;
     internal void QueueSession(MediaSessionService.Choice choice)
     {
-        var index=_upNext.FindIndex(c=>ReferenceEquals(c.Session,choice.Session));
+        var index=_upNext.FindIndex(c=>c.SameSession(choice));
         if (index>=0) _upNext.RemoveAt(index);
         else _upNext.Add(choice);
         (NextCommand as Infrastructure.RelayCommand)?.RaiseCanExecuteChanged();
@@ -35,7 +35,7 @@ public sealed partial class IslandViewModel
         try
         {
             if (!await _mediaService.ResumeSessionAsync(choice)) return false;
-            _upNext.RemoveAll(c=>ReferenceEquals(c.Session,choice.Session));
+            _upNext.RemoveAll(c=>c.SameSession(choice));
             Settings.SelectedMediaApp=choice.Id;
             await PersistSettingsAsync();
             return true;
@@ -52,7 +52,7 @@ public sealed partial class IslandViewModel
         while (_upNext.Count>0)
         {
             var next=_upNext[0];
-            if (MediaChoices.Any(c=>ReferenceEquals(c.Session,next.Session)))
+            if (MediaChoices.Any(c=>c.SameSession(next)))
             {
                 await PlaySessionAsync(next);
                 return;

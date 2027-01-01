@@ -51,6 +51,11 @@ public partial class GraphiteIslandView
         };
         _refresh.Tick += (_,_) =>
         {
+            if (_panel == "Up next" && InlinePanel.IsVisible)
+            {
+                if (!InlinePanel.IsMouseCaptureWithin) RefreshQueue();
+                return;
+            }
             if (_panel=="Mixer" && InlinePanel.IsVisible)
             {
                 if (!InlineRows.IsMouseCaptureWithin) RefreshMixer(_generation);
@@ -264,6 +269,11 @@ public partial class GraphiteIslandView
             _inlineHome!.Children.Add(InlinePanel);
             _compactHost=null;
         }
+        QueueTools.Visibility=Visibility.Collapsed;
+        _queueSources = [];
+        _queuedItems = [];
+        InlinePanel.VerticalAlignment = VerticalAlignment.Stretch;
+        InlineScroll.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;
         InlinePanel.Visibility=Visibility.Collapsed;
         InlineRows.Children.Clear();
         MediaPane.IsHitTestVisible=QuickPanel.IsHitTestVisible=SystemPane.IsHitTestVisible=true;

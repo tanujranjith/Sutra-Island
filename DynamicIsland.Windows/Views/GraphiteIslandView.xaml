@@ -147,7 +147,20 @@
    <Border x:Name="InlinePanel" Visibility="Collapsed" VerticalAlignment="Stretch" MaxHeight="242" Background="{Binding IslandSurfaceBrush}" Padding="13,10" CornerRadius="18">
     <DockPanel>
      <DockPanel DockPanel.Dock="Top">
-      <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE711;" Click="Close_Click" ToolTip="Close controls"/>
+      <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Click="Close_Click" ToolTip="Close controls" AutomationProperties.Name="Close controls">
+       <Path Data="M1,1 L11,11 M11,1 L1,11" Stroke="{Binding PrimaryTextBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      </Button>
+      <StackPanel x:Name="QueueTools" DockPanel.Dock="Right" Visibility="Collapsed" Orientation="Horizontal">
+       <Button x:Name="QueueSaved" Style="{StaticResource Icon}" Click="ToggleSavedQueue" Width="Auto" Height="30" Background="{Binding ShellControlHoverBrush}" Margin="0,0,6,0">
+        <StackPanel Orientation="Horizontal" Margin="10,0">
+          <Path x:Name="SavedMark" Data="M7,12 L1,6 C-2,1 4,-1 7,3 C10,-1 16,1 13,6 Z" Stroke="#FF92AC" StrokeThickness="1.4" VerticalAlignment="Center"/>
+          <TextBlock x:Name="QueueTabLabel" Text="Saved" Style="{StaticResource Ink}" FontWeight="SemiBold" FontSize="12" Margin="6,0,0,0"/>
+        </StackPanel>
+       </Button>
+       <Button x:Name="QueueSkip" Style="{StaticResource Icon}" Click="QueueSkipClick" ToolTip="Skip to next track" AutomationProperties.Name="Skip to next track">
+        <Path Data="M0,0 L10,6 L0,12 Z M12,0 H14 V12 H12 Z" Fill="{Binding PrimaryTextBrush}"/>
+       </Button>
+      </StackPanel>
       <Grid>
       <Border x:Name="AudioTabs" Background="{Binding ShellControlHoverBrush}" CornerRadius="16" Margin="0,2,6,2" Padding="3" Visibility="Collapsed">
        <UniformGrid Rows="1">
@@ -155,7 +168,7 @@
         <Button x:Name="MixerTab" Style="{StaticResource Icon}" Click="AudioTab_Click" Tag="Mixer" Width="Auto" Height="28" FontFamily="{Binding UiFontFamily}" FontSize="13" FontWeight="SemiBold" Content="Mixer"/>
        </UniformGrid>
       </Border>
-      <TextBlock x:Name="InlineTitle" Style="{StaticResource Ink}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      <TextBlock x:Name="InlineTitle" TextTrimming="CharacterEllipsis" Style="{StaticResource Ink}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
       </Grid>
      </DockPanel>
      <ScrollViewer x:Name="InlineScroll" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="InlineRows"/></ScrollViewer>
