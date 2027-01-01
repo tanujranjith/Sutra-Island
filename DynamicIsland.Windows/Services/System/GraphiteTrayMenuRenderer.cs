@@ -8,7 +8,7 @@ internal sealed class GraphiteTrayMenuRenderer : Forms.ToolStripProfessionalRend
     internal static readonly Color Surface = Color.FromArgb(29,31,37);
     internal static readonly Color Text = Color.FromArgb(244,242,244);
     internal static readonly Color Muted = Color.FromArgb(153,152,164);
-    internal static readonly Color Accent = Color.FromArgb(185,165,253);
+    internal static readonly Color Accent = Color.FromArgb(144,211,255);
     public GraphiteTrayMenuRenderer() : base(new GraphiteColors()) { RoundedEdges = true; }
     protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
     { e.TextColor = e.Item.Enabled ? Text : Muted; base.OnRenderItemText(e); }

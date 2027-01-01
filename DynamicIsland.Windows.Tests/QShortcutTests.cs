@@ -73,7 +73,9 @@ public class QShortcutTests
         Assert.Equal(QActivationShortcuts.None, QActivationPolicy.Resolve(QActivationShortcuts.None, "Shift+A"));
         var choices = QActivationShortcuts.CtrlAltQ | QActivationShortcuts.VarSequence | QActivationShortcuts.ShiftPeriod;
         var saved = JsonSerializer.Deserialize<QActivationShortcuts>(JsonSerializer.Serialize(choices));
-        Assert.Equal(choices, QActivationPolicy.Resolve(saved, "Shift+A"));
+        Assert.Equal(QActivationShortcuts.CtrlAltQ, QActivationPolicy.Resolve(saved, "Shift+A"));
+        Assert.Equal(QActivationShortcuts.None, QActivationPolicy.Resolve(
+            QActivationShortcuts.VarSequence | QActivationShortcuts.ShiftComma | QActivationShortcuts.ShiftPeriod, null));
         Assert.Equal(QActivationShortcuts.All, QActivationPolicy.Resolve((QActivationShortcuts)255, null));
     }
 }

@@ -444,6 +444,8 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
         if (_settingsWindow is null)
         {
             _settingsWindow = new SettingsWindow(_settingsViewModel, _islandViewModel!, _islandWindow!) { Owner = _islandWindow };
+            if (_updateMonitor is { } monitor && _updateChecks is { } checks)
+                _settingsWindow.CheckLatestAsync = () => monitor.RefreshAsync(checks.Token);
             _settingsWindow.ShowAvailableUpdate(_updateMonitor?.Available);
             _settingsWindow.ContentRendered += (_, _) => _log?.Info(
                 $"Settings rendered: pid={Environment.ProcessId}, exe={Environment.ProcessPath}, visible={_settingsWindow.IsVisible}, title={_settingsWindow.Title}, size={_settingsWindow.ActualWidth:0}x{_settingsWindow.ActualHeight:0}, flowSettingsBound={(_settingsWindow.FindName("FlowPage") as FrameworkElement)?.DataContext is FlowSettingsViewModel}.");
@@ -708,11 +710,12 @@ public partial class App : System.Windows.Application, ICommandPaletteHost
     {
         if (_recordingKey) return;
         if (_hotkeys is null || _settings is null || _islandViewModel is null || _qScreen is null) return;
-        _qShortcuts ??= new QShortcutService(_hotkeys, _log!, Dispatcher,
+        _qShortcuts ??= new QShortcutService(_hotkeys, _log!,
             () => _ = _islandViewModel.StartQAsync(_qScreen.LastForegroundTarget, _settings.QHotkeyShortcut));
         _qShortcuts.Configure(_settings.QEnabled
             ? QActivationPolicy.Resolve(_settings.QActivationKeys, _settings.QActivationHotkey)
-            : QActivationShortcuts.None, Infrastructure.IslandKeys.ById("assistant").Read(_settings));
+            : QActivationShortcuts.None, Infrastructure.IslandKeys.ById("assistant").Read(_settings),
+            _settings.QEnabled ? Infrastructure.IslandKeys.ById("assistantCustom").Read(_settings) : "");
         _settingsViewModel?.SetQActivationStatus(_qShortcuts.Status);
     }
 

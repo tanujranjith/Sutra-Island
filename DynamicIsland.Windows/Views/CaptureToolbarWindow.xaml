@@ -41,7 +41,7 @@
                                 <Setter Property="Foreground" Value="#F4F2F4" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="ModeSurface" Property="Background" Value="#B9A5FD" />
+                                <Setter TargetName="ModeSurface" Property="Background" Value="#90D3FF" />
                                 <Setter TargetName="ModeSurface" Property="BorderBrush" Value="#D8CCFF" />
                                 <Setter Property="Foreground" Value="#211A32" />
                             </Trigger>
@@ -83,7 +83,7 @@
                                 <Setter Property="Foreground" Value="#F4F2F4" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="CancelSurface" Property="BorderBrush" Value="#FFB9A5FD" />
+                                <Setter TargetName="CancelSurface" Property="BorderBrush" Value="#FF90D3FF" />
                                 <Setter Property="Foreground" Value="#F4F2F4" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
@@ -102,7 +102,7 @@
                 BorderBrush="{StaticResource GlassRimBrush}" BorderThickness="1" Padding="7">
             <StackPanel Orientation="Horizontal" KeyboardNavigation.TabNavigation="Cycle">
                 <!-- Small identity mark so the floating toolbar reads as part of the Island. -->
-                <Border Width="6" Height="6" CornerRadius="3" Background="#B9A5FD"
+                <Border Width="6" Height="6" CornerRadius="3" Background="#90D3FF"
                         VerticalAlignment="Center" Margin="5,0,8,0" />
                 <TextBlock Text="Capture" FontSize="12" FontWeight="SemiBold" Foreground="#F4F2F4"
                            VerticalAlignment="Center" Margin="0,0,8,0" />

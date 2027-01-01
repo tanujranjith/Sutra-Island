@@ -336,7 +336,7 @@
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter Property="Foreground" Value="#E5DDFF"/>
                                 <Setter TargetName="Option" Property="Background" Value="#38314F"/>
-                                <Setter TargetName="Option" Property="BorderBrush" Value="#B9A5FD"/>
+                                <Setter TargetName="Option" Property="BorderBrush" Value="#90D3FF"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Option" Property="BorderBrush" Value="White"/></Trigger>
                             <Trigger Property="IsPressed" Value="True"><Setter TargetName="Option" Property="Opacity" Value=".75"/></Trigger>
@@ -1000,11 +1000,11 @@
                                     <WrapPanel Margin="0,12,0,4">
                                         <CheckBox Content="{Binding AssistantKeyLabel}" IsChecked="{Binding QCtrlAltQ, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
                                         <CheckBox Content="Shift + A" IsChecked="{Binding QShiftA, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                        <CheckBox Content="Type var (lowercase, within 2 seconds)" IsChecked="{Binding QVarSequence, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                        <CheckBox Content="Shift + comma (&lt;)" IsChecked="{Binding QShiftComma, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
-                                        <CheckBox Content="Shift + period (&gt;)" IsChecked="{Binding QShiftPeriod, Mode=TwoWay}" Foreground="{DynamicResource SettingsTextBrush}" Margin="0,0,24,12" />
                                     </WrapPanel>
-                                    <TextBlock Text="Typing var leaves it in your text. Shift shortcuts can interrupt normal typing." Style="{StaticResource RowDescription}" TextWrapping="Wrap" />
+                                    <DockPanel Margin="0,4,0,8">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Content="{Binding AssistantCustomLabel}" Click="AssistantCustom_Click"/>
+                                        <TextBlock Text="Custom Assistant shortcut" VerticalAlignment="Center" Style="{StaticResource RowTitle}" TextWrapping="Wrap"/>
+                                    </DockPanel>
                                     <TextBlock Text="{Binding QActivationStatus}" Foreground="#FFFF9F0A" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
@@ -1626,7 +1626,7 @@
                                 </DockPanel>
                             </Border>
                         </DockPanel>
-                        <TextBlock x:Name="KeyNotice" TextWrapping="Wrap" Foreground="#E5BDFF" AutomationProperties.LiveSetting="Polite" Margin="2,10,2,0"/>
+                        <TextBlock x:Name="KeyNotice" TextWrapping="Wrap" Foreground="{StaticResource CommandAccent}" AutomationProperties.LiveSetting="Polite" Margin="2,10,2,0"/>
                         <StackPanel x:Name="KeyGroups"/>
                     </StackPanel>
                     <StackPanel x:Name="ShortcutsPage" Visibility="Collapsed">
@@ -1676,13 +1676,19 @@
                                             </ProgressBar.Template>
                                         </ProgressBar>
                                     </StackPanel>
-                                    <Button x:Name="IslandUpdateButton" Grid.Column="1" Content="Check for updates" Click="IslandUpdate_Click" Style="{StaticResource ActionButton}" VerticalAlignment="Top" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="RecheckUpdateButton" Visibility="Collapsed" Content="Check again"
+                                                Click="IslandUpdate_Click" Style="{StaticResource ActionButton}" Margin="0,0,8,0"
+                                                IsEnabled="{Binding IsEnabled, ElementName=IslandUpdateButton}"
+                                                ToolTip="Look for a newer version without downloading" AutomationProperties.Name="Check again for updates"/>
+                                        <Button x:Name="IslandUpdateButton" Content="Check for updates" Click="IslandUpdate_Click" Style="{StaticResource ActionButton}"/>
+                                    </StackPanel>
                                 </Grid>
                             </Border>
                         </Border>
                         <Border Style="{StaticResource InsetGroup}" Margin="0,12,0,0">
                             <DockPanel Margin="16,12">
-                                <Button x:Name="RollbackButton" DockPanel.Dock="Right" Content="Roll back to 2.2.4"
+                                <Button x:Name="RollbackButton" DockPanel.Dock="Right" Content="Roll back"
                                         Style="{StaticResource ActionButton}" Click="Rollback_Click" VerticalAlignment="Center"/>
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Style="{StaticResource RowTitle}" Text="Previous release"/>

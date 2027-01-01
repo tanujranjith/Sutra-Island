@@ -170,6 +170,21 @@ internal static partial class UpgradeVerification
             var matches=FeatureLogicalDescendants(keyboardPage).OfType<TextBlock>().Select(t=>t.Text).ToArray();
             check(matches.Contains("Mute or unmute") && !matches.Contains("Focus mode"),"Keyboard search filters by key combination");
             searchKeys.Clear();
+            var customKey=IslandKeys.ById("assistantCustom");
+            searchKeys.Text="Sutra Assistant";
+            await Layout();
+            var keyLabels=FeatureLogicalDescendants(keyboardPage).OfType<TextBlock>().Select(t=>t.Text).ToArray();
+            check(keyLabels.Contains(customKey.Title) && !keyLabels.Any(t=> t is "Enable Shift + ," or "Enable Shift + ." or "Enable Type var")
+                && customKey.Optional && IslandKeys.Conflict(vm.Settings,customKey,"Ctrl+Alt+Q")!=null,
+                "Custom Assistant shortcut replaces typing triggers and rejects duplicate keys");
+            var changeKey=typeof(SettingsWindow).GetMethod("ChangeKey",System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            changeKey.Invoke(editor,new object[]{customKey,"Ctrl+Alt+U",false});
+            await Layout();
+            check(customKey.Read(vm.Settings)=="Ctrl+Alt+U","Custom Assistant shortcut records a user combination");
+            await CaptureSutraAsync(editor,output,"assistant-custom");
+            changeKey.Invoke(editor,new object[]{customKey,"",false});
+            check(customKey.Read(vm.Settings)=="","Custom Assistant shortcut can be cleared");
+            searchKeys.Clear();
             var screenAction=IslandKeys.ById("screen");
             screenAction.Set(vm.Settings,"Ctrl+Alt+U");
             check(IslandKeys.Conflict(vm.Settings,IslandKeys.ById("window"),"Alt+Ctrl+U")!=null &&
@@ -181,6 +196,27 @@ internal static partial class UpgradeVerification
             check(mute.Read(vm.Settings)=="Ctrl+Shift+M","Mute can be reassigned");
             mute.Set(vm.Settings,mute.Default);
             check(mute.Read(vm.Settings)=="Ctrl+Alt+M","Reset restores the original combination");
+            editor.OpenAppUpdates();
+            var offer = new IslandUpdate(new Version(2, 2, 6, 0), new Uri("https://example.invalid/fixture"), 1, new byte[32]);
+            editor.ShowAvailableUpdate(offer);
+            await Layout();
+            var response = new TaskCompletionSource<IslandUpdate?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            editor.CheckLatestAsync = () => response.Task;
+            check(editor.RecheckUpdateButton.IsVisible && Equals(editor.IslandUpdateButton.Content, "Download update"),
+                "An available release has separate check and download actions");
+            editor.RecheckUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(!editor.IslandUpdateButton.IsEnabled && !editor.RecheckUpdateButton.IsEnabled && !editor.RollbackButton.IsEnabled,
+                "Refresh prevents simultaneous updates and rollback");
+            response.SetResult(offer with { Version = new Version(2, 2, 7, 0) });
+            await WaitForSutraAsync(() => editor.IslandUpdateButton.IsEnabled);
+            await Layout();
+            check(editor.IslandUpdateStatus.Text.Contains("2.2.7") && !editor.SettingsUpdateMeter.IsVisible,
+                "Check again replaces an earlier offer without a download");
+            await CaptureSutraAsync(editor,output,"recheck-updates");
+            editor.CheckLatestAsync = () => Task.FromResult<IslandUpdate?>(null);
+            editor.RecheckUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(!editor.RecheckUpdateButton.IsVisible && Equals(editor.IslandUpdateButton.Content, "Check for updates"),
+                "A withdrawn offer restores the check action");
             var flowTab = (ToggleButton)editor.FindName("FlowTab");
             check(flowTab.Content?.ToString() == "Sutra Flow" && flowTab.CommandParameter?.ToString() == "flow"
                 && flowTab.Visibility == Visibility.Visible,

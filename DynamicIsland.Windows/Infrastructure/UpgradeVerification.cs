@@ -202,6 +202,14 @@ internal static partial class UpgradeVerification
             Check(window.CompactWash.IsVisible && !window.CompactForeground.IsVisible &&
                 window.GameLevel.Background.ToString() == System.Windows.Media.Brushes.Transparent.ToString() && window.VolumePercent.Foreground.ToString() == vm.PrimaryTextBrush.ToString(),
                 "Volume retains album colors without painting the playback text underneath");
+            // Sample the top shoulders inside the notch, beyond the old rounded album mask.
+            var wash = window.CompactWash;
+            var image = new RenderTargetBitmap((int)wash.ActualWidth, (int)wash.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+            image.Render(wash);
+            var edge = new byte[image.PixelWidth * 4];
+            image.CopyPixels(new Int32Rect(0, 0, image.PixelWidth, 1), edge, edge.Length, 0);
+            Check(edge[3] > 0 && edge[^1] > 0 && shell.Clip != null,
+                "The album wash covers both top corners and the shell owns the notch clip");
             var left = window.OpenCompactMixer.TranslatePoint(new System.Windows.Point(), shell).X;
             var right = window.VolumeDrawerButton.TranslatePoint(new System.Windows.Point(window.VolumeDrawerButton.ActualWidth,0),shell).X;
             Check(window.VolumePercent.Text=="16%" && left >= 20 && shell.ActualWidth-right >= 18 &&
@@ -238,6 +246,12 @@ internal static partial class UpgradeVerification
                 Check(Math.Abs(center.X-(anchor.Left+anchor.Width/2)*scale)<2,name+" tracks the visible Island center");
             }
             await CheckCenter("palette");
+            model.Query="ask";
+            await CheckCenter("palette-ask");
+            var selectedCommand = (ListBoxItem)menu.SuggestionList.ItemContainerGenerator.ContainerFromIndex(0);
+            var glyph = (System.Windows.Shapes.Path)selectedCommand.Template.FindName("CommandSymbol",selectedCommand);
+            Check(selectedCommand.IsSelected && glyph.Data != null && glyph.Stroke == menu.FindResource("CommandAccent"),
+                "Selected command uses the same blue as home icons");
             model.Query="convert";
             await model.ExecuteAsync();
             model.ConversionValue="5 lb to kg";

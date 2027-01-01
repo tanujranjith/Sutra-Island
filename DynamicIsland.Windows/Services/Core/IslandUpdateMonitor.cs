@@ -8,6 +8,16 @@ internal sealed class IslandUpdateMonitor(
     LoggingService log)
 {
     private Version? _lastNotified;
+    private int _manualRevision;
+
+    internal async Task<IslandUpdate?> RefreshAsync(CancellationToken token)
+    {
+        var latest = await check(token);
+        token.ThrowIfCancellationRequested();
+        _manualRevision++;
+        Available = latest;
+        return latest;
+    }
 
     internal IslandUpdate? Available { get; private set; }
 
@@ -29,8 +39,11 @@ internal sealed class IslandUpdateMonitor(
     {
         try
         {
+            var revision = _manualRevision;
             var update = await check(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
+            // A background request may finish after a newer explicit refresh.
+            if (revision != _manualRevision) return true;
             Available = update;
             if (update is null)
             {
@@ -42,6 +55,7 @@ internal sealed class IslandUpdateMonitor(
                 _lastNotified = await ReadLastNotifiedAsync(cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
+            if (revision != _manualRevision) return true;
             var shouldNotify = update.Version != _lastNotified;
             report(update, shouldNotify);
             if (shouldNotify)

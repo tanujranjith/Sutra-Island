@@ -45,11 +45,11 @@ public partial class AssistantActionView : UserControl
         var working=feedback.Phase==AssistantActionPhase.Working;
         var succeeded=feedback.Phase==AssistantActionPhase.Succeeded;
         var failed=feedback.Phase==AssistantActionPhase.Failed;
-        var accent=failed?"#FFE6B68B":succeeded?"#FF88DBBA":working?"#FFB9A5FD":"#FF94A3B7";
+        var accent=failed?"#FFE6B68B":succeeded?"#FF88DBBA":working?"#FF90D3FF":"#FF94A3B7";
         Card.Background=Brush(failed?"#FF2B2524":succeeded?"#B01F2527":"#B01D1F25");
         Card.BorderBrush=Brush(failed?"#FF674D3A":succeeded?"#FF315650":"#FF3B3745");
         ActionIcon.Text=Glyph(feedback.Command);ActionIcon.Foreground=Brush(accent);
-        IconWell.Fill=ResultWell.Fill=Brush(failed?"#FF433329":succeeded?"#FF24443D":"#FF362F42");
+        IconWell.Fill=ResultWell.Fill=Brush(failed?"#FF433329":succeeded?"#FF24443D":"#FF18354B");
         Orbit.Stroke=Brush(accent);Orbit.Visibility=working?Visibility.Visible:Visibility.Collapsed;
         SuccessTick.Visibility=succeeded?Visibility.Visible:Visibility.Collapsed;
         SuccessTick.StrokeDashOffset=0;

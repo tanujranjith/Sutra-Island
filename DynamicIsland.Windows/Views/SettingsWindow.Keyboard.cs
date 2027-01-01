@@ -90,6 +90,15 @@ public partial class SettingsWindow
     }
 
     private QActivationShortcuts AssistantChoices => QActivationPolicy.Resolve(Preferences.QActivationKeys,Preferences.QActivationHotkey);
+    private void AssistantCustom_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsSearchBox.Clear();
+        if (DataContext is SettingsViewModel settings) settings.SelectedSectionKey = "keyboard";
+        ShowSection("keyboard");
+        KeySearch.Text = "Custom Assistant shortcut";
+        SettingsContentScroller.ScrollToTop();
+    }
+
     private void ResetKeys_Click(object sender,RoutedEventArgs e)
     {
         StopRecordingKey();
@@ -167,8 +176,8 @@ public partial class SettingsWindow
             var shown=value.Length>0 ? HotkeyParser.Display(value.Replace(" + ","+")) : "Assign";
             var issue=IslandKeys.Conflict(s,row,value);
             if (!AppDataPaths.IsPreview && (RunningApp?.KeyUnavailable(row.Id)==true ||
-                row.Optional && value.Length>0 && FlowOptions?.ShortcutWarning.Contains(value,StringComparison.OrdinalIgnoreCase)==true ||
-                row.Id=="assistant" && (DataContext as SettingsViewModel)?.QActivationStatus.Contains(value,StringComparison.OrdinalIgnoreCase)==true))
+                row.Group=="Sutra Flow" && value.Length>0 && FlowOptions?.ShortcutWarning.Contains(value,StringComparison.OrdinalIgnoreCase)==true ||
+                (row.Id is "assistant" or "assistantCustom") && value.Length>0 && (DataContext as SettingsViewModel)?.QActivationStatus.Contains(value,StringComparison.OrdinalIgnoreCase)==true))
                 issue="Unavailable in Windows. Choose another combination.";
             var button=Control("Change "+row.Title,shown,b=>
             {
@@ -195,8 +204,7 @@ public partial class SettingsWindow
             Add(group,name,key,toggle,note);
         }
         foreach(var (flag,label) in new[]{(QActivationShortcuts.CtrlAltQ,IslandKeys.ById("assistant").Read(s)),
-            (QActivationShortcuts.ShiftA,"Shift + A"),(QActivationShortcuts.ShiftComma,"Shift + ,"),
-            (QActivationShortcuts.ShiftPeriod,"Shift + ."),(QActivationShortcuts.VarSequence,"Type var")})
+            (QActivationShortcuts.ShiftA,"Shift + A")})
             Switch("Sutra Assistant","Enable "+label,label,AssistantChoices.HasFlag(flag),
                 on=>s.QActivationKeys=on ? AssistantChoices|flag : AssistantChoices & ~flag,
                 !s.QEnabled ? "Assistant is disabled." : flag==QActivationShortcuts.ShiftA ? "May interfere with typing a capital A." : "");

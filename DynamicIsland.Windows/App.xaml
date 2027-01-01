@@ -5,6 +5,8 @@
              xmlns:views="clr-namespace:DynamicIsland.Windows.Views"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Views/GraphiteMenuResources.xaml"/></ResourceDictionary.MergedDictionaries>
+        <SolidColorBrush x:Key="CommandAccent" Color="#90D3FF"/>
+        <SolidColorBrush x:Key="CommandSelection" Color="#132C40"/>
         <LinearGradientBrush x:Key="GlassRimBrush" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#70FFFFFF"/><GradientStop Color="#28E4DCF8" Offset="0.35"/><GradientStop Color="#0AFFFFFF" Offset="0.7"/><GradientStop Color="#35FFFFFF" Offset="1"/></LinearGradientBrush>
         <!-- Decode once and share the supplied artwork across all branding surfaces. -->
         <BitmapImage x:Key="SutraIslandLogo" UriSource="/DynamicIsland.Windows;component/Assets/sutra-logo.png" DecodePixelWidth="256" CacheOption="OnLoad" />

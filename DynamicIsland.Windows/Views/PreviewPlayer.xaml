@@ -18,7 +18,7 @@
             <!-- Attach live data only to the layouts currently being drawn. -->
             <Grid x:Name="CompactPreviewContent" DataContext="{x:Null}" ClipToBounds="True"
                   VerticalAlignment="Top" HorizontalAlignment="Center">
-                <views:AlbumLayer CornerRadius="{Binding IslandInnerCornerRadius}" Source="{Binding AlbumWash}" ImageStretch="Fill"
+                <views:AlbumLayer Source="{Binding AlbumWash}" ImageStretch="Fill"
                       ReducedMotion="{Binding IsReducedMotion}" Opacity="{Binding AlbumWashOpacity}" IsHitTestVisible="False">
                     <views:AlbumLayer.Style>
                         <Style TargetType="views:AlbumLayer">
@@ -136,7 +136,7 @@
                 </Grid>
             </Grid>
             <Grid x:Name="ExpandedPreviewContent" DataContext="{x:Null}" Visibility="Collapsed" Opacity="0">
-                <views:AlbumLayer CornerRadius="{Binding IslandInnerCornerRadius}" ImageStretch="Fill"
+                <views:AlbumLayer ImageStretch="Fill"
                                   Source="{Binding AlbumWash}" ReducedMotion="{Binding IsReducedMotion}"
                                   Visibility="{Binding AlbumBackdropEnabled, Converter={StaticResource BoolToVisibility}}"
                                   Opacity="{Binding AlbumWashOpacity}" RenderOptions.BitmapScalingMode="Linear"/>

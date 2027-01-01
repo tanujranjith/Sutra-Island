@@ -29,13 +29,15 @@ public partial class CommandPaletteWindow
     private WindowsAppEntry[] _matches = [];
     private readonly List<Button> _appButtons = [];
     private const int PageSize = 15;
+    private SolidColorBrush CommandBlue => (SolidColorBrush)FindResource("CommandAccent");
+    private SolidColorBrush SelectedTile => (SolidColorBrush)FindResource("CommandSelection");
 
     private Button Tile(string title, Action action, string? glyph=null)
     {
         var panel = new StackPanel();
         if (glyph != null)
         {
-            var icon=ActivityIcon.Create(title,glyph,36);
+            var icon=ActivityIcon.Create(title,glyph,36,CommandBlue.Color);
             icon.Margin=new(0,2,0,6);
             panel.Children.Add(icon);
         }
@@ -56,7 +58,7 @@ public partial class CommandPaletteWindow
             var edit = Tile(action,run);
             edit.Background = Brushes.Transparent;
             edit.BorderThickness = new Thickness(0);
-            edit.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(144,211,255));
+            edit.Foreground = CommandBlue;
             DockPanel.SetDock(edit,Dock.Right);
             row.Children.Add(edit);
         }
@@ -113,7 +115,7 @@ public partial class CommandPaletteWindow
                 Margin=new Thickness(8,0,0,0),TextTrimming=TextTrimming.CharacterEllipsis});
             result.Content=details;
             result.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-            result.Background=new SolidColorBrush(System.Windows.Media.Color.FromRgb(41,31,63));
+            result.Background=SelectedTile;
             result.MinHeight=52;
             result.FontSize=19;
             HomeRows.Children.Add(result);
@@ -197,7 +199,7 @@ public partial class CommandPaletteWindow
                 item.Padding=new Thickness(6,4,8,4);
                 item.HorizontalContentAlignment=HorizontalAlignment.Stretch;
                 var row=new DockPanel();
-                var recentIcon=ActivityIcon.Create(q.Split(' ')[0],"\uE81C",30);
+                var recentIcon=ActivityIcon.Create(q.Split(' ')[0],"\uE81C",30,CommandBlue.Color);
                 DockPanel.SetDock(recentIcon,Dock.Left);
                 row.Children.Add(recentIcon);
                 row.Children.Add(new TextBlock {Text=q,FontSize=14,Margin=new(12,0,0,0),
@@ -217,7 +219,7 @@ public partial class CommandPaletteWindow
 
     private void WirePin(Button tile,string id)
     {
-        if(_swapPin==id) tile.Background=Brushes.DarkSlateBlue;
+        if(_swapPin==id) tile.Background=SelectedTile;
         System.Windows.Point? start=null;
         tile.PreviewMouseLeftButtonDown+=(_,e)=>start=e.GetPosition(this);
         tile.PreviewMouseLeftButtonUp+=(_,_)=>start=null;
@@ -383,7 +385,7 @@ public partial class CommandPaletteWindow
         if(_appButtons.Count==0) return;
         _appIndex=Math.Clamp(index,0,_appButtons.Count-1);
         for(int i=0;i<_appButtons.Count;i++)
-            if(i==_appIndex) _appButtons[i].Background=Brushes.DarkSlateBlue;
+            if(i==_appIndex) _appButtons[i].Background=SelectedTile;
             else _appButtons[i].ClearValue(BackgroundProperty);
     }
 

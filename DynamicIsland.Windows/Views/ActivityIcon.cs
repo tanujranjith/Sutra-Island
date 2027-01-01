@@ -13,7 +13,7 @@ namespace DynamicIsland.Windows.Views;
 // particular Windows icon font or its private-use glyph mappings.
 internal static class ActivityIcon
 {
-    internal static Border Create(string title,string glyph,double size)
+    internal static Border Create(string title,string glyph,double size, Color? accent = null)
     {
         (string hue,string? path)=title.ToLowerInvariant() switch
         {
@@ -29,7 +29,7 @@ internal static class ActivityIcon
             "capture" or "note" => ("#FFC16D","M4,3 H15 L20,8 V21 H4 Z M15,3 V8 H20"),
             _ => ("#8CCFFF",null)
         };
-        var color=(Color)System.Windows.Media.ColorConverter.ConvertFromString(hue);
+        var color=accent ?? (Color)System.Windows.Media.ColorConverter.ConvertFromString(hue);
         var ink=new SolidColorBrush(color);
         var face=new Border {Width=size,Height=size,CornerRadius=new CornerRadius(size/2),
             Background=new SolidColorBrush(Color.FromArgb(36,color.R,color.G,color.B)),

@@ -35,19 +35,19 @@
                     <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                 </Border>
                 <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#80B9A5FD" /></Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#FFB9A5FD" /></Trigger>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#8090D3FF" /></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource CommandAccent}" /></Trigger>
                     <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.7" /></Trigger>
                     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.4" /></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
         <Style x:Key="PrimaryPanelButton" TargetType="Button" BasedOn="{StaticResource PanelButton}">
-            <Setter Property="Background" Value="#B9A5FD" /><Setter Property="Foreground" Value="#201A2B" /><Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="{StaticResource CommandAccent}" /><Setter Property="Foreground" Value="#081F30" /><Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style x:Key="CompactAudioButton" TargetType="Button" BasedOn="{StaticResource PanelButton}">
             <Setter Property="Padding" Value="12,7" /><Setter Property="FontSize" Value="12" />
-            <Setter Property="Background" Value="#7024252B" /><Setter Property="BorderBrush" Value="#50473F55" />
+            <Setter Property="Background" Value="#7024252B" /><Setter Property="BorderBrush" Value="#50405D75" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         </Style>
         <Style x:Key="AudioIconButton" TargetType="Button" BasedOn="{StaticResource CompactAudioButton}">
@@ -58,11 +58,11 @@
             <Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#9998A4" /><Setter Property="Margin" Value="0,0,0,8" />
         </Style>
         <Style x:Key="PanelInput" TargetType="TextBox">
-            <Setter Property="Background" Value="#12FFFFFF" /><Setter Property="Foreground" Value="#F4F2F4" /><Setter Property="CaretBrush" Value="#B9A5FD" />
+            <Setter Property="Background" Value="#12FFFFFF" /><Setter Property="Foreground" Value="#F4F2F4" /><Setter Property="CaretBrush" Value="{StaticResource CommandAccent}" />
             <Setter Property="BorderBrush" Value="#24FFFFFF" /><Setter Property="BorderThickness" Value="1" /><Setter Property="Padding" Value="14,11" /><Setter Property="FontSize" Value="15" />
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
                 <Border x:Name="InputSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"><ScrollViewer x:Name="PART_ContentHost" /></Border>
-                <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="InputSurface" Property="BorderBrush" Value="#B9A5FD" /></Trigger></ControlTemplate.Triggers>
+                <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="InputSurface" Property="BorderBrush" Value="{StaticResource CommandAccent}" /></Trigger></ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
         <Style x:Key="VolumeTrackButton" TargetType="RepeatButton">
@@ -77,14 +77,14 @@
                 <Grid Background="Transparent">
                     <Border x:Name="SliderFocus" BorderThickness="1" CornerRadius="8" BorderBrush="Transparent" Margin="-5,0" />
                     <Track x:Name="PART_Track">
-                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource VolumeTrackButton}" Background="#B9A5FD" Command="Slider.DecreaseLarge" /></Track.DecreaseRepeatButton>
-                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource VolumeTrackButton}" Background="#49434F" Command="Slider.IncreaseLarge" /></Track.IncreaseRepeatButton>
-                        <Track.Thumb><Thumb Width="16" Height="16" Cursor="Hand"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse x:Name="VolumeThumb" Fill="#F1F4FA" Stroke="#CCD3E0" StrokeThickness="1" /><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="VolumeThumb" Property="Fill" Value="#B9A5FD" /></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource VolumeTrackButton}" Background="{StaticResource CommandAccent}" Command="Slider.DecreaseLarge" /></Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource VolumeTrackButton}" Background="#394958" Command="Slider.IncreaseLarge" /></Track.IncreaseRepeatButton>
+                        <Track.Thumb><Thumb Width="16" Height="16" Cursor="Hand"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse x:Name="VolumeThumb" Fill="#F1F4FA" Stroke="#CCD3E0" StrokeThickness="1" /><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="VolumeThumb" Property="Fill" Value="{StaticResource CommandAccent}" /></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
                     </Track>
                 </Grid>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SliderFocus" Property="BorderBrush" Value="#B9A5FD" /></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SliderFocus" Property="BorderBrush" Value="{StaticResource CommandAccent}" /></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
@@ -93,8 +93,8 @@
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
                 <Border x:Name="ChoiceSurface" CornerRadius="10" Background="#12FFFFFF" BorderBrush="#20FFFFFF" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter /></Border>
                 <ControlTemplate.Triggers>
-                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="ChoiceSurface" Property="Background" Value="#98362F42" /><Setter TargetName="ChoiceSurface" Property="BorderBrush" Value="#B9A5FD" /><Setter Property="Foreground" Value="#F4F2F4" /></Trigger>
-                    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ChoiceSurface" Property="BorderBrush" Value="#E4DCF8" /></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="ChoiceSurface" Property="Background" Value="#9818354B" /><Setter TargetName="ChoiceSurface" Property="BorderBrush" Value="{StaticResource CommandAccent}" /><Setter Property="Foreground" Value="#F4F2F4" /></Trigger>
+                    <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ChoiceSurface" Property="BorderBrush" Value="#D7EDFF" /></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
@@ -119,10 +119,15 @@
                                 <ColumnDefinition Width="28" /></Grid.ColumnDefinitions>
                                 <Border x:Name="IconTile" Width="36" Height="36" CornerRadius="11"
                                         Background="#16FFFFFF" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <Grid>
+                                    <Path x:Name="CommandSymbol" Width="17" Height="17" Stretch="Uniform"
+                                          Stroke="{StaticResource CommandAccent}" StrokeThickness="1.45"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                                     <TextBlock x:Name="GlyphText" Text="{Binding Glyph}"
                                                FontFamily="Segoe Fluent Icons" FontSize="15"
-                                               Foreground="#C1BDC9" VerticalAlignment="Center"
+                                               Foreground="{StaticResource CommandAccent}" VerticalAlignment="Center"
                                                HorizontalAlignment="Center" />
+                                    </Grid>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock x:Name="NameText" Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
@@ -130,7 +135,7 @@
                                     <TextBlock x:Name="DescText" Text="{Binding Description}" ToolTip="{Binding Description}" TextTrimming="CharacterEllipsis" FontSize="12.5"
                                                Foreground="#C1BDC9" Margin="0,1,0,0" />
                                 </StackPanel>
-                                <Button Grid.Column="3" Content="{Binding FavoriteGlyph}" Visibility="{Binding CanFavorite, Converter={StaticResource PaletteBooleanToVisibility}}" Click="Favorite_Click" ToolTip="Favorite (Ctrl+D)" Background="Transparent" BorderThickness="0" Foreground="#B9A5FD" Padding="2" AutomationProperties.Name="Toggle favorite" />
+                                <Button Grid.Column="3" Style="{StaticResource PanelButton}" HorizontalContentAlignment="Center" FontSize="16" Content="{Binding FavoriteGlyph}" Visibility="{Binding CanFavorite, Converter={StaticResource PaletteBooleanToVisibility}}" Click="Favorite_Click" ToolTip="Favorite (Ctrl+D)" Background="Transparent" BorderThickness="0" Foreground="{StaticResource CommandAccent}" Padding="2" AutomationProperties.Name="Toggle favorite" />
                                 <Border Grid.Column="2" Style="{StaticResource Keycap}"
                                         Background="#12FFFFFF" VerticalAlignment="Center">
                                     <TextBlock x:Name="ExampleText" Text="{Binding Example}" MaxWidth="155" TextTrimming="CharacterEllipsis" FontSize="11.5"
@@ -139,18 +144,34 @@
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Glyph}" Value="&#xE713;">
+                                <Setter TargetName="GlyphText" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="CommandSymbol" Property="Data" Value="M9 1 H13 L14 4 L17 5 L20 4 L22 8 L20 10 V13 L22 15 L20 19 L17 18 L14 19 L13 22 H9 L8 19 L5 18 L2 19 L0 15 L2 13 V10 L0 8 L2 4 L5 5 L8 4 Z M7 11.5 A4 4 0 1 1 15 11.5 A4 4 0 1 1 7 11.5"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Glyph}" Value="&#xE720;">
+                                <Setter TargetName="GlyphText" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="CommandSymbol" Property="Data" Value="M6 4 A3 3 0 0 1 12 4 V10 A3 3 0 0 1 6 10 Z M2 9 A7 7 0 0 0 16 9 M9 16 V20 M5 20 H13"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Glyph}" Value="&#xE7F4;">
+                                <Setter TargetName="GlyphText" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="CommandSymbol" Property="Data" Value="M2 1 H18 Q20 1 20 3 V13 Q20 15 18 15 H2 Q0 15 0 13 V3 Q0 1 2 1 Z M10 15 V19 M5 19 H15"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Glyph}" Value="&#xE945;">
+                                <Setter TargetName="GlyphText" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="CommandSymbol" Property="Data" Value="M11 1 H5 L1 11 H7 L4 19 L16 7 H9 Z"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
                                 <Setter TargetName="IconTile" Property="Background" Value="#22FFFFFF" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF17141D" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF514661" />
-                                <Setter TargetName="IconTile" Property="Background" Value="#FF2C2639" />
-                                <Setter TargetName="GlyphText" Property="Foreground" Value="#FFFFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="#101E2A" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#386889" />
+                                <Setter TargetName="IconTile" Property="Background" Value="#1C405A" />
+                                <Setter TargetName="GlyphText" Property="Foreground" Value="{StaticResource CommandAccent}" />
                                 <Setter TargetName="NameText" Property="Foreground" Value="#FFFFFFFF" />
-                                <Setter TargetName="DescText" Property="Foreground" Value="#E4DCF8" />
-                                <Setter TargetName="ExampleText" Property="Foreground" Value="#E4DCF8" />
+                                <Setter TargetName="DescText" Property="Foreground" Value="#D7EDFF" />
+                                <Setter TargetName="ExampleText" Property="Foreground" Value="#D7EDFF" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -171,7 +192,7 @@
                             <Thumb MinHeight="38">
                                 <Thumb.Template>
                                     <ControlTemplate TargetType="Thumb">
-                                        <Border Background="#FF665E75" CornerRadius="4" Margin="6,0" />
+                                        <Border Background="#FF507A97" CornerRadius="4" Margin="6,0" />
                                     </ControlTemplate>
                                 </Thumb.Template>
                             </Thumb>
@@ -235,7 +256,7 @@
                                 </Style></TextBlock.Style>
                             </TextBlock>
                             <TextBox x:Name="QueryBox" Grid.Column="1" BorderThickness="0" Background="Transparent"
-                             Foreground="#F4F2F4" CaretBrush="#91D4FF" FontSize="18" FontWeight="Medium"
+                             Foreground="#F4F2F4" CaretBrush="{StaticResource CommandAccent}" FontSize="18" FontWeight="Medium"
                              Padding="0" VerticalContentAlignment="Center" AcceptsReturn="False"
                              Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Command" />
@@ -369,7 +390,7 @@
         <StackPanel.Resources>
             <SolidColorBrush x:Key="QText" Color="#F4F2F4" />
             <SolidColorBrush x:Key="QMuted" Color="#C5C0D0" />
-            <SolidColorBrush x:Key="QAccent" Color="#C4B8FA" />
+            <SolidColorBrush x:Key="QAccent" Color="#90D3FF" />
             <SolidColorBrush x:Key="QCard" Color="#000000" />
             <SolidColorBrush x:Key="QBorder" Color="#36363C" />
         </StackPanel.Resources>
@@ -391,19 +412,19 @@
                         <Button x:Name="CopySearchReply" Style="{StaticResource SearchPill}"
                                 Click="CopySearchReply_Click" Padding="7,5" ToolTip="Copy answer" AutomationProperties.Name="Copy answer"
                                 Visibility="{Binding QCanCopyResponse, Converter={StaticResource PaletteBooleanToVisibility}}">
-                            <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8C8;" FontSize="15" Foreground="{DynamicResource QAccent}" />
+                            <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE8C8;" FontSize="15" Foreground="{StaticResource CommandAccent}" />
                         </Button>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="SearchAssistantMark" Width="22" Height="22" CornerRadius="6"
                                 Background="{StaticResource SutraAssistantBrandBrush}" Margin="0,0,9,0" />
-                        <TextBlock x:Name="SearchHeading" Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource QAccent}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="SearchHeading" Text="Sutra Assistant" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource CommandAccent}" VerticalAlignment="Center" />
                     </StackPanel>
                 </DockPanel>
                 <StackPanel x:Name="ScreenReading" Visibility="Collapsed">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Esc   Cancel" Click="StopSearch_Click" Style="{StaticResource SearchPill}"/>
-                        <TextBlock x:Name="ScanIcon" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons" Foreground="#C2ACFF" VerticalAlignment="Center" FontSize="18" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="ScanIcon" Text="&#xE7F4;" FontFamily="Segoe Fluent Icons" Foreground="{StaticResource CommandAccent}" VerticalAlignment="Center" FontSize="18" Margin="0,0,10,0"/>
                         <TextBlock x:Name="ScreenStatus" Foreground="White" FontSize="16" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                     </DockPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,14">
@@ -430,7 +451,7 @@
                                                       SearchNotice="{Binding QSearchNotice}" SuggestionsHtml="{Binding QSearchSuggestions}"
                                                       RawText="{Binding QResponse}" Active="{Binding QShowInlineThinking}" Status="{Binding QInlineStatusText}"
                                                       Text="{Binding QResponseDisplay}" TypingState="{Binding QState}" ReducedMotion="{Binding IsReducedMotion}" />
-                            <TextBlock x:Name="SearchTurnStatus" Foreground="#D5CDEB" TextWrapping="Wrap" Visibility="Collapsed" />
+                            <TextBlock x:Name="SearchTurnStatus" Foreground="#C5E4FA" TextWrapping="Wrap" Visibility="Collapsed" />
                         </StackPanel>
                     </ScrollViewer>
                 </StackPanel>
@@ -452,13 +473,13 @@
                     </Border.Style>
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="SearchModeIcon" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="#C4B8FA"
+                    <TextBlock x:Name="SearchModeIcon" FontFamily="Segoe Fluent Icons" FontSize="16" Foreground="{StaticResource CommandAccent}"
                                VerticalAlignment="Center" Margin="2,0,12,0" />
                     <Grid Grid.Column="1" Margin="0,0,10,0">
                         <TextBlock x:Name="SearchPlaceholder" FontSize="16" Foreground="#A5A3AF" IsHitTestVisible="False" VerticalAlignment="Center" />
                         <AdornerDecorator>
                             <TextBox x:Name="SearchBox" BorderThickness="0" Background="Transparent" Foreground="#F4F2F4"
-                                     CaretBrush="#B9A5FD" FontSize="16" MinHeight="30" MaxHeight="78" TextWrapping="Wrap"
+                                     CaretBrush="{StaticResource CommandAccent}" FontSize="16" MinHeight="30" MaxHeight="78" TextWrapping="Wrap"
                                      VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto" Padding="0" TextChanged="SearchBox_TextChanged" />
                         </AdornerDecorator>
                     </Grid>
@@ -467,14 +488,14 @@
                         <Button x:Name="SearchAiMode" Content="Ask AI" Style="{StaticResource SearchPill}" Margin="5,0,0,0" Click="AiMode_Click" />
                     </StackPanel>
                     <Button x:Name="SendSearchFollowUp" Grid.Column="2" Style="{StaticResource SearchPill}" Width="32" Height="32" Padding="0"
-                            Background="#C4B8FA" Foreground="#191A21" BorderThickness="0"
+                            Background="{StaticResource CommandAccent}" Foreground="#191A21" BorderThickness="0"
                             Visibility="Collapsed" Click="SubmitSearch_Click" ToolTip="Send follow-up" AutomationProperties.Name="Send follow-up">
                         <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE74A;" FontSize="15" />
                     </Button>
                   </Grid>
                 </Border>
                 <StackPanel x:Name="SearchConsent" Margin="3,12,3,0" Visibility="Collapsed">
-                    <TextBlock Text="{Binding QDisclosureText}" TextWrapping="Wrap" Foreground="#D5CDEB" />
+                    <TextBlock Text="{Binding QDisclosureText}" TextWrapping="Wrap" Foreground="#C5E4FA" />
                     <Button x:Name="AllowSearch" Content="Allow and ask" Style="{StaticResource SearchPill}" HorizontalAlignment="Left" Margin="0,9,0,0" Click="SearchAllow_Click" />
                 </StackPanel>
                 <TextBlock x:Name="SearchError" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#FF919A" Margin="3,8,3,0" />
@@ -483,7 +504,7 @@
         <Button x:Name="SubmitSearch" Style="{StaticResource SearchPill}" HorizontalAlignment="Center" Margin="0,7,0,0" Click="SubmitSearch_Click">
             <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="SubmitSearchLabel" VerticalAlignment="Center" />
-                <TextBlock Text="&#x21B5;" Margin="10,0,0,0" Foreground="#C4B8FA" VerticalAlignment="Center" />
+                <TextBlock Text="&#x21B5;" Margin="10,0,0,0" Foreground="{StaticResource CommandAccent}" VerticalAlignment="Center" />
             </StackPanel>
         </Button>
         <Border x:Name="SearchWorking" Visibility="Collapsed" CornerRadius="20" Padding="10,6"
@@ -493,11 +514,11 @@
                 <Button DockPanel.Dock="Right" Content="Stop" Padding="6,4" Style="{StaticResource SearchPill}"
                         Click="StopSearch_Click" AutomationProperties.Name="Stop answer" />
                 <StackPanel x:Name="SearchPulse" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,8,0">
-                    <Ellipse Width="4" Height="4" Fill="#C4B8FA" />
-                    <Ellipse Width="4" Height="4" Fill="#C4B8FA" Margin="3,0" />
-                    <Ellipse Width="4" Height="4" Fill="#C4B8FA" />
+                    <Ellipse Width="4" Height="4" Fill="{StaticResource CommandAccent}" />
+                    <Ellipse Width="4" Height="4" Fill="{StaticResource CommandAccent}" Margin="3,0" />
+                    <Ellipse Width="4" Height="4" Fill="{StaticResource CommandAccent}" />
                 </StackPanel>
-                <TextBlock x:Name="SearchWorkingStatus" VerticalAlignment="Center" FontSize="12" Foreground="#D5CDEB" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock x:Name="SearchWorkingStatus" VerticalAlignment="Center" FontSize="12" Foreground="#C5E4FA" AutomationProperties.LiveSetting="Polite" />
             </DockPanel>
         </Border>
     </StackPanel>

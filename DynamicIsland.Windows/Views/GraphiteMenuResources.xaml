@@ -3,8 +3,8 @@
     <SolidColorBrush x:Key="GraphiteMenuBorder" Color="#3A3743"/>
     <SolidColorBrush x:Key="GraphiteMenuText" Color="#F4F2F4"/>
     <SolidColorBrush x:Key="GraphiteMenuMuted" Color="#9998A4"/>
-    <SolidColorBrush x:Key="GraphiteMenuHover" Color="#362F42"/>
-    <SolidColorBrush x:Key="GraphiteMenuAccent" Color="#B9A5FD"/>
+    <SolidColorBrush x:Key="GraphiteMenuHover" Color="#18354B"/>
+    <SolidColorBrush x:Key="GraphiteMenuAccent" Color="#90D3FF"/>
     <Style TargetType="ContextMenu">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="Background" Value="{StaticResource GraphiteMenuSurface}"/>

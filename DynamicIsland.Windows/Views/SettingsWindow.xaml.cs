@@ -46,6 +46,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(SettingsViewModel settingsViewModel, IslandViewModel islandViewModel, IslandWindow islandWindow)
     {
         InitializeComponent();
+        RollbackButton.Content = $"Roll back to {RollbackVersion}";
         IslandUpdateVersion.Text = $"Installed version {IslandUpdateService.CurrentVersion.ToString(3)}";
 
         // The desktop may offer fewer logical pixels at high display scaling.
@@ -116,12 +117,14 @@ public partial class SettingsWindow : Window
 
     private IslandUpdateService.StagedUpdate? _stagedUpdate;
     private bool _updateFailed;
+    private static string RollbackVersion => IslandRollback.Previous.Version.ToString(3);
+    internal Func<Task<IslandUpdate?>> CheckLatestAsync { get; set; } = () => IslandUpdateService.CheckAsync();
 
     private async void Rollback_Click(object sender, RoutedEventArgs e)
     {
         if (!IslandUpdateButton.IsEnabled || System.Windows.Application.Current is not App app || app.IsShuttingDown) return;
         if (System.Windows.MessageBox.Show(this,
-            "Restart Sutra Island with version 2.2.2? Current data stays in place. Newer preferences may be unavailable in the older version. A verified download is used if no local copy is available.",
+            $"Restart Sutra Island with version {RollbackVersion}? Current data stays in place. Newer preferences may be unavailable in the older version. A verified download is used if no local copy is available.",
             "Roll back Sutra Island", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
             != MessageBoxResult.Yes) return;
 
@@ -129,14 +132,14 @@ public partial class SettingsWindow : Window
         var receiving = true;
         try
         {
-            IslandUpdateStatus.Text = "Preparing version 2.2.2…";
+            IslandUpdateStatus.Text = $"Preparing version {RollbackVersion}…";
             SettingsUpdateMeter.Value = 0;
             SettingsUpdateMeter.Visibility = Visibility.Visible;
             var progress = new Progress<int>(percent =>
             {
                 if (!receiving) return;
                 SettingsUpdateMeter.Value = percent;
-                IslandUpdateStatus.Text = $"Preparing version 2.2.2… {percent}%";
+                IslandUpdateStatus.Text = $"Preparing version {RollbackVersion}… {percent}%";
             });
             using var previous = await IslandUpdateService.StageAsync(IslandRollback.Previous, progress);
             receiving = false;
@@ -165,14 +168,31 @@ public partial class SettingsWindow : Window
         if (System.Windows.Application.Current is not App app || app.IsShuttingDown) return;
 
         if (!IslandUpdateButton.IsEnabled) return;
-        var update = _availableUpdate;
+        var update = ReferenceEquals(sender, RecheckUpdateButton) ? null : _availableUpdate;
         RollbackButton.IsEnabled = IslandUpdateButton.IsEnabled = false;
         try
         {
             if (update is null)
             {
                 IslandUpdateStatus.Text = "Checking for updates…";
-                SetUpdateResult(await IslandUpdateService.CheckAsync());
+                var latest = await CheckLatestAsync();
+                if (app.IsShuttingDown) return;
+                if (_stagedUpdate != null && latest != null && _availableUpdate is { } stagedRelease &&
+                    latest.Version == stagedRelease.Version && latest.Sha256.SequenceEqual(stagedRelease.Sha256))
+                {
+                    IslandUpdateStatus.Text = $"Version {latest.Version.ToString(3)} is ready. Restart Island to finish.";
+                    return;
+                }
+                if (_stagedUpdate != null || _updateFailed)
+                {
+                    _stagedUpdate?.Dispose();
+                    _stagedUpdate = null;
+                    SettingsUpdateMeter.Visibility = Visibility.Collapsed;
+                    _islandWindow.EndUpdateProgress();
+                }
+                _updateFailed = false;
+                SetUpdateResult(latest);
+                _islandWindow.ReportUpdateAvailability(latest?.Version, false);
                 return;
             }
 
@@ -195,7 +215,7 @@ public partial class SettingsWindow : Window
                 _stagedUpdate = await IslandUpdateService.StageAsync(candidate, progress);
             });
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException) when (update != null)
         {
             IslandUpdateStatus.Text = "Windows blocked changes to Island's folder. Try running Island from a folder you can write to.";
         }
@@ -204,7 +224,8 @@ public partial class SettingsWindow : Window
 
             var reason = ex is InvalidDataException or UpdateHandoffException ? ex.Message : "Try again in a moment.";
             var action = update is null ? "check for updates" : "install the update";
-            IslandUpdateStatus.Text = $"Couldn't {action}. {reason}";
+            IslandUpdateStatus.Text = $"Couldn't {action}. {reason}" +
+                (update == null && _availableUpdate != null ? $" Last known version · {_availableUpdate.Version.ToString(3)}" : "");
             app.LogUpdateFailure(ex);
         }
         finally
@@ -271,9 +292,12 @@ public partial class SettingsWindow : Window
             : "You're up to date.";
     }
 
-    private void RefreshUpdateButton() =>
+    private void RefreshUpdateButton()
+    {
+        RecheckUpdateButton.Visibility = _availableUpdate == null ? Visibility.Collapsed : Visibility.Visible;
         IslandUpdateButton.Content = _stagedUpdate != null ? "Restart Island" : _updateFailed ? "Retry" :
             _availableUpdate is null ? "Check for updates" : "Download update";
+    }
 
     private void SettingsSwitch_Click(object sender, RoutedEventArgs e)
     {
@@ -463,7 +487,7 @@ public partial class SettingsWindow : Window
         // Tint the row without moving the surrounding controls or changing focus geometry.
         _clearSearchHighlight?.Invoke();
         var original = row.Background;
-        var tint = new SolidColorBrush(System.Windows.Media.Color.FromArgb(54, 185, 165, 253));
+        var tint = new SolidColorBrush(System.Windows.Media.Color.FromArgb(54, 144, 211, 255));
         row.SetCurrentValue(Border.BackgroundProperty, tint);
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
         if (!_islandViewModel.IsReducedMotion)

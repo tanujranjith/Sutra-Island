@@ -277,10 +277,10 @@ public static class TypingAccent
                 var background = element switch { Control control => control.Background, Border border => border.Background, Panel panel => panel.Background, _ => null };
                 if (background is not SolidColorBrush { Color: { A: >= 224 } color }) continue;
                 if ((color.R * 299 + color.G * 587 + color.B * 114) / 1000 > 160)
-                    return Color.FromArgb(204, 100, 67, 168);
+                    return Color.FromArgb(204, 7, 90, 175);
                 break;
             }
-            return Color.FromArgb(204, 185, 165, 253);
+            return Color.FromArgb(204, 144, 211, 255);
         }
     }
 }

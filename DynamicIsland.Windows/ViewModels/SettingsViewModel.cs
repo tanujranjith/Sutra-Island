@@ -528,18 +528,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool QEnabled { get => _settings.QEnabled; set => Set(v => _settings.QEnabled = v, value); }
     private QActivationShortcuts ActivationKeys => QActivationPolicy.Resolve(_settings.QActivationKeys, _settings.QActivationHotkey);
     public string AssistantKeyLabel => Infrastructure.IslandKeys.ById("assistant").Read(_settings);
+    public string AssistantCustomLabel => Infrastructure.IslandKeys.ById("assistantCustom").Read(_settings) is { Length: > 0 } chord
+        ? "Change " + chord : "Assign shortcut";
     internal void SaveKeyboardPreferences()
     {
         foreach (var name in new[] { nameof(AssistantKeyLabel), nameof(CommandPaletteShortcut), nameof(ScreenshotShortcut),
-            nameof(QCtrlAltQ), nameof(QShiftA), nameof(QShiftComma), nameof(QShiftPeriod), nameof(QVarSequence) })
+            nameof(QCtrlAltQ), nameof(QShiftA), nameof(AssistantCustomLabel) })
             RaisePropertyChanged(name);
         _ = _settingsService.SaveAsync(_settings);
     }
     public bool QCtrlAltQ { get => ActivationKeys.HasFlag(QActivationShortcuts.CtrlAltQ); set => SetActivation(QActivationShortcuts.CtrlAltQ, value); }
     public bool QShiftA { get => ActivationKeys.HasFlag(QActivationShortcuts.ShiftA); set => SetActivation(QActivationShortcuts.ShiftA, value); }
-    public bool QVarSequence { get => ActivationKeys.HasFlag(QActivationShortcuts.VarSequence); set => SetActivation(QActivationShortcuts.VarSequence, value); }
-    public bool QShiftComma { get => ActivationKeys.HasFlag(QActivationShortcuts.ShiftComma); set => SetActivation(QActivationShortcuts.ShiftComma, value); }
-    public bool QShiftPeriod { get => ActivationKeys.HasFlag(QActivationShortcuts.ShiftPeriod); set => SetActivation(QActivationShortcuts.ShiftPeriod, value); }
     private string _qActivationStatus = "";
     public string QActivationStatus => _qActivationStatus;
     public void SetQActivationStatus(string status)

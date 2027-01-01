@@ -9,7 +9,8 @@ public enum QActivationShortcuts
     VarSequence = 4,
     ShiftComma = 8,
     ShiftPeriod = 16,
-    All = CtrlAltQ | ShiftA | VarSequence | ShiftComma | ShiftPeriod
+    // Preserve old flag names for deserialization, but never reactivate typing triggers.
+    All = CtrlAltQ | ShiftA
 }
 
 public static class QActivationPolicy

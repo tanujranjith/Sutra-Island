@@ -8,7 +8,7 @@ internal sealed record IslandKey(string Id,string Group,string Title,string Defa
 {
     internal bool Local => Group is not ("Island" or "Sutra Flow" or "Sutra Assistant");
     internal bool Alternate => Local && Group!="In the app";
-    internal bool Optional => Group=="Sutra Flow";
+    internal bool Optional => Group=="Sutra Flow" || Id=="assistantCustom";
     internal string Read(AppSettings s) => Id switch
     {
         "palette"=>s.CommandPaletteHotkey,
@@ -58,6 +58,7 @@ internal static class IslandKeys
         new("palette","Island","Command palette","Ctrl+Alt+K"),
         new("capture","Island","Screenshot","Ctrl+Alt+S"),
         new("assistant","Sutra Assistant","Open Assistant","Ctrl+Alt+Q"),
+        new("assistantCustom","Sutra Assistant","Custom Assistant shortcut","","Optional second shortcut. Press Backspace while recording to clear it."),
         new("hold","Sutra Flow","Custom hold to dictate","","Overrides the single-key gestures while assigned"),
         new("toggle","Sutra Flow","Hands-free shortcut",""),
         new("edit","Sutra Flow","Edit selection",""),

@@ -158,7 +158,7 @@
 
         <Style x:Key="TimerPrimaryButton" TargetType="Button" BasedOn="{StaticResource TimerSurfaceButton}">
             <Setter Property="Foreground" Value="#FF201A2B" />
-            <Setter Property="Background" Value="#FFB9A5FD" />
+            <Setter Property="Background" Value="#FF90D3FF" />
             <Setter Property="BorderBrush" Value="#FF4D9AFF" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
@@ -361,7 +361,7 @@
         <Style x:Key="QCanvasPromptButton" TargetType="Button" BasedOn="{StaticResource QCanvasResponseButton}"><Setter Property="Foreground" Value="{DynamicResource QAccent}"/><Setter Property="FontSize" Value="14"/><Setter Property="Padding" Value="2,4"/></Style>
         <Style x:Key="QCanvasSelector" TargetType="ComboBox" BasedOn="{StaticResource QSelectorComboBox}"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="8,0,24,0"/><Setter Property="FontSize" Value="13"/></Style>
         <Style x:Key="QCanvasSendButton" TargetType="Button" BasedOn="{StaticResource QButtonBase}">
-            <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#FFB9A5FD"/>
+            <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#FF90D3FF"/>
             <Setter Property="Width" Value="42"/><Setter Property="Height" Value="42"/><Setter Property="MinWidth" Value="42"/><Setter Property="MinHeight" Value="42"/><Setter Property="Padding" Value="0"/><Setter Property="FontSize" Value="22"/>
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
             <Style.Triggers><DataTrigger Binding="{Binding QCanStop}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
@@ -408,8 +408,8 @@
 
         <Style x:Key="QPrimaryButton" TargetType="Button" BasedOn="{StaticResource QButtonBase}">
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="Background" Value="#FFB9A5FD" />
-            <Setter Property="BorderBrush" Value="#FFB9A5FD" />
+            <Setter Property="Background" Value="#FF90D3FF" />
+            <Setter Property="BorderBrush" Value="#FF90D3FF" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource QText}" /></Trigger></Style.Triggers>
         </Style>
@@ -663,14 +663,14 @@
                             </Style.Triggers>
                         </Style>
                     </Grid.Style>
-                    <views:AlbumLayer CornerRadius="{Binding IslandInnerCornerRadius}" ImageStretch="Fill"
+                    <views:AlbumLayer ImageStretch="Fill"
                                       Source="{Binding AlbumWash}" ReducedMotion="{Binding IsReducedMotion}"
                                       Opacity="{Binding AlbumWashOpacity}" RenderOptions.BitmapScalingMode="Linear"/>
                 </Grid>
 
                 <Grid x:Name="CompactLane" ClipToBounds="True">
                 <!-- Compact: one calm, glanceable status strip — media, RAM, and time. -->
-                <views:AlbumLayer x:Name="CompactWash" CornerRadius="{Binding IslandInnerCornerRadius}" Source="{Binding AlbumWash}" ImageStretch="Fill"
+                <views:AlbumLayer x:Name="CompactWash" Source="{Binding AlbumWash}" ImageStretch="Fill"
                       ReducedMotion="{Binding IsReducedMotion}" Opacity="{Binding AlbumWashOpacity}" IsHitTestVisible="False">
                     <views:AlbumLayer.Style>
                         <Style TargetType="views:AlbumLayer">
@@ -1600,7 +1600,7 @@
                                                 <Grid>
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Name}" FontFamily="Segoe UI Variable Text" FontSize="12" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Column="1" Text="" FontFamily="Segoe Fluent Icons" FontSize="12" Foreground="#FFB9A5FD" Margin="12,0,0,0" Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}" />
+                                                    <TextBlock Grid.Column="1" Text="" FontFamily="Segoe Fluent Icons" FontSize="12" Foreground="#FF90D3FF" Margin="12,0,0,0" Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}" />
                                                 </Grid>
                                             </Button>
                                         </DataTemplate>
@@ -2014,7 +2014,7 @@
                         <Border Grid.Column="1" Height="42" CornerRadius="12" Background="#000000" BorderBrush="#FF33313B" BorderThickness="1">
                             <Grid Margin="3">
                                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                                <Button x:Name="TimerTabButton" Click="TimerTab_Click" Style="{StaticResource TimerSurfaceButton}" Padding="0" Background="#FF222226" BorderBrush="#FF39393E" Foreground="#FFB9A5FD">
+                                <Button x:Name="TimerTabButton" Click="TimerTab_Click" Style="{StaticResource TimerSurfaceButton}" Padding="0" Background="#FF222226" BorderBrush="#FF39393E" Foreground="#FF90D3FF">
                                     <StackPanel Orientation="Horizontal"><TextBlock Text="" FontFamily="Segoe Fluent Icons" Margin="0,0,8,0" /><TextBlock Text="Timer" /></StackPanel>
                                 </Button>
                                 <Button x:Name="AlarmTabButton" Grid.Column="1" Click="AlarmTab_Click" Style="{StaticResource TimerSurfaceButton}" Padding="0" Background="Transparent" BorderBrush="Transparent" Foreground="#FF9C9CA2">

@@ -367,12 +367,12 @@ internal sealed class CaptureOverlay : Forms.Form
 
         if (_mode == WindowMode && HasArea(_hover))
         {
-            DrawOutline(graphics, _hover, Drawing.Color.FromArgb(210, 185, 165, 253), Scale(2));
+            DrawOutline(graphics, _hover, Drawing.Color.FromArgb(210, 144, 211, 255), Scale(2));
             DrawWindowTitle(graphics);
         }
         else if (_mode == RegionMode && HasArea(_selection))
         {
-            DrawOutline(graphics, _selection, Drawing.Color.FromArgb(210, 185, 165, 253), Scale(2));
+            DrawOutline(graphics, _selection, Drawing.Color.FromArgb(210, 144, 211, 255), Scale(2));
             DrawSizeLabel(graphics);
         }
         else
@@ -381,7 +381,7 @@ internal sealed class CaptureOverlay : Forms.Form
             {
                 var border = ClientRectangle;
                 border.Inflate(-Scale(2), -Scale(2));
-                DrawOutline(graphics, border, Drawing.Color.FromArgb(180, 185, 165, 253), Scale(3));
+                DrawOutline(graphics, border, Drawing.Color.FromArgb(180, 144, 211, 255), Scale(3));
             }
         }
 

@@ -43,7 +43,7 @@
                 <Ellipse Width="250" Height="250" Stroke="{Binding DataContext.AccentSoftBrush, RelativeSource={RelativeSource AncestorType=Window}}" StrokeThickness="1" />
                 <Ellipse Width="250" Height="250" Stroke="#FF333039" StrokeThickness="7" />
                 <Ellipse Width="250" Height="250"
-                         Stroke="#C1ADFF"
+                         Stroke="#90D3FF"
                          StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                     <Ellipse.StrokeDashArray>
                         <MultiBinding Converter="{StaticResource RingProgress}">
@@ -75,7 +75,7 @@
                 </Viewbox>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
                     <Button Content="&#xE72C;" FontFamily="Segoe Fluent Icons" ToolTip="Restart" AutomationProperties.Name="Restart timer" Visibility="{Binding TimerAdjustable, Converter={StaticResource BoolToVisibility}}" Command="{Binding ResetTimerCommand}" Style="{StaticResource TimerSurfaceButton}" Padding="8,0" MinWidth="40" Height="40" Margin="0,0,8,0"/>
-                    <Button Visibility="{Binding TimerSelected, Converter={StaticResource BoolToVisibility}}" Content="{Binding TimerPrimaryText}" Command="{Binding TimerPrimaryCommand}" Style="{StaticResource TimerPrimaryButton}" Background="#C1ADFF" BorderBrush="#C1ADFF" MinWidth="100" MinHeight="42" FontSize="15" Margin="0,0,8,0" />
+                    <Button Visibility="{Binding TimerSelected, Converter={StaticResource BoolToVisibility}}" Content="{Binding TimerPrimaryText}" Command="{Binding TimerPrimaryCommand}" Style="{StaticResource TimerPrimaryButton}" Background="#90D3FF" BorderBrush="#90D3FF" MinWidth="100" MinHeight="42" FontSize="15" Margin="0,0,8,0" />
                     <Button Content="+1m" ToolTip="Add a minute" Visibility="{Binding TimerAdjustable, Converter={StaticResource BoolToVisibility}}" Command="{Binding AddMinuteCommand}" Style="{StaticResource TimerSurfaceButton}" MinWidth="44" Padding="7,0" Height="40" FontSize="14" />
                 </StackPanel></StackPanel>
 
@@ -175,7 +175,7 @@
                         HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,6" ToolTip="Open Alarm with this label ready to schedule" />
 
                 <Button x:Name="StartCustomTimer" Grid.Column="2" Content="Start timer" Command="{Binding StartCustomCommand}"
-                        Style="{StaticResource TimerPrimaryButton}" Background="#C1ADFF" BorderBrush="#C1ADFF" Height="42" VerticalAlignment="Bottom"
+                        Style="{StaticResource TimerPrimaryButton}" Background="#90D3FF" BorderBrush="#90D3FF" Height="42" VerticalAlignment="Bottom"
                         ToolTip="Start the custom duration (Enter)" AutomationProperties.AcceleratorKey="Enter"/>
             </Grid>
             <TextBlock Text="{Binding ValidationMessage}" Foreground="#FFFFB86C" TextWrapping="Wrap" HorizontalAlignment="Left"

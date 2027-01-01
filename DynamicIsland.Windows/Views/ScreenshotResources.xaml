@@ -32,10 +32,10 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="Tag" Value="primary">
-                <Setter Property="Background" Value="#B9A5FD"/><Setter Property="Foreground" Value="#211A32"/><Setter Property="BorderBrush" Value="#C8B8FF"/>
+                <Setter Property="Background" Value="#90D3FF"/><Setter Property="Foreground" Value="#211A32"/><Setter Property="BorderBrush" Value="#C8B8FF"/>
             </Trigger>
             <Trigger Property="Tag" Value="active">
-                <Setter Property="Background" Value="#3C334F"/><Setter Property="Foreground" Value="#D9CCFF"/><Setter Property="BorderBrush" Value="#B9A5FD"/>
+                <Setter Property="Background" Value="#3C334F"/><Setter Property="Foreground" Value="#D9CCFF"/><Setter Property="BorderBrush" Value="#90D3FF"/>
             </Trigger>
         </Style.Triggers>
     </Style>

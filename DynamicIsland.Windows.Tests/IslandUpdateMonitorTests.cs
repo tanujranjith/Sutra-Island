@@ -57,6 +57,31 @@ public sealed class IslandUpdateMonitorTests : IDisposable
         Assert.Equal(release, monitor.Available);
     }
 
+    [Fact]
+    public async Task RecheckWinsOverPendingPollAndPreservesOfferOnNetworkFailure()
+    {
+        var slow = new TaskCompletionSource<IslandUpdate?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fresh = Release(11);
+        var calls = 0;
+        var monitor = new IslandUpdateMonitor(_statePath, _ => (++calls) switch
+        {
+            1 => slow.Task,
+            2 => Task.FromResult<IslandUpdate?>(fresh),
+            3 => throw new HttpRequestException("Offline"),
+            _ => Task.FromResult<IslandUpdate?>(null)
+        }, _log);
+        var reports = new List<IslandUpdate?>();
+        var poll = monitor.CheckOnceAsync((offer, _) => reports.Add(offer), default);
+        Assert.Same(fresh, await monitor.RefreshAsync(default));
+        slow.SetResult(Release(10));
+        Assert.True(await poll);
+        Assert.Empty(reports);
+        await Assert.ThrowsAsync<HttpRequestException>(() => monitor.RefreshAsync(default));
+        Assert.Same(fresh, monitor.Available);
+        Assert.Null(await monitor.RefreshAsync(default));
+        Assert.Null(monitor.Available);
+    }
+
     public void Dispose() => File.Delete(_statePath);
 
     private static IslandUpdate Release(int patch) =>
