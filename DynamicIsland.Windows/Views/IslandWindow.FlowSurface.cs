@@ -163,8 +163,10 @@ public partial class IslandWindow
             }
             FlowMode.Visibility = Visible(showMode || controls);
             FlowLabel.Visibility = Visible(showMode || controls);
+            var withPlayer=handsFree && _viewModel.Media.HasSession && _viewModel.ShowMedia;
+            FlowPlayback.Visibility=Visible(withPlayer);
             var inset = listening || showMode ? 18 : 0;
-            FlowStrip.Margin = new Thickness(inset, 0, inset, 0);
+            FlowStrip.Margin = new Thickness(inset, withPlayer ? 44 : 0, inset, 0);
             FlowSymbol.State = processing ? QRunState.Thinking : flow.Paused ? QRunState.Ready : QRunState.Listening;
             FlowSymbol.Expression = !processing && flow.Paused ? SutraMascotExpression.Flat : SutraMascotExpression.Open;
             FlowLabel.Text = mode switch
@@ -206,7 +208,7 @@ public partial class IslandWindow
             else if (controls || showMode)
             {
                 var width = Math.Min(handsFree ? 570 : 516, Math.Max(300, AvailableWorkArea.Width - 32));
-                target = new Size(width, caption.Length > 0 ? 120 : 66);
+                target = new Size(width, (caption.Length > 0 ? 120 : 66)+(withPlayer?44:0));
             }
             else if (active && settings.IslandWidth < 165) target = new Size(186, 46);
             if (active && _viewModel.IsExpanded && target is null) target = new Size(250, 52);

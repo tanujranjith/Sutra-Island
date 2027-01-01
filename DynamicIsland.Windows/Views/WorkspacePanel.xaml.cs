@@ -50,6 +50,26 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
             case WorkspaceTab.Capture:
                 Capture.Visibility = Visibility.Visible;
                 island.BindWorkspaceDraft(NoteInput);
+                NoteHistory.Children.Clear();
+                foreach (var note in island.WorkspaceNotes.Take(20))
+                {
+                    var label = new TextBlock {Text=note.Text.ReplaceLineEndings(" "), MaxWidth=140,
+                        TextTrimming=TextTrimming.CharacterEllipsis};
+                    var recent = new System.Windows.Controls.Button { Content=label, ToolTip="Insert into draft",
+                        Margin=new Thickness(0,0,0,5), HorizontalContentAlignment=System.Windows.HorizontalAlignment.Left,
+                        Padding=new Thickness(7,4,7,4) };
+                    recent.Click+=(_,_)=>{
+                        var start=NoteInput.CaretIndex;
+                        var insert=note.Text;
+                        if(NoteInput.Text.Length+insert.Length>NoteInput.MaxLength){ Report("This note won’t fit in the draft."); return; }
+                        NoteInput.Text=NoteInput.Text.Insert(start,insert);
+                        NoteInput.Focus();
+                        NoteInput.CaretIndex=start+insert.Length;
+                    };
+                    NoteHistory.Children.Add(recent);
+                }
+                if(NoteHistory.Children.Count==0)NoteHistory.Children.Add(new TextBlock{Text="No saved notes yet",Opacity=.65});
+                NoteRail.Visibility=island.ActualWidth>=510?Visibility.Visible:Visibility.Collapsed;
                 var shortcut = IslandKeys.ById("save");
                 var keys = System.Windows.Application.Current is App { ShortcutSettings: { } s } ? shortcut.Read(s) : shortcut.Default;
                 KeyCaps.ItemsSource = keys.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -95,6 +115,7 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
         if (_island != null) _island.WorkspacePinChanged -= SyncPin;
         _island = null;
         _dragItem = null;
+        NoteHistory.Children.Clear();
         TrayList.ItemsSource = TransferList.ItemsSource = Pins.ItemsSource = null;
     }
 

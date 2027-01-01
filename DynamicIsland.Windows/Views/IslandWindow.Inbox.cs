@@ -33,7 +33,7 @@ public partial class IslandWindow
             (!_viewModel.InteractionProtected || InboxBubblePopup.IsOpen) &&
             !_viewModel.ShowBanner && _viewModel.Settings.ShowNotifications &&
             _viewModel.Settings.NotificationHistoryEnabled && !NotificationHistoryPopup.IsOpen &&
-            (!UpdateProgressPopup.IsOpen || !UpdateProgressCard.IsVisible) && !UpdateAvailablePopup.IsOpen && CanShowUpdatePopup();
+            (!UpdateProgressPopup.IsOpen || !UpdateProgressCard.IsVisible || _orbit==UpdateBubble) && CanShowUpdatePopup();
         if (show)
             AutomationProperties.SetName(InboxBubble, $"Open notifications, {_viewModel.UnseenCount} new");
         InboxBubblePopup.IsOpen = show;

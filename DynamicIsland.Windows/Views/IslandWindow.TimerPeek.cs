@@ -54,7 +54,7 @@ public partial class IslandWindow
         {
             if (_peekOpening != open) return;
             if (!open) HideTimerPeek();
-            else if (!FinishJoin() && !TimerPeek.IsMouseOver && !CompactTimerOrb.IsMouseOver) MoveTimerPeek(false);
+            else if (!FinishJoin() && !TimerPeek.IsMouseOver && !CompactTimerOrb.IsMouseOver) _leaveDelay.Start();
         };
         BeginAnimation(PeekClockProperty, motion);
     }
@@ -75,7 +75,7 @@ public partial class IslandWindow
     }
 
     private void TimerPeek_Enter(object sender, System.Windows.Input.MouseEventArgs e) => MoveTimerPeek(true);
-    private void TimerPeek_Leave(object sender, System.Windows.Input.MouseEventArgs e) { if (_orbit != null) _leaveDelay.Start(); else if (!_latched) MoveTimerPeek(false); }
+    private void TimerPeek_Leave(object sender, System.Windows.Input.MouseEventArgs e) { if (!_latched) _leaveDelay.Start(); }
 
     private void RefreshTimerPeek()
     {
@@ -162,11 +162,13 @@ public partial class IslandWindow
             if(JoinedService.Child!=null)
             {
                 Place(JoinedService,center-width/2,top,width,_activityHeight);
-                JoinedService.Opacity=Ease((expand-.52)/.48);
+                JoinedService.Clip = expand>=1 ? null : new RectangleGeometry(
+                    new Rect(left-center+width/2,0,right-left,height), Math.Min(32,height/2),Math.Min(32,height/2));
+                JoinedService.Opacity=_orbit==TrayOrb ? Ease((expand-.36)/.50) : Ease((expand-.52)/.48);
                 JoinedService.IsHitTestVisible=expand>.9;
             }
             Place(OrbitBadge, orb-radius, cy-radius, 2*radius, 2*radius);
-            OrbitBadge.Opacity = 1 - Ease(expand/.62);
+            OrbitBadge.Opacity = 1 - Ease(expand/.82);
             ActivityBody.Width = Math.Max(1,width-44);
             Canvas.SetLeft(ActivityBody,center-width/2+22);
             Canvas.SetTop(ActivityBody,top+17);

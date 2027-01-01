@@ -26,6 +26,7 @@ internal static partial class UpgradeVerification
         async Task Film(string name,int duration)
         {
             var frames = new List<(long Time, System.Windows.Media.Imaging.RenderTargetBitmap Frame)>();
+            bool timerVisible=false;
             var timer=System.Diagnostics.Stopwatch.StartNew();
             do
             {
@@ -37,9 +38,13 @@ internal static partial class UpgradeVerification
                     (int)Math.Ceiling(island.ActualHeight),96,96,System.Windows.Media.PixelFormats.Pbgra32);
                 frame.Render((System.Windows.Media.Visual)island.Content);
                 frames.Add((stamp,frame));
+                if(name=="countdown" && island.PeekControls.IsVisible && island.PeekControls.IsHitTestVisible &&
+                   island.PeekControls.Opacity>.95 && island.PeekDial.ActualWidth>120) timerVisible=true;
                 await Task.Delay(12);
             }while(timer.ElapsedMilliseconds<duration);
-            // Encoding inside the sampling loop would skip motion on the CI desktop.
+            // Check the actual sampled reveal. Without a physical hover the peek retracts
+            // while PNGs are encoded, so visibility after encoding is not a frame assertion.
+            if(name=="countdown")check(timerVisible,"Joined timer exposes a full dial and actionable controls");
             foreach(var (stamp,frame) in frames)
             {
                 var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
@@ -83,7 +88,7 @@ internal static partial class UpgradeVerification
         await Shot("orb");
         Run("BeginTimerPeek");
         await Film("countdown",520);
-        check(island.PeekControls.IsVisible,"Timer merges before exposing its controls");
+
         Run("MoveTimerPeek",false);
         await Film("detach",525);
         timers.CancelTimer();

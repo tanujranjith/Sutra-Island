@@ -46,7 +46,7 @@ public partial class IslandWindow
         // The native popups retain their own focus and capture rules but use the
         // last slot of the same fan as the in-window activities.
         var x=_bubbleLayout.Center(Math.Max(0,_bubbleLayout.Count-1));
-        if (_orbit!=null && _orbit!=InboxBubble && _orbit!=UpdateBubble)
+        if (_orbit!=null && _orbit!=InboxBubble)
             x+=Math.Max(0,ActivityWidth/2+_bubbleLayout.Size/2+10-_bubbleLayout.First);
         var other=x;
         if (InboxBubblePopup.IsOpen && UpdateProgressPopup.IsOpen && UpdateBubble.IsVisible)

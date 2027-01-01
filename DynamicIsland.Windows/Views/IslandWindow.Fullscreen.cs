@@ -46,10 +46,12 @@ public partial class IslandWindow
         if (GameLevel.Visibility != Visibility.Visible)
         {
             GameLevel.Visibility = Visibility.Visible;
-            ApplyLayout(true);
+            // The first endpoint event must expose a usable slider immediately.
+            // Animate the level content only, without remeasuring a resizing shell.
+            ApplyLayout(false);
             if (PointMotion)
             {
-                var open = new DoubleAnimation(.91, 1, TimeSpan.FromMilliseconds(155))
+                var open = new DoubleAnimation(.96, 1, TimeSpan.FromMilliseconds(115))
                     { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior=FillBehavior.Stop };
                 LevelEntrance.BeginAnimation(ScaleTransform.ScaleXProperty,open);
                 LevelEntrance.BeginAnimation(ScaleTransform.ScaleYProperty,open);

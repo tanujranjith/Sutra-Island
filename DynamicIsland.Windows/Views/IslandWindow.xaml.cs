@@ -114,7 +114,7 @@ public partial class IslandWindow : Window
         };
         Deactivated+=(_,_)=>{if(CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();};
         CompactAudio.IsVisibleChanged += (_,_) => { if (IsLoaded) SyncNotificationBanner(); };
-        GraphiteDeck.DrawerChanged += () => { if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
+        GraphiteDeck.DrawerChanged += () => { AccessoryLane.Visibility=GraphiteDeck.ReplacesAccessories ? Visibility.Collapsed : Visibility.Visible; if (_viewModel.IsExpanded && IsLoaded) ApplyLayout(animate:true); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
         {
@@ -780,6 +780,11 @@ public partial class IslandWindow : Window
     {
         var size = GlassShell.VisibleSize;
         var inline = _viewModel.ShowNotification && _viewModel.IsCompact && size.Width <= 480;
+        // The inline banner owns the compact hit target until it retracts.
+        var ownsSurface = inline && NotifBanner.Visibility == Visibility.Visible;
+        GlassShell.IsHitTestVisible = !ownsSurface;
+        ActivityGroup.IsHitTestVisible = !ownsSurface;
+        ActivityGroup.Opacity = ownsSurface ? 0 : 1;
         NotifBanner.CompactOrigin = inline ? new System.Windows.Size(size.Width, size.Height) : null;
         NotificationAnchor.Y = GlassShell.Margin.Top + (inline ? 0 : size.Height + 12d);
         NotifCard.MinHeight = inline ? Math.Max(58, size.Height) : 0;
@@ -812,6 +817,7 @@ public partial class IslandWindow : Window
             NotifBanner.RevealProgress = 0d;
         }
         NotifBanner.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        PositionNotificationBanner();
         if (visibilityChanged)
         {
             PositionShellAlerts();
@@ -867,7 +873,7 @@ public partial class IslandWindow : Window
         var statsSpace = _viewModel.IsStatsStyle ? StatsDashboardExtraHeight : 0d;
         var qSpace = _viewModel.ShowQSurface ? QSurfaceExtraHeight : 0d;
         // AirPods and widgets now share one 64-DIP accessory lane.
-        var accessorySpace = (_viewModel.ShowGraphiteAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? GraphiteDeck.Drawer.Height+14 : 0d);
+        var accessorySpace = (_viewModel.ShowGraphiteAccessories && !GraphiteDeck.ReplacesAccessories ? 76d : 0d) + (GraphiteDeck.HasDrawer ? GraphiteDeck.Drawer.Height+14 : 0d);
         // Compact dimensions are user-controlled and deliberately independent from the expanded
         // canvas.  Previously this method ignored IslandWidth/IslandHeight and used a preset for
         // both states, so adjusting the mini island could distort the expanded layout.
@@ -876,7 +882,7 @@ public partial class IslandWindow : Window
         if (_viewModel.ShowPrivacyInUse && _viewModel.InlineSensors) compactWidth=Math.Max(compactWidth,232);
         if (GameLevel.Visibility == Visibility.Visible)
         {
-            compactWidth = Math.Min(available.Width - 16, Math.Max(280,compactWidth));
+            compactWidth = Math.Min(available.Width - 16, Math.Max(304,compactWidth));
             compactHeight = Math.Max(44,compactHeight);
         }
         else if (ClockOnly && !PlacementEditor.IsVisible && !_edgeWatch.IsEnabled && !_settingsWindowOpen)
@@ -898,6 +904,7 @@ public partial class IslandWindow : Window
             IslandSize.Large => (1040d, 280d + quoteSpace + timerSpace + accessorySpace),
             _ => (880d, 254d + quoteSpace + timerSpace + accessorySpace)
         };
+        if (GraphiteDeck.ClockComparison) { expandedWidth = 736; expandedHeight = 312 + quoteSpace + timerSpace; }
         if (_viewModel.ShowQSurface) { expandedWidth = 1000; expandedHeight = 625; }
         if (_viewModel.QShowCompactComparison) { expandedWidth = Math.Max(expandedWidth, 1100); expandedHeight = Math.Max(expandedHeight, 700); }
         // The transparent HWND must be at least as tall as the pill, otherwise WPF clips
@@ -1131,7 +1138,8 @@ public partial class IslandWindow : Window
         var qHeight = q ? expandedHeight : double.NaN;
         var side = q && expandedWidth>=760 && _viewModel.Media.HasSession && _viewModel.ShowMedia;
         QPlayer.Visibility=side?Visibility.Visible:Visibility.Collapsed;
-        QPlayer.Width=expandedWidth>=940 ? 194 : 150;
+        QPlayer.Width=Math.Max(1,Math.Min(expandedWidth*.40,expandedWidth-524));
+        AssistantAlbum.Width=AssistantAlbum.Height=Math.Clamp(expandedHeight-245,48,194);
         QShell.Margin=new Thickness(side?QPlayer.Width+14:0,0,0,0);
         if (q) FitAssistantComposer(expandedWidth-QShell.Margin.Left, expandedHeight);
         QContent.Height = qHeight;
@@ -1150,7 +1158,8 @@ public partial class IslandWindow : Window
     {
         var narrow = width < 825;
         var shortPanel = height < 500;
-        QProviderSelector.Width = width < 605 ? 86 : 105;
+        QProviderSelector.Width = 108;
+        UseScreenCheckBox.Content=width<610 ? "Screen" : "Use screen";
         QModelSelector.Width = narrow ? 125 : 184;
         QEffortSelector.Width = narrow ? 76 : 100;
         QVoiceLabel.Visibility = QVoiceSeparator.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;

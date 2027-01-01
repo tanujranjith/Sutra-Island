@@ -93,10 +93,31 @@ public partial class CommandPaletteWindow
         HomeRows.Children.Clear();
         HomeScroll.ScrollToTop();
         var answer = _viewModel.SelectedSuggestion?.IsCalculation==true && !_viewModel.HasPanel;
-        var history = (home && !_editingPins || answer && _viewModel.Suggestions.Count==1) && _answers.Count>0;
-        HomeScroll.Visibility=home || _appsMode || history ? Visibility.Visible : Visibility.Collapsed;
+        var single=answer && _viewModel.Suggestions.Count==1;
+        var arithmetic=single && !query.Contains('=') && query.Any(c=>"+-*/^×÷%".Contains(c));
+        var history = (home && !_editingPins || arithmetic) && _answers.Count>0;
+        PaletteKeys.Visibility=PaletteLine.Visibility=single || !_viewModel.ShowPaletteFooter ? Visibility.Collapsed : Visibility.Visible;
+        NavigationHint.Visibility=single ? Visibility.Collapsed : Visibility.Visible;
+        HomeScroll.Visibility=home || _appsMode || history || arithmetic ? Visibility.Visible : Visibility.Collapsed;
         SuggestionHost.Visibility=home || _appsMode || answer && _viewModel.Suggestions.Count==1 ? Visibility.Collapsed : Visibility.Visible;
         ShowAnswer();
+        if (arithmetic)
+        {
+            InlineAnswer.Visibility=Visibility.Collapsed;
+            var result=Tile("Copy result",()=>_=ExecuteAsync());
+            var details=new DockPanel();
+            var action=new TextBlock {Text="Copy", FontSize=14, VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(12,0,8,0)};
+            DockPanel.SetDock(action,Dock.Right);
+            details.Children.Add(action);
+            details.Children.Add(new TextBlock {Text=_viewModel.SelectedSuggestion!.CalculationValue,FontWeight=FontWeights.SemiBold,
+                Margin=new Thickness(8,0,0,0),TextTrimming=TextTrimming.CharacterEllipsis});
+            result.Content=details;
+            result.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+            result.Background=new SolidColorBrush(System.Windows.Media.Color.FromRgb(41,31,63));
+            result.MinHeight=52;
+            result.FontSize=19;
+            HomeRows.Children.Add(result);
+        }
         if (_appsMode) { _=LoadAppsAsync(query[4..].Trim(),generation); return; }
         if (home)
         {
@@ -151,12 +172,18 @@ public partial class CommandPaletteWindow
                 Header(_swapPin==null?"Available commands":"Replace with");
                 var options=new WrapPanel();
                 foreach(var cmd in CommandCatalog.All.Where(c=>!Pins.Contains(c.Id.ToString())))
-                    options.Children.Add(Tile(cmd.Name,()=>{
+                {
+                    var option=Tile(cmd.Name,()=>{
                         var slot=_swapPin==null?-1:Pins.IndexOf(_swapPin);
                         if(slot<0) Pins.Add(cmd.Id.ToString());
                         else Pins[slot]=cmd.Id.ToString();
                         RefreshPins();
-                    }));
+                    });
+                    option.Width=Width>560?180:124;
+                    option.MinHeight=43;
+                    option.HorizontalContentAlignment=HorizontalAlignment.Left;
+                    options.Children.Add(option);
+                }
                 HomeRows.Children.Add(options);
                 return;
             }
@@ -257,6 +284,11 @@ public partial class CommandPaletteWindow
         _pendingAnswer=null;
         RefreshHome();
         InlineAnswer.Content="✓   Copied   "+value;
+        if(InlineAnswer.Visibility==Visibility.Collapsed && HomeRows.Children.Count>0 && HomeRows.Children[0] is Button receipt)
+        {
+            receipt.Background=new SolidColorBrush(System.Windows.Media.Color.FromRgb(24,73,54));
+            receipt.Content=new TextBlock {Text="✓   Copied   "+value,Foreground=Brushes.PaleGreen,TextTrimming=TextTrimming.CharacterEllipsis};
+        }
     }
     private void AddAnswer(string expression,string value)
     {

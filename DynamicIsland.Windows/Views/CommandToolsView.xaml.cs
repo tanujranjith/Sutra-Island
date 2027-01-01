@@ -42,7 +42,8 @@ public partial class CommandToolsView : UserControl
 
     private void ClipboardList_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (!(bool)e.NewValue && ClipPreviewPane != null)
+        if ((bool)e.NewValue) ShowClipPreview();
+        else if (ClipPreviewPane != null)
             ClipPreviewPane.Visibility = Visibility.Collapsed;
     }
 
@@ -52,7 +53,7 @@ public partial class CommandToolsView : UserControl
         ClipTextScroll.ScrollToTop();
         if (ClipboardList.SelectedItem == null)
             ClipPreviewPane.Visibility = Visibility.Collapsed;
-        else if (ClipboardList.IsKeyboardFocusWithin || !string.IsNullOrWhiteSpace(ClipboardSearchBox.Text))
+        else
             ShowClipPreview();
     }
 

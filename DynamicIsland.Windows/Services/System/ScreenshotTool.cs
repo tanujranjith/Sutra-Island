@@ -581,7 +581,8 @@ internal sealed class ScreenshotPreview : Window
         {
             var button=Button(title,action);
             button.IsEnabled=false;
-            button.Padding=new Thickness(2,7,2,7);
+            button.Padding=new Thickness(2,4,2,4);
+            button.BorderThickness=new Thickness(0);
             button.Margin=new Thickness(2);
             if(title=="Copy") button.Tag="primary";
             if(title=="Blur") _blurButton=button;
@@ -593,7 +594,7 @@ internal sealed class ScreenshotPreview : Window
             };
             var face=new StackPanel();
             face.Children.Add(new TextBlock{Text=glyph,FontFamily=new FontFamily("Segoe Fluent Icons"),
-                FontSize=16,TextAlignment=TextAlignment.Center,Margin=new Thickness(0,0,0,5)});
+                FontSize=17,TextAlignment=TextAlignment.Center,Margin=new Thickness(0,0,0,2)});
             face.Children.Add(new TextBlock{Text=title=="Save PNG"?"Save":title,
                 TextAlignment=TextAlignment.Center,FontSize=11});
             button.Content=face;

@@ -63,6 +63,11 @@ internal static partial class UpgradeVerification
         check(host.RevealProgress == 1 && !host.HasConnection && host.IsHitTestVisible && card.Opacity == 1,
             "Notification motion: final card releases the connection and enables controls");
         var root = (UIElement)window.Content;
+        var title = (FrameworkElement)window.FindName("NotifTitleText");
+        var location = title.TranslatePoint(new System.Windows.Point(title.ActualWidth / 2, title.ActualHeight / 2), root);
+        var hit = root.InputHitTest(location) as DependencyObject;
+        check(hit != null && (hit == card || card.IsAncestorOf(hit)) && !shell.IsHitTestVisible,
+            "The composed window routes the visible title to the banner above playback");
         var notificationTop = host.TranslatePoint(new System.Windows.Point(), root).Y;
         var islandTop = shell.TranslatePoint(new System.Windows.Point(), root).Y;
         check(Math.Abs(notificationTop - islandTop) < 0.1
@@ -75,6 +80,7 @@ internal static partial class UpgradeVerification
             host.RevealProgress = progress; Capture(name);
         }
         vm.DismissCurrentNotificationCommand.Execute(null);
+        check(shell.IsHitTestVisible, "Dismissing the notification restores playback input");
         Deliver(1002); await Task.Delay(60);
         vm.DismissCurrentNotificationCommand.Execute(null);
         check(host.Visibility == Visibility.Collapsed && !host.HasAnimatedProperties,

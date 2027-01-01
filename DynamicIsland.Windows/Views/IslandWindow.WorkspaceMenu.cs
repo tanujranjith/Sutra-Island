@@ -244,7 +244,7 @@ public partial class IslandWindow
         WorkspacePanelHost.Visibility = WorkspacePanel.Visibility = Visibility.Visible;
         WorkspacePanel.Open(this, _workspaceTab);
         RefreshWorkspaceMenuLayout();
-        RevealWorkspacePage(WorkspacePanel);
+        if (!_joinedTray) RevealWorkspacePage(WorkspacePanel);
     }
 
     private async void WorkspaceNoteSaved(object? sender, EventArgs e)
@@ -371,7 +371,7 @@ public partial class IslandWindow
         ref double width, ref double height)
     {
         var trayVisible = _workspaceTab == WorkspaceTab.Tray && (!WorkspaceChoosing || _actionItem != null);
-        width = WindowSizingPolicy.BoundedDimension(trayVisible ? 620 : 480, available.Width);
+        width = WindowSizingPolicy.BoundedDimension(trayVisible || (!WorkspaceChoosing && _workspaceTab==WorkspaceTab.Capture) ? 620 : 480, available.Width);
         CompactLane.Height = header - 2;
         CompactLane.VerticalAlignment = VerticalAlignment.Top;
         WorkspaceBubbles.Margin = new Thickness(0, GlassShell.Margin.Top + header - 1, 0, 0);

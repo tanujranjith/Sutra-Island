@@ -603,13 +603,22 @@
             <views:WorkspaceBubble x:Name="WorkspaceCaptureBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Quick Capture" Tag="&#xE70F;"/>
         </UniformGrid>
         <Grid x:Name="PlacementEditor" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8,0,0" Panel.ZIndex="199">
-            <Border Background="#F4000000" CornerRadius="30" BorderThickness="1" BorderBrush="#839ECC" MouseLeftButtonDown="DragGrip_MouseLeftButtonDown" Cursor="SizeAll" ToolTip="Drag to move">
+            <Grid.Resources>
+                <Style TargetType="Thumb">
+                    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
+                        <Border Background="Transparent" Padding="2,1"><Border CornerRadius="3" Background="#9FD9FA"/></Border>
+                    </ControlTemplate></Setter.Value></Setter>
+                </Style>
+            </Grid.Resources>
+            <Border Background="Transparent" CornerRadius="30" BorderThickness="1" BorderBrush="#839ECC" MouseLeftButtonDown="DragGrip_MouseLeftButtonDown" Cursor="SizeAll" ToolTip="Drag to move"/>
+            <Border Width="260" Height="42" VerticalAlignment="Top" Background="Black" CornerRadius="21">
+                <Border.RenderTransform><TranslateTransform Y="{Binding ActualHeight,ElementName=PlacementEditor}"/></Border.RenderTransform>
                 <Viewbox StretchDirection="DownOnly" Margin="15,3">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7C2;" Foreground="#A2C7FF" FontFamily="Segoe Fluent Icons" Margin="5" VerticalAlignment="Center"/>
                         <TextBlock x:Name="PlacementSize" Foreground="White" VerticalAlignment="Center" Margin="5"/>
-                        <Button x:Name="PlacementLock" Padding="7,2" Background="Black" Foreground="White" Click="TogglePlacementLock"/>
-                        <Button Content="Done" Padding="8,2" Background="Black" Foreground="White" Click="PlacementDone"/>
+                        <Button x:Name="PlacementLock" Style="{StaticResource ShelfButton}" Padding="7,2" Background="Black" Foreground="White" Click="TogglePlacementLock"/>
+                        <Button Content="Done" Style="{StaticResource ShelfButton}" Padding="8,2" Background="#A2C7FF" Foreground="Black" Click="PlacementDone"/>
                     </StackPanel>
                 </Viewbox>
             </Border>
@@ -764,7 +773,7 @@
                     </Border>
                     <StackPanel x:Name="CompactStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowCompactStatusContent, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Visibility="{Binding InlineSensors, Converter={StaticResource BoolToVisibility}}" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock x:Name="RecordingSensor" Focusable="True" Padding="4,7" Text="●" FontSize="14" Foreground="#FF525A" AutomationProperties.Name="OBS Studio recording" ToolTip="Recording · OBS Studio" Visibility="{Binding ShowRecording, Converter={StaticResource BoolToVisibility}}"/>
+                            <TextBlock x:Name="RecordingSensor" Focusable="True" Padding="4,7" Text="● REC" FontWeight="SemiBold" FontSize="11" Foreground="#FF525A" AutomationProperties.Name="OBS Studio recording" ToolTip="Recording · OBS Studio" Visibility="{Binding ShowRecording, Converter={StaticResource BoolToVisibility}}"/>
                             <TextBlock x:Name="CameraSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE714;" Foreground="#30D158" AutomationProperties.Name="{Binding CameraDetail}" ToolTip="{Binding CameraDetail}" Visibility="{Binding ShowCameraInUse, Converter={StaticResource BoolToVisibility}}"/>
                             <TextBlock x:Name="MicSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE720;" Foreground="#FF9F0A" AutomationProperties.Name="{Binding MicDetail}" ToolTip="{Binding MicDetail}" Visibility="{Binding ShowMicInUse, Converter={StaticResource BoolToVisibility}}"/>
                         </StackPanel>
@@ -1354,10 +1363,12 @@
 
                 <!-- Sutra chat: selected conversation-canvas layout, retaining the animated mascot. -->
                 <Grid x:Name="QContent" Grid.Row="0" Grid.Column="0" Grid.RowSpan="7" Grid.ColumnSpan="3" Panel.ZIndex="90" Margin="0" Background="Transparent" ClipToBounds="False" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
-                    <Border x:Name="QPlayer" Width="194" HorizontalAlignment="Left" Background="{Binding IslandCardBrush}" CornerRadius="22" Padding="14" Visibility="Collapsed">
+                    <Border x:Name="QPlayer" Width="354" HorizontalAlignment="Left" Background="{Binding IslandCardBrush}" CornerRadius="24" Padding="22" Visibility="Collapsed">
                         <StackPanel VerticalAlignment="Center">
-                            <Image Source="{Binding Artwork}" Height="150" Stretch="Uniform" Margin="0,0,0,16"/>
-                            <TextBlock Text="{Binding MediaTitle}" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}" FontSize="16" FontWeight="SemiBold"/>
+                            <Border x:Name="AssistantAlbum" Height="160" Margin="0,0,0,16" CornerRadius="18" HorizontalAlignment="Left" Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}">
+                              <Border.Background><ImageBrush ImageSource="{Binding Artwork}" Stretch="UniformToFill"/></Border.Background>
+                            </Border>
+                            <TextBlock Text="{Binding MediaTitle}" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}" FontSize="23" FontWeight="SemiBold"/>
                             <TextBlock Text="{Binding MediaArtist}" TextTrimming="CharacterEllipsis" Foreground="{Binding SecondaryTextBrush}" Margin="0,4,0,16"/>
                             <ProgressBar Height="3" Value="{Binding MediaProgress, Mode=OneWay}" Maximum="100"/>
                             <DockPanel Margin="4,10,4,0" Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVisibility}}">
@@ -1458,7 +1469,7 @@
                                         </Grid>
                                         <Border Grid.Row="0" BorderBrush="{DynamicResource QBorder}" BorderThickness="0,0,0,1" Margin="0,0,6,0"/>
                                         <Grid Grid.Row="1" Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <WrapPanel VerticalAlignment="Center" Margin="-8,0,8,0">
+                                            <Viewbox VerticalAlignment="Center" HorizontalAlignment="Left" StretchDirection="DownOnly" Margin="-8,0,8,0"><StackPanel Orientation="Horizontal">
                                                 <ComboBox x:Name="QProviderSelector" Width="105" Height="34" Style="{StaticResource QCanvasSelector}" ItemsSource="{Binding QProviderOptions}" SelectedValuePath="Id" DisplayMemberPath="Name" Tag="{Binding QCompactProviderLabel}" SelectedValue="{Binding QSelectedProvider, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding QCanChangeProvider}" ToolTip="{Binding QSelectedProviderLabel}" AutomationProperties.Name="Sutra Assistant provider"/>
                                                 <Border Width="1" Height="20" Background="{DynamicResource QBorder}" Margin="4,0,12,0"/>
                                                 <ComboBox x:Name="QModelSelector" Width="184" Height="34" IsEditable="True" IsTextSearchEnabled="False" Text="{Binding QSelectedModel, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Style="{StaticResource QCanvasSelector}" ItemsSource="{Binding QModelOptions}" SelectedItem="{Binding QSelectedModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding QCanChangeProvider}" AutomationProperties.Name="Sutra Assistant model">
@@ -1474,7 +1485,7 @@
                                                 <ComboBox x:Name="QEffortSelector" Width="100" Height="34" Style="{StaticResource QCanvasSelector}" ItemsSource="{Binding QReasoningEffortOptions}" SelectedItem="{Binding QReasoningEffort, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding QReasoningEffortLabel}" IsEnabled="{Binding QCanChangeProvider}" ToolTip="Reasoning effort" AutomationProperties.Name="Reasoning effort"/>
                                                 <Border x:Name="QVoiceSeparator" Width="1" Height="20" Background="{DynamicResource QBorder}" Margin="8,0,12,0"/>
                                                 <Button x:Name="QVoiceModeButton" Click="QMic_Click" Style="{StaticResource QCanvasResponseButton}" Height="34" IsEnabled="{Binding QSpeechAvailable}" ToolTip="Ask with your voice" AutomationProperties.Name="Ask with your voice"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE720;" FontFamily="Segoe Fluent Icons" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock x:Name="QVoiceLabel" Text="Voice mode"/></StackPanel></Button>
-                                            </WrapPanel>
+                                            </StackPanel></Viewbox>
                                             <CheckBox x:Name="UseScreenCheckBox" Grid.Column="1" Style="{StaticResource QScreenToggle}" Content="Use screen" IsChecked="{Binding QUseScreenNext, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" ToolTip="Include screen context for the next question. Ask uses all displays by default. Change this in Sutra Assistant settings under Models." AutomationProperties.Name="Use screen"/>
                                             <Grid Grid.Column="2" Width="42" Height="42" VerticalAlignment="Center">
                                                 <Button x:Name="QSendButton" Content="&#xE74A;" FontFamily="Segoe Fluent Icons" Click="QSend_Click" Style="{StaticResource QCanvasSendButton}" ToolTip="Send question" AutomationProperties.Name="Send question"/>
@@ -1694,6 +1705,11 @@
                         </StackPanel>
                         <Grid x:Name="FlowListening">
                             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <DockPanel x:Name="FlowPlayback" VerticalAlignment="Top" Margin="20,10,20,0" Height="32" Visibility="Collapsed">
+                                <Image DockPanel.Dock="Left" Source="{Binding Artwork}" Stretch="UniformToFill" Width="32" Margin="0,0,10,0" Visibility="{Binding HasArtwork,Converter={StaticResource BoolToVisibility}}"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding MediaElapsedText}" VerticalAlignment="Center" Foreground="#B6B6C0"/>
+                                <TextBlock Text="{Binding MediaTitle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                            </DockPanel>
                             <Grid x:Name="FlowStrip">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
@@ -2212,8 +2228,8 @@
                     <Border x:Name="WatchDial" DockPanel.Dock="Left" CornerRadius="20" Height="36" Width="36" Margin="0,0,10,0"/>
                     <TextBlock x:Name="ActivityTime" VerticalAlignment="Center" FontSize="23" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                 </DockPanel>
-                <TextBlock x:Name="ActivityCaption" Margin="2,5,0,2" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="#9FDBFF"/>
-                <UniformGrid x:Name="FocusTimeline" Rows="1" Height="9" Margin="0,5"/>
+                <TextBlock x:Name="ActivityCaption" Margin="2,7,0,2" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="#9FDBFF"/>
+                <UniformGrid x:Name="FocusTimeline" Rows="1" Height="15" Margin="0,5"/>
                 <DockPanel x:Name="FocusBreak" Margin="0,2,0,0">
                   <TextBlock Text="Now" Foreground="#CBB6FF"/>
                   <TextBlock x:Name="BreakLabel" HorizontalAlignment="Right" Foreground="#7BE4BC"/>
@@ -2269,7 +2285,7 @@
             </StackPanel>
         </Canvas>
         <!-- Notifications retain their real system behaviour, but use the same quiet black material. -->
-        <views:NotificationMorphHost x:Name="NotifBanner" VerticalAlignment="Top" HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
+        <views:NotificationMorphHost x:Name="NotifBanner" Panel.ZIndex="28" VerticalAlignment="Top" HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
             <views:NotificationMorphHost.RenderTransform>
                 <TranslateTransform x:Name="NotificationAnchor" />
             </views:NotificationMorphHost.RenderTransform>

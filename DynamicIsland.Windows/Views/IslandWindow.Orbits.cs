@@ -34,10 +34,30 @@ public partial class IslandWindow
     private bool _joinedTray;
     private bool _returningTray;
     private double ActivityWidth => _orbit==TrayOrb ? 620 : _orbit==UpdateBubble ? 354 :
-        _orbit==InboxBubble ? 390 : Math.Max(412,GlassShell.VisibleSize.Width+56);
+        _orbit==InboxBubble ? 390 : Math.Max(_orbit==StopwatchOrb ? 460 : 412,GlassShell.VisibleSize.Width+56);
 
     private void AttachService(Button source)
     {
+        if(source==TrayOrb)
+        {
+            // Use the real tray during the join. Hand it back before the interactive page opens.
+            var parent=(Grid)WorkspacePanel.Parent;
+            _trayHome=parent;
+            parent.Children.Remove(WorkspacePanel);
+            WorkspacePanel.Visibility=Visibility.Visible;
+            WorkspacePanel.IsHitTestVisible=false;
+            WorkspacePanel.Open(this, WorkspaceTab.Tray);
+            var tray=new DockPanel { Margin=new Thickness(8,0,8,8) };
+            var header=new TextBlock {Text=_viewModel.CompactMediaTitle, FontSize=15,
+                FontWeight=FontWeights.SemiBold, Margin=new Thickness(20,10,20,6),
+                TextTrimming=TextTrimming.CharacterEllipsis};
+            DockPanel.SetDock(header,Dock.Top);
+            tray.Children.Add(header);
+            tray.Children.Add(WorkspacePanel);
+            JoinedService.Child=tray;
+            JoinedService.Visibility=Visibility.Visible;
+            return;
+        }
         if(source==InboxBubble)
         {
             NotificationHistoryPopup.Child=null;
@@ -64,12 +84,23 @@ public partial class IslandWindow
         _activityHeight=JoinedService.DesiredSize.Height;
     }
 
+    private Grid? _trayHome;
     private void ReleaseService()
     {
         var child=JoinedService.Child;
+        JoinedService.Clip=null;
         JoinedService.Child=null;
         JoinedService.Visibility=Visibility.Collapsed;
-        if(child==InboxCard)
+        if(child is DockPanel tray && _trayHome!=null)
+        {
+            tray.Children.Remove(WorkspacePanel);
+            WorkspacePanel.ClosePanel();
+            WorkspacePanel.IsHitTestVisible=true;
+            WorkspacePanel.Visibility=Visibility.Collapsed;
+            _trayHome.Children.Insert(0,WorkspacePanel);
+            _trayHome=null;
+        }
+        else if(child==InboxCard)
         {
             InboxCard.MaxHeight=double.PositiveInfinity;
             NotificationHistoryPopup.Child=InboxCard;
@@ -89,7 +120,9 @@ public partial class IslandWindow
         _leaveDelay.Tick += (_,_) =>
         {
             _leaveDelay.Stop();
-            if (!_latched && _orbit != null && !TimerPeek.IsMouseOver && !_orbit.IsMouseOver) MoveTimerPeek(false);
+            if (!_latched && !TimerPeek.IsMouseOver &&
+                (_orbit != null ? !_orbit.IsMouseOver : _peekId != null && !CompactTimerOrb.IsMouseOver))
+                MoveTimerPeek(false);
         };
         _timerViewModel.PropertyChanged += (_,e)=>
         {
@@ -135,7 +168,10 @@ public partial class IslandWindow
         if (!IsLoaded || _viewModel.IsExpanded || _viewModel.HasUrgentAlert || _hiddenForCapture ||
             WorkspaceMenuOpen || _timerPanelOpen || _flowOverlayActive || !source.IsVisible) return;
         HideTimerPeek();
-        if(source==TrayOrb) complete=()=>_joinedTray=OpenWorkspaceMenu(false,WorkspaceTab.Tray);
+        if(source==TrayOrb) complete=()=>{
+            _joinedTray=true;
+            if(!OpenWorkspaceMenu(false,WorkspaceTab.Tray)) _joinedTray=false;
+        };
         _afterJoin=complete;
         _orbit=source;
         _latched=pinned;
@@ -155,18 +191,20 @@ public partial class IslandWindow
         _idleTimer.Stop();_collapseTimer.Stop();SetDimmed(false);
         PeekDial.Visibility=PeekControls.Visibility=Visibility.Collapsed;
         OrbitBadge.Visibility=TimerPeek.Visibility=Visibility.Visible;
-        _activityHeight=source==FocusOrb ? 202 : 180;
+        _activityHeight=source==FocusOrb ? 212 : source==MeetingOrb ? 146 : 164;
         if(source==TrayOrb)_activityHeight=Metrics().cH+281;
         AttachService(source);
         ActivityBody.Visibility=complete==null ? Visibility.Visible : Visibility.Collapsed;
         ActivityPrimary.Visibility=Visibility.Visible;
         ActivitySecondary.Visibility=source==StopwatchOrb ? Visibility.Visible : Visibility.Collapsed;
         ActivityCaption.Foreground=Brushes.LightSkyBlue;
-        ActivityTime.FontSize=source==StopwatchOrb ? 27 : 20;
+        ActivityTime.FontSize=source==StopwatchOrb ? 35 : source==FocusOrb ? 43 : 21;
         _batch.Clear();
         WatchDial.Visibility=source==StopwatchOrb?Visibility.Visible:Visibility.Collapsed;
         WatchDial.Background=OrbitBadge.Background;
         ActivitySecondary.Background=Brushes.DarkSlateGray;
+        ActivityPrimary.Background=source==StopwatchOrb ? Brushes.PeachPuff : source==MeetingOrb ? Brushes.LightSkyBlue : Brushes.DimGray;
+        ActivityPrimary.Foreground=source==StopwatchOrb || source==MeetingOrb ? Brushes.Black : Brushes.White;
         FocusBreak.Visibility=FocusTimeline.Visibility=source==FocusOrb ? Visibility.Visible : Visibility.Collapsed;
         TransferScroll.Visibility=source==TransferOrb ? Visibility.Visible : Visibility.Collapsed;
         if (source==FocusOrb && FocusTimeline.Children.Count==0)
@@ -206,6 +244,7 @@ public partial class IslandWindow
         }
         else if (_orbit==UpdateBubble)
         {
+            SyncInbox();
             RepositionUpdateProgressCard();
         }
         else if (_afterJoin is { } next)
@@ -292,7 +331,7 @@ public partial class IslandWindow
                 foreach(var file in _batch)
                 {
                     var row=new DockPanel{Tag=file,Margin=new Thickness(0,3,0,3)};
-                    var button=new Button{Style=(Style)FindResource("ShelfButton")};
+                    var button=new Button{Style=(Style)FindResource("ShelfButton"),Width=34,Height=34,FontFamily=new System.Windows.Media.FontFamily("Segoe Fluent Icons")};
                     button.Click+=(_,_)=>{
                         if(file.IsBusy) file.Cancellation.Cancel();
                         else if(file.CanOpenFolder) try { Process.Start(new ProcessStartInfo(file.Folder){UseShellExecute=true}); }
@@ -302,6 +341,10 @@ public partial class IslandWindow
                     var content=new StackPanel{Margin=new Thickness(0,0,10,0)};
                     content.Children.Add(new TextBlock{TextTrimming=TextTrimming.CharacterEllipsis});
                     content.Children.Add(new System.Windows.Controls.ProgressBar {Maximum=100,Height=4,Margin=new Thickness(0,5,0,0),Foreground=Brushes.DeepSkyBlue});
+                    var ring=new System.Windows.Shapes.Ellipse {Width=26,Height=26,StrokeThickness=3,Margin=new Thickness(0,0,12,0),
+                        RenderTransformOrigin=new System.Windows.Point(.5,.5),RenderTransform=new RotateTransform(-90)};
+                    DockPanel.SetDock(ring,Dock.Left);
+                    row.Children.Add(ring);
                     row.Children.Add(content);
                     TransferRows.Children.Add(row);
                 }
@@ -314,13 +357,18 @@ public partial class IslandWindow
             {
                 var file=(WorkspaceTransfer)row.Tag;
                 var action=(Button)row.Children[0];
-                action.Content=file.IsBusy?"Cancel":"Folder";
+                action.Content=file.IsBusy?"\uE711":"\uE8B7";
+                action.ToolTip=file.IsBusy?"Cancel transfer":"Open folder";
+                System.Windows.Automation.AutomationProperties.SetName(action,(string)action.ToolTip+" "+file.Name);
                 action.Visibility=file.IsBusy||file.CanOpenFolder ? Visibility.Visible:Visibility.Collapsed;
-                var content=(StackPanel)row.Children[1];
+                var ring=(System.Windows.Shapes.Ellipse)row.Children[1];
+                var content=(StackPanel)row.Children[2];
                 var bar=(System.Windows.Controls.ProgressBar)content.Children[1];
                 bar.IsIndeterminate=file.IsBusy && file.IsIndeterminate;
                 bar.Value=file.CanOpenFolder?100:file.Percent;
                 bar.Foreground=file.IsBusy?Brushes.DeepSkyBlue:file.CanOpenFolder?Brushes.MediumSpringGreen:Brushes.Orange;
+                ring.Stroke=bar.Foreground;
+                ring.StrokeDashArray=new DoubleCollection {Math.Max(.3,Math.PI*23*bar.Value/300),30};
                 ((TextBlock)content.Children[0]).Text=$"{file.Status}  ·  {file.Name}";
             }
             if (count==0)

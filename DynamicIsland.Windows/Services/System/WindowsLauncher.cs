@@ -8,6 +8,16 @@ namespace DynamicIsland.Windows.Services;
 /// Shell COM work stays on a background STA, away from the WPF dispatcher.</summary>
 public sealed partial class WindowsLauncher : IWindowsLauncher
 {
+    // If the AppsFolder provider is unavailable, keep a small set of installed
+    // Windows utilities usable. Never pass user text to Process.Start.
+    private static readonly Dictionary<string,(string Name,string Path)> Utilities = new()
+    {
+        ["@notepad"]=("Notepad",Path.Combine(Environment.SystemDirectory,"notepad.exe")),
+        ["@calculator"]=("Calculator",Path.Combine(Environment.SystemDirectory,"calc.exe")),
+        ["@paint"]=("Paint",Path.Combine(Environment.SystemDirectory,"mspaint.exe")),
+        ["@file-explorer"]=("File Explorer",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"))
+    };
+
     private const string AppsFolder = "shell:AppsFolder";
     private readonly SemaphoreSlim _gate = new(1, 1);
     private WindowsAppEntry[] _apps = [];
@@ -38,9 +48,9 @@ public sealed partial class WindowsLauncher : IWindowsLauncher
             if (!(await GetAppsAsync()).Contains(app)) return new(false, "Refresh the list and try again.");
             await RunStaAsync(() =>
             {
-                if (app.Id == "@file-explorer")
+                if (Utilities.TryGetValue(app.Id,out var utility))
                 {
-                    Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")) { UseShellExecute = true });
+                    Process.Start(new ProcessStartInfo(utility.Path) { UseShellExecute = true });
                     return true;
                 }
                 object? shell = null, folder = null, item = null;
@@ -120,6 +130,15 @@ public sealed partial class WindowsLauncher : IWindowsLauncher
                     }
                     if (!apps.Any(app => WindowsLaunchCatalog.Normalize(app.Name) == "fileexplorer")) apps.Add(new("File Explorer", "@file-explorer"));
                     return apps.DistinctBy(app => app.Id, StringComparer.OrdinalIgnoreCase).OrderBy(app => app.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+                }
+                catch (Exception error) when (error is COMException or InvalidOperationException or
+                    Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or ArgumentNullException)
+                {
+                    if(_apps.Length>0)return _apps;
+                    var fallback=Utilities.Where(p=>File.Exists(p.Value.Path))
+                        .Select(p=>new WindowsAppEntry(p.Value.Name,p.Key)).ToArray();
+                    if(fallback.Length==0)throw;
+                    return fallback;
                 }
                 finally { Release(items); Release(folder); Release(shell); }
             });

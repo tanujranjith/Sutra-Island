@@ -172,7 +172,7 @@ public partial class IslandWindow
         {
             QuoteShelf.Visibility = Visibility.Visible;
             QuoteShelf.IsHitTestVisible = true;
-            _quoteShelfWidth = compact ? WindowSizingPolicy.BoundedDimension(Math.Max(272, baseWidth), available.Width)
+            _quoteShelfWidth = compact ? WindowSizingPolicy.BoundedDimension(Math.Max(_quoteFull ? 498 : 412, baseWidth), available.Width)
                 : Metrics(available).eW;
             var budget = compact ? available.Height - baseHeight - 28 : (available.Height - 76) * .47;
             _quoteShelfHeight = MeasureQuoteShelf(_quoteShelfWidth, budget, text);

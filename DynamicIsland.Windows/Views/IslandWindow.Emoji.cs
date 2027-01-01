@@ -22,7 +22,7 @@ public partial class IslandWindow
     bool _insertingEmoji;
     bool EmojiOpen { get; set; }
     int _emojiGeneration;
-    Size? OverlaySize => _flowSize ?? (EmojiOpen ? new Size(510, 466) : null);
+    Size? OverlaySize => _flowSize ?? (EmojiOpen ? new Size(574, 342) : null);
 
     internal async void ToggleEmoji()
     {

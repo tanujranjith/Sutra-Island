@@ -15,7 +15,7 @@ public sealed partial class CommandPaletteViewModel
     public bool IsVolumePanel => _panel == PalettePanel.Volume;
     public bool IsSeekPanel => _panel == PalettePanel.Seek;
     public bool IsCompactPanel => IsVolumePanel || IsSeekPanel || IsToolPanel;
-    public double PreferredPanelWidth => IsClipboardPanel || IsNotificationsPanel || IsConvertPanel || IsAudioOutputPanel ? 520 : IsCompactPanel ? 440 : 640;
+    public double PreferredPanelWidth => IsClipboardPanel ? 684 : IsNotificationsPanel || IsConvertPanel || IsAudioOutputPanel ? 520 : IsCompactPanel ? 440 : 640;
     public bool IsTimerPanel => _panel == PalettePanel.Timer;
     public bool IsAlarmPanel => _panel == PalettePanel.Alarm;
     public bool ShowPanelHeader => HasPanel && !IsCompactPanel;
