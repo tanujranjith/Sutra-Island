@@ -1,3 +1,17 @@
+# Sutra Island v2.2.7
+
+- Notifications from the same app now share a group. Expand it to read individual messages.
+- Pause and resume individual transfers. Workspace panels wait for the selected bubble to finish moving.
+- The mixer follows the player colors. Assistant playback controls now sit above the conversation.
+- Pin commands from an icon grid. In the quick actions editor, use Ctrl + Left or Right to move a slot.
+- Paste multiple stock symbols at once. The watchlist marks stale prices when a refresh fails.
+- Try an optional nine-second local voice test in Sutra Flow to compare installed speech models.
+- Updated screenshot tools, quote reading, weather, battery, world clocks and stopwatch layouts. Previous release now targets 2.2.6.
+
+Open Settings → Advanced → Updates and select Check for updates or Check again. Download the update and restart Island when ready. Existing Windows x64 installations use DynamicIsland.exe.
+
+---
+
 # Sutra Island v2.2.6
 
 - Add and edit quotes with separate fields for the quote and optional author. Existing quotes load automatically.
