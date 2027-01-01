@@ -1480,7 +1480,8 @@
             <StackPanel>
                 <TextBlock Foreground="#96E6F9" FontSize="13" FontWeight="SemiBold" Text="{Binding ModelHint}"/>
                 <TextBlock x:Name="FlowModelHeading" FontSize="24" FontWeight="SemiBold" Text="{Binding ModelHeadline}" TextWrapping="Wrap" Margin="0,3"/>
-                <TextBlock Foreground="#E1DDF0" Text="{Binding ModelDetail}" TextWrapping="Wrap"/>
+                <TextBlock Foreground="White" Text="{Binding ModelPurpose}" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                <TextBlock Foreground="#C7C5DD" Text="{Binding ModelDetail}" TextWrapping="Wrap"/>
             </StackPanel>
         </DockPanel>
         <Border Height="1" Background="#35FFFFFF" Margin="0,16,0,12"/>
@@ -1493,17 +1494,17 @@
 <Border Style="{StaticResource InsetGroup}"><StackPanel>
     <Border Style="{StaticResource PreferenceRow}">
         <DockPanel>
-            <ComboBox DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Transcription mode" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Sizes}" SelectedItem="{Binding FlowModel}"/>
+            <ComboBox DockPanel.Dock="Right" Width="246" Margin="12,0,0,0" AutomationProperties.Name="Transcription preference" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Modes}" DisplayMemberPath="Title" SelectedValuePath="Id" SelectedValue="{Binding FlowModel, Mode=TwoWay}"/>
             <StackPanel>
-                <TextBlock Style="{StaticResource RowTitle}" Text="Transcription mode"/>
-                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Automatic uses your device and calibration. Downloads always ask first."/>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Transcription preference"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Automatic picks a model for your PC and uses your speed test when available. You choose when to download."/>
             </StackPanel>
         </DockPanel>
     </Border>
     <StackPanel Visibility="{Binding Custom, Converter={StaticResource BoolToVisibility}}">
     <Border Style="{StaticResource PreferenceRow}">
         <DockPanel>
-            <ComboBox DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Model family" Style="{StaticResource FieldCombo}" ItemsSource="{Binding CustomSizes}" SelectedItem="{Binding CustomSize}"/>
+            <ComboBox DockPanel.Dock="Right" Width="246" Margin="12,0,0,0" AutomationProperties.Name="Model family" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Families}" DisplayMemberPath="Title" SelectedValuePath="Id" SelectedValue="{Binding CustomSize, Mode=TwoWay}"/>
             <StackPanel>
                 <TextBlock Style="{StaticResource RowTitle}" Text="Model family"/>
 
@@ -1512,9 +1513,9 @@
     </Border>
     <Border Style="{StaticResource PreferenceRow}">
         <DockPanel>
-            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Compact model · Q5" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Quantized}"/>
+            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" AutomationProperties.Name="Smaller download (Q5)" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Quantized}"/>
             <StackPanel>
-                <TextBlock Style="{StaticResource RowTitle}" Text="Compact model · Q5"/>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Smaller download (Q5)"/>
                 <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Uses less memory and disk space. Accuracy can vary."/>
             </StackPanel>
         </DockPanel>
@@ -1522,9 +1523,11 @@
     </StackPanel>
     <Border Style="{StaticResource PreferenceRow}">
         <DockPanel>
-            <ComboBox DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Processing device" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Backends}" SelectedItem="{Binding Device}"/>
+            <ComboBox DockPanel.Dock="Right" Width="246" Margin="12,0,0,0" AutomationProperties.Name="Run transcription on" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Devices}" DisplayMemberPath="Title" SelectedValuePath="Id" SelectedValue="{Binding Device, Mode=TwoWay}"/>
             <StackPanel>
-                <TextBlock Style="{StaticResource RowTitle}" Text="Processing device"/>
+                <TextBlock Style="{StaticResource RowTitle}" Text="Run transcription on"/>
+                <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="{Binding DeviceAdvice}" Margin="0,4,0,3"/>
+                <TextBlock Foreground="#96E6F9" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding DeviceStatus}" Margin="0,2,0,4"/>
                 <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="{Binding RuntimeNote}"/>
             </StackPanel>
         </DockPanel>
@@ -1532,12 +1535,21 @@
     <Button Margin="18,10" HorizontalAlignment="Left" Visibility="{Binding NeedsRuntime, Converter={StaticResource BoolToVisibility}}" Style="{StaticResource ActionButton}" Command="{Binding RuntimeCommand}" Content="{Binding RuntimeLabel}"/>
     <Border Style="{StaticResource LastPreferenceRow}">
         <StackPanel>
-            <TextBlock Text="Device calibration" Style="{StaticResource RowTitle}"/>
-            <TextBlock Text="{Binding Hardware}" TextWrapping="Wrap" LineHeight="20" Foreground="#C7C5DD" Margin="0,6,0,12"/>
+            <TextBlock Text="Which is faster on my PC?" Style="{StaticResource RowTitle}"/>
+            <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Margin="0,4,0,8"
+                       Text="Test the CPU, then choose a GPU, install support if needed and restart Island. Test again to compare times on the same English sample. Lower is faster."/>
+            <TextBlock Text="{Binding Comparison}" TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,4" FontWeight="SemiBold" Foreground="#EFEBFF" AutomationProperties.LiveSetting="Polite"/>
             <DockPanel>
-                <Button DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource ActionButton}" Content="{Binding RunLabel}" Command="{Binding BenchmarkCommand}"/>
+                <Button DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource ActionButton}" Content="{Binding RunLabel}" IsEnabled="{Binding CanTestSpeed}" Command="{Binding BenchmarkCommand}"/>
                 <TextBlock Text="{Binding Report}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20" Foreground="#AFDEF4" AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
+            <Expander Header="Device and test details" Foreground="#C7C5DD" Margin="0,10,0,0">
+                <StackPanel Margin="20,6,0,0">
+                    <TextBlock Text="{Binding Hardware}" TextWrapping="Wrap" LineHeight="20" Foreground="#C7C5DD"/>
+                    <TextBlock Text="Times exclude model loading. Word errors are averaged over two passes. One synthetic sentence cannot predict accuracy for your voice." Style="{StaticResource RowDescription}" TextWrapping="Wrap" Margin="0,6"/>
+                    <TextBlock Text="{Binding TestDetails}" TextWrapping="Wrap" LineHeight="20" Foreground="#C7C5DD"/>
+                </StackPanel>
+            </Expander>
         </StackPanel>
     </Border>
 </StackPanel></Border>

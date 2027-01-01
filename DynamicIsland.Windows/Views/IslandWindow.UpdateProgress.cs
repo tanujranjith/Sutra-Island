@@ -231,10 +231,33 @@ public partial class IslandWindow
         if (UpdateProgressPopup?.IsOpen == true) ApplyUpdatePopupCaptureAffinity(UpdateRoot);
     }
 
+    // Independent WPF popups have their own HWND. Raising the transparent
+    // Island alone can put it ahead of the bell, even with a higher XAML ZIndex.
+    private void RaiseActivityPopups()
+    {
+        if (!_sourceReady || !IsVisible || _settingsWindowOpen) return;
+        Raise(UpdateAvailablePopup);
+        Raise(UpdateProgressPopup);
+        Raise(InboxBubblePopup);
+        Raise(NotificationHistoryPopup);
+
+        void Raise(Popup popup)
+        {
+            if (popup is not { IsOpen: true, Child: { IsVisible: true } child } ||
+                PresentationSource.FromVisual(child) is not HwndSource { IsDisposed: false } source ||
+                source.Handle == 0 || source == PresentationSource.FromVisual(this)) return;
+            Interop.NativeMethods.SetWindowPos(source.Handle,
+                Topmost ? Interop.NativeMethods.HwndTopmost : nint.Zero, 0, 0, 0, 0,
+                Interop.NativeMethods.SwpNoMove | Interop.NativeMethods.SwpNoSize |
+                Interop.NativeMethods.SwpNoActivate | 0x0200); // SWP_NOOWNERZORDER
+        }
+    }
+
     private void ApplyUpdatePopupCaptureAffinity(Visual content)
     {
         if (PresentationSource.FromVisual(content) is HwndSource source)
             Interop.NativeMethods.SetWindowDisplayAffinity(source.Handle, _viewModel.Settings.ShowIslandInScreenshots
                 ? Interop.NativeMethods.WdaNone : Interop.NativeMethods.WdaExcludeFromCapture);
+        RaiseActivityPopups();
     }
 }

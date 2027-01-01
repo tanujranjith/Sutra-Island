@@ -204,6 +204,7 @@ public partial class IslandWindow : Window
             SyncUpdateProgressCard();
         };
         LocationChanged += (_, _) => RepositionUpdateProgressCard();
+        Activated += (_, _) => RaiseActivityPopups();
         UrgentAlertStrip.IsVisibleChanged += (_, _) => SyncUpdateProgressCard();
         SystemEvents.PowerModeChanged += SystemEventsOnPowerModeChanged;
         Closed += (_, _) =>
@@ -1879,6 +1880,7 @@ public partial class IslandWindow : Window
         if (hwnd == nint.Zero) return;
         Interop.NativeMethods.SetWindowPos(hwnd, Interop.NativeMethods.HwndTopmost, 0, 0, 0, 0,
             Interop.NativeMethods.SwpNoMove | Interop.NativeMethods.SwpNoSize | Interop.NativeMethods.SwpNoActivate);
+        RaiseActivityPopups();
     }
 
     private void EnsureOnScreen()

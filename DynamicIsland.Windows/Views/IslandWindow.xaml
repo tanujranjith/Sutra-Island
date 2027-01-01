@@ -594,7 +594,7 @@
 
     <Grid>
     <Grid x:Name="IslandScene" Background="{x:Null}">
-        <UniformGrid x:Name="WorkspaceBubbles" Visibility="Collapsed" Panel.ZIndex="9" Rows="1" Columns="4"
+        <UniformGrid x:Name="WorkspaceBubbles" Visibility="Collapsed" Panel.ZIndex="20" Rows="1" Columns="4"
                      Height="112" HorizontalAlignment="Center" VerticalAlignment="Top" ClipToBounds="True"
                      Focusable="True" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Workspace tools">
             <views:WorkspaceBubble x:Name="WorkspaceTrayBubble" Style="{StaticResource WorkspaceBubbleStyle}" Content="Drop Tray" Tag="&#xE7B8;"/>

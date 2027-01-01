@@ -208,11 +208,22 @@ internal static partial class UpgradeVerification
             var performance = (ToggleButton)editor.FindName("FlowPerformanceTab");
             performance.IsChecked = true;
             await Layout();
-            check(flowVm.Sizes.Length == 6 && flowVm.FlowModel=="Automatic" && !flowVm.Compare && !flowVm.Context &&
+            check(flowVm.Modes.Length == 6 && flowVm.FlowModel=="Automatic" && !flowVm.Compare && !flowVm.Context &&
                 flowCommands.Contains(flowVm.BenchmarkCommand) && flowCommands.Contains(flowVm.RuntimeCommand),
                 "Adaptive speech settings expose local calibration with private context and comparison off");
             await Task.Delay(420);
             await CaptureSutraAsync(editor,output,"flow-performance");
+            var processor = Bound<ComboBox>(Selector.SelectedValueProperty, nameof(FlowSettingsViewModel.Device));
+            var mode = Bound<ComboBox>(Selector.SelectedValueProperty, nameof(FlowSettingsViewModel.FlowModel));
+            check(processor.SelectedItem?.ToString() == "Processor (CPU)" &&
+                mode.SelectedItem?.ToString() == "Automatic · Recommended" && !flowVm.CanTestSpeed,
+                "Flow shows plain labels for the default model and CPU before a model is installed");
+            processor.SelectedValue = "CUDA";
+            await Layout();
+            check(flowVm.Device == "CUDA" && processor.SelectedItem?.ToString() == "NVIDIA GPU (CUDA)"
+                && !flow.Engine.IsDownloading, "Choosing GPU support preserves the backend key without starting a download");
+            processor.SelectedValue = "CPU";
+            await Layout();
             vm.Settings.FlowModel="Accurate";
             flowVm.Refresh(); await Layout();
             check(flowVm.Custom && flowVm.CustomSize=="small" && !flowVm.Quantized && flow.Engine.Requested=="ggml-small.en.bin",

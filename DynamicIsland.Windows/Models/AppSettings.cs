@@ -271,6 +271,7 @@ public sealed class AppSettings
     public Dictionary<string,string> KeyboardBindings { get; set; } = new();
     public bool FlowCompare { get; set; }
     public string FlowBackend { get; set; } = "CPU";
+    public List<SpeechTest> FlowSpeedTests { get; set; } = [];
     public string FlowCalibrated { get; set; } = "";
     public string FlowCalibrationKey { get; set; } = "";
     public string FlowProfile { get; set; } = "Automatic";

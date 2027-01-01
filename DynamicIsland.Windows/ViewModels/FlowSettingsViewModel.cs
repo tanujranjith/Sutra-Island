@@ -52,6 +52,8 @@ public sealed partial class FlowSettingsViewModel : ObservableObject
         {
             RaisePropertyChanged(nameof(Diagnostics));
             RaisePropertyChanged(nameof(Hardware));
+            RaisePropertyChanged(nameof(DeviceStatus));
+            RaisePropertyChanged(nameof(ModelPurpose));
             RaisePropertyChanged(nameof(ModelHeadline));
             RaisePropertyChanged(nameof(ModelDetail));
             if (_flow.Busy) _calibration?.Cancel();
@@ -59,6 +61,9 @@ public sealed partial class FlowSettingsViewModel : ObservableObject
         };
         _flow.Engine.ModelStatusChanged += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
         {
+            RaisePropertyChanged(nameof(Report));
+            RaisePropertyChanged(nameof(CanTestSpeed));
+            RaisePropertyChanged(nameof(Comparison));
             RaisePropertyChanged(nameof(ModelStatus));
             RaisePropertyChanged(nameof(ModelReady));
             RaisePropertyChanged(nameof(ModelAction));
@@ -129,6 +134,9 @@ public sealed partial class FlowSettingsViewModel : ObservableObject
             if (code is null || code == _settings.FlowLanguage) return;
             _settings.FlowLanguage = code;
             RaisePropertyChanged();
+            RaisePropertyChanged(nameof(Report));
+            RaisePropertyChanged(nameof(CanTestSpeed));
+            RaisePropertyChanged(nameof(Comparison));
             RaisePropertyChanged(nameof(ModelStatus));
             RaisePropertyChanged(nameof(ModelReady));
             RaisePropertyChanged(nameof(ModelAction));
@@ -362,7 +370,9 @@ public sealed partial class FlowSettingsViewModel : ObservableObject
         }
     }
 
-    public string ModelStatus => _flow.Engine.ModelStatusText + (_flow.Engine.IsModelInstalled && _flow.Engine.LastDownloadError is string reason ? " · "+reason : "");
+    public string ModelStatus => (_flow.Engine.IsModelInstalled && !_flow.Engine.IsDownloading
+        ? $"In use · {SpeechDevice.Label(_flow.Engine.ModelFileName)}" + (ModelReady ? "" : " — download the model above to switch.")
+        : _flow.Engine.ModelStatusText) + (_flow.Engine.IsModelInstalled && _flow.Engine.LastDownloadError is string reason ? " · "+reason : "");
     public bool ModelReady => _flow.Engine.Ready;
     public string ModelAction => ModelReady ? "Installed" : _flow.Engine.IsQueued ? "Queued"
         : _flow.Engine.IsDownloading ? "Downloading…"
@@ -521,7 +531,6 @@ public sealed partial class FlowSettingsViewModel : ObservableObject
     public string ShortcutWarning => _flow.ShortcutWarning;
     public string Diagnostics => _flow.Diagnostics;
     public string[] Profiles {get;}=["Automatic","General","Messages","Email","Documents","Prompts","Code","Terminal","Notes"];
-    public string[] Sizes {get;}=["Automatic","Efficiency","Balanced","Accuracy","Maximum Accuracy","Custom"];
     private string _filter="";
     public string Filter {get=>_filter;set{_filter=value; RaisePropertyChanged(nameof(Matches));}}
     public string Matches=>string.Join(", ",_settings.FlowVocabulary.Where(x=>x.Contains(_filter,StringComparison.OrdinalIgnoreCase)));

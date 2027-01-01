@@ -1,3 +1,4 @@
+using DynamicIsland.Windows.Models;
 using System.Diagnostics;
 using System.Speech.AudioFormat;
 using System.Speech.Synthesis;
@@ -22,9 +23,12 @@ internal static class SpeechCalibration
         return Enumerable.Range(0,pcm.Length/2).Select(i=>BitConverter.ToInt16(pcm,i*2)/32768f).ToArray();
     }
 
-    internal static async Task<(string Report,string Best)> RunAsync(WhisperEngine engine,CancellationToken token)
+    internal static async Task<(string Report,string Best,List<SpeechTest> Tests)> RunAsync(WhisperEngine engine,CancellationToken token)
     {
         var samples=Sample();
+        var sampleId = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Runtime.InteropServices.MemoryMarshal.AsBytes(samples.AsSpan())));
+        var tests = new List<SpeechTest>();
         var results=new List<(string Variant,double Error,long Time)>();
         var lines=new List<string>();
         var variants = new[]{ "tiny","base","small","medium","large-v3-turbo","large-v3" }
@@ -49,11 +53,14 @@ internal static class SpeechCalibration
             var error=(SpeechSignal.ErrorRate(Sentence,heard)+SpeechSignal.ErrorRate(Sentence,warm))/2;
             long elapsed=watch.ElapsedMilliseconds-first;
             lines.Add($"{SpeechDevice.Label(file)}   ·   {elapsed} ms warm   ·   {load} ms load   ·   {error:P0} word error   ·   {utilization:P0} app CPU   ·   {process.WorkingSet64/1048576} MB app RAM");
+            var device = SpeechGuide.Device(SpeechDevice.Backend);
+            if (device != null)
+                tests.Add(new SpeechTest("", sampleId, device, file, elapsed, error, samples.Length / 16000d));
             results.Add((variant,error,elapsed));
         }
         if(results.Count==0) throw new FlowException("Download a model first.");
         var best=results.OrderBy(r=>r.Error+Math.Max(0,r.Time-1500)/10000d).ThenBy(r=>r.Time).First();
         lines.Add($"Best measured fit · {best.Variant}   /   {samples.Length/16000d:F1} s synthetic English sample");
-        return (string.Join("\n",lines),best.Variant);
+        return (string.Join("\n",lines),best.Variant,tests);
     }
 }

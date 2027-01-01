@@ -107,6 +107,23 @@ internal static partial class UpgradeVerification
         typeof(IslandViewModel).GetField("_bannerSeconds", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(vm, 0d);
         Invoke("PumpNotifications");
         await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
+        var bellHandle = ((System.Windows.Interop.HwndSource)PresentationSource.FromVisual(window.InboxBubble)).Handle;
+        var islandHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var oldTopmost = window.Topmost;
+        window.Topmost = true;
+        var foreground = Interop.NativeMethods.GetForegroundWindow();
+        var raise = typeof(IslandWindow).GetMethod("ReassertTopmost", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        for (var repeat = 0; repeat < 3; repeat++) raise.Invoke(window, null);
+        var order = new List<nint>();
+        Interop.NativeMethods.EnumWindows((handle, _) => { order.Add(handle); return true; }, 0);
+        check(order.IndexOf(bellHandle) >= 0 && order.IndexOf(bellHandle) < order.IndexOf(islandHandle)
+            && Interop.NativeMethods.GetForegroundWindow() == foreground,
+            "Bell remains above the Island after repeated topmost refreshes without taking focus");
+        check(System.Windows.Controls.Panel.GetZIndex(window.ActivityGroup) > System.Windows.Controls.Panel.GetZIndex(shell)
+            && System.Windows.Controls.Panel.GetZIndex(window.WorkspaceBubbles) > System.Windows.Controls.Panel.GetZIndex(shell)
+            && System.Windows.Controls.Panel.GetZIndex(host) > System.Windows.Controls.Panel.GetZIndex(shell),
+            "Activity orbs, workspace shortcuts and notification previews render above the shell");
+        window.Topmost = oldTopmost;
         vm.InteractionProtected = true;
         check(window.InboxBubble.IsVisible, "Bell survives focus and mouse capture before click");
         vm.InteractionProtected = false;

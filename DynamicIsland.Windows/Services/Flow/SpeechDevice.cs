@@ -36,11 +36,12 @@ internal static class SpeechDevice
         return best;
     }
     internal static string Backend => RuntimeOptions.LoadedLibrary?.ToString() ?? "Not loaded";
-    internal static string Key(AppSettings s) => $"{Cpu}|{Adapter.Name}|{s.FlowBackend}|{s.FlowLanguage}";
+    internal static string Machine(AppSettings s) => $"{Cpu}|{Adapter.Name}|{s.FlowLanguage}";
+    internal static string Key(AppSettings s) => $"v2|{Machine(s)}|{s.FlowBackend}";
     internal static string Recommendation(AppSettings s)
     {
         if (s.FlowPowerAware && Battery) return Saver ? "tiny" : "base";
-        if (s.FlowCalibrationKey == Key(s) && s.FlowCalibrated is { Length: > 0 } && WhisperModelIntegrity.Size(FileFor(s.FlowCalibrated,s.FlowLanguage!="en"))>0)
+        if ((Backend == "Not loaded" || SpeechGuide.Device(Backend) == s.FlowBackend) && s.FlowCalibrationKey == Key(s) && s.FlowCalibrated is { Length: > 0 } && WhisperModelIntegrity.Size(FileFor(s.FlowCalibrated,s.FlowLanguage!="en"))>0)
             return s.FlowCalibrated;
         if (Ram < 6 || Environment.ProcessorCount < 4) return "tiny";
         if (Adapter.Memory >= (6L << 30) && Ram >= 12 && Backend is "Cuda" or "Vulkan") return "large-v3-turbo-q5_0";
