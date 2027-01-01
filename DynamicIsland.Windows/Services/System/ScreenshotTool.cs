@@ -352,7 +352,9 @@ internal sealed class ScreenshotPreview : Window
         var height=_expanded ? Math.Max(100,_area.Height-240) : 280;
         _viewport.Height=_expanded ? height : double.NaN;
         _zoom=Math.Clamp(zoom,1,8);
-        var scale=Math.Min(width/_ink.Width,height/_ink.Height)*_zoom;
+        // Keep small captures sharp in the preview. Expand still offers fit and zoom.
+        var fit = Math.Min(width / _ink.Width, height / _ink.Height);
+        var scale = _expanded ? fit * _zoom : Math.Min(1, fit);
         _imageView.Width=_ink.Width*scale;
         _imageView.Height=_ink.Height*scale;
         _viewport.UpdateLayout();
@@ -502,7 +504,12 @@ internal sealed class ScreenshotPreview : Window
         Title="Screenshot · Sutra Island";Width=580;SizeToContent=SizeToContent.Height;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
         AllowsTransparency=true;Background=Brushes.Transparent;Topmost=true;ShowInTaskbar=false;
         var content=new StackPanel { Margin=new Thickness(16) };
-        var header=new DockPanel();var close=Button("Close",()=>Close());close.Content=new TextBlock {Text="\uE711",FontFamily=new FontFamily("Segoe Fluent Icons"),FontSize=12};close.Width=36;close.MinHeight=36;close.Padding=new Thickness(8);close.Background=Brushes.Transparent;close.BorderBrush=Brushes.Transparent;close.ToolTip="Close screenshot · Esc";DockPanel.SetDock(close,Dock.Right);header.Children.Add(close);
+        var header=new DockPanel();var close=Button("Close",()=>Close());close.Content=new System.Windows.Shapes.Path
+        {
+            Data=Geometry.Parse("M1,1 L11,11 M11,1 L1,11"), Stroke=Brushes.White,
+            StrokeThickness=1.4, StrokeStartLineCap=PenLineCap.Round, StrokeEndLineCap=PenLineCap.Round
+        };
+        close.Width=36;close.MinHeight=36;close.Padding=new Thickness(8);close.Background=Brushes.Transparent;close.BorderBrush=Brushes.Transparent;close.ToolTip="Close screenshot · Esc";DockPanel.SetDock(close,Dock.Right);header.Children.Add(close);
         _expand=Button("Expand",ToggleEditor);
         _expand.Visibility=Visibility.Collapsed;
         DockPanel.SetDock(_expand,Dock.Right);
@@ -700,6 +707,8 @@ internal sealed class ScreenshotPreview : Window
         if(_drawButton is not null)_drawButton.Tag=null;
         _owner?.ShowMarkup(_morph,_expanded);
     }
+    internal bool PreviewFits => _viewport.ScrollableWidth < 1 && _viewport.ScrollableHeight < 1 &&
+        _imageButtons.All(b => b.IsVisible && b.ActualWidth >= 38 && b.ActualHeight >= 36);
     internal InkCanvas AnnotationCanvas => _ink;
     internal double RevealProgress => _morph.RevealProgress;
     internal void BeginSurfaceRestore() => _suppressDismiss = true;

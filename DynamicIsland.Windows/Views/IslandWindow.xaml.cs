@@ -512,8 +512,15 @@ public partial class IslandWindow : Window
         }
         else if (e.PropertyName == nameof(IslandViewModel.IsAirPodsBannerActive))
         {
-            if (_viewModel.IsAirPodsBannerActive) PlayAirPodsConnectionIntro();
-            else ReturnFromAirPodsCompactBanner();
+            // Ordinary notification and volume changes also invalidate this property.
+            // Only a real transition should resize the shell, through its layout owner.
+            if (_airPodsBannerVisible != _viewModel.IsAirPodsBannerActive)
+            {
+                _airPodsBannerVisible = _viewModel.IsAirPodsBannerActive;
+                if (_airPodsBannerVisible) PlayAirPodsConnectionIntro();
+                if (!_viewModel.IsExpanded && !_timerPanelOpen && MarkupHost.Child == null)
+                    ApplyLayout(animate: true);
+            }
             SyncNotificationBanner();
         }
         else if (e.PropertyName == nameof(IslandViewModel.HasUrgentAlert))
@@ -717,6 +724,7 @@ public partial class IslandWindow : Window
             new DoubleAnimation(12d, 0d, duration) { EasingFunction = ease });
     }
 
+    private bool _airPodsBannerVisible;
     private void PlayAirPodsConnectionIntro()
     {
         AirPodsImageScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
@@ -740,13 +748,6 @@ public partial class IslandWindow : Window
             return;
         }
 
-        var compactWidth = Metrics().cW;
-        var connectionWidth = Math.Clamp(compactWidth + 92d, 300d, 360d);
-        GlassShell.BeginAnimation(WidthProperty, null);
-        GlassShell.BeginAnimation(WidthProperty, new DoubleAnimation(connectionWidth, TimeSpan.FromMilliseconds(280))
-        {
-            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.28 }
-        });
         AirPodsCompactBanner.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0d, 1d, TimeSpan.FromMilliseconds(160)));
         AirPodsConnectionImage.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0d, 1d, TimeSpan.FromMilliseconds(180)));
         AirPodsImageScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.82d, 1d, TimeSpan.FromMilliseconds(380))
@@ -764,16 +765,6 @@ public partial class IslandWindow : Window
         AirPodsImageTranslation.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(2d, 0d, TimeSpan.FromMilliseconds(380))
         {
             EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-        });
-    }
-
-    private void ReturnFromAirPodsCompactBanner()
-    {
-        if (_viewModel.IsExpanded || _timerPanelOpen) return;
-        var compactWidth = Metrics().cW;
-        GlassShell.BeginAnimation(WidthProperty, new DoubleAnimation(compactWidth, TimeSpan.FromMilliseconds(320))
-        {
-            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut }
         });
     }
 
@@ -970,7 +961,7 @@ public partial class IslandWindow : Window
 
     private void UpdateAutoGrow()
     {
-        if (EmojiOpen || _inAutoGrow || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
+        if (MarkupHost.Child != null || EmojiOpen || _inAutoGrow || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
         _inAutoGrow = true;
         try
         {
@@ -1033,6 +1024,8 @@ public partial class IslandWindow : Window
             SizeExpandedViewport(m.eW, m.eH);
 
         var (targetPillWidth, targetPillHeight) = expanded ? ExpandedPillSize(m, available) : (m.cW, m.cH);
+        if (!expanded && _viewModel.IsAirPodsBannerActive && !_timerPanelOpen)
+            targetPillWidth = Math.Min(available.Width - 16, Math.Clamp(m.cW + 92, 300, 360));
         if (!expanded && _quoteShelfHeight > 0)
         {
             targetPillWidth = _quoteShelfWidth;

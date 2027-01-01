@@ -56,6 +56,67 @@ internal static partial class UpgradeVerification
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
         void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_MARKUP") == "1")
+        {
+            settings.IslandWidth = 154;
+            settings.TopNotchMode = true;
+            settings.ExpandOnHover = settings.AutoHideFullscreen = false;
+            settings.AnimationIntensity = AnimationIntensity.Normal;
+            vm.ApplySettings();
+            window.ApplySettings();
+            window.SetCaptureHidden(true);
+            window.Hide();
+            var preview = new ScreenshotPreview(_ => { });
+            var tile = new DrawingVisual();
+            using (var dc = tile.RenderOpen())
+            {
+                dc.DrawRectangle(System.Windows.Media.Brushes.SteelBlue, null, new Rect(0,0,154,124));
+                dc.DrawRoundedRectangle(System.Windows.Media.Brushes.MidnightBlue, null, new Rect(4,4,146,116),8,8);
+                dc.DrawEllipse(System.Windows.Media.Brushes.LightSkyBlue,null,new System.Windows.Point(77,62),30,30);
+            }
+            var sample = new RenderTargetBitmap(154,124,96,96,PixelFormats.Pbgra32);
+            sample.Render(tile);
+            preview.SetImage(sample);
+            preview.BeginSurfaceRestore();
+            preview.PresentInline(window, window.PaletteWorkArea);
+            window.SetCaptureHidden(false);
+            window.Show();
+            preview.EndSurfaceRestore();
+            async Task CheckPreview(string name)
+            {
+                await Task.Delay(600);
+                window.UpdateLayout();
+                await CaptureSutraAsync(window,output,name);
+                Check(window.MarkupHost.ActualWidth >= 576 && preview.PreviewFits,
+                    $"{name} fits the image and eight controls at {window.MarkupHost.ActualWidth} DIPs");
+            }
+            await CheckPreview("region");
+            await Task.Delay(1400);
+            Check(!vm.IsExpanded, "Screenshot opens over compact Island");
+            vm.DismissVisibleBanner();
+            var minimumWidth = shell.ActualWidth;
+            for (var i = 0; i < 20; i++)
+            {
+                await Task.Delay(25);
+                if (shell.ActualWidth >= minimumWidth) continue;
+                minimumWidth = shell.ActualWidth;
+                if (minimumWidth <= 160) break;
+            }
+            await CaptureSutraAsync(window,output,"during-banner");
+            Check(minimumWidth >= 576, $"Banner refresh preserves screenshot width (minimum {minimumWidth})");
+            await CheckPreview("after-banner");
+            preview.ToggleEditor();
+            await CheckPreview("expanded");
+            preview.ToggleEditor();
+            await CheckPreview("compact");
+            preview.Close();
+            await Task.Delay(600);
+            Check(!window.MarkupHost.IsVisible && shell.ActualWidth <= 154, "Closing restores compact dimensions");
+            File.WriteAllLines(Path.Combine(output,"checks.txt"), report);
+            window.Close();
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_LAYOUT") == "1")
         {
             // Exercise the shipping templates in a fresh preview profile, without

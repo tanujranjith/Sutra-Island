@@ -89,7 +89,7 @@ public partial class IslandWindow
         var widening = wide && !_lastCompactVoiceWide;
         var growing = tall && !_lastCompactVoiceTall;
         _lastCompactVoiceWide = wide; _lastCompactVoiceTall = tall;
-        if (_timerPanelOpen || _viewModel.IsExpanded) return;
+        if (MarkupHost.Child != null || _timerPanelOpen || _viewModel.IsExpanded) return;
         var m = Metrics();
         // Keep the island anchored the same way an expansion does (edge and corner positions).
         _position.PositionInitial(this, _viewModel.Settings, m.cW, m.cH);
