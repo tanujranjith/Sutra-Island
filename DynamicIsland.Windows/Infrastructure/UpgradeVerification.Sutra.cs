@@ -164,6 +164,11 @@ internal static partial class UpgradeVerification
             {
                 window.Show();
                 await Idle();
+                if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_BUBBLES") == "1")
+                {
+                    await VerifyBubbleRoutingAsync(window, vm, timers, timerVm, Check, output);
+                    return;
+                }
                 await VerifyNotificationMotionAsync(settings, vm, window, Check, output);
                 await VerifyNotificationClicksAsync(settings, vm, window, Check);
                 vm.TimerEditorOpen = false;
