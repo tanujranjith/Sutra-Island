@@ -11,7 +11,7 @@ namespace DynamicIsland.Windows.Views;
 public partial class IslandWindow
 {
     private ActivityBubbleLayout _bubbleLayout;
-    private readonly DispatcherTimer _timerHoverDelay = new() { Interval = TimeSpan.FromMilliseconds(195) };
+    private readonly DispatcherTimer _timerHoverDelay = new() { Interval = TimeSpan.FromMilliseconds(65) };
 
     private void InitializeActivityBubbles()
     {
@@ -133,7 +133,7 @@ public partial class IslandWindow
                 var animate = bubble.IsVisible && !_viewModel.IsReducedMotion;
                 transform.X = target;
                 transform.BeginAnimation(TranslateTransform.XProperty, animate
-                    ? new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(180))
+                    ? new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(125))
                     { EasingFunction = IslandMorphEase(true), FillBehavior = FillBehavior.Stop } : null);
             }
             bubble.Visibility = Visibility.Visible;

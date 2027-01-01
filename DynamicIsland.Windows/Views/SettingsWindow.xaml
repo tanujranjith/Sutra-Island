@@ -149,7 +149,7 @@
                                 <ControlTemplate TargetType="ComboBoxItem">
                                     <Border x:Name="ItemChrome" Background="Transparent" CornerRadius="6" Margin="3,2" Padding="10,7"><ContentPresenter ContentSource="Content" /></Border>
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="#493957" /></Trigger>
+                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="#18354B" /></Trigger>
                                         <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="#FF3A3A3C" /></Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -200,7 +200,22 @@
         </Style>
         <Style x:Key="FieldText" TargetType="TextBox" BasedOn="{StaticResource Field}">
             <Setter Property="Padding" Value="10,0" />
-            <Setter Property="CaretBrush" Value="White" />
+            <Setter Property="CaretBrush" Value="{StaticResource CommandAccent}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Input" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Input" Property="BorderBrush" Value="{StaticResource CommandAccent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style x:Key="FieldSlider" TargetType="Slider">
             <Setter Property="Width" Value="166" />
@@ -307,7 +322,7 @@
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#493957" /></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#18354B" /></Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="#C6B6FF"/></Trigger>
                             <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.72" /></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.5"/></Trigger>
@@ -776,8 +791,28 @@
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Adaptive accent" Style="{StaticResource RowTitle}" /><TextBlock Text="Pull the accent color from current album art." Style="{StaticResource RowDescription}" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AdaptiveAccent}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Use custom colors" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding UseCustomColors}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Accent hex code" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding AccentColorHex, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
-                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Text color" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding TextColorHex, UpdateSourceTrigger=LostFocus}" ToolTip="Leave blank to follow the theme" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Accent color" Style="{StaticResource RowTitle}"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button x:Name="AccentColorButton" Style="{StaticResource ActionButton}" Click="ChooseColor_Click" AutomationProperties.Name="Choose accent color">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="14" Height="14" Fill="{Binding AccentColorHex, TargetNullValue=White, FallbackValue=White}" Margin="0,0,9,0"/>
+                                            <TextBlock Text="Choose color"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                </StackPanel>
+                            </Grid></Border>
+                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Text color" Style="{StaticResource RowTitle}"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button x:Name="TextColorButton" Style="{StaticResource ActionButton}" Click="ChooseColor_Click" AutomationProperties.Name="Choose text color">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="14" Height="14" Fill="{Binding EffectiveTextColor}" Margin="0,0,9,0"/>
+                                            <TextBlock Text="Choose color"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Content="Use theme" Margin="8,0,0,0" Style="{StaticResource ActionButton}" Click="ResetTextColor_Click"/>
+                                </StackPanel>
+                            </Grid></Border>
                         </StackPanel></Border>
                         <TextBlock Text="Album art" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
@@ -861,12 +896,42 @@
                         <TextBlock Text="Personal widgets" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Stocks and crypto" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowStocks}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Symbols" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding StockSymbols, UpdateSourceTrigger=LostFocus}" ToolTip="AAPL,MSFT,BTC-USD" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Watchlist"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Follow up to six stocks or cryptocurrencies. Try AAPL or BTC-USD."/>
+                                    <views:EntryEditor x:Name="StockSymbolsEditor" Kind="Symbol" Value="{Binding StockSymbols, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="World clocks" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowWorldClocks}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Time zones" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding WorldClockZones, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="World clocks"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Choose a time zone for each clock."/>
+                                    <views:EntryEditor x:Name="WorldClockZonesEditor" Kind="Zone" Value="{Binding WorldClockZones, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowCountdown}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown label" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding CountdownLabel, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
-                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown date" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding CountdownDate, UpdateSourceTrigger=LostFocus}" ToolTip="yyyy-MM-dd" /></Grid></Border>
+                            <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Countdown date" Style="{StaticResource RowTitle}" /><StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <DatePicker x:Name="CountdownPicker" Width="188" VerticalAlignment="Center" AutomationProperties.Name="Countdown date"
+                                            SelectedDate="{Binding CountdownDay, Mode=TwoWay}">
+                                    <DatePicker.Template>
+                                        <ControlTemplate TargetType="DatePicker">
+                                            <Grid>
+                                                <Button x:Name="PART_Button" Style="{StaticResource ActionButton}" AutomationProperties.Name="Choose countdown date">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Data="M1 3 H17 V17 H1 Z M1 7 H17 M5 1 V5 M13 1 V5" Stroke="{StaticResource CommandAccent}" StrokeThickness="1.5" Margin="0,0,9,0"/>
+                                                        <TextBlock VerticalAlignment="Center" Text="{Binding SelectedDate, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:MMM d, yyyy}', TargetNullValue='Choose date'}"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Popup x:Name="PART_Popup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"/>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </DatePicker.Template>
+                                </DatePicker>
+                                <Button Content="Clear" Margin="8,0,0,0" Style="{StaticResource ActionButton}" Click="ClearCountdownDate"/>
+                            </StackPanel></Grid></Border>
                         </StackPanel></Border>
                         <TextBlock Text="Quotes" Style="{StaticResource GroupLabel}" />
                         <Border Style="{StaticResource InsetGroup}">
@@ -886,12 +951,7 @@
                                 <Border Style="{StaticResource PreferenceRow}">
                                     <StackPanel>
                                         <TextBlock Text="Your quotes" Style="{StaticResource RowTitle}"/>
-                                        <TextBlock x:Name="QuoteFormatHint" Style="{StaticResource RowDescription}" Margin="0,4,0,10"
-                                                   Text="Enter one quote per line. To include an author, use Quote text | Author."/>
-                                        <TextBox Style="{StaticResource FieldText}" Height="108" VerticalContentAlignment="Top" Padding="10,8"
-                                                 Text="{Binding QuotesText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                                 AutomationProperties.Name="Your quotes" AutomationProperties.HelpText="{Binding Text, ElementName=QuoteFormatHint}"/>
+                                        <views:EntryEditor x:Name="QuotesTextEditor" Kind="Quote" Value="{Binding QuotesText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource PreferenceRow}">
@@ -941,7 +1001,13 @@
                         <Border Style="{StaticResource InsetGroup}"><StackPanel>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Notification history" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding NotificationHistoryEnabled}" /></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Notification filter" Style="{StaticResource RowTitle}" /><ComboBox Grid.Column="1" Style="{StaticResource FieldCombo}" Tag="{Binding NotificationFilterMode}" ItemsSource="{Binding NotificationFilterOptions}" SelectedItem="{Binding NotificationFilterMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Grid></Border>
-                            <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="App list" Style="{StaticResource RowTitle}" /><TextBox Grid.Column="1" Style="{StaticResource FieldText}" Text="{Binding NotificationAppFilter, UpdateSourceTrigger=LostFocus}" /></Grid></Border>
+                            <Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Apps"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Match the app name shown on a notification."/>
+                                    <views:EntryEditor x:Name="NotificationAppFilterEditor" Kind="Notification" Value="{Binding NotificationAppFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Notification polling" Style="{StaticResource RowTitle}" /><TextBlock Text="Lower values surface new toasts sooner; higher values reduce background checks." Style="{StaticResource RowDescription}" /></StackPanel><StackPanel Grid.Column="1" Orientation="Horizontal"><Slider Style="{StaticResource FieldSlider}" Minimum="0.1" Maximum="30" TickFrequency="0.1" SmallChange="0.1" LargeChange="1" IsSnapToTickEnabled="True" Value="{Binding NotificationPollSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="{Binding NotificationPollSeconds, StringFormat={}{0:0.#}s}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}" /></StackPanel></Grid></Border>
                             <Border Style="{StaticResource PreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Next meeting with Join" Style="{StaticResource RowTitle}" /><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowNextMeeting}" /></Grid></Border>
 <StackPanel Margin="19,0,19,14" DataContext="{Binding DataContext, ElementName=PreviewIslandData}">
@@ -1331,7 +1397,7 @@
                             </Border></StackPanel></Border>
                     </StackPanel>
                     <StackPanel Tag="{Binding ElementName=DictationVocabulary}" Visibility="{Binding IsChecked, ElementName=DictationVocabulary, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Style="{StaticResource GroupLabel}" Text="Vocabulary"/><Border Style="{StaticResource InsetGroup}"><StackPanel>                            <Border Style="{StaticResource PreferenceRow}"><StackPanel><Grid><TextBlock Text="Vocabulary" Style="{StaticResource RowTitle}" VerticalAlignment="Center" /><Button Content="Import file…" Command="{Binding ImportVocabularyCommand}" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" /></Grid><TextBlock Text="Names and terms to spell exactly, separated by commas (for example: Sutra, Tanuj, DCCC)." Style="{StaticResource RowDescription}" TextWrapping="Wrap" /><TextBox Style="{StaticResource FieldText}" Width="Auto" HorizontalAlignment="Stretch" Margin="0,8,0,0" Text="{Binding Vocabulary, UpdateSourceTrigger=LostFocus}" /></StackPanel></Border>
+                    <TextBlock Style="{StaticResource GroupLabel}" Text="Vocabulary"/><Border Style="{StaticResource InsetGroup}"><StackPanel>                            <Border Style="{StaticResource PreferenceRow}"><StackPanel><Grid><TextBlock Text="Vocabulary" Style="{StaticResource RowTitle}" VerticalAlignment="Center" /><Button Content="Import file…" Command="{Binding ImportVocabularyCommand}" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" /></Grid><views:EntryEditor x:Name="VocabularyEditor" Kind="Vocabulary" Value="{Binding Vocabulary, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/></StackPanel></Border>
                             <Border Style="{StaticResource LastPreferenceRow}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Auto-add corrected words" Style="{StaticResource RowTitle}" /><TextBlock Text="Optional: reads the original field using Windows accessibility after dictation to learn corrected words. Learned words are saved locally and may be sent to your chosen provider if AI cleanup is enabled." Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /><TextBlock Text="{Binding LearnedNote}" Style="{StaticResource RowDescription}" TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left" /></StackPanel><CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AutoDictionary}" VerticalAlignment="Top" /></Grid></Border>
                         </StackPanel></Border>
 <TextBlock Style="{StaticResource GroupLabel}" Text="Dictionary tools"/><Border Style="{StaticResource InsetGroup}"><StackPanel>
@@ -1339,7 +1405,13 @@
 <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="{Binding Matches}"/>
 <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Recently learned · Remove unwanted words from Vocabulary above."/>
 <TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="{Binding FlowLearned}"/>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Prioritize words by app"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="One per line, like code=Sutra, Whisper, GitHub."/></StackPanel></DockPanel><TextBox Margin="0,9,0,0" Style="{StaticResource FieldText}" Width="Auto" Height="112" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding FlowAppTerms, UpdateSourceTrigger=LostFocus}"/></StackPanel></Border>
+<Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Prioritize words by app"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Give a name or phrase extra weight in a specific app."/>
+                                    <views:EntryEditor x:Name="FlowAppTermsEditor" Kind="AppTerms" Value="{Binding FlowAppTerms, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
 </StackPanel></Border>                    </StackPanel>
                     <StackPanel Tag="{Binding ElementName=DictationSound}" Visibility="{Binding IsChecked, ElementName=DictationSound, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="Sound" Style="{StaticResource GroupLabel}" />
@@ -1401,17 +1473,41 @@
 <StackPanel Tag="{Binding ElementName=FlowWritingTab}" Visibility="{Binding IsChecked, ElementName=FlowWritingTab, Converter={StaticResource BoolToVisibility}}">
 <TextBlock Style="{StaticResource GroupLabel}" Text="Writing style"/><Border Style="{StaticResource InsetGroup}"><StackPanel>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Default profile"><ComboBox Width="165" Style="{StaticResource FieldCombo}" ItemsSource="{Binding Profiles}" SelectedItem="{Binding FlowProfile}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Default profile"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Recognized terminals always use literal single-line text."/></StackPanel></DockPanel></StackPanel></Border>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="App overrides"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="One per line, such as slack=Messages or winword=Documents."/></StackPanel></DockPanel><TextBox Margin="0,9,0,0" Style="{StaticResource FieldText}" Width="Auto" Height="112" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding FlowProfiles, UpdateSourceTrigger=LostFocus}"/></StackPanel></Border>
+<Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Writing style by app"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Choose how dictation should sound in each app."/>
+                                    <views:EntryEditor x:Name="FlowProfilesEditor" Kind="Profile" Value="{Binding FlowProfiles, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
 </StackPanel></Border><TextBlock Style="{StaticResource GroupLabel}" Text="Local shortcuts"/><Border Style="{StaticResource InsetGroup}"><StackPanel>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Snippets"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Say a whole phrase. One per line, like my signature=Best,\nTanuj. Use \n for a line break. Stored locally in plain text."/></StackPanel></DockPanel><TextBox Margin="0,9,0,0" Style="{StaticResource FieldText}" Width="Auto" Height="112" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding FlowSnippets, UpdateSourceTrigger=LostFocus}"/><WrapPanel><Button Margin="0,6,6,0" Style="{StaticResource ActionButton}" Content="Import" Tag="Import" Click="FlowAction"/><Button Margin="0,6,6,0" Style="{StaticResource ActionButton}" Content="Export" Tag="Export" Click="FlowAction"/></WrapPanel></StackPanel></Border>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Preferred spelling"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="One per line, such as sootra=Sutra. Applied after cleanup."/></StackPanel></DockPanel><TextBox Margin="0,9,0,0" Style="{StaticResource FieldText}" Width="Auto" Height="112" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding FlowReplacements, UpdateSourceTrigger=LostFocus}"/></StackPanel></Border>
+<Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Snippets"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Say the phrase to insert your text. Press Enter for a new line. Snippets are stored locally in plain text."/>
+                                    <views:EntryEditor x:Name="FlowSnippetsEditor" Kind="Snippet" Value="{Binding FlowSnippets, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
+<Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Preferred spelling"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Correct a word or phrase after transcription."/>
+                                    <views:EntryEditor x:Name="FlowReplacementsEditor" Kind="Spelling" Value="{Binding FlowReplacements, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
 </StackPanel></Border>
 </StackPanel>
 <StackPanel Tag="{Binding ElementName=FlowHistoryTab}" Visibility="{Binding IsChecked, ElementName=FlowHistoryTab, Converter={StaticResource BoolToVisibility}}">
 <TextBlock Style="{StaticResource GroupLabel}" Text="Private history"/><Border Style="{StaticResource InsetGroup}"><StackPanel>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Keep recent writing"><CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding FlowHistory}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Keep recent writing"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Up to 100 successful insertions in verified fields. In memory only. No audio. Cleared on exit."/></StackPanel></DockPanel></StackPanel></Border>
 <Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Keep for"><TextBox Width="120" Style="{StaticResource FieldText}" Text="{Binding FlowRetention}"/></StackPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Keep for"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="1 to 1440 minutes"/></StackPanel></DockPanel></StackPanel></Border>
-<Border Style="{StaticResource PreferenceRow}"><StackPanel><DockPanel><StackPanel><TextBlock Style="{StaticResource RowTitle}" Text="Excluded processes"/><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="Separate app names with commas, like chrome, slack."/></StackPanel></DockPanel><TextBox Margin="0,9,0,0" Style="{StaticResource FieldText}" Width="Auto" Height="112" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Text="{Binding FlowExcluded, UpdateSourceTrigger=LostFocus}"/></StackPanel></Border>
+<Border Style="{StaticResource PreferenceRow}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="Excluded apps"/>
+                                    <TextBlock Style="{StaticResource RowDescription}" Text="Skip dictation in these apps."/>
+                                    <views:EntryEditor x:Name="FlowExcludedEditor" Kind="Exclusion" Value="{Binding FlowExcluded, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Border>
 <StackPanel Margin="16"><TextBox x:Name="RecentSearch" Style="{StaticResource FieldText}" TextChanged="FilterRecent" AutomationProperties.Name="Search transcripts"/><ListBox x:Name="RecentItems" Height="165" Background="Transparent" Foreground="#ECEAF8" ItemsSource="{Binding Tools.History}" Margin="0,8,0,0"/><WrapPanel><Button Margin="0,6,6,0" Style="{StaticResource ActionButton}" Content="Copy" Tag="Copy" Click="FlowAction"/><Button Margin="0,6,6,0" Style="{StaticResource ActionButton}" Content="Insert in 3s" Tag="Insert in 3s" Click="FlowAction"/><Button Margin="0,6,6,0" Style="{StaticResource ActionButton}" Content="Delete" Tag="Delete" Click="FlowAction"/><Button Margin="0,6,6,0" Style="{StaticResource ActionButton}" Content="Clear all" Tag="Clear all" Click="FlowAction"/></WrapPanel><TextBlock Style="{StaticResource RowDescription}" TextWrapping="Wrap" Text="{Binding ElementName=RecentNotice, Path=Tag}"/><TextBlock x:Name="RecentNotice"/></StackPanel>
 </StackPanel></Border>
 </StackPanel>

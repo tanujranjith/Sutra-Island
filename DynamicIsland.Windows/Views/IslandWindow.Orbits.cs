@@ -28,9 +28,9 @@ public partial class IslandWindow
     private Action? _afterJoin;
     private (string Title, DateTimeOffset? Start) _meetingAtOpen;
     private readonly DispatcherTimer _orbitTick = new(){ Interval=TimeSpan.FromMilliseconds(220) };
-    private readonly DispatcherTimer _leaveDelay = new(){ Interval=TimeSpan.FromMilliseconds(185) };
-    private double JoinTime => _orbit == StopwatchOrb ? 240 : JoinMs;
-    private double GrowTime => _orbit != null ? 320 : ExpandMs;
+    private readonly DispatcherTimer _leaveDelay = new(){ Interval=TimeSpan.FromMilliseconds(125) };
+    private const double JoinTime = 95;
+    private const double GrowTime = 145;
     private bool _joinedTray;
     private bool _returningTray;
     private double ActivityWidth => _orbit==TrayOrb ? 620 : _orbit==UpdateBubble ? 354 :
@@ -150,7 +150,7 @@ public partial class IslandWindow
     {
         var button=(Button)sender;
         if (button==TrayOrb && WorkspaceTray.Count==0) return;
-        await Task.Delay(_bubbleLayout.Count>1 ? 185 : 95);
+        await Task.Delay(_bubbleLayout.Count>1 ? 65 : 40);
         if (button.IsMouseOver && button.IsVisible && _orbit==null && !button.IsMouseCaptured) OpenOrbit(button,false);
     }
     private void ActivityClick(object sender,RoutedEventArgs e) => OpenOrbit((Button)sender,true);

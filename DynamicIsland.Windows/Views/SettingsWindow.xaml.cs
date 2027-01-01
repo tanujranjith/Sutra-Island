@@ -418,13 +418,16 @@ public partial class SettingsWindow : Window
         if (_settingTargets.Count > 0) return;
         // A password box intentionally has no binding to its contents.
         _settingTargets.Add(nameof(SettingsViewModel.QApiKey), ("q", QProviderKeysRow));
+        _settingTargets.Add("AccentColorHex", ("appearance", AccentColorButton));
+        _settingTargets.Add("TextColorHex", ("appearance", TextColorButton));
+        _settingTargets.Add("CountdownDate", ("activities", CountdownPicker));
         _settingTargets.Add("KeyboardShortcuts", ("keyboard", KeySearch));
         _settingTargets.Add("CommandPaletteHotkey", ("keyboard", KeySearch));
         _settingTargets.Add(nameof(IslandUpdateButton), ("advanced", IslandUpdateButton));
         var pages = new (FrameworkElement Page, string Key)[] { (ContentPage, "content"), (AppearancePage, "appearance"), (PositionPage, "position"), (ActivitiesPage, "activities"), (PollingPage, "polling"), (QPage, "q"), (FlowPage, "flow"), (ShortcutsPage, "shortcuts"), (AdvancedPage, "advanced") };
         var properties = new[] { System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
             System.Windows.Controls.Primitives.Selector.SelectedItemProperty, System.Windows.Controls.Primitives.Selector.SelectedValueProperty,
-            System.Windows.Controls.TextBox.TextProperty, System.Windows.Controls.Primitives.RangeBase.ValueProperty,
+            EntryEditor.ValueProperty, System.Windows.Controls.TextBox.TextProperty, System.Windows.Controls.Primitives.RangeBase.ValueProperty,
             System.Windows.Controls.Primitives.ButtonBase.CommandProperty };
         foreach (var (page, key) in pages)
         {
@@ -438,6 +441,32 @@ public partial class SettingsWindow : Window
                 }
             }
         }
+    }
+
+    private void ClearCountdownDate(object sender, RoutedEventArgs e) =>
+        CountdownPicker.SetCurrentValue(System.Windows.Controls.DatePicker.SelectedDateProperty, null);
+
+    private async void ChooseColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel settings) return;
+        var accent = sender == AccentColorButton;
+        var picker = new ThemeColorPickerWindow(accent ? settings.AccentColorHex : settings.EffectiveTextColor) { Owner = this };
+        if (picker.ShowDialog() != true) return;
+        settings.UseCustomColors = true;
+        if (accent)
+        {
+            settings.AdaptiveAccent = false;
+            settings.AccentColorHex = picker.SelectedColorHex;
+        }
+        else settings.TextColorHex = picker.SelectedColorHex;
+        await settings.SaveAsync();
+    }
+
+    private async void ResetTextColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel settings) return;
+        settings.TextColorHex = "";
+        await settings.SaveAsync();
     }
 
     public void OpenSearch(string query)

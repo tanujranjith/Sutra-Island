@@ -219,6 +219,14 @@ public partial class CommandPaletteWindow : Window
     private void SeekSlider_LostCapture(object sender, System.Windows.Input.MouseEventArgs e) => _viewModel.EndSeekDrag();
     private void SeekSkip_Click(object sender, RoutedEventArgs e)
     { if (sender is FrameworkElement { Tag: string value } && int.TryParse(value, out var seconds)) _viewModel.SkipSeek(seconds); }
+    private void AdjustAlarm(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string value } || !int.TryParse(value,out var minutes)) return;
+        var time = Infrastructure.CommandPalette.CommandParsers.TryParseAlarmTime(_viewModel.AlarmTime,
+            out var hour, out var minute, out _, out _, out _) ? DateTime.Today.AddHours(hour).AddMinutes(minute) : DateTime.Now;
+        _viewModel.AlarmTime = time.AddMinutes(minutes).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private void TimerPreset_Click(object sender, RoutedEventArgs e)
     { if (sender is FrameworkElement { Tag: string value }) _viewModel.TimerMinutes = value; }
     private async void PanelSubmit_Click(object sender, RoutedEventArgs e) => await _viewModel.SubmitPanelAsync();
@@ -247,7 +255,9 @@ public partial class CommandPaletteWindow : Window
         // skips its templates, list containers, and first-use text rendering work.
         if (Content is not FrameworkElement content) return;
         content.Measure(new System.Windows.Size(Width, 720));
-        content.Arrange(new Rect(new System.Windows.Point(), content.DesiredSize));
+        // A narrow set of pins can measure well below the HWND width. WPF
+        // reuses this arrange slot when the hidden window is shown again.
+        content.Arrange(new Rect(0, 0, Width, content.DesiredSize.Height));
         content.UpdateLayout();
         var width = Math.Max(1, (int)Math.Ceiling(content.ActualWidth));
         var height = Math.Max(1, (int)Math.Ceiling(content.ActualHeight));

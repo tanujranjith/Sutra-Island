@@ -39,11 +39,13 @@ public sealed class WorkspaceBubble : System.Windows.Controls.Button
         BeginAnimation(GapProperty, null);
         SetValue(GapProperty, gap);
         if (duration == 0 || from == gap) return;
-        BeginAnimation(GapProperty, new DoubleAnimation(from, gap, TimeSpan.FromMilliseconds(duration + delay))
+        var motion = new DoubleAnimation(from, gap, TimeSpan.FromMilliseconds(duration + delay))
         {
             EasingFunction = new BubbleEase(delay / (double)(duration + delay), from < -50),
             FillBehavior = FillBehavior.Stop
-        });
+        };
+        Timeline.SetDesiredFrameRate(motion, 60);
+        BeginAnimation(GapProperty, motion);
     }
 
     private sealed class BubbleEase(double delay, bool opening) : IEasingFunction

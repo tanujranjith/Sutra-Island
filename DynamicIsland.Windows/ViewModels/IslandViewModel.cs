@@ -850,6 +850,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public double CountdownWidgetWidth => GetLiveWidgetCardWidth(136d);
     public double MeetingWidgetWidth => GetLiveWidgetCardWidth(190d);
     public double BatteryTimeWidgetWidth => GetLiveWidgetCardWidth(142d);
+    public double StockWidgetWidth => Math.Min(340, GetLiveWidgetCardWidth(244));
     public double SmallLiveWidgetWidth => GetLiveWidgetCardWidth(132d);
     public bool ShowConnectivity => Settings.ShowConnectivity;
     public bool WifiConnected => _wifiConnected;
@@ -893,7 +894,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     }
     private void RaiseLiveWidgetLayoutProperties() => RaiseMany(
         nameof(LiveWidgetRailWidth), nameof(LiveWidgetRailMargin), nameof(WeatherWidgetWidth), nameof(CountdownWidgetWidth),
-        nameof(MeetingWidgetWidth), nameof(BatteryTimeWidgetWidth), nameof(SmallLiveWidgetWidth));
+        nameof(MeetingWidgetWidth), nameof(BatteryTimeWidgetWidth), nameof(SmallLiveWidgetWidth), nameof(StockWidgetWidth));
     // Secondary widgets surfaced under the status panel in the redesigned expanded island (weather and the
     // system monitor get their own cards, so they're excluded here). Collapses the strip when nothing's on.
     public bool ShowStatusExtras => ShowBatteryLevel || IsCharging
@@ -1678,8 +1679,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     {
         _stocks = value;
         _stockTiles = value
-            .Select(q => new StockTile(q.Symbol, q.PriceText, q.ChangeText, q.Up, Sparkline(q.History, 34, 12)))
+            .Select(q => new StockTile(q.Symbol, q.PriceText, q.ChangeText, q.ChangePercent, q.History.Count > 1 ? Sparkline(q.History, 100, 26) : null))
             .ToArray();
+        RaiseLiveWidgetLayoutProperties();
         RaiseMany(nameof(ShowStocks), nameof(Stocks), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel), nameof(LiveWidgetRailWidth));
     });
     private void OnMeetingChanged(object? sender, MeetingInfo? value) => OnUi(() =>
@@ -2229,4 +2231,8 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 public sealed record WorldClock(string Label, string Time);
 public sealed record LaunchEntry(string Name, string Path, string Glyph);
 public sealed record OutputDeviceItem(string Id, string Name, bool IsCurrent);
-public sealed record StockTile(string Symbol, string PriceText, string ChangeText, bool Up, System.Windows.Media.PointCollection Spark);
+public sealed record StockTile(string Symbol, string PriceText, string ChangeText, double Change, System.Windows.Media.PointCollection? Spark)
+{
+    public string Ink => Change switch { > 0 => "#71E3B6", < 0 => "#FF858A", _ => "#C0C7D2" };
+    public string Wash => Change switch { > 0 => "#193F32", < 0 => "#461E27", _ => "#262930" };
+}

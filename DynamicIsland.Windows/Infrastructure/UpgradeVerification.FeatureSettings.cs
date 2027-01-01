@@ -154,6 +154,62 @@ internal static partial class UpgradeVerification
             }
             await CaptureSutraAsync(editor, output, "feature-settings-wake");
 
+            editorVm.QuotesText = "Original | Ada";
+            editor.OpenSearch("QuotesText");
+            await Layout();
+            var quotes=editor.QuotesTextEditor;
+            check(quotes.IsVisible && quotes.Entries.Items.Count==1,"Search opens the personal tab and loads saved quotes");
+            quotes.First.Text="Look up.";
+            quotes.Second.Text="Alex";
+            quotes.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Layout();
+            check(vm.Settings.QuotesText=="Original | Ada\nLook up. | Alex" && quotes.Entries.Items.Count==2,
+                "Quote and author fields save with no typed separators");
+            await CaptureSutraAsync(editor,output,"quote-editor");
+            var row=(FrameworkElement)quotes.Entries.ItemContainerGenerator.ContainerFromIndex(1);
+            Button RowAction(string title)=>VisualDescendants(row).OfType<Button>().Single(b=>Equals(b.Content,title));
+            RowAction("Edit").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            quotes.First.Text="One | Two";
+            quotes.Second.Clear();
+            quotes.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Layout();
+            check(QuoteItem.Parse(vm.Settings.QuotesText.Split('\n')[1])==new QuoteItem("One | Two",""),
+                "A literal pipe in a quote survives editing with no author");
+            row=(FrameworkElement)quotes.Entries.ItemContainerGenerator.ContainerFromIndex(1);
+            RowAction("Remove").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(vm.Settings.QuotesText=="Original | Ada","Removing one quote preserves the rest");
+            editor.OpenSearch("StockSymbols");
+            await Layout();
+            editor.StockSymbolsEditor.First.Text="btc-usd";
+            editor.StockSymbolsEditor.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            editor.CountdownPicker.IsDropDownOpen=true;
+            await Layout();
+            check(editor.CountdownPicker.IsDropDownOpen, "Countdown date opens a calendar");
+            editor.CountdownPicker.SelectedDate=new DateTime(2028,2,29);
+            editor.CountdownPicker.IsDropDownOpen=false;
+            await Layout();
+            check(vm.Settings.StockSymbols.Contains("BTC-USD") && vm.Settings.CountdownDate=="2028-02-29",
+                "Watchlist and calendar save normalized values");
+            await CaptureSutraAsync(editor,output,"personal-editor");
+            editor.OpenSearch("FlowSnippets");
+            await Layout();
+            var snippet=editor.FlowSnippetsEditor;
+            snippet.First.Text="my signature";
+            snippet.Second.Text="Best,\nAlex";
+            snippet.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Layout();
+            check(snippet.IsVisible && FlowWriting.Pairs(vm.Settings.FlowSnippets).Any(p=>p.Key=="my signature" && p.Value=="Best,\nAlex"),
+                "Snippets preserve real line breaks through the dictation parser");
+            await CaptureSutraAsync(editor,output,"snippet-editor");
+            flowVm.FlowSnippets="";
+            var profile = editor.FlowProfilesEditor;
+            profile.First.Text = "sampleapp";
+            profile.Profiles.SelectedItem = "Email";
+            profile.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Layout();
+            check(profile.BrowseApp.IsVisible && FlowWriting.Profile(vm.Settings, "sampleapp", "") == "Email",
+                "App picker and style selection create a working writing rule");
+            flowVm.FlowProfiles = "";
             var keyboardTab=(ToggleButton)editor.FindName("KeyboardTab");
             keyboardTab.IsChecked=true;
             await Layout();

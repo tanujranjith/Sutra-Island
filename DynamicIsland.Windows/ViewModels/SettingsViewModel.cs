@@ -337,10 +337,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         get => _settings.AccentColorHex;
         set { if (IsHex(value)) { _settings.AccentColorHex = value; RaisePropertyChanged(); _apply(); } else { RaisePropertyChanged(); } }
     }
+    public string EffectiveTextColor => IsHex(TextColorHex) ? TextColorHex : "#F5F5F7";
     public string TextColorHex
     {
         get => _settings.TextColorHex;
-        set { if (string.IsNullOrWhiteSpace(value) || IsHex(value)) { _settings.TextColorHex = value ?? ""; RaisePropertyChanged(); _apply(); } }
+        set { if (string.IsNullOrWhiteSpace(value) || IsHex(value)) { _settings.TextColorHex = value ?? ""; RaisePropertyChanged(); RaisePropertyChanged(nameof(EffectiveTextColor)); _apply(); } }
     }
     public string FontFamilyName { get => _settings.FontFamilyName; set => Set(v => _settings.FontFamilyName = v, value); }
     public int IslandFontSizePercent
@@ -460,7 +461,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
     public bool ShowCountdown { get => _settings.ShowCountdown; set => Set(v => _settings.ShowCountdown = v, value); }
     public string CountdownLabel { get => _settings.CountdownLabel; set => Set(v => _settings.CountdownLabel = v ?? "", value); }
-    public string CountdownDate { get => _settings.CountdownDate; set => Set(v => _settings.CountdownDate = v ?? "", value); }
+    public string CountdownDate
+    {
+        get => _settings.CountdownDate;
+        set { Set(v => _settings.CountdownDate = v ?? "", value); RaisePropertyChanged(nameof(CountdownDay)); }
+    }
+    public DateTime? CountdownDay
+    {
+        get => DateTime.TryParseExact(CountdownDate,"yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                   System.Globalization.DateTimeStyles.None,out var date) || DateTime.TryParse(CountdownDate,out date) ? date : null;
+        set => CountdownDate = value?.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
 
     // ===== Quotes =====
     public Array QuotePlacementOptions => Enum.GetValues<QuotePlacement>();

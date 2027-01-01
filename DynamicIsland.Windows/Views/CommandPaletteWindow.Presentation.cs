@@ -132,7 +132,7 @@ public partial class CommandPaletteWindow
         Top = Math.Max(workArea.Top, anchor.Bottom - 2);
         Show(); UpdateLayout(); KeepOnScreen(); QueuePalettePlacement();
         if (reducedMotion) return;
-        var duration = Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(300), 1 - start, 1);
+        var duration = Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(185), 1 - start, 1);
         var animation = new DoubleAnimation(start, 1, duration);
         animation.Completed += (_, _) =>
         {
@@ -140,6 +140,7 @@ public partial class CommandPaletteWindow
             PaletteMorph.RevealProgress = 1;
             PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
         };
+        Timeline.SetDesiredFrameRate(animation, 60);
         PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, animation);
     }
     public void Dismiss()
@@ -149,8 +150,9 @@ public partial class CommandPaletteWindow
         var generation = ++_presentationGeneration;
         IsDismissing = true;
         var start = PaletteMorph.RevealProgress;
-        var animation = new DoubleAnimation(start, 0, Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(170), start, 1));
+        var animation = new DoubleAnimation(start, 0, Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(120), start, 1));
         animation.Completed += (_, _) => { if (generation == _presentationGeneration && IsDismissing) Hide(); };
+        Timeline.SetDesiredFrameRate(animation, 60);
         PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, animation);
     }
     private void ResetPresentationMotion()

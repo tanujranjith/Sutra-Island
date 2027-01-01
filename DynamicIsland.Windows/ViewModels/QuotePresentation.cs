@@ -2,7 +2,23 @@ using DynamicIsland.Windows.Models;
 
 namespace DynamicIsland.Windows.ViewModels;
 
-public sealed record QuoteItem(string Text, string Author);
+public sealed record QuoteItem(string Text, string Author)
+{
+    // Keep ordinary entries readable by earlier releases. Escape literal pipes in the text.
+    public string Serialize() => Text.Replace("|", @"\|") + (Author.Length == 0 ? "" : " | " + Author);
+
+    public static QuoteItem Parse(string line)
+    {
+        int split = 0;
+        while ((split = line.IndexOf('|', split)) >= 0)
+        {
+            if (split == 0 || line[split-1] != '\\') break;
+            split++;
+        }
+        var text = split < 0 ? line : line[..split];
+        return new(text.Trim().Replace(@"\|","|"), split < 0 ? "" : line[(split+1)..].Trim());
+    }
+}
 
 /// <summary>All times are monotonic. Timed slots never queue behind another activity or a reader.</summary>
 internal sealed class QuotePresentation
@@ -29,9 +45,7 @@ internal sealed class QuotePresentation
         {
             _source = source;
             _items = source.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(line => line.Split('|', 2, StringSplitOptions.TrimEntries))
-                .Where(parts => parts[0].Length != 0)
-                .Select(parts => new QuoteItem(parts[0], parts.Length == 2 ? parts[1] : "")).ToArray();
+                .Select(QuoteItem.Parse).Where(item => item.Text.Length > 0).ToArray();
         }
         _placement = placement;
         _rotation = rotation;

@@ -6,6 +6,17 @@ namespace DynamicIsland.Windows.Tests;
 
 public sealed class QuotePresentationTests
 {
+    [Theory]
+    [InlineData("Remember this", "")]
+    [InlineData("Two | halves", "A | B")]
+    [InlineData("Keep | this | text", "Jane")]
+    public void EditorRoundTripsTextAndOptionalAuthor(string text, string author)
+    {
+        var item = new QuoteItem(text, author);
+        Assert.Equal(item, QuoteItem.Parse(item.Serialize()));
+        Assert.Equal(item, Create(item.Serialize(), QuoteRotation.Static).Current);
+    }
+
     private static TimeSpan At(double seconds) => TimeSpan.FromSeconds(seconds);
 
     private static QuotePresentation Create(string text = "First | A\nSecond | B",

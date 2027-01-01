@@ -130,7 +130,7 @@ public partial class IslandWindow
         if (JoinServiceBubble(UpdateBubble, Expand)) return;
         if (_viewModel.IsReducedMotion) { Expand(); return; }
         UpdateBubble.IsEnabled = false;
-        var join = new DoubleAnimation(0, -54, TimeSpan.FromMilliseconds(210))
+        var join = new DoubleAnimation(0, -54, TimeSpan.FromMilliseconds(120))
             { EasingFunction = IslandMorphEase(true) };
         join.Completed += (_, _) => Expand();
         UpdateProgressPopup.BeginAnimation(Popup.HorizontalOffsetProperty, join);

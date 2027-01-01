@@ -843,8 +843,9 @@ public partial class IslandWindow : Window
             return;
         }
         NotifBanner.RevealProgress = 0d;
-        var duration = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 380 : 315;
+        var duration = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 245 : 195;
         var reveal = new DoubleAnimation(0d, 1d, TimeSpan.FromMilliseconds(duration));
+        Timeline.SetDesiredFrameRate(reveal, 60);
         reveal.Completed += (_, _) =>
         {
             if (generation != _notificationAnimationGeneration) return;

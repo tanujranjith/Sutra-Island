@@ -13,7 +13,14 @@ public partial class IslandWindow
 {
     private Guid? _peekId;
     private bool _peekOpening;
-    private const double JoinMs = 180, ExpandMs = 240, FullMs = JoinMs + ExpandMs;
+    private readonly RectangleGeometry _peekClip = new();
+    private readonly MatrixTransform _hitMotion = new();
+    private readonly TranslateTransform _surfaceMotion = new();
+    internal double PeekProgress => (double)GetValue(PeekClockProperty) / (JoinTime + GrowTime);
+    private readonly RectangleGeometry _serviceClip = new();
+    private readonly MatrixTransform _dialMotion = new();
+    private readonly TranslateTransform _badgeMotion = new();
+    private readonly TranslateTransform _controlsMotion = new();
     private static readonly DependencyProperty PeekClockProperty = DependencyProperty.Register(
         "PeekClock", typeof(double), typeof(IslandWindow), new PropertyMetadata(0d,
             (owner, args) => ((IslandWindow)owner).PaintTimerPeek((double)args.NewValue)));
@@ -31,6 +38,7 @@ public partial class IslandWindow
         SyncUpdateProgressCard();
         CompactTimerOrb.Opacity = 0;
         TimerPeek.Visibility = Visibility.Visible;
+        RefreshTimerPeek();
         PaintTimerPeek((double)GetValue(PeekClockProperty));
         MoveTimerPeek(true);
     }
@@ -49,7 +57,8 @@ public partial class IslandWindow
             return;
         }
         // One reversible clock keeps the join and expansion sequential even on a quick exit.
-        var motion = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Math.Abs(from - to)));
+        var motion = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(Math.Abs(from - to) * (open ? 1 : .65)));
+        Timeline.SetDesiredFrameRate(motion, 60);
         motion.Completed += (_, _) =>
         {
             if (_peekOpening != open) return;
@@ -95,7 +104,7 @@ public partial class IslandWindow
         var time = _viewModel.TimerRemainingFor(timer);
         PeekDigits.Text = TimerAlarmService.FormatDuration(time);
         var fraction = Math.Clamp(time.TotalSeconds / Math.Max(1, timer.TotalSeconds), 0, 1);
-        PeekArc.StrokeDashArray = new DoubleCollection { Math.PI * (PeekDial.Width - 8) * fraction / 4, 200 };
+        PeekArc.StrokeDashArray = new DoubleCollection { Math.PI * (126 - 8) * fraction / 4, 200 };
     }
 
     private void PaintTimerPeek(double ms)
@@ -115,7 +124,7 @@ public partial class IslandWindow
         }
 
         var join = Ease(ms / JoinTime);
-        var expand = GrowTime == 0 ? 0 : Ease((ms - JoinTime) / GrowTime);
+        var expand = Ease((ms - JoinTime) / GrowTime);
         var center = ActualWidth / 2;
         var radius = CompactTimerOrb.Width / 2;
         var cy = CompactTimerOrb.Margin.Top + radius;
@@ -129,9 +138,20 @@ public partial class IslandWindow
         var height = Math.Max(cy - 8, radius) * 2;
         height += ((_orbit == null ? 160 : _activityHeight) - height) * expand;
         var top = cy - Math.Max(cy - 8, radius);
-        Place(PeekHit, Math.Min(left, initial - radius), top, Math.Max(initial + radius, right) - left, height);
-        Place(PeekSurface, left, top, right - left, height);
-        PeekSurface.CornerRadius = new CornerRadius(Math.Min(32, height / 2));
+        // Resize only the render mask. Changing Width/Height and Canvas.Left
+        // here used to measure the entire overlay on every animation tick.
+        var hitLeft = Math.Min(left, initial - radius);
+        PeekHit.Width = PeekHit.Height = 1;
+        PeekHit.RenderTransform = _hitMotion;
+        _hitMotion.Matrix = new Matrix(Math.Max(initial + radius, right) - hitLeft, 0, 0, height, hitLeft, top);
+        PeekSurface.Width = Math.Max(width, initial + radius - start);
+        PeekSurface.Height = _orbit == null ? 160 : _activityHeight;
+        PeekSurface.RenderTransform = _surfaceMotion;
+        _surfaceMotion.X = left;
+        _surfaceMotion.Y = top;
+        _peekClip.Rect = new Rect(0, 0, right-left, height);
+        _peekClip.RadiusX = _peekClip.RadiusY = Math.Min(32, height / 2);
+        PeekSurface.Clip = _peekClip;
         PeekSurface.Opacity = Ease(expand / .32);
 
         // Tangent curves fill the gap between the two round edges before the card grows.
@@ -162,12 +182,16 @@ public partial class IslandWindow
             if(JoinedService.Child!=null)
             {
                 Place(JoinedService,center-width/2,top,width,_activityHeight);
-                JoinedService.Clip = expand>=1 ? null : new RectangleGeometry(
-                    new Rect(left-center+width/2,0,right-left,height), Math.Min(32,height/2),Math.Min(32,height/2));
+                _serviceClip.Rect = new Rect(left-center+width/2,0,right-left,height);
+                _serviceClip.RadiusX = _serviceClip.RadiusY = Math.Min(32,height/2);
+                JoinedService.Clip = expand>=1 ? null : _serviceClip;
                 JoinedService.Opacity=_orbit==TrayOrb ? Ease((expand-.36)/.50) : Ease((expand-.52)/.48);
                 JoinedService.IsHitTestVisible=expand>.9;
             }
-            Place(OrbitBadge, orb-radius, cy-radius, 2*radius, 2*radius);
+            OrbitBadge.Width = OrbitBadge.Height = 2 * radius;
+            OrbitBadge.RenderTransform = _badgeMotion;
+            _badgeMotion.X = orb - radius;
+            _badgeMotion.Y = cy - radius;
             OrbitBadge.Opacity = 1 - Ease(expand/.82);
             ActivityBody.Width = Math.Max(1,width-44);
             Canvas.SetLeft(ActivityBody,center-width/2+22);
@@ -179,14 +203,19 @@ public partial class IslandWindow
 
         var size = 2 * radius + (126 - 2 * radius) * expand;
         var dialX = orb + (right - 81 - orb) * expand;
-        Place(PeekDial, dialX - size / 2, cy + (top + 80 - cy) * expand - size / 2, size, size);
+        // Measure the text and ring once at their final size. Moving the dial
+        // should not reflow text or rebuild the stroke collection on every frame.
+        PeekDial.Width = PeekDial.Height = 126;
+        PeekDial.RenderTransform = _dialMotion;
+        _dialMotion.Matrix = new Matrix(size/126, 0, 0, size/126,
+            dialX - size/2, cy + (top + 80 - cy) * expand - size/2);
         var reveal = Ease((expand - .46) / .54);
         PeekIcon.Opacity = 1 - reveal;
         PeekTime.Opacity = PeekControls.Opacity = reveal;
         PeekControls.IsHitTestVisible = reveal > .9;
-        Canvas.SetLeft(PeekControls, left + 20);
-        Canvas.SetTop(PeekControls, top + 25);
-        RefreshTimerPeek();
+        PeekControls.RenderTransform = _controlsMotion;
+        _controlsMotion.X = left + 20;
+        _controlsMotion.Y = top + 25;
     }
 
     private void PeekPause_Click(object sender, RoutedEventArgs e)

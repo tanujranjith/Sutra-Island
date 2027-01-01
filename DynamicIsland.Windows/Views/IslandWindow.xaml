@@ -1231,18 +1231,35 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <ItemsControl ItemsSource="{Binding Stocks}" Visibility="{Binding ShowStocks, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl x:Name="StockStrip" ItemsSource="{Binding Stocks}" Visibility="{Binding ShowStocks, Converter={StaticResource BoolToVisibility}}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Width="{Binding DataContext.SmallLiveWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000">
+                                        <Border Width="{Binding DataContext.StockWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Height="64" Margin="0,0,8,0" Padding="13,0" CornerRadius="16" Background="#0E1014"
+                                                AutomationProperties.Name="{Binding Symbol}" ToolTip="Intraday prices · Change since previous close">
                                             <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Symbol}" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" />
-                                                    <TextBlock Text="{Binding PriceText}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" />
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" MaxWidth="108"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Symbol}" Foreground="#B8C2D1" FontSize="12" FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Symbol}"/>
+                                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                                        <TextBlock Text="{Binding PriceText}" FontSize="17" FontWeight="SemiBold" Foreground="White"/>
+                                                    </Viewbox>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding ChangeText}" Margin="8,0,0,0" FontFamily="Segoe UI Variable Text" FontSize="9.5" Foreground="#FF74D990" VerticalAlignment="Center" />
+                                                <Grid Grid.Column="1" Margin="13,0" Height="28" VerticalAlignment="Center" ClipToBounds="True">
+                                                    <Polyline Points="{Binding Spark}" Stretch="Fill" Stroke="{Binding Ink}" StrokeThickness="1.7"
+                                                              StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                </Grid>
+                                                <Border Grid.Column="2" VerticalAlignment="Center" Height="28" CornerRadius="14"
+                                                        Padding="10,0" Background="{Binding Wash}">
+                                                    <TextBlock Text="{Binding ChangeText}" Foreground="{Binding Ink}" VerticalAlignment="Center"
+                                                               FontSize="12" FontWeight="SemiBold"/>
+                                                </Border>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

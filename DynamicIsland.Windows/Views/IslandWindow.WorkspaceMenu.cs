@@ -162,7 +162,7 @@ public partial class IslandWindow
         {
             var button = _workspaceButtons[i];
             button.Move(-55, 0);
-            button.Move(keyboard && i == 0 ? 10 : 24, _viewModel.IsReducedMotion ? 0 : 380, 75 + 42 * i);
+            button.Move(keyboard && i == 0 ? 10 : 24, _viewModel.IsReducedMotion ? 0 : 175, 14 * i);
         }
     }
 
@@ -192,9 +192,9 @@ public partial class IslandWindow
         if (!_viewModel.IsReducedMotion)
         {
             for (int i = 0; i < ChoiceCount; i++)
-                _workspaceButtons[i].Move(-55, i == index ? 315 : 172, i == index ? 42 : 0);
+                _workspaceButtons[i].Move(-55, i == index ? 130 : 95, 0);
             // The selected bubble crosses the rim before the shell starts opening.
-            await Task.Delay(357);
+            await Task.Delay(130);
             if (generation != _workspaceGeneration) return;
         }
         if (_actionItem is { } item)
@@ -265,7 +265,7 @@ public partial class IslandWindow
     {
         page.BeginAnimation(OpacityProperty, null);
         if (_viewModel.IsReducedMotion) return;
-        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(208))
+        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(145))
             { FillBehavior = FillBehavior.Stop, EasingFunction = IslandMorphEase(false) });
     }
 

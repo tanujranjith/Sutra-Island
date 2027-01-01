@@ -89,6 +89,16 @@ internal static partial class UpgradeVerification
             vm.KeepExpanded=true;
             vm.ApplySettings();
             await LayoutShot("idle");
+            settings.ShowStocks=true;
+            Invoke("OnStocksChanged",null,new StockQuote[]{
+                new("ANT",144.7,-5.7,[152,151,151.5,149,150,148,146,147,146,146.3,144,144.7]),
+                new("BLUE",203.17,2.13,[199,198,200,199,200,202,201,203,202,203.17]),
+                new("FLAT",71,0,[])});
+            await LayoutShot("watchlist");
+            Check(window.StockStrip.IsVisible && vm.Stocks[0].Ink!=vm.Stocks[1].Ink && vm.Stocks[2].Spark==null
+                && vm.Stocks[0].Spark?.Count==12,"Stocks show real history, distinguish losses and omit missing history");
+            settings.ShowStocks=false;
+            Invoke("OnStocksChanged",null,Array.Empty<StockQuote>());
             Check(deck.QuickPanel.IsVisible && !deck.MediaPane.IsVisible,"No overlapping playback controls after a settings refresh");
             typeof(GraphiteIslandView).GetMethod("EditActions_Click",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(deck,[deck,new RoutedEventArgs()]);
             await LayoutShot("edit");
@@ -237,16 +247,50 @@ internal static partial class UpgradeVerification
             var runner=new CommandPalette.CommandRunner(vm,media,new PaletteAudioFixture(),timers,timerVm,new SutraPaletteHost(vm,window));
             var model=new CommandPaletteViewModel(runner,settings);
             var menu=new CommandPaletteWindow(model,()=>true,vm){ShowActivated=false,Opacity=0};
+            model.Pins.Clear();
+            model.Pins.Add("Seek");
+            settings.PaletteRecentQueries = ["expand","play","pause","next"];
             menu.FollowIsland(window);
+            await menu.PrimePresentationAsync();
+            menu.WarmHiddenPresentation();
+            menu.Opacity=1;
+            window.Opacity=1;
+            async Task MeasureMotion(string name, Action start, Func<double> sample, Func<bool> done)
+            {
+                var frames = new List<double>();
+                var watch = Stopwatch.StartNew();
+                double last = sample();
+                void Observe(object? sender, EventArgs args)
+                {
+                    double value = sample();
+                    if (value == last) return;
+                    last = value;
+                    frames.Add(watch.Elapsed.TotalMilliseconds);
+                }
+                CompositionTarget.Rendering += Observe;
+                try
+                {
+                    start();
+                    await WaitForSutraAsync(done);
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                }
+                finally { CompositionTarget.Rendering -= Observe; }
+                var gaps = frames.Zip(frames.Skip(1),(a,b)=>b-a).ToArray();
+                File.AppendAllText(Path.Combine(output,"motion.txt"),
+                    $"{name} changed render samples={frames.Count} first={frames.FirstOrDefault():F1}ms last={frames.LastOrDefault():F1}ms rate={(gaps.Length>0?1000/gaps.Average():0):F1}/s worst interval={gaps.DefaultIfEmpty().Max():F1}ms\n");
+            }
             menu.PrepareForShow();
-            menu.PresentFromIsland(window.PaletteAnchorBounds,window.PaletteWorkArea,true);
+            await MeasureMotion("palette",()=>menu.PresentFromIsland(window.PaletteAnchorBounds,window.PaletteWorkArea,false,VisualTreeHelper.GetDpi(window).DpiScaleX),
+                ()=>menu.PresentationProgress,()=>menu.PresentationProgress>=1);
             async Task CheckCenter(string name)
             {
                 await LayoutShot(name,menu);
                 var anchor=window.PaletteAnchorBounds;
-                var center=menu.PointToScreen(new System.Windows.Point(menu.ActualWidth/2,0));
+                FrameworkElement surface = menu.SearchSurface.IsVisible ? menu.SearchSurface : menu.PaletteSurface;
+                var center=surface.PointToScreen(new System.Windows.Point(surface.ActualWidth/2,0));
+                File.AppendAllText(Path.Combine(output,"centers.txt"),$"{name} visible={center.X}, width={surface.ActualWidth} anchor={anchor.Left+anchor.Width/2}\n");
                 var scale=VisualTreeHelper.GetDpi(window).DpiScaleX;
-                Check(Math.Abs(center.X-(anchor.Left+anchor.Width/2)*scale)<2,name+" tracks the visible Island center");
+                Check(surface.ActualWidth>0 && Math.Abs(center.X-(anchor.Left+anchor.Width/2)*scale)<2,name+" tracks the visible Island center");
             }
             await CheckCenter("palette");
             model.Query="ask";
@@ -265,6 +309,15 @@ internal static partial class UpgradeVerification
             menu.OpenStandardChat();
             await CheckCenter("assistant");
             menu.Close();
+            settings.AnimationIntensity=AnimationIntensity.Normal;
+            timerVm.StopwatchPrimaryCommand.Execute(null);
+            await WaitForSutraAsync(()=>window.StopwatchOrb.IsVisible);
+            await MeasureMotion("stopwatch",()=>window.OpenOrbit(window.StopwatchOrb,true),
+                ()=>window.PeekProgress,()=>window.PeekProgress>=1);
+            window.OrbitClose.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            await WaitForSutraAsync(()=>!window.TimerPeek.IsVisible);
+            timerVm.StopwatchPrimaryCommand.Execute(null);
+            settings.AnimationIntensity=AnimationIntensity.Reduced;
             var strip=new ScreenshotPreview(_=>{});
             strip.SetImage(BitmapSource.Create(441,30,96,96,PixelFormats.Bgra32,null,new byte[441*30*4],441*4));
             strip.PresentInline(window,new Rect(0,0,1024,768));
