@@ -74,6 +74,7 @@ public partial class IslandWindow
             InboxCard.MaxHeight=double.PositiveInfinity;
             NotificationHistoryPopup.Child=InboxCard;
             _viewModel.SetInboxOpen(false);
+            SyncInbox();
         }
         if(child==UpdateProgressCard)
         {
@@ -195,6 +196,12 @@ public partial class IslandWindow
         if (_orbit==null) return false;
         if (_orbit==InboxBubble)
         {
+            if (!InboxCard.IsVisible || !JoinedService.IsHitTestVisible || JoinedService.Opacity < .95)
+            {
+                EndActivity();
+                ShowHistory();
+                return true;
+            }
             _viewModel.SetInboxOpen(true);
         }
         else if (_orbit==UpdateBubble)

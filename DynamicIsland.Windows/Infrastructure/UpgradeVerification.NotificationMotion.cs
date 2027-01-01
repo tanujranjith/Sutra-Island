@@ -101,13 +101,39 @@ internal static partial class UpgradeVerification
         typeof(IslandViewModel).GetField("_bannerSeconds", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(vm, 0d);
         Invoke("PumpNotifications");
         await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
+        vm.InteractionProtected = true;
+        check(window.InboxBubble.IsVisible, "Bell survives focus and mouse capture before click");
+        vm.InteractionProtected = false;
         window.InboxBubble.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         await WaitForSutraAsync(() => window.InboxCard.IsVisible && vm.UnseenCount==0);
         await WaitForSutraAsync(()=>vm.UnseenCount==0);
         await CaptureSutraAsync(window,output,"joined-inbox");
         check(vm.UnseenCount == 0 && vm.NotificationHistory.Count == 2, "Opening the inbox marks arrivals seen without removing history");
-        window.OrbitClose.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        window.CloseInboxButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         await WaitForSutraAsync(()=>!window.TimerPeek.IsVisible);
+        vm.ClearNotificationHistoryCommand.Execute(null);
+        settings.AnimationIntensity = AnimationIntensity.Normal;
+        vm.ApplySettings(); window.ApplySettings();
+        vm.InteractionProtected = false;
+        for (uint id = 1100; id < 1108; id++) Deliver(id);
+        typeof(IslandViewModel).GetField("_bannerSeconds", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(vm, 0d);
+        Invoke("PumpNotifications");
+        await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
+        check(vm.UnseenCount == 8, "Eight arrivals await the pointer press");
+        var press = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+            Environment.TickCount, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent };
+        window.InboxBubble.RaiseEvent(press);
+        await WaitForSutraAsync(() => vm.InboxOpen && window.InboxCard.IsVisible);
+        await Task.Delay(900);
+        check(press.Handled && window.InboxCard.IsVisible && window.JoinedService.IsHitTestVisible &&
+            window.JoinedService.Opacity > .95 && window.InboxCard.ActualHeight > 100 &&
+            vm.UnseenCount == 0 && vm.NotificationHistory.Count == 8, "Animated inbox stays open with eight messages");
+        await CaptureSutraAsync(window,output,"eight-inbox");
+        window.CloseInboxButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        await WaitForSutraAsync(()=>!window.TimerPeek.IsVisible && !vm.InboxOpen);
+        settings.AnimationIntensity = AnimationIntensity.Reduced;
+        vm.ApplySettings(); window.ApplySettings();
         window.NotificationHistoryPopup.IsOpen = false;
         settings.ShowNotificationPreviews = false;
         vm.ClearNotificationHistoryCommand.Execute(null);

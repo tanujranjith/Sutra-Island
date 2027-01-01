@@ -2286,7 +2286,7 @@
         </views:NotificationMorphHost>
 
         <Popup x:Name="InboxBubblePopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" StaysOpen="True" AllowsTransparency="True" Opened="InboxBubble_Opened">
-            <Button x:Name="InboxBubble" Width="48" Height="48" Cursor="Hand" Click="InboxBubble_Click">
+            <Button x:Name="InboxBubble" Width="48" Height="48" Cursor="Hand" PreviewMouseLeftButtonDown="InboxBubble_Press" Click="InboxBubble_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Grid>
@@ -2301,27 +2301,50 @@
             </Button>
         </Popup>
         <Popup x:Name="NotificationHistoryPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" Opened="Inbox_Opened" Closed="Inbox_Closed" StaysOpen="False" AllowsTransparency="True">
-            <Border x:Name="InboxCard" Background="Black" CornerRadius="28" Padding="18,14" Width="390" RenderTransformOrigin=".5,0"><Border.RenderTransform><ScaleTransform x:Name="InboxScale"/></Border.RenderTransform><Border.Resources><Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
+            <Border x:Name="InboxCard" Background="Black" CornerRadius="28" Padding="18,14" Width="390" RenderTransformOrigin=".5,0"><Border.RenderTransform><ScaleTransform x:Name="InboxScale"/></Border.RenderTransform><Border.Resources>
+                    <Style x:Key="InboxAction" TargetType="Button">
+                        <Setter Property="Background" Value="#1D1D20"/>
+                        <Setter Property="Foreground" Value="#E4E4E8"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Height" Value="28"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Chip" CornerRadius="14" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="Background" Value="#36363C"/></Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chip" Property="Background" Value="#324858"/></Trigger>
+                                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chip" Property="Opacity" Value=".7"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <Style TargetType="ScrollBar"><Setter Property="Width" Value="4" /><Setter Property="Background" Value="Transparent" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#FF4A5363" CornerRadius="3" Margin="1,0" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style></Border.Resources>
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="6,0,0,10">
-                        <Button DockPanel.Dock="Right" Content="&#xE711;" Click="CloseInbox_Click" Style="{StaticResource AppleControlOnDark}" Width="32" Height="32" FontSize="13" AutomationProperties.Name="Close notifications"/>
-                        <Button DockPanel.Dock="Right" Content="Clear all" Command="{Binding ClearNotificationHistoryCommand}" Foreground="#A9BBDD" Background="Transparent" BorderThickness="0" Padding="8,4"/>
+                        <Button DockPanel.Dock="Right" x:Name="CloseInboxButton" Click="CloseInbox_Click" Style="{StaticResource InboxAction}" Width="28" Margin="8,0,0,0" AutomationProperties.Name="Close notifications">
+                            <Path Data="M1,1 L11,11 M11,1 L1,11" Stroke="#EEEEF2" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Content="Clear all" Command="{Binding ClearNotificationHistoryCommand}" Style="{StaticResource InboxAction}" FontSize="12" Padding="10,0" Visibility="{Binding HasNotificationHistory,Converter={StaticResource BoolToVisibility}}"/>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="16" Foreground="White" VerticalAlignment="Center"/>
-                            <Border CornerRadius="12" Background="#252529" Padding="8,2" Margin="8,0" VerticalAlignment="Center"><TextBlock Foreground="White" Text="{Binding NotificationHistory.Count}"/></Border>
+                            <Border CornerRadius="12" Background="#142F27" Padding="8,2" Margin="8,0" VerticalAlignment="Center"><TextBlock Foreground="#66EDBF" Text="{Binding NotificationHistory.Count}"/></Border>
                         </StackPanel>
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="You're all caught up." Foreground="#909DB1" FontSize="12" Margin="4,10" Visibility="{Binding ShowEmptyNotificationHistory, Converter={StaticResource BoolToVisibility}}" />
-                    <ScrollViewer MaxHeight="370" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                    <ScrollViewer x:Name="InboxScroller" MaxHeight="370" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
                         <ItemsControl ItemsSource="{Binding NotificationHistory}">
                             <ItemsControl.ItemTemplate><DataTemplate>
                                 <Border Background="#000000" BorderBrush="#27272A" BorderThickness="0,1,0,0" Padding="6,10">
                                     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Button Tag="{Binding}" Click="OpenHistoryItem_Click" HorizontalContentAlignment="Stretch" Padding="0" BorderThickness="0" Background="Transparent" ToolTip="{Binding Body}">
                                             <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
-                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding App}" FontSize="12" Foreground="#A9BBDD" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="12" Foreground="#C5C6CE" TextWrapping="Wrap" MaxHeight="32" Margin="0,3,0,0" /></StackPanel>
+                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding App}" FontSize="12" Foreground="#78DDBE" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="12" Foreground="#C5C6CE" TextWrapping="Wrap" LineHeight="16" LineStackingStrategy="BlockLineHeight" MaxHeight="32" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" /></StackPanel>
                                         </Button>
-                                        <Button Grid.Column="1" Content="×" Tag="{Binding}" Click="DismissHistoryItem_Click" Background="Transparent" Foreground="#919FB6" BorderThickness="0" Padding="8,2" Margin="5,0,-4,0" VerticalAlignment="Top" ToolTip="Remove from history" />
+                                        <Button Grid.Column="1" Content="×" Tag="{Binding}" Click="DismissHistoryItem_Click" Style="{StaticResource InboxAction}" Background="Transparent" Width="24" Height="24" FontSize="16" Foreground="#9B9BA5" Margin="6,0,1,0" AutomationProperties.Name="Remove from history" VerticalAlignment="Top" ToolTip="Remove from history" />
                                     </Grid>
                                 </Border>
                             </DataTemplate></ItemsControl.ItemTemplate>

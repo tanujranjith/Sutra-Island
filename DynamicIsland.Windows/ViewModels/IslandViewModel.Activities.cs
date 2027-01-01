@@ -27,7 +27,7 @@ public sealed partial class IslandViewModel
     }
     // Focus/capture defers incoming banners, but must not hide the banner receiving
     // that focus. Otherwise clicking X removes its own hit target before dismissal.
-    private bool SuppressOrdinaryBanners => TimerEditorOpen || IsQActive || HasUrgentAlert;
+    internal bool SuppressOrdinaryBanners => TimerEditorOpen || IsQActive || HasUrgentAlert;
     public bool DeferOrdinaryBanners => InteractionProtected || SuppressOrdinaryBanners;
     internal TimerState? ActiveTimer(Guid id) => _timerAlarmService.State.Timers
         .FirstOrDefault(timer => timer.Id == id && timer.Phase is TimerPhase.Running or TimerPhase.Paused);

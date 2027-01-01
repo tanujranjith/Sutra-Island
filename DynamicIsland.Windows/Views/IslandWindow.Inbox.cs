@@ -28,7 +28,9 @@ public partial class IslandWindow
         if (_hiddenForCapture || !IsVisible || _viewModel.HasUrgentAlert)
             NotificationHistoryPopup.IsOpen = false;
         var show = _viewModel.UnseenCount > 0 && _viewModel.IsCompact &&
-            !_viewModel.FocusModeEnabled && !_viewModel.DeferOrdinaryBanners &&
+            !_viewModel.FocusModeEnabled && !_viewModel.SuppressOrdinaryBanners && _orbit != InboxBubble &&
+            // Focus or capture on a visible bell must not remove its own click target.
+            (!_viewModel.InteractionProtected || InboxBubblePopup.IsOpen) &&
             !_viewModel.ShowBanner && _viewModel.Settings.ShowNotifications &&
             _viewModel.Settings.NotificationHistoryEnabled && !NotificationHistoryPopup.IsOpen &&
             (!UpdateProgressPopup.IsOpen || !UpdateProgressCard.IsVisible) && !UpdateAvailablePopup.IsOpen && CanShowUpdatePopup();
@@ -40,21 +42,36 @@ public partial class IslandWindow
 
     private void InboxBubble_Opened(object? sender, EventArgs args) => ApplyUpdatePopupCaptureAffinity(InboxBubble);
 
-    private void InboxBubble_Click(object sender, RoutedEventArgs args)
+    private void InboxBubble_Press(object sender, System.Windows.Input.MouseButtonEventArgs args)
     {
-        if (!InboxBubble.IsEnabled) return;
-        if (JoinServiceBubble(InboxBubble, ShowHistory)) return;
-        if (_viewModel.IsReducedMotion) { ShowHistory(); return; }
-        InboxBubble.IsEnabled = false;
-        var join = new DoubleAnimation(0, -56, TimeSpan.FromMilliseconds(230))
-            { EasingFunction = IslandMorphEase(true) };
-        join.Completed += (_, _) =>
+        // The bell is in a separate HWND. Take the press before Button captures
+        // the pointer and the activity fan can move out from under the release.
+        args.Handled = true;
+        InboxBubble_Click(sender, args);
+    }
+
+    private async void InboxBubble_Click(object sender, RoutedEventArgs args)
+    {
+        if (!InboxBubble.IsEnabled || _orbit == InboxBubble || NotificationHistoryPopup.IsOpen) return;
+        _viewModel.OpenNotificationHistoryCommand.Execute(null);
+        InboxScroller.ScrollToTop();
+        if (!JoinServiceBubble(InboxBubble, ShowHistory))
         {
-            InboxBubblePopup.BeginAnimation(Popup.HorizontalOffsetProperty, null);
-            InboxBubble.IsEnabled = true;
-            if (InboxBubblePopup.IsOpen) ShowHistory();
-        };
-        InboxBubblePopup.BeginAnimation(Popup.HorizontalOffsetProperty, join);
+            // A repositioned or closed popup must not cancel an accepted click.
+            if (!_hiddenForCapture && IsVisible && !_viewModel.HasUrgentAlert) ShowHistory();
+            return;
+        }
+        InboxBubblePopup.IsOpen = false;
+        if (_viewModel.IsReducedMotion) return;
+        var version = _orbitVersion;
+        await Task.Delay(TimeSpan.FromMilliseconds(JoinTime + GrowTime + 250));
+        if (_orbitVersion != version || _orbit != InboxBubble || !_peekOpening || !IsVisible ||
+            _hiddenForCapture || _viewModel.HasUrgentAlert) return;
+        if (InboxCard.IsVisible && JoinedService.IsHitTestVisible && JoinedService.Opacity > .95 &&
+            InboxCard.ActualHeight > 0 && _viewModel.InboxOpen) return;
+        // Recover if the animation clock never delivered the final frame.
+        EndActivity();
+        ShowHistory();
     }
 
     private void Inbox_Opened(object? sender, EventArgs args)
