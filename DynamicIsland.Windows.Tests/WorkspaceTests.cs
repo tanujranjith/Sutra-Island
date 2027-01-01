@@ -8,6 +8,38 @@ namespace DynamicIsland.Windows.Tests;
 public sealed class WorkspaceTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PausedTransferWaitsAndCanResumeOrCancel(bool cancel)
+    {
+        using var directory = new ScratchDirectory();
+        using var source = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var input = Path.Combine(directory.Root, "input.txt");
+        var output = Path.Combine(directory.Root, "output.txt");
+        await File.WriteAllTextAsync(input, "contents");
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var task = WorkspaceTransferService.CopyAsync(input, output, new TransferProgress(), source.Token,
+            token => { ready.TrySetResult(); return gate.Task.WaitAsync(token); });
+        await ready.Task.WaitAsync(source.Token);
+        Assert.False(task.IsCompleted);
+        Assert.False(File.Exists(output));
+        if (cancel)
+        {
+            source.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+            Assert.False(File.Exists(output));
+        }
+        else
+        {
+            gate.SetResult();
+            await task;
+            Assert.Equal("contents", await File.ReadAllTextAsync(output));
+        }
+        Assert.Empty(Directory.GetFiles(directory.Root, "*.part"));
+    }
+
+    [Theory]
     [InlineData("drop tray", PaletteCommand.DropTray)]
     [InlineData("downloads", PaletteCommand.Transfers)]
     [InlineData("copy files", PaletteCommand.Transfers)]

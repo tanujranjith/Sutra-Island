@@ -105,6 +105,11 @@ public partial class GraphiteIslandView
         if (panel=="Mixer")
         {
             _levels.Clear();
+            var device = Label(Vm.OutputDeviceText);
+            device.TextTrimming = TextTrimming.CharacterEllipsis;
+            device.ToolTip = Vm.OutputDeviceText;
+            device.FontWeight = FontWeights.SemiBold;
+            InlineRows.Children.Add(device);
             _master=Vm.ShowVolume?Level("Master",Vm.Audio.MasterVolumePercent,Vm.MasterLevel):null;
             _baseRows=InlineRows.Children.Count;
             _refresh.Start();
@@ -122,6 +127,8 @@ public partial class GraphiteIslandView
             return;
         }
         Row("Automatic",()=>_=Choose(null));
+        if (Vm.MediaChoices.Count == 0)
+            InlineRows.Children.Add(Label("Play media in an app to see it here."));
         foreach(var source in Vm.MediaChoices)
         {
             var row=Row(source.Title+"\n"+source.Status,()=>_=Choose(source));

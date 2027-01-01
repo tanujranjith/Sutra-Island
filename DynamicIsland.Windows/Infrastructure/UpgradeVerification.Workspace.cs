@@ -20,8 +20,21 @@ internal static partial class UpgradeVerification
         var link = new DataObject(DataFormats.UnicodeText, "https://example.com/download");
         check(IslandWindow.SupportsWorkspaceDrop(files) && await island.AddWorkspaceDropAsync(files) == 1, "The tray accepts a dropped file");
         check(await island.AddWorkspaceDropAsync(files) == 0 && await island.AddWorkspaceDropAsync(link) == 1, "The tray deduplicates files and accepts web links");
-        var image = System.Windows.Media.Imaging.BitmapSource.Create(1, 1, 96, 96,
-            System.Windows.Media.PixelFormats.Bgra32, null, new byte[] { 4, 5, 6, 255 }, 4);
+        island.UpdateLayout();
+        var shell = island.GlassShell;
+        var root = (System.Windows.FrameworkElement)island.Content;
+        var frame = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            (int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight), 96, 96,
+            System.Windows.Media.PixelFormats.Pbgra32);
+        frame.Render(root);
+        var origin = shell.TranslatePoint(new System.Windows.Point(), root);
+        var image = new System.Windows.Media.Imaging.CroppedBitmap(frame, new System.Windows.Int32Rect(
+            (int)origin.X, (int)origin.Y, (int)shell.ActualWidth, (int)shell.ActualHeight));
+        var pixels = new byte[image.PixelWidth * image.PixelHeight * 4];
+        image.CopyPixels(pixels, image.PixelWidth * 4, 0);
+        check(pixels.Where((_, i) => i % 4 != 3).Any(channel => channel > 100),
+            "The test screenshot contains visible Island content");
+        image.Freeze();
         check(await island.AddWorkspaceDropAsync(new DataObject(DataFormats.Bitmap, image)) == 1 &&
             File.Exists(island.WorkspaceTray[0].Value), "The tray keeps a dropped screenshot as a PNG");
         await island.SaveWorkspaceNoteAsync("Pick up the microphone.");
@@ -61,6 +74,12 @@ internal static partial class UpgradeVerification
             if(tab==WorkspaceTab.Tray) await CaptureSutraAsync(island,output,"workspace-menu");
             island.SelectWorkspaceTool(tab);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            if (tab == WorkspaceTab.Tray)
+            {
+                await WaitForSutraAsync(() => integrated.TrayPreview.Source != null);
+                check(integrated.TrayPreview.IsVisible && integrated.TrayPreview.Source.Width > 1,
+                    "The dropped Island screenshot renders inside the tray");
+            }
             await CaptureSutraAsync(island,output,"workspace-"+tab);
             check(island.WorkspaceMenuOpen && integrated.IsVisible && !island.WorkspaceBubbles.IsVisible,
                 $"The {tab} panel replaces the bubbles inside the Island");

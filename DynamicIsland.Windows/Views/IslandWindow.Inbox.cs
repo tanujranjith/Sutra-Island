@@ -10,6 +10,12 @@ public partial class IslandWindow
 {
     private void ConfigureInbox()
     {
+        var grouped = new System.Windows.Data.ListCollectionView(_viewModel.NotificationHistory);
+        grouped.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription("App"));
+        InboxGroups.ItemsSource = grouped;
+        InboxGroups.AddHandler(System.Windows.Controls.Expander.ExpandedEvent, new RoutedEventHandler(ResizeInbox));
+        InboxGroups.AddHandler(System.Windows.Controls.Expander.CollapsedEvent, new RoutedEventHandler(ResizeInbox));
+        _viewModel.NotificationHistory.CollectionChanged += (_, _) => QueueInboxResize();
         InboxBubblePopup.CustomPopupPlacementCallback = (popup, target, offset) =>
         {
             var y = (target.Height - popup.Height) / 2;
@@ -20,6 +26,19 @@ public partial class IslandWindow
         };
         NotificationHistoryPopup.CustomPopupPlacementCallback = (popup, target, offset) =>
             [new(new Point((target.Width - popup.Width) / 2, 0), PopupPrimaryAxis.Horizontal)];
+    }
+
+    private void ResizeInbox(object sender, RoutedEventArgs e) => QueueInboxResize();
+
+    private void QueueInboxResize()
+    {
+        if (JoinedService.Child != InboxCard) return;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (JoinedService.Child != InboxCard) return;
+            FitJoinedService();
+            PaintTimerPeek((double)GetValue(PeekClockProperty));
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void SyncInbox()

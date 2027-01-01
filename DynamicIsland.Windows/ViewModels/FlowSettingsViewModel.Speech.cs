@@ -131,18 +131,38 @@ public sealed partial class FlowSettingsViewModel
         catch(Exception) { if(name==Device) _runtimeNote="Installation failed. Check disk space and connectivity. CPU remains available."; }
         finally { _installing=false; Refresh(); }
     }
-    async void Benchmark()
+    public RelayCommand VoiceTestCommand { get; }
+    public string TestSentence => SpeechCalibration.Sentence;
+    private bool _testingVoice;
+    internal void StopVoiceTest()
+    {
+        if (_testingVoice) _calibration?.Cancel();
+    }
+
+    async void Benchmark(bool personal)
     {
         if (_calibration!=null) { _calibration.Cancel(); return; }
         if (_flow.Busy) { _report="Finish dictation before testing."; RaisePropertyChanged(nameof(Report)); return; }
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         _calibration=stop;
+        _testingVoice = personal;
+        float[]? sample = null;
+        TestDetails = "";
         _report="Measuring recognition speed, word errors and memory…";
         Refresh();
         try
         {
             var key=SpeechDevice.Key(_settings);
-            var result=await Task.Run(()=>SpeechCalibration.RunAsync(_flow.Engine,stop.Token));
+            if (personal)
+            {
+                _report = "Recording for 9 seconds. Read the sentence below now.";
+                RaisePropertyChanged(nameof(Report));
+                sample = await _flow.RecordCalibrationAsync(stop.Token);
+                stop.Token.ThrowIfCancellationRequested();
+                _report = "Recording stopped. Comparing installed models on your voice…";
+                RaisePropertyChanged(nameof(Report));
+            }
+            var result=await Task.Run(()=>SpeechCalibration.RunAsync(_flow.Engine,stop.Token,sample));
             stop.Token.ThrowIfCancellationRequested();
             if (key != SpeechDevice.Key(_settings)) return;
             var actual = SpeechGuide.Device(SpeechDevice.Backend);
@@ -150,6 +170,14 @@ public sealed partial class FlowSettingsViewModel
             if (actual == null || result.Tests.Count == 0)
             {
                 _report = "Could not verify the processing device. No results saved.";
+                return;
+            }
+            if (personal)
+            {
+                var winner = result.Tests.OrderBy(t => t.Error).ThenBy(t => t.Milliseconds).First();
+                _report = $"On your recording · {SpeechDevice.Label(winner.File)} had the fewest word errors ({winner.Error:P0}) on {SpeechGuide.Name(actual)}. " +
+                    (result.Tests.Count == 1 ? "Only one model is installed." : "Ties favor speed.") +
+                    " This result applies to this sentence only. Your model is unchanged.";
                 return;
             }
             var machine = SpeechDevice.Machine(_settings);
@@ -179,6 +207,12 @@ public sealed partial class FlowSettingsViewModel
         catch(OperationCanceledException) { _report="Benchmark stopped. Your previous recommendation is unchanged."; }
         catch(FlowException ex) { _report=ex.Message; }
         catch(Exception) { _report="Could not benchmark. Check the local speech model and Windows speech voices."; }
-        finally { _calibration=null; Refresh(); }
+        finally
+        {
+            if (sample != null) Array.Clear(sample);
+            _testingVoice = false;
+            _calibration=null;
+            Refresh();
+        }
     }
 }

@@ -24,21 +24,21 @@ internal static class WorkspaceTransferService
         return name.Length is > 0 and <= 180 ? name : "download";
     }
 
-    internal static async Task DownloadAsync(HttpClient client, Uri uri, string destination, IProgress<int?> progress, CancellationToken token)
+    internal static async Task DownloadAsync(HttpClient client, Uri uri, string destination, IProgress<int?> progress, CancellationToken token, Func<CancellationToken, Task>? waitForResume = null)
     {
         using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         await using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-        await WriteAsync(source, response.Content.Headers.ContentLength, destination, progress, token).ConfigureAwait(false);
+        await WriteAsync(source, response.Content.Headers.ContentLength, destination, progress, token, waitForResume).ConfigureAwait(false);
     }
 
-    internal static async Task CopyAsync(string path, string destination, IProgress<int?> progress, CancellationToken token)
+    internal static async Task CopyAsync(string path, string destination, IProgress<int?> progress, CancellationToken token, Func<CancellationToken, Task>? waitForResume = null)
     {
         await using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        await WriteAsync(source, source.Length, destination, progress, token).ConfigureAwait(false);
+        await WriteAsync(source, source.Length, destination, progress, token, waitForResume).ConfigureAwait(false);
     }
 
-    private static async Task WriteAsync(Stream source, long? length, string destination, IProgress<int?> progress, CancellationToken token)
+    private static async Task WriteAsync(Stream source, long? length, string destination, IProgress<int?> progress, CancellationToken token, Func<CancellationToken, Task>? waitForResume = null)
     {
         if (File.Exists(destination)) throw new IOException("A file with that name already exists in the destination folder.");
         var partial = Path.Combine(Path.GetDirectoryName(destination)!, $".sutra-{Guid.NewGuid():N}.part");
@@ -53,6 +53,7 @@ internal static class WorkspaceTransferService
                 var lastUpdate = Environment.TickCount64;
                 while (true)
                 {
+                    if (waitForResume != null) await waitForResume(token).ConfigureAwait(false);
                     var read = await source.ReadAsync(buffer, token).ConfigureAwait(false);
                     if (read == 0) break;
                     await output.WriteAsync(buffer.AsMemory(0, read), token).ConfigureAwait(false);

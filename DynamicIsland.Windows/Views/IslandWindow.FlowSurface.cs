@@ -178,7 +178,7 @@ public partial class IslandWindow
                 "Hold" => flow.Paused ? "Paused" : "Listening",
                 _ => "Writing"
             };
-            FlowClock.Text = $"{flow.Elapsed / 60000}:{flow.Elapsed / 1000 % 60:00}";
+            FlowClock.Text = $"{flow.Elapsed / 60000:00}:{flow.Elapsed / 1000 % 60:00}";
             FlowPause.Content = flow.Paused ? "\uE768" : "\uE769";
             FlowPause.ToolTip = flow.Paused ? "Resume" : "Pause";
             AutomationProperties.SetName(FlowPause, (string)FlowPause.ToolTip);
@@ -204,7 +204,7 @@ public partial class IslandWindow
                     FlowCaption.BeginAnimation(OpacityProperty, new DoubleAnimation(.72, 1, TimeSpan.FromMilliseconds(90)));
             }
             FlowCaptionViewport.Visibility = Visible(caption.Length > 0);
-            if (compactHold) target = new Size(Math.Min(460, Math.Max(270, AvailableWorkArea.Width - 32)), 68);
+            if (compactHold) target = new Size(Math.Min(348, Math.Max(270, AvailableWorkArea.Width - 32)), 54);
             else if (controls || showMode)
             {
                 var width = Math.Min(handsFree ? 570 : 516, Math.Max(300, AvailableWorkArea.Width - 32));

@@ -191,7 +191,7 @@ public partial class IslandWindow
         _idleTimer.Stop();_collapseTimer.Stop();SetDimmed(false);
         PeekDial.Visibility=PeekControls.Visibility=Visibility.Collapsed;
         OrbitBadge.Visibility=TimerPeek.Visibility=Visibility.Visible;
-        _activityHeight=source==FocusOrb ? 212 : source==MeetingOrb ? 146 : 164;
+        _activityHeight=source==FocusOrb ? 212 : source==MeetingOrb ? 146 : source==StopwatchOrb ? 194 : 164;
         if(source==TrayOrb)_activityHeight=Metrics().cH+281;
         AttachService(source);
         ActivityBody.Visibility=complete==null ? Visibility.Visible : Visibility.Collapsed;
@@ -338,6 +338,11 @@ public partial class IslandWindow
                         catch {ActivityCaption.Text="Couldn’t open folder";}
                     };
                     DockPanel.SetDock(button,Dock.Right);row.Children.Add(button);
+                    var pause = new Button { Style=(Style)FindResource("ShelfButton"), MinWidth=68, Height=34, DataContext=file };
+                    pause.SetBinding(Button.ContentProperty, nameof(WorkspaceTransfer.PauseLabel));
+                    pause.Click += (_,_) => file.TogglePause();
+                    DockPanel.SetDock(pause,Dock.Right);
+                    row.Children.Add(pause);
                     var content=new StackPanel{Margin=new Thickness(0,0,10,0)};
                     content.Children.Add(new TextBlock{TextTrimming=TextTrimming.CharacterEllipsis});
                     content.Children.Add(new System.Windows.Controls.ProgressBar {Maximum=100,Height=4,Margin=new Thickness(0,5,0,0),Foreground=Brushes.DeepSkyBlue});
@@ -361,8 +366,9 @@ public partial class IslandWindow
                 action.ToolTip=file.IsBusy?"Cancel transfer":"Open folder";
                 System.Windows.Automation.AutomationProperties.SetName(action,(string)action.ToolTip+" "+file.Name);
                 action.Visibility=file.IsBusy||file.CanOpenFolder ? Visibility.Visible:Visibility.Collapsed;
-                var ring=(System.Windows.Shapes.Ellipse)row.Children[1];
-                var content=(StackPanel)row.Children[2];
+                row.Children[1].Visibility = file.IsBusy ? Visibility.Visible : Visibility.Collapsed;
+                var ring=(System.Windows.Shapes.Ellipse)row.Children[2];
+                var content=(StackPanel)row.Children[3];
                 var bar=(System.Windows.Controls.ProgressBar)content.Children[1];
                 bar.IsIndeterminate=file.IsBusy && file.IsIndeterminate;
                 bar.Value=file.CanOpenFolder?100:file.Percent;

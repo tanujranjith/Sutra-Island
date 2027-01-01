@@ -33,19 +33,27 @@ public sealed class WorkspaceBubble : System.Windows.Controls.Button
         if (_face != null) _face.Opacity = Math.Clamp((y + 21) / 23, 0, 1);
     }
 
-    internal void Move(double gap, int duration, int delay = 0)
+    private TaskCompletionSource<bool>? _motion;
+    internal void Move(double gap, int duration, int delay = 0) => _ = MoveAsync(gap, duration, delay);
+
+    internal Task<bool> MoveAsync(double gap, int duration, int delay = 0)
     {
+        _motion?.TrySetResult(false);
+        _motion = null;
         var from = (double)GetValue(GapProperty);
         BeginAnimation(GapProperty, null);
         SetValue(GapProperty, gap);
-        if (duration == 0 || from == gap) return;
+        if (duration == 0 || from == gap) return Task.FromResult(true);
+        var completion = _motion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var motion = new DoubleAnimation(from, gap, TimeSpan.FromMilliseconds(duration + delay))
         {
             EasingFunction = new BubbleEase(delay / (double)(duration + delay), from < -50),
             FillBehavior = FillBehavior.Stop
         };
         Timeline.SetDesiredFrameRate(motion, 60);
+        motion.Completed += (_, _) => completion.TrySetResult(true);
         BeginAnimation(GapProperty, motion);
+        return completion.Task;
     }
 
     private sealed class BubbleEase(double delay, bool opening) : IEasingFunction

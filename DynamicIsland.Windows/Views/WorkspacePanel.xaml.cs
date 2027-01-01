@@ -266,6 +266,7 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
             PreviewKind.Text=Uri.TryCreate(item.Value,UriKind.Absolute,out var url)?url.Host+"\n\n"+item.Value:item.Value;
             return;
         }
+        PreviewKind.Text = "Loading preview…";
         var session = _session;
         var preview = await Task.Run(() => LoadPreview(item.Value));
         if (session != _session || !ReferenceEquals(item, TrayList.SelectedItem)) return;
@@ -434,6 +435,11 @@ public partial class WorkspacePanel : System.Windows.Controls.UserControl
             DragDrop.DoDragDrop(TrayList, data, DragDropEffects.Copy);
         }
         catch (Exception) { Report("Couldn’t drag the item. Try copying it instead."); }
+    }
+
+    private void PauseTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: WorkspaceTransfer transfer }) transfer.TogglePause();
     }
 
     private void CancelTransfer_Click(object sender, RoutedEventArgs e)

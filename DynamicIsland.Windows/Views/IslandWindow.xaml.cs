@@ -907,7 +907,7 @@ public partial class IslandWindow : Window
             _ => (880d, 254d + quoteSpace + timerSpace + accessorySpace)
         };
         if (GraphiteDeck.ClockComparison) { expandedWidth = 736; expandedHeight = 312 + quoteSpace + timerSpace; }
-        if (_viewModel.ShowQSurface) { expandedWidth = 1000; expandedHeight = 625; }
+        if (_viewModel.ShowQSurface) { expandedWidth = 810; expandedHeight = 570; }
         if (_viewModel.QShowCompactComparison) { expandedWidth = Math.Max(expandedWidth, 1100); expandedHeight = Math.Max(expandedHeight, 700); }
         // The transparent HWND must be at least as tall as the pill, otherwise WPF clips
         // a correctly measured Stats dashboard at the canvas boundary.
@@ -1161,12 +1161,12 @@ public partial class IslandWindow : Window
         // Give Q its own bounded layout viewport. Without an explicit height, the parent Grid can
         // arrange the response card at its natural text height and clip the prompt/footer below it.
         var qHeight = q ? expandedHeight : double.NaN;
-        var side = q && expandedWidth>=760 && _viewModel.Media.HasSession && _viewModel.ShowMedia;
+        var side = q && expandedWidth>=590 && expandedHeight>=395 && _viewModel.Media.HasSession && _viewModel.ShowMedia;
         QPlayer.Visibility=side?Visibility.Visible:Visibility.Collapsed;
-        QPlayer.Width=Math.Max(1,Math.Min(expandedWidth*.40,expandedWidth-524));
-        AssistantAlbum.Width=AssistantAlbum.Height=Math.Clamp(expandedHeight-245,48,194);
-        QShell.Margin=new Thickness(side?QPlayer.Width+14:0,0,0,0);
-        if (q) FitAssistantComposer(expandedWidth-QShell.Margin.Left, expandedHeight);
+        QShell.Margin = new Thickness(0,side ? QPlayer.Height : 0,0,0);
+        QShell.CornerRadius = side ? new CornerRadius(0,0,23,23) : new CornerRadius(23);
+        QShell.BorderThickness = side ? new Thickness(0) : new Thickness(1);
+        if (q) FitAssistantComposer(expandedWidth, expandedHeight-QShell.Margin.Top);
         QContent.Height = qHeight;
         QContent.MaxHeight = q ? qHeight : double.PositiveInfinity;
         QContent.VerticalAlignment = q ? VerticalAlignment.Top : VerticalAlignment.Stretch;

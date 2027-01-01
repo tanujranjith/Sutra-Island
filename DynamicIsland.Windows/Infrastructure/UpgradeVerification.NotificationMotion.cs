@@ -202,6 +202,13 @@ internal static partial class UpgradeVerification
             window.JoinedService.Opacity > .95 && window.InboxCard.ActualHeight > 100 &&
             vm.UnseenCount == 0 && vm.NotificationHistory.Count == 8, "Animated inbox stays open with eight messages");
         await CaptureSutraAsync(window,output,"eight-inbox");
+        var group = VisualDescendants(window.InboxGroups).OfType<System.Windows.Controls.Expander>().First();
+        check(!group.IsExpanded, "Repeated notifications start in a compact group");
+        var beforeGroup = window.InboxCard.ActualHeight;
+        group.IsExpanded = true;
+        await WaitForSutraAsync(() => window.InboxCard.ActualHeight > beforeGroup);
+        check(window.InboxCard.ActualHeight > beforeGroup, "Opening the group resizes the attached inbox");
+        await CaptureSutraAsync(window,output,"expanded-group");
         window.CloseInboxButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         await WaitForSutraAsync(()=>!window.TimerPeek.IsVisible && !vm.InboxOpen);
         settings.AnimationIntensity = AnimationIntensity.Reduced;

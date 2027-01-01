@@ -12,7 +12,23 @@ internal sealed class WorkspaceTransfer(string name, string folder) : Observable
     public bool IsIndeterminate => _progress is null;
     public bool IsBusy => _result is null;
     public bool CanOpenFolder { get; private set; }
-    public string Status => _result ?? (_progress is { } percent ? $"{percent}%" : "Transferring…");
+    private volatile TaskCompletionSource? _pause;
+    public string PauseLabel => _pause == null ? "Pause" : "Resume";
+
+    internal Task WaitForResume(CancellationToken token) =>
+        _pause?.Task.WaitAsync(token) ?? Task.CompletedTask;
+
+    internal void TogglePause()
+    {
+        if (!IsBusy) return;
+        var gate = _pause;
+        _pause = gate == null ? new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) : null;
+        gate?.TrySetResult();
+        RaisePropertyChanged(nameof(PauseLabel));
+        RaisePropertyChanged(nameof(Status));
+    }
+
+    public string Status => _pause != null ? $"Paused · {Percent}%" : _result ?? (_progress is { } percent ? $"{percent}%" : "Transferring…");
     internal CancellationTokenSource Cancellation { get; } = new();
 
     internal void Report(int? progress)
@@ -26,6 +42,7 @@ internal sealed class WorkspaceTransfer(string name, string folder) : Observable
 
     internal void Finish(string result, bool succeeded = false)
     {
+        _pause = null;
         _result = result;
         CanOpenFolder = succeeded;
         RaisePropertyChanged(nameof(IsBusy));

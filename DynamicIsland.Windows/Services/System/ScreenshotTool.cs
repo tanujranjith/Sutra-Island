@@ -258,7 +258,7 @@ internal sealed class ScreenshotPreview : Window
     private readonly NotificationMorphHost _morph=new() { Margin=new Thickness(14) };
     private readonly InkCanvas _ink=new() { EditingMode=InkCanvasEditingMode.None };
     private readonly TextBlock _status=new() { Foreground=Brushes.LightGray,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(8) };
-    private readonly TextBlock _title=new() { Text="Screenshot",Foreground=Brushes.White,FontSize=17,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8) };
+    private readonly TextBlock _title=new() { Text="Screenshot",Foreground=Brushes.LightGray,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8) };
     private BitmapSource? _image;
     private readonly List<Button> _imageButtons=[];
     private Button? _drawButton;
@@ -513,7 +513,7 @@ internal sealed class ScreenshotPreview : Window
         DockPanel.SetDock(_zoomBar,Dock.Right);
         header.Children.Add(_zoomBar);
         header.Children.Add(_title);
-        var heading=new Grid { Height=48 };
+        var heading=new Grid { Height=38 };
         heading.Children.Add(header);
         heading.Children.Add(CopyNotice);
         content.Children.Add(heading);
@@ -587,24 +587,30 @@ internal sealed class ScreenshotPreview : Window
             if(title=="Copy") button.Tag="primary";
             if(title=="Blur") _blurButton=button;
             if(title=="Draw") _drawButton=button;
-            var glyph=title switch
+            var path = title switch
             {
-                "Copy"=>"\uE8C8", "Save PNG"=>"\uE74E", "Draw"=>"\uE70F", "Arrow"=>"\uE74A",
-                "Text"=>"\uE8D2", "Blur"=>"\uE91B", "Undo"=>"\uE7A7", _=>"\uE718"
+                "Save PNG" => "M10,1 V14 M4,8 L10,14 16,8 M2,14 V19 H18 V14",
+                "Draw" => "M2,18 L3,13 15,1 19,5 7,17 Z M12,4 L16,8",
+                "Arrow" => "M2,18 L18,2 M7,2 H18 V13",
+                "Text" => "M2,6 V2 H18 V6 M10,2 V18 M6,18 H14",
+                "Blur" => "M10,1 Q3,9 3,12 A7,7 0 0 0 17,12 Q17,9 10,1 M6,12 Q6,15 9,16",
+                "Undo" => "M7,1 L1,7 7,13 M2,7 H13 A6,6 0 0 1 13,19 H8",
+                _ => "M11,1 L19,9 M12,2 L6,8 H2 L12,18 V14 L18,8 M7,13 L1,19"
             };
-            var face=new StackPanel();
-            face.Children.Add(new TextBlock{Text=glyph,FontFamily=new FontFamily("Segoe Fluent Icons"),
-                FontSize=17,TextAlignment=TextAlignment.Center,Margin=new Thickness(0,0,0,2)});
-            face.Children.Add(new TextBlock{Text=title=="Save PNG"?"Save":title,
-                TextAlignment=TextAlignment.Center,FontSize=11});
-            button.Content=face;
+            button.MinHeight = 38;
+            button.ToolTip = title;
+            button.Content = title == "Copy" ? "Copy" :
+                new System.Windows.Shapes.Path { Data=Geometry.Parse(path), Stroke=Brushes.White,
+                    StrokeThickness=1.7, StrokeStartLineCap=PenLineCap.Round, StrokeEndLineCap=PenLineCap.Round,
+                    StrokeLineJoin=PenLineJoin.Round, Width=21, Height=21, Stretch=Stretch.Uniform };
+
             _imageButtons.Add(button);
             actions.Children.Add(button);
         }
-        Action("Copy",()=>{_ = CopyAsync();});Action("Save PNG",Save);Action("Draw",()=>SelectTool(false));
+        Action("Draw",()=>SelectTool(false));
         Action("Arrow",()=>MarkTool("Arrow")); Action("Text",()=>MarkTool("Text"));
         Action("Blur",()=>SelectTool(true));
-        Action("Undo",Undo);Action("Pin",()=>{_suppressDismiss=true;try{pin(RenderImage());}catch(Exception){SetStatus("Could not pin this image. Try a smaller region.");}finally{Dispatcher.BeginInvoke(()=>_suppressDismiss=false,System.Windows.Threading.DispatcherPriority.Background);}});content.Children.Add(actions);
+        Action("Undo",Undo);Action("Pin",()=>{_suppressDismiss=true;try{pin(RenderImage());}catch(Exception){SetStatus("Could not pin this image. Try a smaller region.");}finally{Dispatcher.BeginInvoke(()=>_suppressDismiss=false,System.Windows.Threading.DispatcherPriority.Background);}});Action("Save PNG",Save);Action("Copy",()=>{_ = CopyAsync();});content.Children.Add(actions);
         content.Children.Add(_status);SetStatus("No capture yet.");
         var card=new Border { Background=Brushes.Black,CornerRadius=new CornerRadius(20),Child=content };
         _morph.Children.Add(new ScrollViewer { Content=card,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });Content=_morph;
@@ -683,6 +689,7 @@ internal sealed class ScreenshotPreview : Window
     public void SetStatus(string text)=>_status.Text=text;
     public void SetImage(BitmapSource image)
     {
+        SetStatus($"{image.PixelWidth} × {image.PixelHeight} · Local preview");
         _image=image;_ink.Strokes.Clear();_ink.EditingMode=InkCanvasEditingMode.None;_ink.Width=image.PixelWidth;_ink.Height=image.PixelHeight;_ink.Background=new ImageBrush(image) { Stretch=Stretch.Fill };
         _blurs.Clear();
         _selection.Visibility=Visibility.Collapsed;

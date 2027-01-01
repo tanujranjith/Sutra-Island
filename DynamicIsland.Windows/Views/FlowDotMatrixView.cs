@@ -36,6 +36,19 @@ public sealed class FlowDotMatrixView : FrameworkElement
     private float[] _seeds = [];
     private readonly Dictionary<Color, SolidColorBrush> _brushes = [];
 
+    private static readonly RadialGradientBrush VoiceLight = CreateVoiceLight();
+    private static RadialGradientBrush CreateVoiceLight()
+    {
+        var light = new RadialGradientBrush();
+        light.GradientStops.Add(new GradientStop(Color.FromArgb(245,255,218,156),0));
+        light.GradientStops.Add(new GradientStop(Color.FromArgb(206,244,115,162),.28));
+        light.GradientStops.Add(new GradientStop(Color.FromArgb(130,157,125,255),.52));
+        light.GradientStops.Add(new GradientStop(Color.FromArgb(65,79,201,248),.77));
+        light.GradientStops.Add(new GradientStop(Color.FromArgb(0,79,201,248),1));
+        light.Freeze();
+        return light;
+    }
+
     private bool _reducedMotion;
     public bool ReducedMotion
     {
@@ -126,6 +139,15 @@ public sealed class FlowDotMatrixView : FrameworkElement
         var w = ActualWidth;
         var h = ActualHeight;
         if (w < 40 || h < 20) return;
+
+        if (_controller != null && _state == FlowState.Listening && !_controller.Paused)
+        {
+            var energy = ReducedMotion ? .25 : Math.Clamp((HistoryAt(0) + HistoryAt(1) + HistoryAt(2)) / 3d, 0, 1);
+            dc.PushClip(new RectangleGeometry(new Rect(0,0,w,h)));
+            dc.DrawEllipse(VoiceLight, null, new Point(w/2,h+2), w*(.40+.1*energy), h*(.36+.64*energy));
+            dc.Pop();
+            if (_controller.Mode == "Hold") return;
+        }
 
         // Grid geometry: keep dots round and evenly spaced, centered in the island.
         var gridH = Math.Min(h - 20, 40);

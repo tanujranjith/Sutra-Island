@@ -84,7 +84,11 @@ public partial class IslandWindow
     }
 
     private void TimerPeek_Enter(object sender, System.Windows.Input.MouseEventArgs e) => MoveTimerPeek(true);
-    private void TimerPeek_Leave(object sender, System.Windows.Input.MouseEventArgs e) { if (!_latched) _leaveDelay.Start(); }
+    private void TimerPeek_Leave(object sender, System.Windows.Input.MouseEventArgs e) {
+        if (_latched) return;
+        if (_viewModel.IsReducedMotion) MoveTimerPeek(false);
+        else _leaveDelay.Start();
+    }
 
     private void RefreshTimerPeek()
     {

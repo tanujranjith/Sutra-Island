@@ -19,6 +19,21 @@ public sealed partial class FlowController : IDisposable
     private readonly LoggingService _log;
     private readonly FlowHotkeyHook _hook;
     private readonly FlowRecorder _recorder;
+    internal async Task<float[]> RecordCalibrationAsync(CancellationToken token)
+    {
+        if (Busy) throw new FlowException("Finish dictation before testing.");
+        using var recorder = new FlowRecorder(_log) { PreferredDevice = () => _settings.FlowMicrophone };
+        token.ThrowIfCancellationRequested();
+        recorder.Start();
+        await Task.Delay(TimeSpan.FromSeconds(9), token);
+        var take = await recorder.StopAsync();
+        if (take.VoicedSeconds < 1)
+        {
+            Array.Clear(take.Samples);
+            throw new FlowException("Too little speech detected. Check your microphone and try again.");
+        }
+        return take.Samples;
+    }
     private readonly FlowAiCleaner _ai;
     private readonly FlowPipeline _pipeline;
     private readonly FlowTextInjector _injector;
@@ -293,13 +308,21 @@ public sealed partial class FlowController : IDisposable
         catch (Exception ex) { _log.Debug($"Sutra Flow: settings save skipped ({ex.Message})."); }
     }
 
+    private string? _lastPublishedMode;
     private void Publish(FlowStatus status)
     {
         if (!_ui.CheckAccess()) { _ui.BeginInvoke(() => Publish(status)); return; }
         // A tap or a quick shortcut publishes Idle while Status is already Idle; ducking still has
         // to be re-evaluated, or the audio lowered at key-down would stay lowered.
         PresentTake(status);
-        if (Status == status) { UpdateDucking(status.State); return; }
+        var modeChanged = _lastPublishedMode != Mode;
+        _lastPublishedMode = Mode;
+        if (Status == status)
+        {
+            UpdateDucking(status.State);
+            if (modeChanged && status.State == FlowState.Listening) PresentationChanged?.Invoke();
+            return;
+        }
         var previous = Status.State;
         Status = status;
         UpdateDucking(status.State);

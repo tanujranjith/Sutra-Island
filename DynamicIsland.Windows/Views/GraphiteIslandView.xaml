@@ -108,10 +108,10 @@
         <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
         <Button Style="{StaticResource Icon}" Width="28" Height="28" Content="&#xE701;" Click="Panel_Click" Tag="Wi-Fi" ToolTip="{Binding WifiStatusText}" AutomationProperties.Name="Wi-Fi" Visibility="{Binding ShowConnectivity, Converter={StaticResource BoolToVisibility}}"/>
         <StackPanel Cursor="Hand" MouseLeftButtonUp="OpenPanel" Tag="Battery" Orientation="Horizontal" Margin="6,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding ShowBattery, Converter={StaticResource BoolToVisibility}}"><TextBlock Text="{Binding BatteryGlyph, Mode=OneWay}" FontFamily="Segoe Fluent Icons" Foreground="{Binding MediaDetailBrush, Mode=OneWay}" Margin="0,0,5,0"/><TextBlock Text="{Binding BatteryText, Mode=OneWay}" Style="{StaticResource Muted}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=12}"/></StackPanel></StackPanel>
-       </Grid><Border x:Name="GraphitePrivacyActivity" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Right" CornerRadius="12" Padding="8,5" MaxWidth="185" Background="#18181818" ToolTip="{Binding PrivacyDetailText, Mode=OneWay}" AutomationProperties.Name="{Binding PrivacyDetailText}" Visibility="{Binding ShowPrivacyInUse, Converter={StaticResource BoolToVisibility}}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Ellipse x:Name="GraphitePrivacyDot" Width="7" Height="7" Margin="0,0,7,0" Fill="{Binding PrivacyIndicatorBrush, Mode=OneWay}" VerticalAlignment="Center"/><StackPanel Grid.Column="1"><TextBlock Text="{Binding PrivacyActivityText, Mode=OneWay}" Foreground="{Binding PrivacyIndicatorBrush, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding PrivacySourceText, Mode=OneWay}" Foreground="{Binding MediaDetailBrush, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Grid></Border></Grid>
+       </Grid><Border x:Name="GraphitePrivacyActivity" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top" HorizontalAlignment="Right" CornerRadius="12" Padding="8,5" MaxWidth="185" Background="#18181818" ToolTip="{Binding PrivacyDetailText, Mode=OneWay}" AutomationProperties.Name="{Binding PrivacyDetailText}" Visibility="{Binding ShowPrivacyInUse, Converter={StaticResource BoolToVisibility}}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Ellipse x:Name="GraphitePrivacyDot" Width="10" Height="10" Margin="0,0,7,0" Fill="{Binding PrivacyIndicatorBrush, Mode=OneWay}" VerticalAlignment="Center"/><StackPanel Grid.Column="1"><TextBlock Text="{Binding PrivacyActivityText, Mode=OneWay}" Foreground="{Binding PrivacyIndicatorBrush, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding PrivacySourceText, Mode=OneWay}" Foreground="{Binding MediaDetailBrush, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Grid></Border></Grid>
     <DockPanel Cursor="Hand" MouseLeftButtonUp="OpenPanel" Tag="Weather" Margin="0,6,0,0" Visibility="{Binding ShowWeather, Converter={StaticResource BoolToVisibility}}">
       <TextBlock DockPanel.Dock="Left" Text="{Binding WeatherGlyph}" FontFamily="Segoe Fluent Icons" Style="{StaticResource Ink}" Margin="0,0,7,0"/>
-      <TextBlock DockPanel.Dock="Left" Text="{Binding WeatherTempText}" Style="{StaticResource Ink}" Margin="0,0,10,0"/>
+      <TextBlock DockPanel.Dock="Left" Text="{Binding WeatherTempText}" FontSize="17" FontWeight="SemiBold" Style="{StaticResource Ink}" Margin="0,0,10,0"/>
       <TextBlock Text="{Binding WeatherDescText}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
     <Border Height="1" Background="{Binding IslandDividerBrush, Mode=OneWay}" Margin="0,7,0,7" Visibility="{Binding ShowSystemMonitor, Converter={StaticResource BoolToVisibility}}"/>
@@ -144,7 +144,7 @@
     </Grid>
    </Border>
    </StackPanel></Border>
-   <Border x:Name="InlinePanel" Visibility="Collapsed" VerticalAlignment="Stretch" MaxHeight="242" Background="{Binding IslandSurfaceBrush}" Padding="13,10" CornerRadius="18">
+   <Border x:Name="InlinePanel" Visibility="Collapsed" VerticalAlignment="Stretch" MaxHeight="242" Background="Transparent" Padding="13,10" CornerRadius="18">
     <DockPanel>
      <DockPanel DockPanel.Dock="Top">
       <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Click="Close_Click" ToolTip="Close controls" AutomationProperties.Name="Close controls">
@@ -175,12 +175,12 @@
     </DockPanel>
    </Border>
   </Grid>
-  <Border x:Name="Drawer" Grid.Row="2" Margin="25,0,25,10" CornerRadius="20" Padding="12,6" Height="96" Background="{Binding MediaPanelBrush}" Visibility="Collapsed">
+  <Border x:Name="Drawer" Grid.Row="2" Margin="25,0,25,10" CornerRadius="20" Padding="12,6" Height="96" Background="Transparent" Visibility="Collapsed">
    <DockPanel>
     <Button DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE711;" Click="Close_Click" ToolTip="Close panel"/>
     <Button x:Name="EditorDone" DockPanel.Dock="Right" Content="Done" Style="{StaticResource Icon}" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Width="68" Height="36" Background="{Binding AccentBrush}" Foreground="Black" Margin="6,0,8,0" Click="SaveActions_Click" Visibility="Collapsed" />
-    <Button x:Name="StripBack" DockPanel.Dock="Left" Style="{StaticResource Icon}" Content="&#xE76B;" Click="ScrollActions" Visibility="Collapsed" AutomationProperties.Name="Previous controls"/>
-    <Button x:Name="StripForward" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE76C;" Click="ScrollActions" Visibility="Collapsed" AutomationProperties.Name="More controls"/>
+    <Button x:Name="StripBack" Width="40" Height="40" DockPanel.Dock="Left" Style="{StaticResource Icon}" Content="&#xE76B;" Click="ScrollActions" Visibility="Collapsed" AutomationProperties.Name="Previous controls"/>
+    <Button x:Name="StripForward" Width="40" Height="40" DockPanel.Dock="Right" Style="{StaticResource Icon}" Content="&#xE76C;" Click="ScrollActions" Visibility="Collapsed" AutomationProperties.Name="More controls"/>
     <ScrollViewer x:Name="ControlStrip" SizeChanged="StripSizeChanged" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" ScrollChanged="ControlsScrolled" PreviewMouseWheel="ControlsWheel" PanningMode="HorizontalOnly">
      <StackPanel x:Name="Strip" HorizontalAlignment="Center" Orientation="Horizontal" VerticalAlignment="Center"/>
     </ScrollViewer>

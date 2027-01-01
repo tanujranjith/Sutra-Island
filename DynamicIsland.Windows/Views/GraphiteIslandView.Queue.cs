@@ -53,6 +53,7 @@ public partial class GraphiteIslandView
         SavedMark.Visibility = saved ? Visibility.Collapsed : Visibility.Visible;
         AutomationProperties.SetName(QueueSaved, QueueTabLabel.Text);
         InlineTitle.Text = saved ? "Saved tracks" : "Up next";
+        InlineTitle.ToolTip = saved ? "Saved track details" : "Queue open Windows media sessions. The playback app controls its own playlist.";
         InlineRows.Children.Clear();
         InlineScroll.ScrollToTop();
         if (saved)

@@ -22,7 +22,8 @@ public sealed partial class FlowSettingsViewModel : ObservableObject
         _settingsService = settingsService;
         _flow = flow;
         DownloadModelCommand = new RelayCommand(DownloadRequested, () => !_flow.Engine.Ready && !_flow.Engine.IsDownloading);
-        BenchmarkCommand = new RelayCommand(Benchmark);
+        BenchmarkCommand = new RelayCommand(() => Benchmark(false));
+        VoiceTestCommand = new RelayCommand(() => Benchmark(true));
         RuntimeCommand = new RelayCommand(InstallRuntime);
         CopyHeldTextCommand = new RelayCommand(() =>
         {

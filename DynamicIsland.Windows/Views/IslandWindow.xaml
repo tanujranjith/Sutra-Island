@@ -611,20 +611,20 @@
                 </Style>
             </Grid.Resources>
             <Border Background="Transparent" CornerRadius="30" BorderThickness="1" BorderBrush="#839ECC" MouseLeftButtonDown="DragGrip_MouseLeftButtonDown" Cursor="SizeAll" ToolTip="Drag to move"/>
-            <Border Width="260" Height="42" VerticalAlignment="Top" Background="Black" CornerRadius="21">
+            <Border Width="300" Height="44" VerticalAlignment="Top" Background="Black" CornerRadius="22">
                 <Border.RenderTransform><TranslateTransform Y="{Binding ActualHeight,ElementName=PlacementEditor}"/></Border.RenderTransform>
                 <Viewbox StretchDirection="DownOnly" Margin="15,3">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7C2;" Foreground="#A2C7FF" FontFamily="Segoe Fluent Icons" Margin="5" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="PlacementSize" Foreground="White" VerticalAlignment="Center" Margin="5"/>
+                        <TextBlock x:Name="PlacementSize" FontSize="15" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="5"/>
                         <Button x:Name="PlacementLock" Style="{StaticResource ShelfButton}" Padding="7,2" Background="Black" Foreground="White" Click="TogglePlacementLock"/>
                         <Button Content="Done" Style="{StaticResource ShelfButton}" Padding="8,2" Background="#A2C7FF" Foreground="Black" Click="PlacementDone"/>
                     </StackPanel>
                 </Viewbox>
             </Border>
-            <Thumb Tag="Left" Cursor="SizeWE" HorizontalAlignment="Left" Width="8" Margin="4,10" DragDelta="ResizePlacement"/>
-            <Thumb Tag="Right" Cursor="SizeWE" HorizontalAlignment="Right" Width="8" Margin="4,10" DragDelta="ResizePlacement"/>
-            <Thumb Tag="Height" Cursor="SizeNS" VerticalAlignment="Bottom" Height="5" Width="28" DragDelta="ResizePlacement"/>
+            <Thumb Tag="Left" Cursor="SizeWE" HorizontalAlignment="Left" Width="11" Margin="2,8" DragDelta="ResizePlacement"/>
+            <Thumb Tag="Right" Cursor="SizeWE" HorizontalAlignment="Right" Width="11" Margin="2,8" DragDelta="ResizePlacement"/>
+            <Thumb Tag="Height" Cursor="SizeNS" VerticalAlignment="Bottom" Height="8" Width="38" DragDelta="ResizePlacement"/>
         </Grid>
         <views:NotchBorder x:Name="GlassShell" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}" Width="230" Height="44" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" CornerRadius="{Binding IslandCornerRadius}" Background="{Binding IslandBaseSurfaceBrush}" BorderThickness="0" BorderBrush="{x:Null}" RenderTransformOrigin="0.5,0" ClipToBounds="True" Panel.ZIndex="10" MouseEnter="Pill_MouseEnter" MouseLeave="Pill_MouseLeave" MouseLeftButtonDown="Pill_MouseLeftButtonDown"
                            AllowDrop="True" PreviewDragOver="WorkspaceShell_DragOver" PreviewDrop="WorkspaceShell_Drop">
@@ -1408,24 +1408,27 @@
 
                 <!-- Sutra chat: selected conversation-canvas layout, retaining the animated mascot. -->
                 <Grid x:Name="QContent" Grid.Row="0" Grid.Column="0" Grid.RowSpan="7" Grid.ColumnSpan="3" Panel.ZIndex="90" Margin="0" Background="Transparent" ClipToBounds="False" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
-                    <Border x:Name="QPlayer" Width="354" HorizontalAlignment="Left" Background="{Binding IslandCardBrush}" CornerRadius="24" Padding="22" Visibility="Collapsed">
-                        <StackPanel VerticalAlignment="Center">
-                            <Border x:Name="AssistantAlbum" Height="160" Margin="0,0,0,16" CornerRadius="18" HorizontalAlignment="Left" Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}">
-                              <Border.Background><ImageBrush ImageSource="{Binding Artwork}" Stretch="UniformToFill"/></Border.Background>
+                    <Border x:Name="QPlayer" VerticalAlignment="Top" Background="{DynamicResource QSurface}" CornerRadius="23,23,0,0"
+                            Padding="22,10,22,0" Height="78" Visibility="Collapsed">
+                        <DockPanel>
+                            <ProgressBar DockPanel.Dock="Bottom" Height="2" Margin="0,8,0,0" Value="{Binding MediaProgress, Mode=OneWay}" Maximum="100" Foreground="{DynamicResource CommandAccent}"/>
+                            <Border x:Name="AssistantAlbum" Width="48" Height="48" Margin="0,0,14,0" CornerRadius="12" Visibility="{Binding HasArtwork, Converter={StaticResource BoolToVisibility}}">
+                                <Border.Background><ImageBrush ImageSource="{Binding Artwork}" Stretch="UniformToFill"/></Border.Background>
                             </Border>
-                            <TextBlock Text="{Binding MediaTitle}" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}" FontSize="23" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding MediaArtist}" TextTrimming="CharacterEllipsis" Foreground="{Binding SecondaryTextBrush}" Margin="0,4,0,16"/>
-                            <ProgressBar Height="3" Value="{Binding MediaProgress, Mode=OneWay}" Maximum="100"/>
-                            <DockPanel Margin="4,10,4,0" Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVisibility}}">
-                              <Button Style="{StaticResource ShelfButton}" Command="{Binding ToggleMuteCommand}" Content="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons"/>
-                              <Slider Margin="6,4" Minimum="0" Maximum="100" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" IsMoveToPointEnabled="True" ValueChanged="AssistantVolumeChanged" AutomationProperties.Name="Playback volume"/>
-                            </DockPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="&#xE892;" Command="{Binding PreviousCommand}" ToolTip="Previous"/>
                                 <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="{Binding PlayPauseGlyph}" Command="{Binding PlayPauseCommand}" ToolTip="Play or pause"/>
                                 <Button Style="{StaticResource ShelfButton}" FontFamily="Segoe Fluent Icons" Content="&#xE893;" Command="{Binding NextCommand}" ToolTip="Next"/>
                             </StackPanel>
-                        </StackPanel>
+                            <DockPanel DockPanel.Dock="Right" Width="148" Margin="10,0,16,0" VerticalAlignment="Center" Visibility="{Binding ShowVolume, Converter={StaticResource BoolToVisibility}}">
+                              <Button Style="{StaticResource ShelfButton}" Command="{Binding ToggleMuteCommand}" Content="{Binding VolumeGlyph}" FontFamily="Segoe Fluent Icons"/>
+                              <Slider Margin="6,4" Minimum="0" Maximum="100" Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" IsMoveToPointEnabled="True" ValueChanged="AssistantVolumeChanged" AutomationProperties.Name="Playback volume"/>
+                            </DockPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding MediaTitle}" TextTrimming="CharacterEllipsis" Foreground="{Binding PrimaryTextBrush}" FontSize="17" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding MediaArtist}" TextTrimming="CharacterEllipsis" Foreground="{Binding SecondaryTextBrush}" FontSize="13" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
                     <Border x:Name="QShell" infra:TypingAccent.IsEnabled="True" CornerRadius="23" Background="{DynamicResource QSurface}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" ClipToBounds="True">
                         <Grid x:Name="QCanvas" Margin="20,0,20,22">
@@ -1639,6 +1642,7 @@
                         <ScrollViewer x:Name="QuoteScroller" Grid.Column="1" HorizontalScrollBarVisibility="Disabled"
                                       VerticalScrollBarVisibility="Disabled" CanContentScroll="False" Padding="0"
                                       PanningMode="VerticalOnly" Focusable="False" AutomationProperties.Name="Quote">
+                            <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource QScrollBar}"/></ScrollViewer.Resources>
                             <TextBlock x:Name="QuoteProseText" Style="{StaticResource QuoteProse}" TextWrapping="Wrap"
                                        LineStackingStrategy="BlockLineHeight" TextTrimming="WordEllipsis"/>
                         </ScrollViewer>
@@ -2082,7 +2086,7 @@
                 </TransformGroup>
             </Grid.RenderTransform>
             <Border CornerRadius="9" Background="#FF000000" BorderBrush="#20FFFFFF" BorderThickness="1" />
-            <Ellipse Width="8" Height="8" Fill="{Binding PrivacyIndicatorBrush}" />
+            <Ellipse Width="11" Height="11" Fill="{Binding PrivacyIndicatorBrush}" />
         </Grid>
 
         <!-- Apple-style compact timer activity. It is deliberately outside GlassShell so it remains
@@ -2251,7 +2255,7 @@
         </Grid>
 
         <Border x:Name="CompactAudio" Panel.ZIndex="26" Visibility="Collapsed" Width="368" MaxHeight="284"
-                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Background="#000" Padding="9" CornerRadius="24"/>
+                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Background="#000" Padding="5" CornerRadius="22"/>
         <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
             <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonDown="TimerOrb_Press"/>
             <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
@@ -2270,7 +2274,7 @@
                 <DockPanel>
                     <Button x:Name="ActivityPrimary" DockPanel.Dock="Right" Click="ActivityPrimaryClick" Style="{StaticResource ShelfButton}" MinWidth="76"/>
                     <Button x:Name="ActivitySecondary" DockPanel.Dock="Right" Click="ActivitySecondaryClick" Style="{StaticResource ShelfButton}" Margin="0,0,6,0"/>
-                    <Border x:Name="WatchDial" DockPanel.Dock="Left" CornerRadius="20" Height="36" Width="36" Margin="0,0,10,0"/>
+                    <Border x:Name="WatchDial" DockPanel.Dock="Left" CornerRadius="33" Height="66" Width="66" Margin="0,0,10,0"/>
                     <TextBlock x:Name="ActivityTime" VerticalAlignment="Center" FontSize="23" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
                 </DockPanel>
                 <TextBlock x:Name="ActivityCaption" Margin="2,7,0,2" FontSize="14" TextTrimming="CharacterEllipsis" Foreground="#9FDBFF"/>
@@ -2403,13 +2407,72 @@
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="You're all caught up." Foreground="#909DB1" FontSize="12" Margin="4,10" Visibility="{Binding ShowEmptyNotificationHistory, Converter={StaticResource BoolToVisibility}}" />
                     <ScrollViewer x:Name="InboxScroller" MaxHeight="370" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
-                        <ItemsControl ItemsSource="{Binding NotificationHistory}">
+                        <ItemsControl x:Name="InboxGroups">
+                            <ItemsControl.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.ContainerStyle>
+                                        <Style TargetType="GroupItem">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="GroupItem">
+                                                        <Expander x:Name="Group" Foreground="#F0F5FF" Margin="0,4">
+                                                            <Expander.Template>
+                                                                <ControlTemplate TargetType="Expander">
+                                                                    <StackPanel>
+                                                                        <ToggleButton x:Name="OpenGroup" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
+                                                                            Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Header}"
+                                                                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                                                            <ToggleButton.Template>
+                                                                                <ControlTemplate TargetType="ToggleButton">
+                                                                                    <Border x:Name="Hit" CornerRadius="10" Background="Transparent" Padding="6">
+                                                                                        <DockPanel><Path x:Name="Chevron" DockPanel.Dock="Right" Data="M0,0 L5,5 10,0" Stroke="#90D3FF" StrokeThickness="1.6" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"/><ContentPresenter/></DockPanel>
+                                                                                    </Border>
+                                                                                    <ControlTemplate.Triggers>
+                                                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hit" Property="Background" Value="#202A33"/></Trigger>
+                                                                                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter></Trigger>
+                                                                                    </ControlTemplate.Triggers>
+                                                                                </ControlTemplate>
+                                                                            </ToggleButton.Template>
+                                                                        </ToggleButton>
+                                                                        <ContentPresenter x:Name="Messages" Visibility="Collapsed"/>
+                                                                    </StackPanel>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Messages" Property="Visibility" Value="Visible"/></Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Expander.Template>
+                                                            <Expander.Header>
+                                                                <StackPanel Width="294" Margin="4,2">
+                                                                    <DockPanel>
+                                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ItemCount}" Foreground="#78DDBE" FontWeight="SemiBold"/>
+                                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="14"/>
+                                                                    </DockPanel>
+                                                                    <TextBlock x:Name="Summary" Text="{Binding Items[0].Title}" Foreground="#C1CBD9" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                                                </StackPanel>
+                                                            </Expander.Header>
+                                                            <ItemsPresenter/>
+                                                        </Expander>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger SourceName="Group" Property="IsExpanded" Value="True">
+                                                                <Setter TargetName="Summary" Property="Visibility" Value="Collapsed"/>
+                                                            </Trigger>
+                                                            <DataTrigger Binding="{Binding ItemCount}" Value="1">
+                                                                <Setter TargetName="Group" Property="IsExpanded" Value="True"/>
+                                                            </DataTrigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </GroupStyle.ContainerStyle>
+                                </GroupStyle>
+                            </ItemsControl.GroupStyle>
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Border Background="#000000" BorderBrush="#27272A" BorderThickness="0,1,0,0" Padding="6,10">
+                                <Border Background="#000000" BorderBrush="#27272A" BorderThickness="0,1,0,0" Padding="6,6">
                                     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Button Tag="{Binding}" Click="OpenHistoryItem_Click" HorizontalContentAlignment="Stretch" Padding="0" BorderThickness="0" Background="Transparent" ToolTip="{Binding Body}">
                                             <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
-                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="{Binding App}" FontSize="12" Foreground="#78DDBE" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="12" Foreground="#C5C6CE" TextWrapping="Wrap" LineHeight="16" LineStackingStrategy="BlockLineHeight" MaxHeight="32" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" /></StackPanel>
+                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="12" Foreground="#C5C6CE" TextWrapping="Wrap" LineHeight="16" LineStackingStrategy="BlockLineHeight" MaxHeight="32" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" /></StackPanel>
                                         </Button>
                                         <Button Grid.Column="1" Content="×" Tag="{Binding}" Click="DismissHistoryItem_Click" Style="{StaticResource InboxAction}" Background="Transparent" Width="24" Height="24" FontSize="16" Foreground="#9B9BA5" Margin="6,0,1,0" AutomationProperties.Name="Remove from history" VerticalAlignment="Top" ToolTip="Remove from history" />
                                     </Grid>

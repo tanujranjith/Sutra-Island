@@ -7,7 +7,7 @@ namespace DynamicIsland.Windows.Services;
 
 /// <summary>
 /// Polls quotes for a few symbols (stocks or crypto like BTC-USD) from Yahoo Finance's public chart
-/// endpoint — no API key. Best-effort: on any failure the symbol is skipped. Raises on the UI thread.
+/// endpoint — no API key. Best-effort: failed symbols retain an explicitly stale reading. Raises on the UI thread.
 /// </summary>
 public sealed class StocksService : IDisposable
 {
@@ -174,7 +174,13 @@ public sealed class StocksService : IDisposable
                 quotes.Add(new StockQuote(symbol, price, change, ExtractHistory(result)));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-            catch (Exception ex) { _log.Debug($"Stock {symbol} fetch failed: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                _log.Debug($"Stock {symbol} fetch failed: {ex.Message}");
+                var old = Current.FirstOrDefault(q => q.Symbol == symbol && double.IsFinite(q.Price));
+                quotes.Add(old == null ? new StockQuote(symbol, double.NaN, double.NaN)
+                    : old with { Stale = true, ChangePercent = double.NaN, History = [] });
+            }
         }
         return quotes;
     }

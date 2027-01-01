@@ -61,8 +61,7 @@ public partial class CommandToolsView : UserControl
     {
         if (!ClipboardList.IsVisible || ClipboardList.SelectedItem == null || ClipPreviewPane.Visibility == Visibility.Visible) return;
         ClipPreviewPane.Visibility = Visibility.Visible;
-        if (SystemParameters.ClientAreaAnimation)
-            ClipPreviewPane.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)));
+        ClipPreviewPane.Opacity = 1;
     }
 
     private void CopyPreview_Click(object sender, RoutedEventArgs e) => Vm.CopyClip(ClipboardList.SelectedItem as PaletteClip);

@@ -7,7 +7,7 @@ namespace DynamicIsland.Windows.Services.Flow;
 
 internal static class SpeechCalibration
 {
-    const string Sentence = "Please move the meeting to Friday morning and send the updated report to the team.";
+    internal const string Sentence = "Please move the meeting to Friday morning and send the updated report to the team.";
     static float[] Sample()
     {
         using var speaker=new SpeechSynthesizer();
@@ -23,10 +23,10 @@ internal static class SpeechCalibration
         return Enumerable.Range(0,pcm.Length/2).Select(i=>BitConverter.ToInt16(pcm,i*2)/32768f).ToArray();
     }
 
-    internal static async Task<(string Report,string Best,List<SpeechTest> Tests)> RunAsync(WhisperEngine engine,CancellationToken token)
+    internal static async Task<(string Report,string Best,List<SpeechTest> Tests)> RunAsync(WhisperEngine engine,CancellationToken token, float[]? recording = null)
     {
-        var samples=Sample();
-        var sampleId = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        var samples=recording ?? Sample();
+        var sampleId = recording != null ? "temporary" : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Runtime.InteropServices.MemoryMarshal.AsBytes(samples.AsSpan())));
         var tests = new List<SpeechTest>();
         var results=new List<(string Variant,double Error,long Time)>();
@@ -60,7 +60,7 @@ internal static class SpeechCalibration
         }
         if(results.Count==0) throw new FlowException("Download a model first.");
         var best=results.OrderBy(r=>r.Error+Math.Max(0,r.Time-1500)/10000d).ThenBy(r=>r.Time).First();
-        lines.Add($"Best measured fit · {best.Variant}   /   {samples.Length/16000d:F1} s synthetic English sample");
+        lines.Add($"Best measured fit · {best.Variant}   /   {samples.Length/16000d:F1} s {(recording == null ? "synthetic sample" : "voice sample")}");
         return (string.Join("\n",lines),best.Variant,tests);
     }
 }

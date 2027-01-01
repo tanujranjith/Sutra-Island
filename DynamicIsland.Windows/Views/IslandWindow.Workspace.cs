@@ -238,14 +238,14 @@ public partial class IslandWindow
     }
 
     internal Task StartWorkspaceDownloadAsync(Uri uri, string destination) =>
-        StartWorkspaceTransferAsync(destination, (progress, token) =>
-            WorkspaceTransferService.DownloadAsync(TransferClient, uri, destination, progress, token));
+        StartWorkspaceTransferAsync(destination, (progress, token, wait) =>
+            WorkspaceTransferService.DownloadAsync(TransferClient, uri, destination, progress, token, wait));
 
     internal Task StartWorkspaceCopyAsync(string path, string destination) =>
-        StartWorkspaceTransferAsync(destination, (progress, token) =>
-            WorkspaceTransferService.CopyAsync(path, destination, progress, token));
+        StartWorkspaceTransferAsync(destination, (progress, token, wait) =>
+            WorkspaceTransferService.CopyAsync(path, destination, progress, token, wait));
 
-    private async Task StartWorkspaceTransferAsync(string destination, Func<IProgress<int?>, CancellationToken, Task> work)
+    private async Task StartWorkspaceTransferAsync(string destination, Func<IProgress<int?>, CancellationToken, Func<CancellationToken, Task>, Task> work)
     {
         var transfer = new WorkspaceTransfer(Path.GetFileName(destination), Path.GetDirectoryName(destination)!);
         WorkspaceTransfers.Insert(0, transfer);
@@ -259,7 +259,7 @@ public partial class IslandWindow
         });
         try
         {
-            await Task.Run(() => work(progress, transfer.Cancellation.Token));
+            await Task.Run(() => work(progress, transfer.Cancellation.Token, transfer.WaitForResume));
             transfer.Finish("Complete", succeeded: true);
             ShowWorkspaceMessage("Transfer complete");
         }

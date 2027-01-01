@@ -86,6 +86,26 @@ public partial class GraphiteIslandView
         return button;
     }
 
+    private static FrameworkElement ForecastIcon(string condition, System.Windows.Media.Brush ink)
+    {
+        const string cloud = "M6,16 A4,4 0 0 1 6,8 A6,6 0 0 1 17,9 A3.5,3.5 0 0 1 18,16 Z ";
+        var path = condition switch
+        {
+            "Clear" => "M7,12 A5,5 0 1 1 17,12 A5,5 0 1 1 7,12 M12,1 V4 M12,20 V23 M1,12 H4 M20,12 H23 M4,4 L6,6 M18,18 L20,20 M20,4 L18,6 M4,20 L6,18",
+            "Rain" or "Drizzle" => cloud+"M8,19 l-1,3 M13,19 l-1,3 M18,19 l-1,3",
+            "Storm" => cloud+"M13,14 L10,19 H14 L11,23",
+            "Snow" => cloud+"M7,19 v1 M12,21 v1 M17,19 v1",
+            "Fog" => cloud+"M4,19 H19 M7,22 H16",
+            "Partly cloudy" => cloud+"M12,4 A5,5 0 0 1 21,9",
+            _ => cloud
+        };
+        var icon = new System.Windows.Shapes.Path { Data=Geometry.Parse(path), Stroke=ink, StrokeThickness=1.7,
+            StrokeStartLineCap=PenLineCap.Round, StrokeEndLineCap=PenLineCap.Round, StrokeLineJoin=PenLineJoin.Round,
+            Width=25, Height=24, Stretch=Stretch.Uniform, Margin=new Thickness(0,6,0,6), HorizontalAlignment=HorizontalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(icon, condition);
+        return icon;
+    }
+
     private TextBlock Label(string text) => new() { Text = text, Style = (Style)FindResource("Ink"), FontSize = 13,
         VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
         TextAlignment = TextAlignment.Center, Margin = new Thickness(7,0,7,0), MaxWidth = 280 };
@@ -116,6 +136,22 @@ public partial class GraphiteIslandView
             {
                 tile.Background = vm.AccentSoftBrush;
                 ActionsTitle.Text = "Replace " + tool;
+            }
+            if (_draft != null)
+            {
+                tile.ToolTip = tool + " · Ctrl + ← / → to move";
+                tile.PreviewKeyDown += (_, e) =>
+                {
+                    if (_draft == null || Keyboard.Modifiers != ModifierKeys.Control ||
+                        e.Key is not (Key.Left or Key.Right)) return;
+                    e.Handled = true;
+                    int next = i + (e.Key == Key.Left ? -1 : 1);
+                    if (next < 0 || next >= _draft.Length) return;
+                    (_draft[next], _draft[i]) = (_draft[i], _draft[next]);
+                    _editSlot = next;
+                    EditActions();
+                    Actions.Children[next].Focus();
+                };
             }
             tile.AllowDrop = _draft != null;
             tile.DragOver += (_,e) => { e.Effects = e.Data.GetDataPresent("Sutra.Action") ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None; e.Handled=true; };
@@ -338,17 +374,28 @@ public partial class GraphiteIslandView
             switch(panel)
             {
                 case "Weather":
-                    Strip.Children.Add(Label(vm.ShowWeather ? vm.WeatherCityText : "Configure weather in Settings"));
-                    if (vm.WeatherRange.Length>0) Strip.Children.Add(Label(vm.WeatherRange));
-                    for(int i=0;i<vm.HourlyWeather.Count;i++)
+                    var summary = new StackPanel { MaxWidth = 162, Margin = new Thickness(6,0,14,0) };
+                    var city = Label(vm.ShowWeather ? vm.WeatherCityText : "Set up weather");
+                    city.FontSize = 17;
+                    city.FontWeight = FontWeights.SemiBold;
+                    city.TextTrimming = TextTrimming.CharacterEllipsis;
+                    summary.Children.Add(city);
+                    if (vm.WeatherRange.Length > 0) summary.Children.Add(Label(vm.WeatherRange));
+                    if (vm.Media.PlaybackState == Models.MediaPlaybackState.Paused && vm.Media.CanPlayPause)
+                        summary.Children.Add(Tile("Continue listening", () => vm.PlayPauseCommand.Execute(null), 150));
+                    Strip.Children.Add(summary);
+                    for (int i = 0; i < vm.HourlyWeather.Count; i++)
                     {
-                        var box=new StackPanel { MinWidth=80 };
-                        if (vm.HourGlyphs.Count>i) box.Children.Add(new TextBlock { Text=vm.HourGlyphs[i], FontFamily=new("Segoe Fluent Icons"), Foreground=vm.AccentBrush, FontSize=25,Margin=new Thickness(0,0,0,6),TextAlignment=TextAlignment.Center });
-                        var hour=Label(vm.HourlyWeather[i]); hour.FontSize=15; box.Children.Add(hour);
+                        var parts = vm.HourlyWeather[i].Split('\n', 2);
+                        var split = parts[0].LastIndexOf(' ');
+                        var box = new StackPanel { Width=86, ToolTip=vm.HourlyWeather[i] };
+                        box.Children.Add(new TextBlock { Text=split > 0 ? parts[0][..split].Trim() : "", FontSize=13,
+                            Foreground=vm.SecondaryTextBrush, TextAlignment=TextAlignment.Center });
+                        box.Children.Add(ForecastIcon(parts.Length > 1 ? parts[1] : vm.WeatherDescText, vm.PrimaryTextBrush));
+                        box.Children.Add(new TextBlock { Text=parts[0][(split+1)..], FontSize=17, FontWeight=FontWeights.SemiBold,
+                            Foreground=vm.PrimaryTextBrush, TextAlignment=TextAlignment.Center });
                         Strip.Children.Add(box);
                     }
-                    if (vm.Media.PlaybackState==Models.MediaPlaybackState.Paused && vm.Media.CanPlayPause)
-                        Strip.Children.Insert(1,Tile("Continue listening",()=>vm.PlayPauseCommand.Execute(null),154));
                     if (vm.ShowWeather && vm.HourlyWeather.Count == 0) Strip.Children.Add(Label("Hourly forecast unavailable"));
                     break;
                 case "Performance": Graphs(); _refresh.Start(); break;
@@ -360,7 +407,7 @@ public partial class GraphiteIslandView
                     _refresh.Start();
                     break;
                 case "World clocks":
-                    _citySlider = new Slider { Minimum=-720, Maximum=720, TickFrequency=15, IsSnapToTickEnabled=true, Width=172, VerticalAlignment=VerticalAlignment.Center };
+                    _citySlider = new Slider { Style=(Style)FindResource("AudioRail"), Minimum=-720, Maximum=720, TickFrequency=15, IsSnapToTickEnabled=true, Width=172, VerticalAlignment=VerticalAlignment.Center };
                     _citySlider.ValueChanged += (_,_) => RefreshCities();
                     _citySlider.Width=282;
                     _citySlider.SetValue(System.Windows.Automation.AutomationProperties.NameProperty,"Compare local times in minutes");
@@ -487,7 +534,10 @@ public partial class GraphiteIslandView
                 var end=Label("Now");DockPanel.SetDock(end,Dock.Right);
                 heading.Children.Add(end);heading.Children.Add(Label("−30 s"));
             }
-            heading.Children.Add(Label(captions[index]));
+            var caption = Label(captions[index]);
+            caption.FontSize = 15;
+            caption.FontWeight = FontWeights.SemiBold;
+            heading.Children.Add(caption);
             box.Children.Add(heading);
             var now = Environment.TickCount64;
             var data = Vm.Performance.Where(p=>now-p.At<=30000).Select(p=>(p.At,Value: index switch
@@ -511,12 +561,15 @@ public partial class GraphiteIslandView
         void Add(string name, int? level, bool charging)
         {
             if (level == null) return;
-            var ring = new Grid { Width=56, Height=56 };
+            var ring = new Grid { Width=64, Height=64 };
             ring.Children.Add(new System.Windows.Shapes.Ellipse { Stroke=Vm.IslandCardBrush, StrokeThickness=4 });
             ring.Children.Add(new System.Windows.Shapes.Ellipse { Stroke=Vm.AccentBrush, StrokeThickness=4,
-                StrokeDashArray=new DoubleCollection { Math.PI*52/4*Math.Clamp(level.Value,0,100)/100d, 60 },
+                StrokeDashArray=new DoubleCollection { Math.PI*60/4*Math.Clamp(level.Value,0,100)/100d, 60 },
                 RenderTransformOrigin=new Point(.5,.5), RenderTransform=new RotateTransform(-90) });
-            ring.Children.Add(Label($"{level}%"));
+            var value = Label($"{level}%");
+            value.FontSize = 15;
+            value.FontWeight = FontWeights.SemiBold;
+            ring.Children.Add(value);
             Strip.Children.Add(ring);
             Strip.Children.Add(Label(name + (charging ? "\nCharging" : "")));
         }
@@ -580,7 +633,9 @@ public partial class GraphiteIslandView
             var city=new StackPanel{MinWidth=186,Margin=new Thickness(0,2,0,12)};city.Children.Add(clock);
             var day=(time.Date-DateTime.Now.Date).Days;
             var offset=day switch { -1=>"Yesterday",0=>"Today",1=>"Tomorrow",_=>time.ToString("ddd") };
-            city.Children.Add(Label($"{label}\n{offset}  {time:HH:mm}"));
+            var cityName = Label($"{label}\n{offset}  {time:HH:mm}");
+            cityName.FontSize = 15;
+            city.Children.Add(cityName);
             _cities.Children.Add(city);
         }
         if (_cities.Children.Count==0) _cities.Children.Add(Label("Add cities in Settings"));
@@ -619,9 +674,9 @@ public partial class GraphiteIslandView
         var pointer= Math.Clamp(Mouse.GetPosition(SeekTrack).X,0,SeekTrack.ActualWidth);
         if(_fine)
         {
-            var ruler=new Canvas{Width=270,Height=59,ClipToBounds=true};
+            var ruler=new Canvas{Width=270,Height=65,ClipToBounds=true};
             var scale=Vm.Media.Duration.TotalSeconds/Math.Max(1,5*SeekTrack.ActualWidth);
-            double step=new double[]{.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1800,3600}.FirstOrDefault(x=>x>=scale*14,3600);
+            double step=new double[]{.1,.2,.5,1,2,5,10,15,30,60,120,300,600,1800,3600}.FirstOrDefault(x=>x>=scale*17,3600);
             double center=time.TotalSeconds/step;
             for(int tick=(int)center-10; tick<=center+10; tick++)
             {
@@ -629,11 +684,11 @@ public partial class GraphiteIslandView
                 double x=135+(tick-center)*step/Math.Max(.000001,scale);
                 ruler.Children.Add(new System.Windows.Shapes.Line{X1=x,X2=x,Y1=tick%5==0?19:25,Y2=33,Stroke=Brushes.White});
                 if(tick%5!=0)continue;
-                var label=Label(Stamp(TimeSpan.FromSeconds(tick*step)));label.Width=76;label.Margin=new Thickness(0);
+                var label=Label(Stamp(TimeSpan.FromSeconds(tick*step)));label.FontSize=15;label.Width=76;label.Margin=new Thickness(0);
                 Canvas.SetLeft(label,x-38);ruler.Children.Add(label);
             }
             ruler.Children.Add(new System.Windows.Shapes.Line{X1=135,X2=135,Y1=15,Y2=37,Stroke=Vm.AccentBrush,StrokeThickness=3});
-            var readout=Label(Stamp(time)+"   ·   ⅕×");readout.Width=270;readout.Margin=new Thickness(0);
+            var readout=Label(Stamp(time)+"   ·   ⅕×");readout.FontSize=16;readout.FontWeight=FontWeights.SemiBold;readout.Width=270;readout.Margin=new Thickness(0);
             Canvas.SetTop(readout,39);ruler.Children.Add(readout);
             _timestamp.IsOpen=false;
             var xInPane=SeekTrack.TranslatePoint(new System.Windows.Point(pointer,0), MediaPane).X;

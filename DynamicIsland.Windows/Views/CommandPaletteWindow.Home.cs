@@ -75,6 +75,8 @@ public partial class CommandPaletteWindow
         QueryBox.Focus();
     }
 
+    private string? _homeSignature;
+
     private void RefreshHome()
     {
         var generation = ++_generation;
@@ -83,6 +85,18 @@ public partial class CommandPaletteWindow
             query.StartsWith("apps ",StringComparison.OrdinalIgnoreCase));
         var home = query.Length==0 && !_viewModel.HasPanel;
         if (!home) { _pinDraft=null; _editingPins=false; _swapPin=null; }
+        // The model resets on hide and again on show. Reuse the already measured
+        // tiles when those resets do not change any visible home content.
+        var signature = home && !_editingPins && _pendingAnswer == null && _answers.Count == 0
+            ? string.Join("\u001f", Pins) + "\n" + string.Join("\u001f", _viewModel.Recents)
+                + "\n" + _viewModel.ShowPaletteFooter + CommandBlue.Color
+            : null;
+        if (signature != null && signature == _homeSignature && HomeRows.Children.Count > 0)
+        {
+            HomeScroll.ScrollToTop();
+            return;
+        }
+        _homeSignature = signature;
         InlineLaunch.Visibility=Visibility.Collapsed;
         if (_pendingAnswer is { } old && !query.StartsWith(old.Expression,StringComparison.Ordinal))
         {
@@ -140,7 +154,7 @@ public partial class CommandPaletteWindow
                     else _pinDraft=[.._viewModel.Pins];
                     _editingPins=!_editingPins; _swapPin=null; RefreshHome(); QueryBox.Focus();
                 });
-            var pins=new UniformGrid {Columns=Math.Clamp(Pins.Count,1,5)};
+            var pins=new UniformGrid {Columns=5};
             HomeRows.Children.Add(pins);
             foreach(var id in Pins.Distinct())
             {
@@ -161,7 +175,7 @@ public partial class CommandPaletteWindow
                 var holder=new Grid();
                 holder.Children.Add(tile);
                 var minus=Tile("−",()=>{Pins.Remove(id); RefreshPins();});
-                minus.Width=minus.Height=24; minus.Padding=new Thickness(0);
+                minus.Width=minus.Height=30; minus.Padding=new Thickness(0);
                 minus.HorizontalAlignment=HorizontalAlignment.Right;
                 minus.VerticalAlignment=VerticalAlignment.Top;
                 minus.ToolTip="Unpin "+cmd.Name;
@@ -171,8 +185,8 @@ public partial class CommandPaletteWindow
             }
             if (_editingPins)
             {
-                Header(_swapPin==null?"Available commands":"Replace with");
-                var options=new WrapPanel();
+                Header(_swapPin==null?"Available commands":"Replace "+_swapPin+" with");
+                var options=new UniformGrid { Columns=4 };
                 foreach(var cmd in CommandCatalog.All.Where(c=>!Pins.Contains(c.Id.ToString())))
                 {
                     var option=Tile(cmd.Name,()=>{
@@ -180,10 +194,10 @@ public partial class CommandPaletteWindow
                         if(slot<0) Pins.Add(cmd.Id.ToString());
                         else Pins[slot]=cmd.Id.ToString();
                         RefreshPins();
-                    });
-                    option.Width=Width>560?180:124;
-                    option.MinHeight=43;
-                    option.HorizontalContentAlignment=HorizontalAlignment.Left;
+                    }, new CommandPaletteSuggestion(cmd).Glyph);
+                    option.MinHeight=72;
+                    option.ToolTip=cmd.Name;
+                    option.HorizontalContentAlignment=HorizontalAlignment.Center;
                     options.Children.Add(option);
                 }
                 HomeRows.Children.Add(options);

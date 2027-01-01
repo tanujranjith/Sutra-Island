@@ -210,7 +210,22 @@ internal static partial class UpgradeVerification
             settings.TopNotchMode=true;
             vm.ApplySettings();
             window.ApplySettings();
-            Level(16);
+            var volumeLatency = Stopwatch.StartNew();
+            var levelFrame = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void ObserveLevel(object? sender, EventArgs args)
+            {
+                if (!window.GameLevel.IsVisible || window.LevelSlider.Value != 16) return;
+                volumeLatency.Stop();
+                levelFrame.TrySetResult();
+            }
+            CompositionTarget.Rendering += ObserveLevel;
+            try
+            {
+                Level(16);
+                await levelFrame.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                File.AppendAllText(Path.Combine(output, "motion.txt"), $"First volume render callback {volumeLatency.Elapsed.TotalMilliseconds:F1}ms\n");
+            }
+            finally { CompositionTarget.Rendering -= ObserveLevel; }
             await LayoutShot("volume-notch");
             Check(window.CompactWash.IsVisible && !window.CompactForeground.IsVisible &&
                 window.GameLevel.Background.ToString() == System.Windows.Media.Brushes.Transparent.ToString() && window.VolumePercent.Foreground.ToString() == vm.PrimaryTextBrush.ToString(),
@@ -440,6 +455,12 @@ internal static partial class UpgradeVerification
                 await Capture(name);
                 Check(Math.Abs(shell.VisibleSize.Width - shell.ActualWidth) < 2, name + " finished its shell animation");
             }
+            var partialBeforeHold = settings.FlowPartial;
+            settings.FlowBar = settings.FlowPartial = false;
+            Present(Services.Flow.FlowState.Listening, "Hold");
+            await Snapshot("voice-glow");
+            settings.FlowPartial = partialBeforeHold;
+            Check(window.FlowHoldMic.IsVisible && window.FlowClock.IsVisible, "Hold shows the microphone and elapsed time");
             Present(Services.Flow.FlowState.Listening, "Hands-free");
             await Snapshot("hands-free");
             Check(((FrameworkElement)window.FindName("FlowPause")).IsVisible, "Pause is available");
@@ -765,11 +786,15 @@ internal static partial class UpgradeVerification
             Check(!window.MediaBackdrop.IsVisible,"Disabling album colors clears the expanded background");
             Invoke("OnAirPodsChanged",null,new AirPodsState{IsAvailable=true,IsConnected=true,ModelName="AirPods Pro",DeviceName="AirPods Pro",LeftBatteryPercent=87,RightBatteryPercent=74,CaseBatteryPercent=53,LastUpdated=DateTimeOffset.Now});
             await CaptureSutraAsync(window,output,"oled-player");
+            // Resizing the drawer can move its edge under a stationary test pointer.
+            // Keep the dashboard open while inspecting each drawer independently.
+            bool previouslyPinned = vm.KeepExpanded;
+            vm.KeepExpanded = true;
             foreach (var panel in new[] { "Performance", "World clocks", "Battery", "Sources", "Weather" })
             {
                 dashboard.Open(panel);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Check(panel=="Sources" ? dashboard.InlinePanel.IsVisible && dashboard.InlineRows.Children.Count>0 :
+                Check(panel=="Sources" ? dashboard.InlinePanel.IsVisible && dashboard.InlineRows.Children.Count>=2 :
                     dashboard.HasDrawer && dashboard.Strip.Children.Count >= (panel=="Weather" ? 3 : 1), $"The {panel} drawer has live content");
                 await CaptureSutraAsync(window,output,"drawer-"+panel.Replace(" ","-").ToLowerInvariant());
                 if(panel=="Performance")
@@ -779,6 +804,7 @@ internal static partial class UpgradeVerification
                 }
                 dashboard.CloseDrawer();
             }
+            vm.KeepExpanded = previouslyPinned;
             window.ToggleFromShortcut();
             Invoke("OnAirPodsChanged",null,new AirPodsState());
             using var themeClient = new AsyncDisposeAdapter(new CodexAppServerClient(log: log));
@@ -888,7 +914,7 @@ internal static partial class UpgradeVerification
             await vm.StartChatAsync();
             window.ApplySettings();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Check(window.QContent.IsVisible && (window.ExpandedContent.Width<940 || window.QPlayer.IsVisible),
+            Check(window.QContent.IsVisible && window.QPlayer.IsVisible && window.QShell.Margin.Top >= window.QPlayer.ActualHeight && window.QShell.Margin.Left == 0,
                 "Expanded Assistant leaves the player available on a wide display");
             await CaptureSutraAsync(window,output,"assistant-player");
             typeof(QSessionController).GetMethod("Publish",internals)!.Invoke(q,[q.Snapshot with {
@@ -916,8 +942,10 @@ internal static partial class UpgradeVerification
             var pins=(System.Windows.Controls.Primitives.UniformGrid)palette.HomeRows.Children[1];
             PressTile((System.Windows.Controls.Button)((Grid)pins.Children[0]).Children[0]);
             Check(palette.HomeRows.Children.Count==4,"Select a pinned tile to swap or remove it");
+            Check(((System.Windows.Controls.Panel)palette.HomeRows.Children[3]).Children.OfType<System.Windows.Controls.Button>()
+                .All(b => b.Content is StackPanel face && face.Children.Count >= 2), "Replacement commands include icons and labels");
             var oldPin=paletteVm.Pins[0];
-            PressTile((System.Windows.Controls.Button)((WrapPanel)palette.HomeRows.Children[3]).Children[0]);
+            PressTile((System.Windows.Controls.Button)((System.Windows.Controls.Primitives.UniformGrid)palette.HomeRows.Children[3]).Children[0]);
             Check(paletteVm.Pins[0]==oldPin,"Pin replacement is a draft before Done");
             await CaptureSutraAsync(palette,output,"pin-editor");
             PressTile(PinToggle());

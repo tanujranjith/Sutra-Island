@@ -14,6 +14,12 @@ public partial class SettingsWindow : Window
 {
     private void GraphiteHeader_Drag(object sender, MouseButtonEventArgs e) { if (e.LeftButton == MouseButtonState.Pressed) DragMove(); }
 
+    private void VoiceTestVisibilityChanged(object sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (args.NewValue is false && sender is FrameworkElement { DataContext: FlowSettingsViewModel flow })
+            flow.StopVoiceTest();
+    }
+
     private void SettingsNavigation_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         // The wheel is for reading the current page. Short windows still let
@@ -65,6 +71,7 @@ public partial class SettingsWindow : Window
         _islandWindow.UpdateActionRequested += IslandUpdate_Click;
         Closed += (_, _) =>
         {
+            (FlowPage.DataContext as FlowSettingsViewModel)?.StopVoiceTest();
             _islandWindow.UpdateActionRequested -= IslandUpdate_Click;
             _stagedUpdate?.Dispose();
         };

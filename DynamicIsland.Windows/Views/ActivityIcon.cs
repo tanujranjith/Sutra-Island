@@ -17,6 +17,13 @@ internal static class ActivityIcon
     {
         (string hue,string? path)=title.ToLowerInvariant() switch
         {
+            "play" or "resume timer" => ("#84CEFF","M7,4 L20,12 7,20 Z"),
+            "pause" or "pause timer" => ("#84CEFF","M8,5 V19 M16,5 V19"),
+            "next" => ("#84CEFF","M5,5 L16,12 5,19 Z M19,5 V19"),
+            "previous" => ("#84CEFF","M19,5 L8,12 19,19 Z M5,5 V19"),
+            "seek" => ("#84CEFF","M3,12 H9 M15,12 H21 M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12"),
+            "mute" => ("#84CEFF","M3,9 H7 L12,5 V19 L7,15 H3 Z M16,9 L22,15 M22,9 L16,15"),
+            "volume" or "unmute" or "mixer" or "say" => ("#84CEFF","M3,9 H7 L12,5 V19 L7,15 H3 Z M16,9 Q19,12 16,15 M19,6 Q25,12 19,18"),
             "timer" or "stopwatch" => ("#FFB451","M9,2 H15 M12,2 V5 M19,5 L21,7 M12,9 V14 L15,16 M12,5 A8.5,8.5 0 1 0 12.01,5 Z"),
             "clipboard" => ("#75D6FF","M8,5 H6 Q4,5 4,7 V20 Q4,22 6,22 H18 Q20,22 20,20 V7 Q20,5 18,5 H16 M8,3 H16 V7 H8 Z M8,12 H16 M8,16 H14"),
             "focus" => ("#C4A0FF","M19,17 A9,9 0 0 1 8,4 A9.6,9.6 0 1 0 20,16 Z"),

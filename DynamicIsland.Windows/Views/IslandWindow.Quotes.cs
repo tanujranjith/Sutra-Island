@@ -214,10 +214,11 @@ public partial class IslandWindow
         QuoteFooter.Visibility = more || _viewModel.ShowQuoteAuthor ? Visibility.Visible : Visibility.Collapsed;
         QuoteFooter.Measure(new Size(bodyWidth, double.PositiveInfinity));
 
-        var body = _quoteFull ? Math.Min(natural, Math.Min(14, maxLines) * line) : Math.Min(natural, preview);
+        var body = _quoteFull ? Math.Min(natural, Math.Min(7, maxLines) * line) : Math.Min(natural, preview);
         var scroll = _quoteFull && natural > body;
         QuoteScroller.VerticalScrollBarVisibility = scroll ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
         QuoteScroller.Focusable = scroll;
+        QuoteScroller.ToolTip = scroll ? "Scroll or use the arrow keys to keep reading" : null;
         QuoteScroller.Height = body;
         QuoteProseText.MaxHeight = _quoteFull ? double.PositiveInfinity : body;
         QuoteProseText.TextTrimming = _quoteFull ? TextTrimming.None : TextTrimming.WordEllipsis;

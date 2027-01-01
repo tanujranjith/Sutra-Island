@@ -192,10 +192,8 @@ public partial class IslandWindow
         if (!_viewModel.IsReducedMotion)
         {
             for (int i = 0; i < ChoiceCount; i++)
-                _workspaceButtons[i].Move(-55, i == index ? 130 : 95, 0);
-            // The selected bubble crosses the rim before the shell starts opening.
-            await Task.Delay(130);
-            if (generation != _workspaceGeneration) return;
+                if (i != index) _workspaceButtons[i].Move(-55, 95);
+            if (!await _workspaceButtons[index].MoveAsync(-55, 130) || generation != _workspaceGeneration) return;
         }
         if (_actionItem is { } item)
         {

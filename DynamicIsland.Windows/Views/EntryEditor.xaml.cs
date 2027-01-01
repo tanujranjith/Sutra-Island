@@ -120,7 +120,7 @@ public partial class EntryEditor : UserControl
             catch (TimeZoneNotFoundException) { }
             catch (InvalidTimeZoneException) { }
         }
-        return new(index,line,"",false);
+        return new(index,line,"",Kind != EntryKind.Zone);
     }
 
     private void Refresh()
@@ -208,12 +208,28 @@ public partial class EntryEditor : UserControl
         if (Kind==EntryKind.Quote) first=first.ReplaceLineEndings(" ");
         if (Paired && Kind!=EntryKind.Quote && first.Contains('=')) { Fail("Remove the equals sign from the first field."); return; }
         var items=Lines().ToList();
-        if (Kind==EntryKind.Symbol) first=first.ToUpperInvariant();
+        if (Kind==EntryKind.Symbol)
+        {
+            var symbols = first.ToUpperInvariant().Split([',',';',' ','\t','\r','\n'], StringSplitOptions.RemoveEmptyEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (symbols.Length == 0) { Fail("Enter a ticker symbol."); return; }
+            if (_editing >= items.Count) { Fail("The list changed. Select the symbol again."); return; }
+            var position = _editing < 0 ? items.Count : _editing;
+            if (_editing >= 0) items.RemoveAt(_editing);
+            var additions = symbols.Except(items, StringComparer.OrdinalIgnoreCase).ToList();
+            if (additions.Count == 0) { Fail("Already in your watchlist."); return; }
+            if (items.Count + additions.Count > 6) { Fail("Your watchlist holds up to six symbols."); return; }
+            items.InsertRange(position, additions);
+            Commit(items);
+            Reset();
+            First.Focus();
+            return;
+        }
 
         if (!Paired && (first.Contains(',') || (Kind==EntryKind.Symbol && first.Any(char.IsWhiteSpace))
             || (Kind is EntryKind.Exclusion or EntryKind.Vocabulary && first.Contains(';'))))
         { Fail("Add one item at a time."); return; }
-        if ((Kind==EntryKind.Symbol && items.Count>=6) || (Kind==EntryKind.Vocabulary && items.Count>=300))
+        if (_editing < 0 && Kind==EntryKind.Vocabulary && items.Count>=300)
         { Fail("Remove an item before adding another."); return; }
         var entry=Kind==EntryKind.Quote ? new QuoteItem(first,second).Serialize()
             : Paired ? first+"="+second.ReplaceLineEndings("\\n") : first;

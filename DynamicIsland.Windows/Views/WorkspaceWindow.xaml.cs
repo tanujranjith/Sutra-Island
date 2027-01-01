@@ -174,6 +174,11 @@ public partial class WorkspaceWindow : Window
         }
     }
 
+    private void PauseTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: DynamicIsland.Windows.ViewModels.WorkspaceTransfer transfer }) transfer.TogglePause();
+    }
+
     private void CancelTransfer_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: WorkspaceTransfer { IsBusy: true } transfer }) transfer.Cancellation.Cancel();

@@ -38,7 +38,10 @@ public partial class IslandWindow
         HideLevel();
         if (wasShowingLevel) ApplyLayout(true);
         if (_viewModel.ShowQSurface || _viewModel.IsExpanded || _flowOverlayActive) return;
-        CompactAudio.Margin=new Thickness(0,Metrics().cH+12,0,0);
+        CompactAudio.Margin = new Thickness(0, Metrics().cH + 6, 0, 0);
+        CompactAudio.Background = _viewModel.AlbumBackdropEnabled
+            ? new System.Windows.Media.ImageBrush(_viewModel.AlbumWash) { Stretch = System.Windows.Media.Stretch.Fill }
+            : _viewModel.IslandSurfaceBrush;
         GraphiteDeck.OpenCompactAudio(CompactAudio);
     }
     private void ShowDesktopLevel()

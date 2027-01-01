@@ -98,6 +98,8 @@
                                 <DockPanel Margin="4,7">
                                     <Button DockPanel.Dock="Right" Content="Open folder" Tag="{Binding}" Click="OpenTransferFolder_Click"
                                             Visibility="{Binding CanOpenFolder, Converter={StaticResource VisibleWhenTrue}}"/>
+                                    <Button DockPanel.Dock="Right" Content="{Binding PauseLabel}" Click="PauseTransfer_Click"
+                                            Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}"/>
                                     <Button DockPanel.Dock="Right" Content="Cancel" Tag="{Binding}" Click="CancelTransfer_Click"
                                             Visibility="{Binding IsBusy, Converter={StaticResource VisibleWhenTrue}}"/>
                                     <StackPanel>

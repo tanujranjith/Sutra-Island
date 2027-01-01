@@ -182,6 +182,10 @@ internal static partial class UpgradeVerification
             await Layout();
             editor.StockSymbolsEditor.First.Text="btc-usd";
             editor.StockSymbolsEditor.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            editor.StockSymbolsEditor.First.Text="AAPL, MSFT AAPL";
+            editor.StockSymbolsEditor.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            check(vm.Settings.StockSymbols.Contains("AAPL") && vm.Settings.StockSymbols.Contains("MSFT"),
+                "Pasting symbols handles spaces, commas and duplicates");
             editor.CountdownPicker.IsDropDownOpen=true;
             await Layout();
             check(editor.CountdownPicker.IsDropDownOpen, "Countdown date opens a calendar");
