@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:pill="clr-namespace:DynamicIsland.Windows.Infrastructure" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Style x:Key="ScreenshotButton" TargetType="Button">
         <Setter Property="Background" Value="#000000"/>
         <Setter Property="Foreground" Value="#ECEAF2"/>
@@ -16,7 +16,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Surface" CornerRadius="11" Background="{TemplateBinding Background}"
+                    <Border x:Name="Surface" CornerRadius="{pill:PillRadius}" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>

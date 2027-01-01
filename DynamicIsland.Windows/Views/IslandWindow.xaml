@@ -30,7 +30,7 @@
                     <ControlTemplate TargetType="Button">
                         <Grid RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform><ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                            <Border x:Name="Hover" CornerRadius="22" Background="{Binding ShellControlHoverBrush}" Opacity="0" />
+                            <Border x:Name="Hover" CornerRadius="{infra:PillRadius}" Background="{Binding ShellControlHoverBrush}" Opacity="0" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -63,8 +63,8 @@
                     <ControlTemplate TargetType="Button">
                         <Grid RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform><ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" /></Grid.RenderTransform>
-                            <Border x:Name="Chrome" CornerRadius="25" Background="{TemplateBinding Background}" />
-                            <Border x:Name="Hover" CornerRadius="25" Background="#16000000" Opacity="0" />
+                            <Border x:Name="Chrome" CornerRadius="{infra:PillRadius}" Background="{TemplateBinding Background}" />
+                            <Border x:Name="Hover" CornerRadius="{infra:PillRadius}" Background="#16000000" Opacity="0" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -109,7 +109,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{infra:PillRadius}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -144,7 +144,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{infra:PillRadius}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -177,7 +177,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="20" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{infra:PillRadius}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -363,7 +363,7 @@
         <Style x:Key="QCanvasSendButton" TargetType="Button" BasedOn="{StaticResource QButtonBase}">
             <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#FF90D3FF"/>
             <Setter Property="Width" Value="42"/><Setter Property="Height" Value="42"/><Setter Property="MinWidth" Value="42"/><Setter Property="MinHeight" Value="42"/><Setter Property="Padding" Value="0"/><Setter Property="FontSize" Value="22"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border CornerRadius="12" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border CornerRadius="{infra:PillRadius}" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
             <Style.Triggers><DataTrigger Binding="{Binding QCanStop}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
         </Style>
         <Style x:Key="QCanvasStopButton" TargetType="Button" BasedOn="{StaticResource QCanvasSendButton}">
@@ -578,7 +578,7 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="24" Padding="{TemplateBinding Padding}">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="{infra:PillRadius}" Padding="{TemplateBinding Padding}">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -1699,9 +1699,9 @@
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="Button">
-                                        <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="17" Padding="{TemplateBinding Padding}">
+                                        <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="{infra:PillRadius}" Padding="{TemplateBinding Padding}">
                                             <Grid>
-                                                <Border x:Name="Light" Background="#24FFFFFF" CornerRadius="17" Opacity="0"/>
+                                                <Border x:Name="Light" Background="#24FFFFFF" CornerRadius="{infra:PillRadius}" Opacity="0"/>
                                                 <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                             </Grid>
                                         </Border>
@@ -1827,7 +1827,7 @@
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chip" Background="#000000" BorderBrush="#FF5B5965" BorderThickness="1"
-                                CornerRadius="20" Padding="13,0" SnapsToDevicePixels="True">
+                                CornerRadius="{infra:PillRadius}" Padding="13,0" SnapsToDevicePixels="True">
                             <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -2090,7 +2090,7 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border CornerRadius="20" Background="{TemplateBinding Background}" Padding="8,0">
+                                    <Border CornerRadius="{infra:PillRadius}" Background="{TemplateBinding Background}" Padding="8,0">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -2155,7 +2155,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="Button">
-                                <Border Background="Black" CornerRadius="32" BorderThickness="1" BorderBrush="#34FFFFFF">
+                                <Border Background="Black" CornerRadius="{infra:PillRadius}" BorderThickness="1" BorderBrush="#34FFFFFF">
                                     <ContentPresenter Margin="6"/>
                                 </Border>
                             </ControlTemplate>
@@ -2291,7 +2291,7 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border CornerRadius="21" Background="{TemplateBinding Background}">
+                                    <Border CornerRadius="{infra:PillRadius}" Background="{TemplateBinding Background}">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -2338,7 +2338,7 @@
                                 <Ellipse Fill="Black"/>
                                 <Path Stroke="#66EDBF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       StrokeLineJoin="Round" Data="M 15,22 A 7,7 0 0 1 29,22 V 26 L 31,29 H 13 L 15,26 Z M 19.5,32 Q 22,35 24.5,32"/>
-                                <Border Background="#66EDBF" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                <Border Background="#66EDBF" CornerRadius="{infra:PillRadius}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                         Margin="0,1,2,0" MinWidth="17" Height="17" MaxWidth="30" Padding="3,0">
                                     <Viewbox StretchDirection="DownOnly">
                                         <TextBlock Text="{Binding UnseenCount}" FontSize="12" FontWeight="SemiBold" Foreground="Black"/>
@@ -2360,7 +2360,7 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border x:Name="Chip" CornerRadius="14" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                                    <Border x:Name="Chip" CornerRadius="{infra:PillRadius}" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <ControlTemplate.Triggers>

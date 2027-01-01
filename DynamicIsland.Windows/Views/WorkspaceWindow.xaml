@@ -1,6 +1,6 @@
 <Window x:Class="DynamicIsland.Windows.Views.WorkspaceWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pill="clr-namespace:DynamicIsland.Windows.Infrastructure" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Sutra Island Workspace" Width="550" Height="495" MinWidth="420" MinHeight="370"
         WindowStartupLocation="CenterOwner" Background="#000000" Foreground="#F4F1FA"
         FontFamily="Segoe UI Variable Text" ShowInTaskbar="False">
@@ -16,7 +16,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="ButtonChrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                BorderThickness="1" CornerRadius="{pill:PillRadius}" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>

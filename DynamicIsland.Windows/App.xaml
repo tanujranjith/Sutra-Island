@@ -123,11 +123,11 @@
                             <Grid.RenderTransform>
                                 <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
                             </Grid.RenderTransform>
-                            <Border x:Name="ButtonChrome" CornerRadius="16"
+                            <Border x:Name="ButtonChrome" CornerRadius="{inf:PillRadius}"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}" />
-                            <Border x:Name="Hover" CornerRadius="16" Background="#3A72B7FF"
+                            <Border x:Name="Hover" CornerRadius="{inf:PillRadius}" Background="#3A72B7FF"
                                     BorderBrush="#665AA7FF" BorderThickness="1" Opacity="0" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
@@ -195,7 +195,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" CornerRadius="8" Background="{TemplateBinding Background}"
+                        <Border x:Name="Chrome" CornerRadius="{inf:PillRadius}" Background="{TemplateBinding Background}"
                                 RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform><ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" /></Border.RenderTransform>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />

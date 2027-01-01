@@ -168,6 +168,9 @@ internal static partial class UpgradeVerification
                 var row = (Grid)deck.InlineRows.Children[0];
                 var button = row.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<System.Windows.Controls.Button>())
                     .Single(b => Equals(b.ToolTip, action));
+                var face = (Border)button.Template.FindName("Chrome", button);
+                Check(face.ActualHeight > 0 && face.CornerRadius == new CornerRadius(Math.Min(face.ActualHeight, face.ActualWidth) / 2),
+                    action + " uses semicircular ends at the rendered size");
                 button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             }
             await LayoutShot("queue-multiple");
