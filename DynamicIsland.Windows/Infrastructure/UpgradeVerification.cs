@@ -199,6 +199,9 @@ internal static partial class UpgradeVerification
             window.ApplySettings();
             Level(16);
             await LayoutShot("volume-notch");
+            Check(window.CompactWash.IsVisible && !window.CompactForeground.IsVisible &&
+                window.GameLevel.Background.ToString() == System.Windows.Media.Brushes.Transparent.ToString() && window.VolumePercent.Foreground.ToString() == vm.PrimaryTextBrush.ToString(),
+                "Volume retains album colors without painting the playback text underneath");
             var left = window.OpenCompactMixer.TranslatePoint(new System.Windows.Point(), shell).X;
             var right = window.VolumeDrawerButton.TranslatePoint(new System.Windows.Point(window.VolumeDrawerButton.ActualWidth,0),shell).X;
             Check(window.VolumePercent.Text=="16%" && left >= 20 && shell.ActualWidth-right >= 18 &&

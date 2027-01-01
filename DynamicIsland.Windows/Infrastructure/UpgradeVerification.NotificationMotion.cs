@@ -108,6 +108,19 @@ internal static partial class UpgradeVerification
         Invoke("PumpNotifications");
         await WaitForSutraAsync(() => window.InboxBubble.IsVisible);
         var previousNotch = settings.TopNotchMode;
+        var previousHeight = settings.IslandHeight;
+        foreach (var height in new[] { 52, 38 })
+        {
+            settings.IslandHeight = height;
+            vm.ApplySettings();
+            window.ApplySettings();
+            await Task.Delay(110);
+            window.UpdateLayout();
+            window.InboxBubble.UpdateLayout();
+            check(window.InboxBubble.ActualHeight == height && window.InboxBubble.ActualWidth == height &&
+                window.UpdateBubble.Height == height && window.CompactTimerOrb.Height == height &&
+                shell.ActualHeight >= height, $"All orb sizes follow the {height} DIP compact Island");
+        }
         settings.TopNotchMode = true;
         vm.ApplySettings();
         window.ApplySettings();
@@ -120,6 +133,7 @@ internal static partial class UpgradeVerification
         check(window.GameLevel.IsVisible && window.VolumePercent.Text == "16%" && window.InboxBubble.IsVisible &&
             bellLeft > levelRight, $"Volume at 16% keeps the bell separate ({bellLeft-levelRight} px gap)");
         Capture("notch-with-bell");
+        settings.IslandHeight = previousHeight;
         settings.TopNotchMode = previousNotch;
         vm.ApplySettings();
         window.ApplySettings();

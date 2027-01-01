@@ -53,8 +53,8 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <DataTemplate x:Key="VolumeMark">
             <Grid Width="19" Height="18">
-                <Path Fill="#97E4FF" Data="M0,6 H4 L9,2 V16 L4,12 H0 Z"/>
-                <Path x:Name="Waves" Stroke="#97E4FF" StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                <Path Fill="{Binding AccentBrush}" Data="M0,6 H4 L9,2 V16 L4,12 H0 Z"/>
+                <Path x:Name="Waves" Stroke="{Binding AccentBrush}" StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                       Data="M12,6 Q15,9 12,12 M15,3 Q21,9 15,15"/>
                 <Path x:Name="MuteCross" Visibility="Collapsed" Stroke="#FF8C93" StrokeThickness="1.6"
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M12,6 L18,12 M18,6 L12,12"/>

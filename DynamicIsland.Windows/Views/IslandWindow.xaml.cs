@@ -1115,6 +1115,12 @@ public partial class IslandWindow : Window
     private void UpdateTimerOrbLayout(double compactWidth, double compactHeight)
     {
         var size = Math.Clamp(compactHeight, 38d, 62d);
+        // The two native popup buttons must follow the same diameter as the
+        // in-window activities. Keep the resting diameter during a volume change.
+        var restingSize = Math.Min(size, Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 62d));
+        InboxBubble.Width = InboxBubble.Height = restingSize;
+        UpdateBubble.Width = UpdateBubble.Height = restingSize;
+        size = restingSize;
         CompactTimerOrb.Width = size;
         CompactTimerOrb.Height = size;
         CompactTimerOrb.Margin = new Thickness(0, 8d + (compactHeight - size) / 2d, 0, 0);

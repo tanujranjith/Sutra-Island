@@ -689,6 +689,17 @@
                         </Style>
                     </views:AlbumLayer.Style>
                 </views:AlbumLayer>
+                <!-- Both compact states share CompactWash and the shell. Only the foreground changes. -->
+                <Grid x:Name="CompactForeground">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Visibility, ElementName=GameLevel}" Value="Visible">
+                                    <Setter Property="Visibility" Value="Hidden"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -823,75 +834,6 @@
                     </Border>
                 </Grid>
 
-                <!-- Keep the volume surface flush with the shell clip, including notch shoulders. -->
-                <Border x:Name="GameLevel" Background="Black"  Panel.ZIndex="99" Visibility="Collapsed">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Setter Property="Padding" Value="14,0,12,0"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsTopNotch}" Value="True">
-                                    <Setter Property="Padding" Value="24,0,22,0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Grid VerticalAlignment="Center" Height="38" RenderTransformOrigin=".5,.5">
-                        <Grid.RenderTransform><ScaleTransform x:Name="LevelEntrance"/></Grid.RenderTransform>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="48"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
-                        <Button x:Name="OpenCompactMixer" Content="{Binding}" ContentTemplate="{StaticResource VolumeMark}" FontFamily="Segoe Fluent Icons" FontSize="16"
-                                Background="Transparent" Padding="0" Click="CompactMixer_Click" Style="{StaticResource ShelfButton}"
-                                Width="32" Height="32" ToolTip="Open volume mixer" AutomationProperties.Name="Volume mixer"/>
-                        <Slider Grid.Column="1" x:Name="LevelSlider" ValueChanged="LevelInput" Height="38" Minimum="0" Maximum="100" SmallChange="1"
-                                IsMoveToPointEnabled="True" AutomationProperties.Name="System volume" Cursor="Hand"
-                                Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" PreviewMouseLeftButtonUp="GameVolumeChanged"
-                                PreviewKeyUp="GameVolumeChanged" Margin="8,0,4,0">
-                            <Slider.Template>
-                                <ControlTemplate TargetType="Slider">
-                                    <Grid Background="Transparent">
-                                        <Border Background="#404046" Height="8" CornerRadius="4" Margin="7,0"/>
-                                        <Track x:Name="PART_Track">
-                                            <Track.DecreaseRepeatButton>
-                                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
-                                                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
-                                                        <Border Height="8" CornerRadius="4" Margin="7,0,-7,0" Background="White"/>
-                                                    </ControlTemplate></RepeatButton.Template>
-                                                </RepeatButton>
-                                            </Track.DecreaseRepeatButton>
-                                            <Track.IncreaseRepeatButton>
-                                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
-                                                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
-                                                        <Border Background="Transparent"/>
-                                                    </ControlTemplate></RepeatButton.Template>
-                                                </RepeatButton>
-                                            </Track.IncreaseRepeatButton>
-                                            <Track.Thumb>
-                                                <Thumb Width="14" Height="34">
-                                                    <Thumb.Template><ControlTemplate TargetType="Thumb">
-                                                        <Grid Background="Transparent"><Ellipse Width="14" Height="14" Fill="White"/></Grid>
-                                                    </ControlTemplate></Thumb.Template>
-                                                </Thumb>
-                                            </Track.Thumb>
-                                        </Track>
-                                    </Grid>
-                                    <ControlTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Audio.SystemMuted}" Value="True">
-                                            <Setter TargetName="PART_Track" Property="Opacity" Value=".42"/>
-                                        </DataTrigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Slider.Template>
-                        </Slider>
-                        <TextBlock x:Name="VolumePercent" Grid.Column="2" Text="{Binding Value,ElementName=LevelSlider,StringFormat={}{0:0}%}"
-                                   TextAlignment="Right" FontFamily="Segoe UI Variable Text" FontSize="15" FontWeight="SemiBold"
-                                   Typography.NumeralAlignment="Tabular" Foreground="White" VerticalAlignment="Center"/>
-                        <Button Grid.Column="3" x:Name="VolumeDrawerButton" Style="{StaticResource ShelfButton}"
-                                Width="32" Height="32" HorizontalAlignment="Right" Background="#242426" Padding="0"
-                                Click="CompactMixer_Click" ToolTip="Mixer and output devices" AutomationProperties.Name="Mixer and output devices">
-                            <Path Data="M1 2 L6 7 L11 2" Stroke="White" StrokeThickness="1.8" StrokeLineJoin="Round"
-                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                        </Button>
-                    </Grid>
-                </Border>
                 <Grid x:Name="StatsCompactContent" ToolTip="{Binding DateToolTip}" Margin="14,0" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -922,6 +864,76 @@
                         <Path Style="{StaticResource QuoteMark}" Width="15" Height="12" Margin="0,0,8,0"/>
                         <TextBlock x:Name="QuoteRollText" Style="{StaticResource QuoteProse}" VerticalAlignment="Center"/>
                     </StackPanel>
+                </Grid>
+                <!-- Keep the volume surface flush with the shell clip, including notch shoulders. -->
+                <Border x:Name="GameLevel" Background="Transparent" Panel.ZIndex="99" Visibility="Collapsed">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Padding" Value="14,0,12,0"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsTopNotch}" Value="True">
+                                    <Setter Property="Padding" Value="24,0,22,0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid VerticalAlignment="Center" Height="38" RenderTransformOrigin=".5,.5">
+                        <Grid.RenderTransform><ScaleTransform x:Name="LevelEntrance"/></Grid.RenderTransform>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="48"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+                        <Button x:Name="OpenCompactMixer" Content="{Binding}" ContentTemplate="{StaticResource VolumeMark}" FontFamily="Segoe Fluent Icons" FontSize="16"
+                                Background="Transparent" Padding="0" Click="CompactMixer_Click" Style="{StaticResource ShelfButton}"
+                                Width="32" Height="32" ToolTip="Open volume mixer" AutomationProperties.Name="Volume mixer"/>
+                        <Slider Grid.Column="1" x:Name="LevelSlider" ValueChanged="LevelInput" Height="38" Minimum="0" Maximum="100" SmallChange="1"
+                                IsMoveToPointEnabled="True" AutomationProperties.Name="System volume" Cursor="Hand"
+                                Value="{Binding Audio.MasterVolumePercent, Mode=OneWay}" PreviewMouseLeftButtonUp="GameVolumeChanged"
+                                PreviewKeyUp="GameVolumeChanged" Margin="8,0,4,0">
+                            <Slider.Template>
+                                <ControlTemplate TargetType="Slider">
+                                    <Grid Background="Transparent">
+                                        <Border Background="{Binding MediaTrackBrush}" Height="8" CornerRadius="4" Margin="7,0"/>
+                                        <Track x:Name="PART_Track">
+                                            <Track.DecreaseRepeatButton>
+                                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
+                                                        <Border Height="8" CornerRadius="4" Margin="7,0,-7,0" Background="{Binding ProgressFillBrush}"/>
+                                                    </ControlTemplate></RepeatButton.Template>
+                                                </RepeatButton>
+                                            </Track.DecreaseRepeatButton>
+                                            <Track.IncreaseRepeatButton>
+                                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
+                                                        <Border Background="Transparent"/>
+                                                    </ControlTemplate></RepeatButton.Template>
+                                                </RepeatButton>
+                                            </Track.IncreaseRepeatButton>
+                                            <Track.Thumb>
+                                                <Thumb Width="14" Height="34">
+                                                    <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                                        <Grid Background="Transparent"><Ellipse Width="14" Height="14" Fill="{Binding ProgressFillBrush}"/></Grid>
+                                                    </ControlTemplate></Thumb.Template>
+                                                </Thumb>
+                                            </Track.Thumb>
+                                        </Track>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Audio.SystemMuted}" Value="True">
+                                            <Setter TargetName="PART_Track" Property="Opacity" Value=".42"/>
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Slider.Template>
+                        </Slider>
+                        <TextBlock x:Name="VolumePercent" Grid.Column="2" Text="{Binding Value,ElementName=LevelSlider,StringFormat={}{0:0}%}"
+                                   TextAlignment="Right" FontFamily="{Binding UiFontFamily}" FontSize="15" FontWeight="SemiBold"
+                                   Typography.NumeralAlignment="Tabular" Foreground="{Binding PrimaryTextBrush}" VerticalAlignment="Center"/>
+                        <Button Grid.Column="3" x:Name="VolumeDrawerButton" Style="{StaticResource ShelfButton}"
+                                Width="32" Height="32" HorizontalAlignment="Right" Background="{Binding ShellControlHoverBrush}" Padding="0"
+                                Click="CompactMixer_Click" ToolTip="Mixer and output devices" AutomationProperties.Name="Mixer and output devices">
+                            <Path Data="M1 2 L6 7 L11 2" Stroke="{Binding PrimaryTextBrush}" StrokeThickness="1.8" StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Button>
+                    </Grid>
+                </Border>
                 </Grid>
 
                 <!-- Expanded: one focused now-playing card. -->
@@ -1852,7 +1864,7 @@
                AllowsTransparency="True" StaysOpen="True" Opened="UpdateProgressPopup_Opened">
             <Grid x:Name="UpdateRoot" TextElement.Foreground="White">
 
-                <Button x:Name="UpdateBubble" Style="{StaticResource ShelfButton}" Width="46" Height="46" Background="Black"
+                <Button x:Name="UpdateBubble" Style="{StaticResource ShelfButton}" Width="38" Height="38" Background="Black"
                         Click="UpdateBubble_Click" Padding="0">
                     <Grid Width="30" Height="30">
                         <Ellipse Stroke="#343438" StrokeThickness="2"/>
@@ -2318,16 +2330,22 @@
         </views:NotificationMorphHost>
 
         <Popup x:Name="InboxBubblePopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" StaysOpen="True" AllowsTransparency="True" Opened="InboxBubble_Opened">
-            <Button x:Name="InboxBubble" Width="48" Height="48" Cursor="Hand" PreviewMouseLeftButtonDown="InboxBubble_Press" Click="InboxBubble_Click">
+            <Button x:Name="InboxBubble" Width="38" Height="38" Cursor="Hand" PreviewMouseLeftButtonDown="InboxBubble_Press" Click="InboxBubble_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Ellipse Fill="Black"/>
-                            <TextBlock Text="&#xEA8F;" FontFamily="Segoe Fluent Icons" FontSize="20" Foreground="#66EDBF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,5,6,0"/>
-                            <Border Background="#66EDBF" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,3,0" MinWidth="18" Height="18" Padding="3,0">
-                                <TextBlock Text="{Binding UnseenCount}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="Black"/>
-                            </Border>
-                        </Grid>
+                        <Viewbox Stretch="Uniform">
+                            <Grid Width="44" Height="44">
+                                <Ellipse Fill="Black"/>
+                                <Path Stroke="#66EDBF" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round" Data="M 15,22 A 7,7 0 0 1 29,22 V 26 L 31,29 H 13 L 15,26 Z M 19.5,32 Q 22,35 24.5,32"/>
+                                <Border Background="#66EDBF" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,1,2,0" MinWidth="17" Height="17" MaxWidth="30" Padding="3,0">
+                                    <Viewbox StretchDirection="DownOnly">
+                                        <TextBlock Text="{Binding UnseenCount}" FontSize="12" FontWeight="SemiBold" Foreground="Black"/>
+                                    </Viewbox>
+                                </Border>
+                            </Grid>
+                        </Viewbox>
                     </ControlTemplate>
                 </Button.Template>
             </Button>
