@@ -232,6 +232,8 @@ public partial class SettingsWindow
 
     private void IslandPreviewOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(IslandViewModel.PrimaryTextBrush)) Resources["SettingsTextBrush"] = _islandViewModel.PrimaryTextBrush;
+        if (e.PropertyName == nameof(IslandViewModel.SecondaryTextBrush)) Resources["Muted"] = _islandViewModel.SecondaryTextBrush;
         if (e.PropertyName == nameof(IslandViewModel.IsReducedMotion) && _islandViewModel.IsReducedMotion)
             SettlePresentation();
     }

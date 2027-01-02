@@ -72,6 +72,13 @@ public sealed partial class IslandViewModel
         RaiseMany(nameof(ShowNotification), nameof(ShowBanner), nameof(IsAirPodsBannerActive),
             nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody));
     }
+    internal void PreviewNotification()
+    {
+        var now = DateTimeOffset.Now;
+        OnNotificationBatch(null, [new NotificationInfo("Sutra Preview", "Test notification",
+            $"Preview sent at {now:HH:mm:ss.fff}", null, now, "sutra.motion.sample")]);
+    }
+
     private void OnNotificationBatch(object? sender, IReadOnlyList<NotificationInfo> batch) => OnUi(() =>
     {
         if (!Settings.ShowNotifications) return;

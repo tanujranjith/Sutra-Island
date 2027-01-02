@@ -226,13 +226,7 @@ public partial class IslandWindow
             FrameworkElement content = copied ? FlowCopiedNotice : finishing ? FlowFinishing : review == null ? FlowListening : FlowReview;
             if (!_viewModel.IsReducedMotion)
             {
-                var duration = TimeSpan.FromMilliseconds(review == null ? 125 : 180);
-                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-                var lift = new System.Windows.Media.TranslateTransform();
-                content.RenderTransform = lift;
-                lift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
-                    new DoubleAnimation(review == null ? 3 : 9, 0, duration) { EasingFunction = ease });
-                content.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+                SurfaceMotion.Enter(content, _viewModel.Settings.AnimationIntensity, 0, review == null ? 3 : 7);
             }
         }
     }

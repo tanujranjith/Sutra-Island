@@ -1,3 +1,27 @@
+# Sutra Island v2.2.10
+
+## What's New
+
+- Ask Sutra Assistant to look at your screen when you want a screen-aware answer.
+- Compare saved time zones alongside the dashboard clock, and open countdown and stock details directly from their widgets.
+
+## Improvements
+
+- The Island, its panels and notification history follow your selected theme and optional album-art colors. The notification inbox uses clearer, more spacious cards.
+- Refined dashboard, volume, media seeking, AirPods battery displays, Settings, workspace and emoji surfaces, with smoother transitions.
+- Activity and notification transitions adapt to reduced-motion settings. System statistics distinguish unavailable readings from zero.
+
+## Bug Fixes
+
+- Improved rapid media seeking, notification transitions and several layout and display-change interactions.
+
+## Known Limitations
+
+- AirPods battery details depend on what Windows and the connected device report; individual components may not always be available.
+- Screen-aware Assistant requests require a configured compatible provider and permission to capture your screen.
+- Roll back to v2.2.9 in Settings → Advanced → App Updates. Back up important settings before rolling back.
+
+---
 # Sutra Island v2.2.9
 
 - Hands-free dictation opens at its own size when started from the expanded dashboard. The dashboard returns when dictation ends.

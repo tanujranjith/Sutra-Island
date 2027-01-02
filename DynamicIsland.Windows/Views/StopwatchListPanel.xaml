@@ -18,7 +18,7 @@
                     </Ellipse.RenderTransform>
                 </Ellipse>
                 <TextBlock Text="{Binding StopwatchText}" FontFamily="Segoe UI Variable Display" FontSize="48" FontWeight="SemiBold"
-                           Foreground="#FFF5F5F7" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                           Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Grid>
             <WrapPanel HorizontalAlignment="Center" Margin="0,0,0,12">
                 <Button Content="{Binding StopwatchPrimaryText}" Command="{Binding StopwatchPrimaryCommand}" Style="{StaticResource TimerPrimaryButton}" MinWidth="170" MinHeight="52" FontSize="15" Margin="5" />

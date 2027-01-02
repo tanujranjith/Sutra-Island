@@ -86,6 +86,6 @@ public sealed partial class IslandViewModel
         if (Settings.PinnedActivity == IslandActivity.Timer && !_timerAlarmService.State.Timers.Any(t => t.Id == Settings.PinnedTimerId))
         { Settings.PinnedActivity = IslandActivity.None; Settings.PinnedTimerId = null; _ = PersistSettingsAsync(); }
         RaiseMany(nameof(PrimaryActivity), nameof(HasUrgentAlert), nameof(UrgentAlertText), nameof(CanSnoozeUrgent), nameof(TimerCountText), nameof(TimerOrbGlyph), nameof(TimerOrbTooltip), nameof(ActivityPinText),
-            nameof(ShowBanner), nameof(ShowNotification), nameof(ShowTimerOrb), nameof(TimerText), nameof(TimerRemainingProgress), nameof(CompactPrimaryText), nameof(CompactSecondaryText));
+            nameof(ShowBanner), nameof(ShowNotification), nameof(ShowCompactLockFeedback), nameof(ShowTimerOrb), nameof(TimerText), nameof(TimerRemainingProgress), nameof(CompactPrimaryText), nameof(CompactSecondaryText));
     }
 }

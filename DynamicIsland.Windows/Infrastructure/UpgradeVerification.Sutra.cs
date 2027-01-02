@@ -55,12 +55,202 @@ internal static partial class UpgradeVerification
         using var timerVm = new TimerAlarmViewModel(timers, false);
         var position = new WindowPositionService();
         var window = new IslandWindow(vm, timerVm, position, persistence, log, new ScreenContextService(log)) { Opacity = 0, ShowActivated = false, ShowInTaskbar = false, Title = "Sutra verification " + Guid.NewGuid().ToString("N") };
-        window.Closing += (_, _) => File.AppendAllText(Path.Combine(output, "island-close-trace.txt"), Environment.StackTrace + Environment.NewLine);
+        var closingFixture = false;
+        window.Closing += (_, args) =>
+        {
+            File.AppendAllText(Path.Combine(output, "island-close-trace.txt"), Environment.StackTrace + Environment.NewLine);
+            // Desktop window-management utilities can send WM_CLOSE to an
+            // invisible duplicate Island. Keep this isolated fixture alive until
+            // its own cleanup so a passing test cannot be cut short.
+            if (!closingFixture) args.Cancel = true;
+        };
         var bindingLog = new TextWriterTraceListener(Path.Combine(output, "sutra-bindings.log"));
         var bindingClosed = false;
         PresentationTraceSources.DataBindingSource.Listeners.Add(bindingLog); PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
         try
         {
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_GRAPHITE_CORE") == "1")
+            {
+                await VerifyGraphiteAsync(vm, timerVm, window, persistence, log, registry, Check, output);
+                Check(true, "Dashboard core checks completed");
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_TOOL_PANELS") == "1")
+            {
+                window.Show(); window.ApplySettings();
+                var fixtureAudio = new PaletteAudioFixture();
+                var fixtureClipboard = new PaletteClipboardFixture();
+                var fixtureOutputs = new PaletteOutputFixture();
+                var toolRunner = new CommandRunner(vm, media, fixtureAudio, timers, timerVm, new SutraPaletteHost(vm, window),
+                    new PaletteSeekFixture(), fixtureClipboard, fixtureOutputs);
+                var toolPaletteVm = new CommandPaletteViewModel(toolRunner, settings, () => persistence.SaveAsync(settings));
+                var toolPalette = new CommandPaletteWindow(toolPaletteVm, () => true, vm) { Opacity = 0, ShowActivated = false };
+                try
+                {
+                    await VerifyToolPanelsAsync(toolPaletteVm, toolPalette, fixtureClipboard, fixtureOutputs, history, window, Check, output);
+                    Check(true, "Command tool panels completed");
+                }
+                finally { toolPalette.Close(); }
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_REPLY_MOTION") == "1")
+            {
+                await VerifyAssistantReplyMotionAsync(Check, output);
+                bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+                bindingLog.Close(); bindingClosed = true;
+                Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"),
+                    "Assistant reply motion has no WPF binding errors");
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_FACE_MATERIAL") == "1")
+            {
+                await VerifyFaceMaterialAsync(vm, window, media, timers, timerVm, persistence, log, registry, Check, output);
+                bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+                bindingLog.Close(); bindingClosed = true;
+                Check(!File.ReadAllText(Path.Combine(output, "sutra-bindings.log")).Contains("Error:"),
+                    "Theme-matched island surfaces have no WPF binding errors");
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_WIFI_INDICATOR") == "1")
+            {
+                settings.AnimationIntensity = AnimationIntensity.Reduced;
+                settings.ShowConnectivity = true;
+                settings.ShowEqualizerInCompact = false;
+                settings.IslandWidth = 173;
+                settings.IslandHeight = 38;
+                vm.ApplySettings();
+                window.Show();
+                window.ApplySettings();
+                await Task.Delay(250);
+                ((DispatcherTimer)typeof(IslandViewModel).GetField("_connectivityTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm)!).Stop();
+                var update = typeof(IslandViewModel).GetMethod("UpdateWifiState", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                update.Invoke(vm, [false]);
+                await Task.Delay(2700);
+                Check(!vm.ShowCompactWifiFeedback, "The initial Wi-Fi state does not remain as a notification");
+                update.Invoke(vm, [true]);
+                await Task.Delay(100);
+                Check(vm.ShowCompactWifiFeedback && window.CompactWifiFeedback.IsVisible &&
+                    !window.CompactEqualizerLane.IsVisible, $"Wi-Fi feedback appears in the compact slot with the equalizer disabled (flag={vm.ShowCompactWifiFeedback}, view={window.CompactWifiFeedback.IsVisible}, equalizer={window.CompactEqualizerLane.IsVisible}, expanded={vm.IsExpanded}, lock={vm.ShowCompactLockFeedback}, window={window.IsVisible})");
+                vm.ShowKeyboardLock("Caps Lock", true);
+                await Task.Delay(100);
+                Check(window.CompactLockFeedback.IsVisible && !window.CompactWifiFeedback.IsVisible &&
+                    window.CompactLockFeedback.Text == "CAPS ON" && !window.NotifBanner.IsVisible,
+                    "Caps Lock takes the compact status slot instead of hiding the Island");
+                vm.ShowKeyboardLock("Num Lock", false);
+                await Task.Delay(100);
+                Check(window.CompactLockFeedback.Text == "NUM OFF", "Rapid lock changes show the latest state");
+                await Task.Delay(2700);
+                Check(!vm.ShowCompactWifiFeedback && !window.CompactWifiFeedback.IsVisible && !window.CompactLockFeedback.IsVisible,
+                    "Wi-Fi and keyboard feedback clear and restore the previous compact layout");
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_AIRPODS_RINGS") == "1")
+            {
+                settings.AnimationIntensity = AnimationIntensity.Reduced;
+                settings.ShowVolume = true;
+                vm.ApplySettings();
+                typeof(IslandViewModel).GetMethod("OnAudioChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(vm, [null, new AudioState { Availability = AudioAvailability.Available, OutputDeviceName = "Fixture output" }]);
+                vm.IsExpanded = true;
+                window.Show();
+                window.ApplySettings();
+                var change = typeof(IslandViewModel).GetMethod("OnAirPodsChanged", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                change.Invoke(vm, [null, new AirPodsState { IsAvailable = true, IsConnected = true,
+                    DeviceName = "Fixture AirPods", LeftBatteryPercent = 70 }]);
+                await Task.Delay(200);
+                window.UpdateLayout();
+                var deck = window.GraphiteDeck;
+                var left = (AirPodsBatteryRing)deck.FindName("LeftBatteryRing");
+                var right = (AirPodsBatteryRing)deck.FindName("RightBatteryRing");
+                var chargingCase = (AirPodsBatteryRing)deck.FindName("CaseBatteryRing");
+                Check(left.IsVisible && left.Percent == 70 && !right.IsVisible && !chargingCase.IsVisible,
+                    $"AirPods output shows only the reported battery readings (expanded={vm.IsExpanded}, show={vm.ShowAirPods}, volume={vm.ShowVolume}, tile={deck.GraphiteVolumeTile.IsVisible}, left={left.IsVisible}/{left.Percent}, right={right.IsVisible}, case={chargingCase.IsVisible})");
+                change.Invoke(vm, [null, new AirPodsState { IsAvailable = true, IsConnected = true,
+                    DeviceName = "Fixture AirPods", RightBatteryPercent = 80, CaseBatteryPercent = 50 }]);
+                await Task.Delay(150);
+                Check(!left.IsVisible && right.IsVisible && chargingCase.IsVisible &&
+                    right.Percent == 80 && chargingCase.Percent == 50, "AirPods readings reflow as components change");
+                change.Invoke(vm, [null, new AirPodsState { IsAvailable = true, IsConnected = true,
+                    DeviceName = "Fixture AirPods", LeftBatteryPercent = 90, RightBatteryPercent = 80, CaseBatteryPercent = 50 }]);
+                await Task.Delay(150);
+                window.UpdateLayout();
+                var content = new FormattedText("L 90–99%", System.Globalization.CultureInfo.CurrentUICulture,
+                    System.Windows.FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10, System.Windows.Media.Brushes.White,
+                    VisualTreeHelper.GetDpi(left).PixelsPerDip);
+                var last = chargingCase.TranslatePoint(new System.Windows.Point(), deck.GraphiteVolumeTile);
+                Check(left.IsVisible && right.IsVisible && chargingCase.IsVisible && content.Width <= left.ActualWidth - 20 &&
+                    last.X + chargingCase.ActualWidth <= deck.GraphiteVolumeTile.ActualWidth + 1,
+                    "Three AirPods readings fit the output tile with readable battery ranges");
+                await CaptureSutraAsync(window, output, "airpods-readable");
+                change.Invoke(vm, [null, AirPodsState.Unavailable]);
+                await Task.Delay(100);
+                Check(!right.IsVisible && !chargingCase.IsVisible, "Disconnected AirPods hide battery readings");
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_MOTION_RATE") == "1")
+            {
+                var visibleMotion = Environment.GetEnvironmentVariable("ISLAND_VERIFY_VISIBLE_MOTION") == "1";
+                if (visibleMotion)
+                {
+                    // This opt-in fixture exercises the compositor rather than an
+                    // opacity-zero window, while never accepting desktop input.
+                    window.Opacity = 1;
+                    window.Topmost = false;
+                    window.IsHitTestVisible = false;
+                }
+                settings.AnimationIntensity = AnimationIntensity.Normal;
+                settings.ExpandOnHover = false;
+                settings.IslandOpeningSpeedPercent = 100;
+                vm.ApplySettings();
+                window.Show();
+                window.ApplySettings();
+                await Task.Delay(500);
+                var measurements = new List<string>();
+                foreach (var opening in new[] { true, false, true, false })
+                {
+                    var samples = new List<double>();
+                    var sampleClock = Stopwatch.StartNew();
+                    var previous = window.GlassShell.VisibleSize;
+                    void Observe(object? _, EventArgs __)
+                    {
+                        var size = window.GlassShell.VisibleSize;
+                        if (size != previous) { samples.Add(sampleClock.Elapsed.TotalMilliseconds); previous = size; }
+                    }
+                    CompositionTarget.Rendering += Observe;
+                    try
+                    {
+                        vm.IsExpanded = opening;
+                        await Task.Delay(700);
+                    }
+                    finally { CompositionTarget.Rendering -= Observe; }
+                    var gaps = samples.Zip(samples.Skip(1), (a,b) => b-a).ToArray();
+                    measurements.Add($"{(opening ? "open" : "close")} samples={samples.Count} averageFps={(gaps.Length == 0 ? 0 : 1000 / gaps.Average()):F1} longestGapMs={(gaps.Length == 0 ? 0 : gaps.Max()):F1}");
+                    Check(samples.Count >= 3, "Dashboard motion renders multiple intermediate frames");
+                }
+                File.WriteAllLines(Path.Combine(output, "dashboard-frame-rates.txt"), measurements);
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_SCREEN_REQUEST") == "1")
+            {
+                await vm.StartChatAsync("hello");
+                Check(screen.Captures == 0 && q.Snapshot.Context is null, "Ordinary typed chat does not capture");
+                await vm.SubmitQAsync("Can you look at my screen and explain it?");
+                Check(screen.Captures == 1 && q.Snapshot.Context is not null && !vm.QUseScreenNext, "Explicit typed request captures once");
+                await vm.SubmitQAsync("ordinary follow up");
+                Check(screen.Captures == 1 && q.Snapshot.Context is null, "Following question does not reuse screen context");
+                await vm.SubmitVoiceTurnAsync("Please check my screen", CancellationToken.None);
+                Check(screen.Captures == 2 && !vm.QUseScreenNext, "Explicit spoken request captures once");
+                await vm.SubmitQAsync("do not look at my screen");
+                Check(screen.Captures == 2 && q.Snapshot.Context is null, "Negative request does not capture");
+                vm.QCompareEnabled = true;
+                await vm.SubmitQAsync("look at my screen");
+                Check(screen.Captures == 3 && !vm.QUseScreenNext && !string.IsNullOrWhiteSpace(vm.QLeftAnswer) && !string.IsNullOrWhiteSpace(vm.QRightAnswer), "Comparison shares a single explicit screen capture");
+                vm.QCompareEnabled = false;
+                settings.QDisclosureAccepted = false;
+                await vm.SubmitQAsync("look at my screen");
+                Check(screen.Captures == 3, "Disclosure is required before screen capture");
+                return;
+            }
             if (typingPanelsOnly)
             {
                 settings.AnimationIntensity = AnimationIntensity.Expressive;
@@ -135,6 +325,57 @@ internal static partial class UpgradeVerification
             }
             if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_BACKDROP")=="1") { await VerifyDesktopFrostAsync(vm,window,output); return; }
             if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_PERFORMANCE")=="1") { await VerifyPerformanceAsync(vm,Check,output); return; }
+            if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_LEVEL_MOTION")=="1")
+            {
+                settings.IslandWidth = 173;
+                settings.IslandHeight = 38;
+                settings.AnimationIntensity = AnimationIntensity.Expressive;
+                vm.IsExpanded = false;
+                vm.ApplySettings();
+                window.Show();
+                window.ApplySettings();
+                await Task.Delay(550);
+                await WaitForSutraAsync(() => Math.Abs(window.GlassShell.VisibleSize.Width - window.Metrics().cW) < 1 &&
+                    Math.Abs(window.GlassShell.VisibleSize.Height - window.Metrics().cH) < 1);
+                var before = window.GlassShell.VisibleSize;
+                void ShowLevel() => typeof(IslandWindow).GetMethod("ShowDesktopLevel",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(window, null);
+                ShowLevel();
+                Check(window.GlassShell.VisibleSize.Width < 326, "Volume begins at the compact width");
+                await WaitForSutraAsync(() => window.GameLevel.IsVisible && window.GameLevel.Opacity > .99 &&
+                    window.GlassShell.VisibleSize.Width >= 326 && !window.CompactForeground.IsVisible);
+                Check(window.GameLevel.IsVisible && window.GameLevel.Opacity == 1 &&
+                    window.GlassShell.VisibleSize.Width >= 326 && !window.CompactForeground.IsVisible,
+                    "Volume expands and fully replaces compact content");
+                vm.ShowKeyboardLock("Caps Lock", true);
+                window.UpdateLayout();
+                Check(window.LevelLockFeedback.IsVisible && !window.VolumePercent.IsVisible && window.LevelSlider.IsVisible,
+                    "Keyboard lock feedback remains visible without blocking the volume slider");
+                ShowLevel();
+                Check(window.GameLevel.Opacity == 1, "Repeated changes preserve the current level face");
+                // The fixture has no user interaction. Do not let the real desktop
+                // cursor hovering over its invisible window keep the slider open.
+                window.GameLevel.IsHitTestVisible = false;
+                try
+                {
+                    await WaitForSutraAsync(() => !window.GameLevel.IsVisible);
+                    await WaitForSutraAsync(() => window.CompactForeground.IsVisible && window.CompactForeground.Opacity > .99 &&
+                        Math.Abs(window.GlassShell.VisibleSize.Width - window.Metrics().cW) < 1 &&
+                        Math.Abs(window.GlassShell.VisibleSize.Height - window.Metrics().cH) < 1);
+                }
+                catch (TimeoutException)
+                {
+                    File.WriteAllText(Path.Combine(output, "level-timeout.txt"),
+                        $"level={window.GameLevel.Visibility}/{window.GameLevel.IsVisible}, mouse={window.GameLevel.IsMouseOver}, capture={window.GameLevel.IsMouseCaptureWithin}, " +
+                        $"compact={window.CompactForeground.Visibility}/{window.CompactForeground.Opacity}, " +
+                        $"before={before}, after={window.GlassShell.VisibleSize}, lock={vm.IsLockBannerActive}, expanded={vm.IsExpanded}");
+                    throw;
+                }
+                Check(window.CompactForeground.IsVisible && window.CompactForeground.Opacity == 1 &&
+                    Math.Abs(window.GlassShell.VisibleSize.Width - window.Metrics().cW) < 1 &&
+                    Math.Abs(window.GlassShell.VisibleSize.Height - window.Metrics().cH) < 1, "Volume returns to the configured compact bounds");
+                return;
+            }
             if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_VOLUME_SPACING")=="1")
             {
                 await VerifyVolumeSpacingAsync(vm, timers, window, Check, output);
@@ -530,7 +771,7 @@ internal static partial class UpgradeVerification
             await history.FlushAsync();
             File.WriteAllLines(Path.Combine(output, "sutra-checks.txt"), report);
         }
-        finally { window.Close(); if (!bindingClosed) { bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog); bindingLog.Dispose(); } }
+        finally { closingFixture = true; window.Close(); if (!bindingClosed) { bindingLog.Flush(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog); bindingLog.Dispose(); } }
     }
     private static async Task WaitForSutraAsync(Func<bool> condition)
     {

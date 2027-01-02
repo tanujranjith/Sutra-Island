@@ -91,7 +91,7 @@
             <Grid>
             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <TextBox x:Name="NoteInput" AcceptsReturn="True" MaxLength="4000" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                     Background="Black" BorderThickness="0" Foreground="White" Padding="0,2" FontSize="19"
+                     Background="Transparent" BorderThickness="0" Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" Padding="0,2" FontSize="19"
                      CaretBrush="#99D6FF" SelectionBrush="#469CD9" TextChanged="DraftChanged" AutomationProperties.Name="Quick note"/>
             <TextBlock Text="Write a note…" FontSize="19" Foreground="#A0A7B1" IsHitTestVisible="False" Margin="2,2,0,0">
                 <TextBlock.Style>

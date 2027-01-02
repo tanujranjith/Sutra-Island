@@ -131,15 +131,15 @@
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock x:Name="NameText" Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
-                                               FontSize="14.5" Foreground="#F4F2F4" />
+                                               FontSize="14.5" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Window}}" />
                                     <TextBlock x:Name="DescText" Text="{Binding Description}" ToolTip="{Binding Description}" TextTrimming="CharacterEllipsis" FontSize="12.5"
-                                               Foreground="#C1BDC9" Margin="0,1,0,0" />
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Window}}" Opacity="0.72" Margin="0,1,0,0" />
                                 </StackPanel>
                                 <Button Grid.Column="3" Style="{StaticResource PanelButton}" HorizontalContentAlignment="Center" FontSize="16" Content="{Binding FavoriteGlyph}" Visibility="{Binding CanFavorite, Converter={StaticResource PaletteBooleanToVisibility}}" Click="Favorite_Click" ToolTip="Favorite (Ctrl+D)" Background="Transparent" BorderThickness="0" Foreground="{StaticResource CommandAccent}" Padding="2" AutomationProperties.Name="Toggle favorite" />
                                 <Border Grid.Column="2" Style="{StaticResource Keycap}"
                                         Background="#12FFFFFF" VerticalAlignment="Center">
                                     <TextBlock x:Name="ExampleText" Text="{Binding Example}" MaxWidth="155" TextTrimming="CharacterEllipsis" FontSize="11.5"
-                                               Foreground="#C1BDC9" />
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Window}}" Opacity="0.72" />
                                 </Border>
                             </Grid>
                         </Border>

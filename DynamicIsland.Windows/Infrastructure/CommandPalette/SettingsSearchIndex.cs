@@ -142,6 +142,7 @@ public static class SettingsSearchIndex
         new("ShowCountdown", "Countdown", "Open this island preference"),
         new("CountdownLabel", "Countdown label", "Open this island preference"),
         new("CountdownDate", "Countdown date", "Open this island preference"),
+        new("CountdownArtworkPath", "Countdown artwork", "Choose an optional local event image"),
         new("NotificationHistoryEnabled", "Notification history", "Open this island preference"),
         new("NotificationFilterMode", "Notification filter", "Open this island preference"),
         new("NotificationAppFilter", "Notification apps", "Choose which app names to filter"),

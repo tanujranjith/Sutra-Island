@@ -19,7 +19,7 @@
                 </Expander>
                 <Grid>
                     <StackPanel>
-                        <TextBlock Text="Alarm" FontSize="20" FontWeight="SemiBold" Foreground="#FFF5F5F7" />
+                        <TextBlock Text="Alarm" FontSize="20" FontWeight="SemiBold" Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" />
                         <TextBlock Text="Wake up. Do more." Foreground="#FF8EA7CA" Margin="0,3,0,0" />
                     </StackPanel>
                     <TextBlock Text="{Binding AlarmStateText}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#FF51B8FF" TextWrapping="Wrap" TextAlignment="Right" MaxWidth="260" />

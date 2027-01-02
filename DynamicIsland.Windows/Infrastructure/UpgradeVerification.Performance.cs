@@ -19,6 +19,16 @@ internal static partial class UpgradeVerification
     // Opt-in synthetic fixtures: no desktop capture, network, or provider requests.
     private static async Task VerifyPerformanceAsync(IslandViewModel vm, Action<bool, string> check, string output)
     {
+        var limited = BatteryService.DecodeStatus(true, 1, 0, 80, -1);
+        var charging = BatteryService.DecodeStatus(true, 1, 8, 80, -1);
+        var unknown = BatteryService.DecodeStatus(true, 1, 255, 80, -1);
+        var onBattery = BatteryService.DecodeStatus(true, 0, 0, 50, 3660);
+        check(limited.IsAvailable && limited.IsPluggedIn && !limited.IsCharging && charging.IsCharging &&
+              unknown.IsAvailable && unknown.IsPluggedIn && !unknown.IsCharging,
+            "External power is distinct from confirmed Windows charging, including an unknown charge flag");
+        check(onBattery.MinutesRemaining == 61 && !BatteryService.DecodeStatus(true, 1, 128, 80, -1).IsAvailable &&
+              !BatteryService.DecodeStatus(true, 1, 0, 255, -1).IsAvailable,
+            "Battery estimates and unavailable readings follow Windows power status");
         await VerifyResponsivenessAsync(vm, check, output);
         static byte[] Pixels(BitmapSource source)
         {

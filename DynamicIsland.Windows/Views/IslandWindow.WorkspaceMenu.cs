@@ -50,7 +50,22 @@ public partial class IslandWindow
                 e.Handled = true;
                 CloseWorkspaceMenu();
             }
-            else if (OpenWorkspaceMenu(e.CursorLeft < 0)) e.Handled = true;
+            // The compact context menu stays anchored to the island. Keyboard
+            // access to the animated Workspace remains available separately.
+            else if (GlassShell.ContextMenu is { } menu)
+            {
+                menu.PlacementTarget = GlassShell;
+                menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Custom;
+                menu.CustomPopupPlacementCallback = (popup, target, offset) =>
+                [
+                    new System.Windows.Controls.Primitives.CustomPopupPlacement(
+                        new System.Windows.Point((target.Width - popup.Width) / 2, target.Height + 8),
+                        System.Windows.Controls.Primitives.PopupPrimaryAxis.Vertical),
+                    new System.Windows.Controls.Primitives.CustomPopupPlacement(
+                        new System.Windows.Point((target.Width - popup.Width) / 2, -popup.Height - 8),
+                        System.Windows.Controls.Primitives.PopupPrimaryAxis.Vertical)
+                ];
+            }
         };
         PreviewKeyDown += WorkspaceMenuKeyDown;
         WorkspacePanel.CloseRequested += (_, _) => CloseWorkspaceMenu();
@@ -82,7 +97,8 @@ public partial class IslandWindow
         return false;
     }
 
-    private bool CanOpenWorkspace => !_timerPanelOpen && !_flowOverlayActive && !EmojiOpen
+    private bool CanOpenWorkspaceFor(WorkspaceTab? direct) => !_timerPanelOpen && !_flowOverlayActive && !EmojiOpen &&
+        (MarkupHost.Child == null || direct == WorkspaceTab.Capture) && !CompactAudio.IsVisible
         && !_viewModel.ShowQSurface && !_viewModel.IsQActive && !_viewModel.CompactVoiceVisible
         && !_viewModel.HasUrgentAlert && !_viewModel.ShowBanner && !_viewModel.QShowCompactComparison
         && !OutputDevicePopup.IsOpen && _openIslandMenus.Count == 0 && !UpdateConfirmation.IsVisible
@@ -91,7 +107,7 @@ public partial class IslandWindow
 
     internal bool OpenWorkspaceMenu(bool keyboard = false, WorkspaceTab? direct = null)
     {
-        if (!IsLoaded || !IsVisible || !CanOpenWorkspace || WorkspaceMenuOpen) return false;
+        if (!IsLoaded || !IsVisible || !CanOpenWorkspaceFor(direct) || WorkspaceMenuOpen) return false;
         HideTimerPeek();
         var area = AvailableWorkArea;
         if (direct!=WorkspaceTab.Capture && (area.Width < 420 || area.Height < 24 + 281 + Metrics(area).cH)) return false;
@@ -231,7 +247,7 @@ public partial class IslandWindow
         {
             await Task.Delay(150);
             if(request!=_captureRequest || WorkspaceMenuOpen || !IsLoaded)return;
-            if(!CanOpenWorkspace)continue;
+            if(!CanOpenWorkspaceFor(WorkspaceTab.Capture))continue;
             _returnToDashboard=_viewModel.IsExpanded;
             if(OpenWorkspaceMenu(true,WorkspaceTab.Capture))return;
         }
@@ -265,10 +281,7 @@ public partial class IslandWindow
 
     private void RevealWorkspacePage(FrameworkElement page)
     {
-        page.BeginAnimation(OpacityProperty, null);
-        if (_viewModel.IsReducedMotion) return;
-        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(145))
-            { FillBehavior = FillBehavior.Stop, EasingFunction = IslandMorphEase(false) });
+        SurfaceMotion.Enter(page, _viewModel.Settings.AnimationIntensity, 0, 6);
     }
 
     private void WorkspaceMenuKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

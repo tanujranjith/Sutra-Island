@@ -26,7 +26,7 @@ public partial class IslandWindow
 
     internal async void ToggleEmoji()
     {
-        if (_insertingEmoji || _flowOverlayActive || _timerPanelOpen) return;
+        if (_insertingEmoji || _flowOverlayActive || _timerPanelOpen || WorkspaceMenuOpen && !CaptureOpen || CompactAudio.IsVisible) return;
         if (EmojiOpen) { HideEmoji(); return; }
         _emojiInput ??= new FlowTextInjector(_log,Dispatcher);
         _emojiTarget = Infrastructure.AppDataPaths.IsPreview ? null : _emojiInput.CaptureTarget();

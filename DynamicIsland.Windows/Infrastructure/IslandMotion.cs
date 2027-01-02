@@ -2,6 +2,15 @@ namespace DynamicIsland.Windows.Infrastructure;
 
 internal static class IslandMotion
 {
+    // Accelerate early, then let the mask settle without overshooting its bounds.
+    public static double Dashboard(double progress, bool opening)
+    {
+        var t = Math.Clamp(progress, 0, 1);
+        var u = 1 - t;
+        return opening ? 1 - u * u * u * u * (1 + 3.6 * t)
+                       : 1 - u * u * u * (1 + 2.7 * t);
+    }
+
     // Start moving immediately, then distribute the travel across the middle
     // frames before landing at zero velocity, even at the fastest opening speed.
     public static double Expand(double progress)

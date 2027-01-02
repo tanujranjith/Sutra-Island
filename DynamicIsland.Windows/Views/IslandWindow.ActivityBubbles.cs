@@ -133,7 +133,7 @@ public partial class IslandWindow
                 var animate = bubble.IsVisible && !_viewModel.IsReducedMotion;
                 transform.X = target;
                 transform.BeginAnimation(TranslateTransform.XProperty, animate
-                    ? new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(125))
+                    ? new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(210))
                     { EasingFunction = IslandMorphEase(true), FillBehavior = FillBehavior.Stop } : null);
             }
             bubble.Visibility = Visibility.Visible;

@@ -50,15 +50,19 @@ internal static partial class UpgradeVerification
             reply.TypingState = DynamicIsland.Q.Core.QRunState.Streaming;
             await Layout();
             var textBlock = (TextBlock)reply.FindName("Answer");
-            var heading = textBlock.Inlines.FirstInline;
+            var blocks = (StackPanel)reply.FindName("Blocks");
+            await WaitForSutraAsync(() => blocks.IsVisible && blocks.Children.Count >= 2);
+            var heading = (TextBlock)blocks.Children[0];
             reply.TypingState = DynamicIsland.Q.Core.QRunState.Complete;
-            await WaitForSutraAsync(() => !reply.HasCaretMotion);
-            var runs = textBlock.Inlines.OfType<System.Windows.Documents.Run>().ToArray();
-            check(runs.Length == 2 && ReferenceEquals(heading, runs[0]) && runs[0].FontWeight == FontWeights.SemiBold &&
-                runs[0].Text == "Next steps" && runs[1].Text == "\n" + body, "Heading replies retain the original run, paragraph spacing and Unicode text throughout the reveal");
+            await WaitForSutraAsync(() => !reply.HasCaretMotion && blocks.Children.Count >= 2);
+            string Content(TextBlock block) => new System.Windows.Documents.TextRange(block.ContentStart, block.ContentEnd).Text.TrimEnd('\r', '\n');
+            check(ReferenceEquals(heading, blocks.Children[0]) && heading.FontWeight == FontWeights.SemiBold &&
+                Content(heading) == "Next steps" && blocks.Children[1] is TextBlock paragraph && Content(paragraph) == body,
+                "Heading replies retain their styled heading, separate paragraph and Unicode text");
             await CaptureSutraAsync(window, output, "assistant-heading");
             reply.RawText = reply.Text = "Back to ordinary text.";
             await Layout();
+            await WaitForSutraAsync(() => textBlock.IsVisible && textBlock.Inlines.OfType<System.Windows.Documents.Run>().SingleOrDefault()?.Text == reply.Text);
             check(textBlock.Inlines.OfType<System.Windows.Documents.Run>().Single().Text == reply.Text,
                 "A new ordinary answer removes the previous heading and body cleanly");
         }

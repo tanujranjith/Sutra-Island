@@ -461,6 +461,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
     public bool ShowCountdown { get => _settings.ShowCountdown; set => Set(v => _settings.ShowCountdown = v, value); }
     public string CountdownLabel { get => _settings.CountdownLabel; set => Set(v => _settings.CountdownLabel = v ?? "", value); }
+    public string CountdownArtworkPath { get => _settings.CountdownArtworkPath; set => Set(v => _settings.CountdownArtworkPath = v ?? "", value); }
     public string CountdownDate
     {
         get => _settings.CountdownDate;

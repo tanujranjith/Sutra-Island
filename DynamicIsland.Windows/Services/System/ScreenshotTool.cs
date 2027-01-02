@@ -256,6 +256,7 @@ internal sealed class ScreenshotTool(IslandWindow island, ScreenContextService s
 internal sealed class ScreenshotPreview : Window
 {
     private readonly NotificationMorphHost _morph=new() { Margin=new Thickness(14) };
+    private readonly Border _card;
     private readonly InkCanvas _ink=new() { EditingMode=InkCanvasEditingMode.None };
     private readonly TextBlock _status=new() { Foreground=Brushes.LightGray,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(8) };
     private readonly TextBlock _title=new() { Text="Screenshot",Foreground=Brushes.LightGray,FontSize=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8) };
@@ -312,6 +313,16 @@ internal sealed class ScreenshotPreview : Window
     {
         _area=area;
         _owner=owner;
+        System.Windows.Data.Binding Face() => new("DataContext.IslandFaceBrush") { Source = owner };
+        System.Windows.Data.Binding Secondary() => new("DataContext.SecondaryTextBrush") { Source = owner };
+        System.Windows.Data.Binding Primary() => new("DataContext.PrimaryTextBrush") { Source = owner };
+        System.Windows.Data.BindingOperations.SetBinding(_morph, NotificationMorphHost.RevealFillProperty, Face());
+        System.Windows.Data.BindingOperations.SetBinding(_card, Border.BackgroundProperty, Face());
+        System.Windows.Data.BindingOperations.SetBinding(_status, TextBlock.ForegroundProperty, Secondary());
+        System.Windows.Data.BindingOperations.SetBinding(_title, TextBlock.ForegroundProperty, Secondary());
+        foreach (var button in _imageButtons)
+            if (button.Content is System.Windows.Shapes.Path glyph)
+                System.Windows.Data.BindingOperations.SetBinding(glyph, System.Windows.Shapes.Shape.StrokeProperty, Primary());
         Content=null;
         _morph.Margin = new Thickness(0);
         _morph.RevealProgress=1;
@@ -624,8 +635,8 @@ internal sealed class ScreenshotPreview : Window
         Action("Blur",()=>SelectTool(true));
         Action("Undo",Undo);Action("Pin",()=>{_suppressDismiss=true;try{pin(RenderImage());}catch(Exception){SetStatus("Could not pin this image. Try a smaller region.");}finally{Dispatcher.BeginInvoke(()=>_suppressDismiss=false,System.Windows.Threading.DispatcherPriority.Background);}});Action("Save PNG",Save);Action("Copy",()=>{_ = CopyAsync();});content.Children.Add(actions);
         content.Children.Add(_status);SetStatus("No capture yet.");
-        var card=new Border { Background=Brushes.Black,CornerRadius=new CornerRadius(20),Child=content };
-        _morph.Children.Add(new ScrollViewer { Content=card,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });Content=_morph;
+        _card=new Border { Background=Brushes.Black,CornerRadius=new CornerRadius(20),Child=content };
+        _morph.Children.Add(new ScrollViewer { Content=_card,VerticalScrollBarVisibility=ScrollBarVisibility.Auto });Content=_morph;
         _morph.PreviewKeyDown+=(_,e)=>
         {
             if (_caption.IsKeyboardFocusWithin)

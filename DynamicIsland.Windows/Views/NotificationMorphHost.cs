@@ -13,6 +13,8 @@ namespace DynamicIsland.Windows.Views;
 public sealed class NotificationMorphHost : Grid
 {
     internal System.Windows.Size? CompactOrigin { get; set; }
+    internal bool IsIslandBanner { get; set; }
+    internal bool IsDetachedBanner { get; set; }
     public bool ReleaseClipWhenSettled { get; set; }
     public bool PreserveLayoutRounding { get; set; }
     public bool BlendSurfaceWithContent { get; set; }
@@ -74,12 +76,20 @@ public sealed class NotificationMorphHost : Grid
     private (Rect Bounds, double Neck, double ContentOpacity) Frame()
     {
         var progress = Math.Clamp(RevealProgress, 0, 1);
+        if (IsDetachedBanner)
+        {
+            var expansion = Ease(progress);
+            var detachedWidth = Mix(Math.Min(ActualWidth, 160), ActualWidth, expansion);
+            return (new Rect((ActualWidth - detachedWidth) / 2, 0, detachedWidth, ActualHeight * expansion), 0,
+                Ease((progress - .18) / .6));
+        }
         if (CompactOrigin is { } origin)
         {
-            var expansion = Ease(progress / .83);
+            var expansion = IsIslandBanner ? Infrastructure.IslandMotion.Dashboard(progress, true) : Ease(progress / .83);
             var span = Mix(Math.Min(ActualWidth, origin.Width), ActualWidth, expansion);
             return (new Rect((ActualWidth - span) / 2, 0, span,
-                Mix(Math.Min(ActualHeight, origin.Height), ActualHeight, expansion)), 0, Ease((progress - .27) / .62));
+                Mix(Math.Min(ActualHeight, origin.Height), ActualHeight, expansion)), 0,
+                IsIslandBanner ? Ease((progress - .26) / .51) : Ease((progress - .27) / .62));
         }
         var seed = Ease(progress / (90d / 380d));
         var growth = Ease((progress - 58d / 380d) / (192d / 380d));

@@ -37,21 +37,12 @@ public sealed class BatteryService : IDisposable
     public void Refresh()
     {
         var status = new SystemPowerStatus();
-        BatteryState next;
-        if (!GetSystemPowerStatus(ref status) || status.BatteryFlag == 128 || status.BatteryLifePercent == 255)
-        {
-            next = BatteryState.Unavailable;
-        }
-        else
-        {
-            var pluggedIn = status.ACLineStatus == 1;
-            var minutes = status.BatteryLifeTime >= 0 ? status.BatteryLifeTime / 60 : -1;
-            next = new BatteryState(true, Math.Clamp((int)status.BatteryLifePercent, 0, 100),
-                pluggedIn && status.BatteryLifePercent < 100, pluggedIn, minutes);
-        }
+        var success = GetSystemPowerStatus(ref status);
+        var next = DecodeStatus(success, status.ACLineStatus, status.BatteryFlag,
+            status.BatteryLifePercent, status.BatteryLifeTime);
 
         // Low-battery alert: fire once when crossing below the threshold on battery; reset on charge/recover.
-        if (next.IsAvailable && WarningsEnabled && !next.IsCharging && next.Percentage <= LowThreshold)
+        if (next.IsAvailable && WarningsEnabled && !next.IsPluggedIn && !next.IsCharging && next.Percentage <= LowThreshold)
         {
             if (!_warned) { _warned = true; LowBattery?.Invoke(this, next.Percentage); }
         }
@@ -60,6 +51,19 @@ public sealed class BatteryService : IDisposable
         if (next == Current) return;
         Current = next;
         Changed?.Invoke(this, next);
+    }
+
+    internal static BatteryState DecodeStatus(bool success, byte acLineStatus, byte batteryFlag, byte percentage, int secondsRemaining)
+    {
+        const byte unknown = 255, noBattery = 128, charging = 8;
+        if (!success || percentage == unknown || batteryFlag != unknown && (batteryFlag & noBattery) != 0)
+            return BatteryState.Unavailable;
+        var pluggedIn = acLineStatus == 1;
+        // AC power can be present while a battery is held at a charge limit.
+        // Only Windows' charging flag establishes that charging is taking place.
+        var isCharging = batteryFlag != unknown && (batteryFlag & charging) != 0;
+        var minutes = secondsRemaining >= 0 ? secondsRemaining / 60 : -1;
+        return new BatteryState(true, Math.Clamp((int)percentage, 0, 100), isCharging, pluggedIn, minutes);
     }
 
     public void Dispose() => _timer.Stop();

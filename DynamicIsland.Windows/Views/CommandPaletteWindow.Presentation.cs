@@ -107,7 +107,8 @@ public partial class CommandPaletteWindow
     public void PresentFromIsland(Rect anchor, Rect workArea, bool reducedMotion, double? anchorScale = null)
     {
         var generation = ++_presentationGeneration;
-        var start = IsVisible && IsDismissing ? PaletteMorph.RevealProgress : 0d;
+        var start = IsVisible ? PaletteMorph.RevealProgress : 0d;
+        reducedMotion |= !SystemParameters.ClientAreaAnimation;
         IsDismissing = false; _presentationMotionEnabled = !reducedMotion;
         _paletteWorkArea = workArea;
         _paletteAnchor = anchor;
@@ -131,8 +132,8 @@ public partial class CommandPaletteWindow
         // The host has a 14-DIP inset; its neck reaches four DIPs into the island.
         Top = Math.Max(workArea.Top, anchor.Bottom - 2);
         Show(); UpdateLayout(); KeepOnScreen(); QueuePalettePlacement();
-        if (reducedMotion) return;
-        var duration = Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(185), 1 - start, 1);
+        if (reducedMotion || start >= 1) return;
+        var duration = Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(265), 1 - start, 1);
         var animation = new DoubleAnimation(start, 1, duration);
         animation.Completed += (_, _) =>
         {
@@ -150,7 +151,7 @@ public partial class CommandPaletteWindow
         var generation = ++_presentationGeneration;
         IsDismissing = true;
         var start = PaletteMorph.RevealProgress;
-        var animation = new DoubleAnimation(start, 0, Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(120), start, 1));
+        var animation = new DoubleAnimation(start, 0, Infrastructure.IslandMotion.Retarget(TimeSpan.FromMilliseconds(185), start, 1));
         animation.Completed += (_, _) => { if (generation == _presentationGeneration && IsDismissing) Hide(); };
         Timeline.SetDesiredFrameRate(animation, 60);
         PaletteMorph.BeginAnimation(NotificationMorphHost.RevealProgressProperty, animation);

@@ -11,8 +11,16 @@ public sealed partial class IslandViewModel
     internal DateTimeOffset? MeetingStart => _meeting?.Start;
     internal bool MeetingDue => ShowNextMeeting && _meeting is { } m &&
         m.Start <= DateTimeOffset.Now.AddMinutes(10) && m.End > DateTimeOffset.Now;
-    internal IEnumerable<(string Label, DateTimeOffset Time)> Cities(int minutes) =>
-        _worldClockZones.Select(z => (z.Label, TimeZoneInfo.ConvertTime(_now.AddMinutes(minutes), z.Zone)));
+    internal IEnumerable<(string Label, DateTimeOffset Time)> Cities(int minutes)
+    {
+        var instant = _now.AddMinutes(minutes);
+        yield return ("Local", TimeZoneInfo.ConvertTime(instant, TimeZoneInfo.Local));
+        foreach (var zone in _worldClockZones)
+            if (!string.Equals(zone.Zone.Id, TimeZoneInfo.Local.Id, StringComparison.OrdinalIgnoreCase))
+                yield return (zone.Label, TimeZoneInfo.ConvertTime(instant, zone.Zone));
+    }
+    internal DateTime ComparisonLocalDate(int minutes) =>
+        TimeZoneInfo.ConvertTime(_now.AddMinutes(minutes), TimeZoneInfo.Local).Date;
     internal Task SaveActions(string[] actions)
     {
         Settings.DashboardActions = actions;
@@ -78,5 +86,8 @@ public sealed partial class IslandViewModel
         _mediaService.Choose(choice);
         return PersistSettingsAsync();
     }
+    internal Infrastructure.SeekContext CaptureSeekContext() => _mediaService.CaptureSeekContext();
+    internal void SeekFractionFor(double fraction, Infrastructure.SeekContext expected) =>
+        _ = _mediaService.SeekFractionForAsync(fraction, expected);
     internal void MasterLevel(int value) => _audioService.QueueMasterVolume(value);
 }

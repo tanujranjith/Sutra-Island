@@ -44,21 +44,48 @@ public partial class IslandWindow
             : _viewModel.IslandSurfaceBrush;
         GraphiteDeck.OpenCompactAudio(CompactAudio);
     }
+    private bool _levelLeaving;
+    private int _levelRevision;
+
+    private void SetLevelFace(bool show, bool animate)
+    {
+        CompactForeground.IsHitTestVisible = !show;
+        CompactForeground.Visibility = show && !animate ? Visibility.Hidden : Visibility.Visible;
+        GameLevel.IsHitTestVisible = show;
+        void Fade(UIElement face, bool entering, int delay, int length)
+        {
+            var from = face.Opacity;
+            face.BeginAnimation(OpacityProperty, null);
+            face.Opacity = entering ? 1 : 0;
+            if (!animate) return;
+            var motion = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+            motion.KeyFrames.Add(new LinearDoubleKeyFrame(from, TimeSpan.Zero));
+            if (delay > 0) motion.KeyFrames.Add(new LinearDoubleKeyFrame(from, TimeSpan.FromMilliseconds(delay)));
+            motion.KeyFrames.Add(new SplineDoubleKeyFrame(face.Opacity, TimeSpan.FromMilliseconds(delay + length),
+                new KeySpline(.22, .65, .28, 1)));
+            if (face == CompactForeground && !entering)
+                motion.Completed += (_, _) => { if (!face.IsHitTestVisible && face.Opacity == 0) face.Visibility = Visibility.Hidden; };
+            face.BeginAnimation(OpacityProperty, motion);
+        }
+        Fade(CompactForeground, !show, show ? 0 : 45, show ? 85 : 145);
+        Fade(GameLevel, show, show ? 65 : 0, show ? 155 : 90);
+    }
+
     private void ShowDesktopLevel()
     {
-        if (GameLevel.Visibility != Visibility.Visible)
+        if (GameLevel.Visibility != Visibility.Visible || _levelLeaving)
         {
-            GameLevel.Visibility = Visibility.Visible;
-            // The first endpoint event must expose a usable slider immediately.
-            // Animate the level content only, without remeasuring a resizing shell.
-            ApplyLayout(false);
-            if (PointMotion)
+            ++_levelRevision;
+            _levelLeaving = false;
+            if (!GameLevel.IsVisible)
             {
-                var open = new DoubleAnimation(.96, 1, TimeSpan.FromMilliseconds(115))
-                    { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior=FillBehavior.Stop };
-                LevelEntrance.BeginAnimation(ScaleTransform.ScaleXProperty,open);
-                LevelEntrance.BeginAnimation(ScaleTransform.ScaleYProperty,open);
+                CompactForeground.Width = Math.Max(1, CompactForeground.ActualWidth);
+                CompactForeground.Height = Math.Max(1, CompactForeground.ActualHeight);
+                GameLevel.Opacity = 0;
             }
+            GameLevel.Visibility = Visibility.Visible;
+            SetLevelFace(true, PointMotion);
+            ApplyLayout(PointMotion);
         }
         // A held volume key extends one deadline. Do not restart the shell
         // animation or enqueue a separate delayed continuation for each tick.
@@ -76,8 +103,19 @@ public partial class IslandWindow
             _levelTimer.Interval = TimeSpan.FromMilliseconds(160);
             return;
         }
-        HideLevel();
-        if (!_viewModel.IsExpanded && IsLoaded) ApplyLayout(true);
+        _levelTimer.Stop();
+        if (!PointMotion || _viewModel.IsExpanded) { HideLevel(); ApplyLayout(false); return; }
+        _levelLeaving = true;
+        var revision = ++_levelRevision;
+        SetLevelFace(false, true);
+        ApplyLayout(true);
+        var finish = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(215) };
+        finish.Tick += (_, _) =>
+        {
+            finish.Stop();
+            if (revision == _levelRevision) HideLevel();
+        };
+        finish.Start();
     }
 
     private void LevelInput(object sender,RoutedPropertyChangedEventArgs<double> args)
@@ -220,6 +258,10 @@ public partial class IslandWindow
 
     private void HideLevel()
     {
+        ++_levelRevision;
+        _levelLeaving = false;
+        CompactForeground.Width = CompactForeground.Height = double.NaN;
+        SetLevelFace(false, false);
         _levelTimer.Stop();
         _levelTimer.Tick -= LevelElapsed;
         _levelUntil = 0;
@@ -248,6 +290,7 @@ public partial class IslandWindow
             if (GameLevel.Visibility != Visibility.Visible)
             {
                 GameLevel.Visibility = Visibility.Visible;
+                SetLevelFace(true, false);
                 ApplyLayout(true);
             }
             _levelUntil = Environment.TickCount64 + 1600;

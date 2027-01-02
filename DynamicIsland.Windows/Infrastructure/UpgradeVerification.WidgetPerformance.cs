@@ -148,12 +148,15 @@ internal static partial class UpgradeVerification
         var oldConfigGate = new AsyncGate();
         var disableForecastGate = new AsyncGate();
         var disposeForecastGate = new AsyncGate();
+        var failForecast = false;
         var handler = new WidgetHttpHandler(async (request, token) =>
         {
             var uri = request.RequestUri!;
             if (uri.AbsolutePath.Contains("/v1/search", StringComparison.Ordinal))
             {
                 var city = QueryValue(uri, "name");
+                if (city == "MissingCity") return JsonResponse("{\"results\":[]}");
+                if (city == "OfflineCity") throw new HttpRequestException("fixture offline");
                 if (city == "ConcurrentCity") await concurrentGate.WaitAsync(token).ConfigureAwait(false);
                 if (city == "OldCity") await oldConfigGate.WaitAsync(token).ConfigureAwait(false);
                 var latitude = LatitudeFor(city);
@@ -162,6 +165,7 @@ internal static partial class UpgradeVerification
 
             if (uri.AbsolutePath.Contains("/v1/forecast", StringComparison.Ordinal))
             {
+                if (failForecast) throw new HttpRequestException("fixture offline");
                 var latitude = double.Parse(QueryValue(uri, "latitude"), CultureInfo.InvariantCulture);
                 if (latitude == LatitudeFor("DisableCity")) await disableForecastGate.WaitAsync(token).ConfigureAwait(false);
                 if (latitude == LatitudeFor("DisposeCity")) await disposeForecastGate.WaitAsync(token).ConfigureAwait(false);
@@ -183,6 +187,16 @@ internal static partial class UpgradeVerification
         await weather.RefreshAsync().WaitAsync(WidgetVerificationTimeout);
         check(handler.RequestCount == 2 && weather.Current?.City == "BaseCity",
             "Enabling weather immediately geocodes and fetches the configured location");
+        var lastGood = weather.Current;
+        var lastReading = weather.LastReading;
+        failForecast = true;
+        await weather.RefreshAsync().WaitAsync(WidgetVerificationTimeout);
+        check(ReferenceEquals(weather.Current, lastGood) && weather.LastReading == lastReading && weather.LastRefreshFailed,
+            "A failed weather refresh preserves the last reading and its original age");
+        failForecast = false;
+        await weather.RefreshAsync().WaitAsync(WidgetVerificationTimeout);
+        check(!weather.LastRefreshFailed && weather.Current?.City == "BaseCity",
+            "A successful weather refresh clears the unavailable state");
 
         weather.Configure("ConcurrentCity", fahrenheit: false);
         var concurrentRequest = await handler.NextRequestAsync(uri => uri.Contains("name=ConcurrentCity", StringComparison.Ordinal));
@@ -233,6 +247,17 @@ internal static partial class UpgradeVerification
         check(handler.RequestCount == requestsBeforeReenable + 2 && weather.Current?.City == "ReentryCity"
               && handler.RequestUris.Last().Contains("temperature_unit=fahrenheit", StringComparison.Ordinal),
             "Re-enabling weather immediately fetches the latest disabled-period location and unit");
+
+        weather.Configure("MissingCity", fahrenheit: false);
+        check(weather.Current is null && weather.LastReading is null,
+            "Changing weather location immediately removes the previous city's readings");
+        await weather.RefreshAsync().WaitAsync(WidgetVerificationTimeout);
+        check(weather.LocationNotFound && !weather.LastRefreshFailed && weather.Current is null,
+            "An unknown city is distinguished from a network failure");
+        weather.Configure("OfflineCity", fahrenheit: false);
+        await weather.RefreshAsync().WaitAsync(WidgetVerificationTimeout);
+        check(weather.LastRefreshFailed && !weather.LocationNotFound && weather.Current is null,
+            "A geocoding network failure reports weather unavailable rather than an unknown city");
 
         published.Clear();
         weather.Configure("DisposeCity", fahrenheit: false);

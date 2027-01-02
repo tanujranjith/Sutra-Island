@@ -25,13 +25,19 @@ public sealed class CoalescingSeekQueue(
 
     public Task<bool> RelativeAsync(TimeSpan offset, CancellationToken token = default) => Enqueue(offset, null, token);
     public Task<bool> FractionAsync(double fraction, CancellationToken token = default) => Enqueue(null, fraction, token);
+    public Task<bool> FractionForAsync(double fraction, SeekContext expected, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        return Enqueue(null, fraction, token, expected);
+    }
 
-    private Task<bool> Enqueue(TimeSpan? offset, double? fraction, CancellationToken token)
+    private Task<bool> Enqueue(TimeSpan? offset, double? fraction, CancellationToken token, SeekContext? expected = null)
     {
         token.ThrowIfCancellationRequested(); shutdown.ThrowIfCancellationRequested();
         if (fraction is { } value && !double.IsFinite(value)) return Task.FromResult(false);
         var context = read();
-        if (context.Source is null || !context.CanSeek || context.Duration <= TimeSpan.Zero) return Task.FromResult(false);
+        if (context.Source is null || !context.CanSeek || context.Duration <= TimeSpan.Zero ||
+            expected is not null && !context.SameTrack(expected)) return Task.FromResult(false);
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
         {

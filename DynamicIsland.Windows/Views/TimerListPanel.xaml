@@ -57,7 +57,7 @@
                 </Ellipse>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock x:Name="RunningTimerLabel" Text="{Binding LiveTimerLabel}" TextTrimming="CharacterEllipsis" ToolTip="{Binding LiveTimerLabel}" MaxWidth="172" Foreground="#B3B2BF" FontSize="14" HorizontalAlignment="Center" Margin="0,0,0,10"/>
                     <TextBlock Text="{Binding TimerRemaining}" FontFamily="Segoe UI Variable Display" FontSize="50" FontWeight="SemiBold"
-                               Foreground="#FFF5F5F7" HorizontalAlignment="Center" />
+                               Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" HorizontalAlignment="Center" />
                     <Border Background="{Binding DataContext.AccentSoftBrush, RelativeSource={RelativeSource AncestorType=Window}}"
                             BorderBrush="{Binding DataContext.AccentBrush, RelativeSource={RelativeSource AncestorType=Window}}"
                             BorderThickness="0" CornerRadius="12" Padding="9,4" Margin="0,12,0,0" HorizontalAlignment="Center">
@@ -80,7 +80,7 @@
                 </StackPanel></StackPanel>
 
             <StackPanel x:Name="OptionsPanel" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-                <TextBlock Text="Your timers" Foreground="#F4F2FF" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock Text="Your timers" Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
                 <ListBox x:Name="TimerItemsList" ItemsSource="{Binding Timers}" SelectedValuePath="Id" SelectedValue="{Binding SelectedTimerId}"
                          MaxHeight="144" Margin="0,0,0,8" Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -124,8 +124,8 @@
                                 <DockPanel>
                                     <TextBlock Text="{Binding Icon}" FontFamily="Segoe Fluent Icons" Foreground="#C2ADFA" VerticalAlignment="Center" Margin="0,0,9,0"/>
                                     <Button DockPanel.Dock="Right" Content="{Binding Action}" Command="{Binding DataContext.RowActionCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Id}" Style="{StaticResource TimerSurfaceButton}" Padding="9,3" MinWidth="52" MinHeight="26" FontSize="12"/>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Typography.NumeralAlignment="Tabular" FontSize="15" FontWeight="SemiBold" Foreground="#EAE7FF" VerticalAlignment="Center" Margin="6,0,10,0"/>
-                                    <TextBlock Text="{Binding Label}" ToolTip="{Binding Text}" Foreground="White" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Typography.NumeralAlignment="Tabular" FontSize="15" FontWeight="SemiBold" Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" VerticalAlignment="Center" Margin="6,0,10,0"/>
+                                    <TextBlock Text="{Binding Label}" ToolTip="{Binding Text}" Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <Button Grid.Column="1" Content="&#xE711;" Command="{Binding DataContext.EndTimerCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                                         CommandParameter="{Binding Id}" Style="{StaticResource TimerChipDeleteButton}" Margin="6,0,0,0"
@@ -138,7 +138,7 @@
                 <TextBlock Text="No timers yet. Start one below." Foreground="#FF9998A4" FontSize="12" Margin="0,0,0,14">
                     <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Timers.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                 </TextBlock>
-                <TextBlock x:Name="QuickHeading" Text="Quick start" Foreground="#F4F2FF" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock x:Name="QuickHeading" Text="Quick start" Foreground="{Binding DataContext.PrimaryTextBrush, RelativeSource={RelativeSource AncestorType=Window}, FallbackValue=White}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
                 <UniformGrid Columns="5" Rows="1" Margin="-3,0,0,0">
                     <Button Content="5m" Command="{Binding StartPresetCommand}" CommandParameter="5" Style="{StaticResource TimerSurfaceButton}" Margin="3" MinWidth="0" MinHeight="34" Padding="4,5" />
                     <Button Content="10m" Command="{Binding StartPresetCommand}" CommandParameter="10" Style="{StaticResource TimerSurfaceButton}" Margin="3" MinWidth="0" MinHeight="34" Padding="4,5" />
@@ -159,7 +159,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Grid Background="#000000"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
                   <StackPanel><TextBlock HorizontalAlignment="Center" Text="Hours" FontSize="9" Foreground="#C2C1CF" Margin="0,0,0,5"/><TextBox Text="{Binding CustomHours, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource TimerTextBox}" FontSize="22" Background="Transparent" BorderBrush="Transparent" HorizontalContentAlignment="Center" AutomationProperties.Name="Timer hours"/></StackPanel>
                   <TextBlock Grid.Column="1" Text=":" VerticalAlignment="Bottom" FontSize="22" Foreground="#777681" HorizontalAlignment="Center" Margin="0,0,0,10"/>
                   <StackPanel Grid.Column="2"><TextBlock HorizontalAlignment="Center" Text="Minutes" FontSize="9" Foreground="#C2C1CF" Margin="0,0,0,5"/><TextBox Text="{Binding CustomMinutes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource TimerTextBox}" FontSize="22" Background="Transparent" BorderBrush="Transparent" HorizontalContentAlignment="Center" AutomationProperties.Name="Timer minutes"/></StackPanel>

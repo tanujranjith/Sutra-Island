@@ -36,6 +36,10 @@ public partial class WorkspaceWindow : Window
     {
         _island = island;
         InitializeComponent();
+        System.Windows.Data.BindingOperations.SetBinding(this, BackgroundProperty,
+            new System.Windows.Data.Binding("DataContext.IslandFaceBrush") { Source = island });
+        System.Windows.Data.BindingOperations.SetBinding(this, ForegroundProperty,
+            new System.Windows.Data.Binding("DataContext.PrimaryTextBrush") { Source = island });
         TrayList.ItemsSource = island.WorkspaceTray;
         NotesList.ItemsSource = island.WorkspaceNotes;
         TransferList.ItemsSource = island.WorkspaceTransfers;

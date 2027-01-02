@@ -7,7 +7,8 @@ public sealed record WeatherInfo(string TempText, string Glyph, string Descripti
     public IReadOnlyList<string> Hours { get; init; } = [];
 }
 
-public sealed record SystemStats(int CpuPercent, int RamPercent, string NetworkText, double NetBytesPerSec = 0)
+public sealed record SystemStats(int CpuPercent, int RamPercent, string NetworkText, double NetBytesPerSec = 0,
+    bool HasCpu = true, bool HasRam = true, bool HasNetwork = true)
 {
-    public static readonly SystemStats Empty = new(0, 0, "—");
+    public static readonly SystemStats Empty = new(0, 0, "—", 0, false, false, false);
 }

@@ -341,8 +341,9 @@ internal static partial class UpgradeVerification
             var originalProvider = editorVm.QSelectedProvider;
             var keyLink = (Button)editor.FindName("FlowProviderKeysButton");
             keyLink.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); await Layout();
+            await WaitForSutraAsync(() => editorVm.SelectedSectionKey == "q" && ((FrameworkElement)editor.FindName("QProviderKeysRow")).IsVisible);
             check(editorVm.SelectedSectionKey == "q" && ((FrameworkElement)editor.FindName("QProviderKeysRow")).IsVisible &&
-                originalProvider == editorVm.QSelectedProvider, "Flow links directly to saved credentials without changing the assistant provider");
+                originalProvider == editorVm.QSelectedProvider, $"Flow links directly to saved credentials without changing the assistant provider (section={editorVm.SelectedSectionKey}, visible={((FrameworkElement)editor.FindName("QProviderKeysRow")).IsVisible}, provider={originalProvider}/{editorVm.QSelectedProvider})");
             await CaptureSutraAsync(editor, output, "flow-provider-link");
             flowTab.IsChecked = true; await Layout();
 

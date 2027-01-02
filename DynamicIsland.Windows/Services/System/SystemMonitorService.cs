@@ -19,6 +19,7 @@ public sealed class SystemMonitorService : IDisposable
     private Thread? _thread;
     private int _pollIntervalMilliseconds = 700;
     private long _lastIdle, _lastKernel, _lastUser;
+    private bool _hasCpuBaseline, _hasNetworkBaseline;
     private long _lastBytes;
     private long _lastTicks;
     private long _networkInterfacesRefreshedAt;
@@ -34,6 +35,7 @@ public sealed class SystemMonitorService : IDisposable
     }
 
     public event EventHandler<SystemStats>? Changed;
+    internal event EventHandler<SystemStats>? Sampled;
     public SystemStats Current { get; private set; } = SystemStats.Empty;
 
     public void ConfigurePolling(int intervalMilliseconds) =>
@@ -83,22 +85,30 @@ public sealed class SystemMonitorService : IDisposable
             if (++sincePublish >= 2)
             {
                 sincePublish = 0;
-                if (next != Current) { Current = next; Changed?.Invoke(this, next); }
+                PublishSample(next);
             }
         }
     }
 
+    internal void PublishSample(SystemStats next)
+    {
+        if (next != Current) { Current = next; Changed?.Invoke(this, next); }
+        Sampled?.Invoke(this, next);
+    }
+
     private void Prime()
     {
-        NativeMethods.GetSystemTimes(out _lastIdle, out _lastKernel, out _lastUser);
-        _lastBytes = TotalBytes();
-        _lastTicks = Environment.TickCount64;
+        try { _hasCpuBaseline = NativeMethods.GetSystemTimes(out _lastIdle, out _lastKernel, out _lastUser); }
+        catch { _hasCpuBaseline = false; }
+        try { _lastBytes = TotalBytes(); _lastTicks = Environment.TickCount64; _hasNetworkBaseline = true; }
+        catch { _hasNetworkBaseline = false; Interlocked.Exchange(ref _networkInterfacesDirty, 1); }
     }
 
     private SystemStats Read()
     {
         int cpu = (int)Math.Round(Math.Max(0, _cpuEma));
         int ram = 0;
+        bool hasCpu = false, hasRam = false, hasNetwork = false;
         try
         {
             if (NativeMethods.GetSystemTimes(out var idle, out var kernel, out var user))
@@ -106,18 +116,23 @@ public sealed class SystemMonitorService : IDisposable
                 var idleDelta = idle - _lastIdle;
                 var totalDelta = (kernel - _lastKernel) + (user - _lastUser); // kernel already includes idle
                 _lastIdle = idle; _lastKernel = kernel; _lastUser = user;
-                if (totalDelta > 0)
+                if (_hasCpuBaseline && totalDelta > 0)
                 {
                     var busy = Math.Clamp(100.0 * (totalDelta - idleDelta) / totalDelta, 0, 100);
                     var raw = Math.Clamp(busy * FrequencyRatio(), 0, 100); // -> Task Manager's "utility"
                     _cpuEma = _cpuEma < 0 ? raw : _cpuEma * 0.8 + raw * 0.2; // steady like Task Manager
                     cpu = (int)Math.Round(_cpuEma);
+                    hasCpu = true;
                 }
+                _hasCpuBaseline = true;
             }
-
+        }
+        catch { _hasCpuBaseline = false; }
+        try
+        {
             var mem = new NativeMethods.MemoryStatusEx
             { Length = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MemoryStatusEx>() };
-            if (NativeMethods.GlobalMemoryStatusEx(ref mem)) ram = (int)mem.MemoryLoad;
+            if (NativeMethods.GlobalMemoryStatusEx(ref mem)) { ram = (int)mem.MemoryLoad; hasRam = true; }
         }
         catch { }
 
@@ -129,13 +144,14 @@ public sealed class SystemMonitorService : IDisposable
             var bytes = TotalBytes();
             var seconds = Math.Max(0.001, (now - _lastTicks) / 1000.0);
             var perSec = Math.Max(0, (bytes - _lastBytes) / seconds);
+            hasNetwork = _hasNetworkBaseline && bytes >= _lastBytes;
             _lastBytes = bytes; _lastTicks = now;
-            netPerSec = perSec;
-            net = FormatRate(perSec);
+            _hasNetworkBaseline = true;
+            if (hasNetwork) { netPerSec = perSec; net = FormatRate(perSec); }
         }
-        catch { }
+        catch { _hasNetworkBaseline = false; Interlocked.Exchange(ref _networkInterfacesDirty, 1); }
 
-        return new SystemStats(cpu, ram, net, netPerSec);
+        return new SystemStats(cpu, ram, net, netPerSec, hasCpu, hasRam, hasNetwork);
     }
 
     // Average current/base frequency ratio across cores. >1 under turbo, <1 when downclocked (idle).

@@ -128,7 +128,7 @@ public partial class IslandWindow
         }
 
         var join = Ease(ms / JoinTime);
-        var expand = Ease((ms - JoinTime) / GrowTime);
+        var expand = Infrastructure.IslandMotion.Dashboard((ms - JoinTime) / GrowTime, true);
         var center = ActualWidth / 2;
         var radius = CompactTimerOrb.Width / 2;
         var cy = CompactTimerOrb.Margin.Top + radius;

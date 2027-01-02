@@ -70,6 +70,22 @@ public sealed class CoalescingSeekQueueTests
         Assert.Equal(new double[] {63},player.Writes);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DragStartedOnAnotherTrackOrSessionCannotSeekTheCurrentOne(bool changeSource)
+    {
+        var player = new Player();
+        var queue = player.Queue();
+        var atPress = player.State;
+        player.State = player.State with { Source = changeSource ? new object() : player.State.Source,
+            Track = changeSource ? player.State.Track : "next track" };
+        Assert.False(await queue.FractionForAsync(.75, atPress).WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.Empty(player.Writes);
+        Assert.True(await queue.FractionForAsync(.5, player.State).WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.Equal(new double[] {120}, player.Writes);
+    }
+
     [Fact]
     public async Task CancelledQueuedRequestDoesNotContributeToTheTarget()
     {

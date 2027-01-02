@@ -22,6 +22,16 @@ public partial class CommandPaletteWindow : Window
         _viewModel = viewModel;
         _showInScreenshots = showInScreenshots;
         DataContext = _viewModel;
+        if (assistant is not null)
+        {
+            System.Windows.Data.Binding Face() => new(nameof(IslandViewModel.IslandFaceBrush)) { Source = assistant };
+            System.Windows.Data.Binding Ink() => new(nameof(IslandViewModel.PrimaryTextBrush)) { Source = assistant };
+            System.Windows.Data.BindingOperations.SetBinding(PaletteSurface, Border.BackgroundProperty, Face());
+            System.Windows.Data.BindingOperations.SetBinding(PaletteMorph, NotificationMorphHost.RevealFillProperty, Face());
+            System.Windows.Data.BindingOperations.SetBinding(SearchWorking, Border.BackgroundProperty, Face());
+            System.Windows.Data.BindingOperations.SetBinding(this, ForegroundProperty, Ink());
+            System.Windows.Data.BindingOperations.SetBinding(QueryBox, System.Windows.Controls.Control.ForegroundProperty, Ink());
+        }
         AttachSearch(assistant);
 
         // Keep the morph surface stable throughout its opening animation.

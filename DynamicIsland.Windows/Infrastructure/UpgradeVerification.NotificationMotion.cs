@@ -51,12 +51,12 @@ internal static partial class UpgradeVerification
         var seedBounds = host.CurrentSurfaceBounds;
         check(vm.BannerTitle == "New notification" && vm.BannerBody.Length == 0 && vm.UnseenCount == 1,
             "Private notification hides the content and counts a new arrival");
-        check(seedBounds.Width <= shell.ActualWidth + 1 && seedBounds.Y == 0 && !host.IsHitTestVisible,
-            "Notification motion: seed overlaps the island and ignores clicks while opening");
+        check(seedBounds.Width <= shell.ActualWidth + 1 && seedBounds.Y == 0 && !host.IsHitTestVisible && shell.IsHitTestVisible,
+            "Notification motion: detached seed ignores clicks while the Island stays usable");
         await WaitForSutraAsync(() => host.RevealProgress >= .4); window.UpdateLayout();
         check(host.RevealProgress > 0 && host.RevealProgress < 1
             && host.CurrentSurfaceBounds.Width >= seedBounds.Width && !host.HasConnection,
-            "Notification motion: real animation renders a growing connected intermediate shape");
+            "Notification motion: real animation renders a growing detached intermediate shape");
         check(shell.RenderSize == shellSize && card.RenderSize == contentSize && card.RenderTransform is TranslateTransform,
             "Notification motion: island stays anchored and text retains its final measured size");
         await WaitForSutraAsync(() => host.RevealProgress == 1 && !host.HasAnimatedProperties); window.UpdateLayout();
@@ -66,13 +66,13 @@ internal static partial class UpgradeVerification
         var title = (FrameworkElement)window.FindName("NotifTitleText");
         var location = title.TranslatePoint(new System.Windows.Point(title.ActualWidth / 2, title.ActualHeight / 2), root);
         var hit = root.InputHitTest(location) as DependencyObject;
-        check(hit != null && (hit == card || card.IsAncestorOf(hit)) && !shell.IsHitTestVisible,
-            "The composed window routes the visible title to the banner above playback");
+        check(hit != null && (hit == card || card.IsAncestorOf(hit)) && shell.IsHitTestVisible,
+            "The composed window routes notification input while retaining playback input");
         var notificationTop = host.TranslatePoint(new System.Windows.Point(), root).Y;
         var islandTop = shell.TranslatePoint(new System.Windows.Point(), root).Y;
-        check(Math.Abs(notificationTop - islandTop) < 0.1
+        check(notificationTop >= islandTop + shell.ActualHeight + 11
             && host.CurrentSurfaceBounds == new Rect(0, 0, host.ActualWidth, host.ActualHeight),
-            "Notification motion: settles over the compact Island");
+            "Notification motion: settles below the compact Island with a clear gap");
 
         // Reproducible keyframe captures use the production geometry and masks.
         foreach (var (progress, name) in new[] { (0.12, "notification-seed"), (0.50, "notification-stretch"), (1d, "notification-settled") })
@@ -128,6 +128,7 @@ internal static partial class UpgradeVerification
         Invoke("OnAudioChanged", null, new AudioState { MasterVolumePercent = 16 });
         await Task.Delay(180);
         window.UpdateLayout();
+        await WaitForSutraAsync(() => window.InboxBubble.IsVisible && PresentationSource.FromVisual(window.InboxBubble) is not null);
         var bellLeft = window.InboxBubble.PointToScreen(new System.Windows.Point()).X;
         var levelRight = shell.PointToScreen(new System.Windows.Point(shell.ActualWidth, 0)).X;
         check(window.GameLevel.IsVisible && window.VolumePercent.Text == "16%" && window.InboxBubble.IsVisible &&
@@ -200,7 +201,8 @@ internal static partial class UpgradeVerification
         await Task.Delay(900);
         check(press.Handled && window.InboxCard.IsVisible && window.JoinedService.IsHitTestVisible &&
             window.JoinedService.Opacity > .95 && window.InboxCard.ActualHeight > 100 &&
-            vm.UnseenCount == 0 && vm.NotificationHistory.Count == 8, "Animated inbox stays open with eight messages");
+            vm.UnseenCount == 0 && vm.NotificationHistory.Count == 8,
+            $"Animated inbox stays open with eight messages (handled={press.Handled}, visible={window.InboxCard.IsVisible}, hit={window.JoinedService.IsHitTestVisible}, opacity={window.JoinedService.Opacity:F2}, height={window.InboxCard.ActualHeight:F1}, unseen={vm.UnseenCount}, count={vm.NotificationHistory.Count})");
         await CaptureSutraAsync(window,output,"eight-inbox");
         var group = VisualDescendants(window.InboxGroups).OfType<System.Windows.Controls.Expander>().First();
         check(!group.IsExpanded, "Repeated notifications start in a compact group");

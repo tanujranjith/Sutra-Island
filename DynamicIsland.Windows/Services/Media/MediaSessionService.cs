@@ -234,6 +234,9 @@ public sealed class MediaSessionService : IDisposable, Infrastructure.CommandPal
     }
 
     public Task SeekFractionAsync(double fraction) => ObserveSeekAsync(() => _seekQueue.FractionAsync(fraction));
+    internal Infrastructure.SeekContext CaptureSeekContext() => ReadSeekContext();
+    internal Task SeekFractionForAsync(double fraction, Infrastructure.SeekContext expected) =>
+        ObserveSeekAsync(() => _seekQueue.FractionForAsync(fraction, expected));
 
     // Seek a fixed amount relative to the current position (used by the 10s rewind/forward controls).
     // The target is clamped to [0, duration] so a near-start rewind lands exactly on 0 and a near-end

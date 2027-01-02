@@ -45,6 +45,9 @@ internal static partial class UpgradeVerification
         vm.Settings.QuotePlacement = QuotePlacement.Off;
         typeof(IslandViewModel).GetMethod("OnAudioChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
             [null, new AudioState { Availability = AudioAvailability.Available, MasterVolumePercent = 6, OutputDeviceName = "Speakers (Realtek(R) Audio)" }]);
+        typeof(IslandViewModel).GetMethod("OnMediaChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm,
+            [null, new MediaInfo { Title = "Fixture", Artist = "Fixture artist", SourceAppName = "Test player",
+                CanPlayPause = true, CanSeek = true, Duration = TimeSpan.FromMinutes(3), PlaybackState = MediaPlaybackState.Paused }]);
         vm.IsExpanded = true; vm.KeepExpanded = true;
         window.Show(); await Layout();
         var deck = (GraphiteIslandView)window.FindName("GraphiteDeck");

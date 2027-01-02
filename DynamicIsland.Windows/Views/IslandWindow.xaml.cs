@@ -115,6 +115,10 @@ public partial class IslandWindow : Window
         Deactivated+=(_,_)=>{if(CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();};
         CompactAudio.IsVisibleChanged += (_,_) => { if (IsLoaded) SyncNotificationBanner(); };
         GraphiteDeck.DrawerChanged += OnDashboardDrawerChanged;
+        CompactWifiFeedback.IsVisibleChanged += (_, _) => { if (CompactWifiFeedback.IsVisible) SurfaceMotion.Enter(CompactWifiFeedback, _viewModel.Settings.AnimationIntensity, 0, 3); };
+        StatsWifiFeedback.IsVisibleChanged += (_, _) => { if (StatsWifiFeedback.IsVisible) SurfaceMotion.Enter(StatsWifiFeedback, _viewModel.Settings.AnimationIntensity, 0, 3); };
+        CompactLockFeedback.IsVisibleChanged += (_, _) => { if (CompactLockFeedback.IsVisible) SurfaceMotion.Enter(CompactLockFeedback, _viewModel.Settings.AnimationIntensity, 0, 3); };
+        StatsLockFeedback.IsVisibleChanged += (_, _) => { if (StatsLockFeedback.IsVisible) SurfaceMotion.Enter(StatsLockFeedback, _viewModel.Settings.AnimationIntensity, 0, 3); };
         InitializeWorkspace();
         _collapseTimer.Tick += (_, _) =>
         {
@@ -406,7 +410,7 @@ public partial class IslandWindow : Window
             or nameof(IslandViewModel.ShowQSurface) or nameof(IslandViewModel.IsQActive)
             or nameof(IslandViewModel.CompactVoiceVisible) or nameof(IslandViewModel.HasUrgentAlert)
             or nameof(IslandViewModel.ShowBanner) or nameof(IslandViewModel.TimerEditorOpen))
-            && ((e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded) || !CanOpenWorkspace))
+            && ((e.PropertyName == nameof(IslandViewModel.IsExpanded) && _viewModel.IsExpanded) || !CanOpenWorkspaceFor(_workspaceTab)))
             CloseWorkspaceMenu();
         if (e.PropertyName is nameof(IslandViewModel.UnseenCount) or nameof(IslandViewModel.InteractionProtected)
             or nameof(IslandViewModel.FocusModeEnabled)) SyncInbox();
@@ -575,10 +579,8 @@ public partial class IslandWindow : Window
             // BannerSeq increments once per new Windows notification or volume warning,
             // so the entrance plays exactly once and never restarts mid-display.
             SyncNotificationBanner();
-            if (NotifBanner.Visibility == Visibility.Visible && _lastAnimatedBannerSequence != _viewModel.BannerSeq)
-                PlayNotificationIntro();
         }
-        else if (e.PropertyName == nameof(IslandViewModel.ShowBanner))
+        else if (e.PropertyName == nameof(IslandViewModel.ShowBanner) || e.PropertyName == nameof(IslandViewModel.ShowCompactLockFeedback))
         {
             // Re-anchor to the current compact or expanded shell.
             SyncNotificationBanner();
@@ -770,17 +772,59 @@ public partial class IslandWindow : Window
 
     private void PositionNotificationBanner()
     {
+        if (_bannerRetracting) return;
+        NotifBanner.IsIslandBanner = true;
         var size = GlassShell.VisibleSize;
-        var inline = _viewModel.ShowNotification && _viewModel.IsCompact && size.Width <= 480;
+        // Keep the Island and its activity controls available while a notification
+        // arrives. Very short work areas retain the inline fallback so the card fits.
+        var inline = _viewModel.ShowNotification && _viewModel.IsCompact && size.Width <= 480 &&
+                     AvailableWorkArea.Height < size.Height + Math.Max(80, NotifBanner.DesiredSize.Height) + 24;
         // The inline banner owns the compact hit target until it retracts.
         var ownsSurface = inline && NotifBanner.Visibility == Visibility.Visible;
         GlassShell.IsHitTestVisible = !ownsSurface;
         ActivityGroup.IsHitTestVisible = !ownsSurface;
         ActivityGroup.Opacity = ownsSurface ? 0 : 1;
         NotifBanner.CompactOrigin = inline ? new System.Windows.Size(size.Width, size.Height) : null;
+        NotifBanner.IsDetachedBanner = !inline;
         NotificationAnchor.Y = GlassShell.Margin.Top + (inline ? 0 : size.Height + 12d);
         NotifCard.MinHeight = inline ? Math.Max(58, size.Height) : 0;
         if (inline) NotifCard.MinWidth = Math.Max(300, size.Width);
+    }
+
+    private bool _bannerRetracting;
+    private void ClearBannerMotion()
+    {
+        ++_notificationAnimationGeneration;
+        _bannerRetracting = false;
+        NotifBanner.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
+        NotifBanner.BeginAnimation(OpacityProperty, null);
+        NotifBanner.Width = NotifBanner.Height = double.NaN;
+    }
+
+    private void RetractBanner()
+    {
+        _bannerRetracting = true;
+        var generation = ++_notificationAnimationGeneration;
+        NotifBanner.Width = NotifBanner.ActualWidth;
+        NotifBanner.Height = NotifBanner.ActualHeight;
+        GlassShell.IsHitTestVisible = ActivityGroup.IsHitTestVisible = true;
+        ActivityGroup.Opacity = 1;
+        NotifBanner.IsHitTestVisible = false;
+        var close = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(225));
+        close.Completed += (_, _) =>
+        {
+            if (generation != _notificationAnimationGeneration) return;
+            NotifBanner.Visibility = Visibility.Collapsed;
+            ClearBannerMotion();
+            NotifBanner.RevealProgress = 0;
+            NotifAppText.Text = NotifTitleText.Text = NotifBodyText.Text = string.Empty;
+            PositionNotificationBanner();
+            PositionShellAlerts();
+            ApplyLayout(false);
+        };
+        NotifBanner.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(105))
+            { BeginTime = TimeSpan.FromMilliseconds(120) });
+        NotifBanner.BeginAnimation(NotificationMorphHost.RevealProgressProperty, close);
     }
 
     private void SyncNotificationBanner()
@@ -788,8 +832,25 @@ public partial class IslandWindow : Window
         var app = _viewModel.BannerApp;
         var title = _viewModel.BannerTitle;
         var body = _viewModel.BannerBody;
-        var visible = _viewModel.ShowBanner && !CompactAudio.IsVisible && MarkupHost.Child==null && !_viewModel.IsAirPodsBannerActive &&
+        var visible = _viewModel.ShowBanner && !_viewModel.ShowCompactLockFeedback && !CompactAudio.IsVisible && MarkupHost.Child==null && !_viewModel.IsAirPodsBannerActive &&
                       (NotificationContent.HasVisibleText(title) || NotificationContent.HasVisibleText(body));
+        var resume = 0d;
+        if (_bannerRetracting)
+        {
+            if (!visible && !_viewModel.IsReducedMotion && MarkupHost.Child == null && !CompactAudio.IsVisible) return;
+            // A replacement arriving before the first exit frame must still own
+            // an entrance clock. At .82 the inline outline is within a pixel of full size.
+            resume = Math.Min(.82, NotifBanner.RevealProgress);
+            ClearBannerMotion();
+            NotifBanner.Visibility = Visibility.Collapsed;
+        }
+        else if (!visible && NotifBanner.IsVisible && NotifBanner.RevealProgress >= 1 &&
+            NotifBanner.ActualWidth > 0 && NotifBanner.ActualHeight > 0 && !_viewModel.IsReducedMotion &&
+            MarkupHost.Child == null && !CompactAudio.IsVisible && !_viewModel.IsAirPodsBannerActive)
+        {
+            RetractBanner();
+            return;
+        }
         // Set the actual text before exposing the card. A WPF binding refresh can otherwise
         // show a 60px card containing only the dismiss control for a frame or longer.
         NotifCard.MinWidth = _viewModel.IsLockBannerActive ? 180 : 300;
@@ -815,12 +876,12 @@ public partial class IslandWindow : Window
             PositionShellAlerts();
             ApplyLayout(animate: false);
         }
-        if (visible && _initialLayoutStabilized && (becomingVisible || _lastAnimatedBannerSequence != _viewModel.BannerSeq)) PlayNotificationIntro();
+        if (visible && _initialLayoutStabilized && (becomingVisible || _lastAnimatedBannerSequence != _viewModel.BannerSeq))
+            PlayNotificationIntro(becomingVisible ? resume : NotifBanner.RevealProgress);
     }
 
-    // Seed inside the anchored island, stretch downward, then retract the neck.
     // BannerSeq owns the entrance, so text refreshes never restart the animation.
-    private void PlayNotificationIntro()
+    private void PlayNotificationIntro(double start = 0)
     {
         if (!_initialLayoutStabilized) return;
         PositionNotificationBanner();
@@ -828,14 +889,14 @@ public partial class IslandWindow : Window
         _lastAnimatedBannerSequence = _viewModel.BannerSeq;
         var generation = ++_notificationAnimationGeneration;
         NotifBanner.BeginAnimation(NotificationMorphHost.RevealProgressProperty, null);
-        if (_viewModel.IsReducedMotion)
+        if (_viewModel.IsReducedMotion || start >= 1)
         {
             NotifBanner.RevealProgress = 1d;
             return;
         }
-        NotifBanner.RevealProgress = 0d;
-        var duration = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 245 : 195;
-        var reveal = new DoubleAnimation(0d, 1d, TimeSpan.FromMilliseconds(duration));
+        NotifBanner.RevealProgress = start;
+        var duration = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive ? 365 : 315;
+        var reveal = new DoubleAnimation(start, 1d, IslandMotion.Retarget(TimeSpan.FromMilliseconds(duration), 1-start, 1));
         Timeline.SetDesiredFrameRate(reveal, 60);
         reveal.Completed += (_, _) =>
         {
@@ -873,7 +934,7 @@ public partial class IslandWindow : Window
         var compactWidth = Math.Clamp(_viewModel.Settings.IslandWidth, 72d, 360d);
         var compactHeight = Math.Clamp(_viewModel.Settings.IslandHeight, 38d, 90d);
         if (_viewModel.ShowPrivacyInUse && _viewModel.InlineSensors) compactWidth=Math.Max(compactWidth,232);
-        if (GameLevel.Visibility == Visibility.Visible)
+        if (GameLevel.Visibility == Visibility.Visible && !_levelLeaving)
         {
             compactWidth = Math.Min(available.Width - 16, Math.Max(_viewModel.IsTopNotch ? 346 : 326, compactWidth));
             compactHeight = Math.Max(52, compactHeight);
@@ -897,7 +958,6 @@ public partial class IslandWindow : Window
             IslandSize.Large => (1040d, 280d + quoteSpace + timerSpace + accessorySpace),
             _ => (880d, 254d + quoteSpace + timerSpace + accessorySpace)
         };
-        if (GraphiteDeck.ClockComparison) { expandedWidth = 736; expandedHeight = 312 + quoteSpace + timerSpace; }
         if (_viewModel.ShowQSurface) { expandedWidth = 810; expandedHeight = 570; }
         if (_viewModel.QShowCompactComparison) { expandedWidth = Math.Max(expandedWidth, 1100); expandedHeight = Math.Max(expandedHeight, 700); }
         // The transparent HWND must be at least as tall as the pill, otherwise WPF clips
@@ -961,7 +1021,8 @@ public partial class IslandWindow : Window
 
     private void UpdateAutoGrow()
     {
-        if (MarkupHost.Child != null || OverlaySize != null || _flowOverlayActive || _inAutoGrow || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
+        if (MarkupHost.Child != null || WorkspaceMenuOpen || OverlaySize != null || _timerPanelOpen || _flowOverlayActive ||
+            _inAutoGrow || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
         _inAutoGrow = true;
         try
         {
@@ -969,12 +1030,8 @@ public partial class IslandWindow : Window
             var (w, h) = ExpandedPillSize(Metrics(available), available);
             if (Math.Abs(GlassShell.Width - w) > 0.5 || Math.Abs(GlassShell.Height - h) > 0.5)
             {
-                // Clear any held open-animation values so the new size actually takes effect.
-                GlassShell.BeginAnimation(WidthProperty, null);
-                GlassShell.BeginAnimation(HeightProperty, null);
-                GlassShell.Width = w;
-                GlassShell.Height = h;
-                SizeExpandedViewport(w, h);
+                // Let the shell and the native window agree on a single destination.
+                ApplyLayout(animate: true);
             }
         }
         finally { _inAutoGrow = false; }
@@ -983,6 +1040,12 @@ public partial class IslandWindow : Window
     private bool _markupLarge;
     internal void ShowMarkup(FrameworkElement? surface,bool expanded=false)
     {
+        if (surface != null && MarkupHost.Child == null)
+        {
+            if (EmojiOpen) HideEmoji();
+            if (CompactAudio.IsVisible) GraphiteDeck.CloseDrawer();
+            HideTimerPeek();
+        }
         _markupLarge=expanded;
         MarkupHost.Child=surface;
         SyncNotificationBanner();
@@ -1006,6 +1069,21 @@ public partial class IslandWindow : Window
         // Keep keyboard focus available for dictation into the active note.
         WorkspacePanelHost.Opacity = CaptureInterrupted ? 0 : 1;
         WorkspacePanelHost.IsHitTestVisible = !CaptureInterrupted;
+    }
+
+    private void CountdownWidget_Click(object sender, MouseButtonEventArgs e)
+    {
+        GraphiteDeck.Open("Countdown");
+        e.Handled = true;
+    }
+
+    private void StockWidget_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: StockQuote quote })
+        {
+            GraphiteDeck.OpenStock(quote.Symbol);
+            e.Handled = true;
+        }
     }
 
     private void OnDashboardDrawerChanged()
@@ -1040,7 +1118,10 @@ public partial class IslandWindow : Window
 
         var (targetPillWidth, targetPillHeight) = expanded ? ExpandedPillSize(m, available) : (m.cW, m.cH);
         if (!expanded && _viewModel.IsAirPodsBannerActive && !_timerPanelOpen)
+        {
             targetPillWidth = Math.Min(available.Width - 16, Math.Clamp(m.cW + 92, 300, 360));
+            targetPillHeight = Math.Max(targetPillHeight, 52);
+        }
         if (!expanded && _quoteShelfHeight > 0)
         {
             targetPillWidth = _quoteShelfWidth;
@@ -1270,7 +1351,7 @@ public partial class IslandWindow : Window
     private bool _refreshPillAfterMotion;
     private EventHandler? _pillRender;
     private readonly DispatcherTimer _pillWatchdog = new(DispatcherPriority.Render)
-        { Interval = TimeSpan.FromMilliseconds(12) };
+        { Interval = TimeSpan.FromMilliseconds(40) };
 
     private void AnimatePill(bool animate, double targetW, double targetH, double compactW, double compactH)
     {
@@ -1278,8 +1359,9 @@ public partial class IslandWindow : Window
         var compactContent = ActiveCompactContent;
         var q = _viewModel.ShowQSurface;
         var target = (expanded, q, compactContent, targetW, targetH);
-        var canAnimate = !_viewModel.IsReducedMotion && !_timerPanelOpen;
+        var canAnimate = !_viewModel.IsReducedMotion && SystemParameters.ClientAreaAnimation && !_timerPanelOpen;
         if (!_workspaceRetarget && !_emojiRetarget && !_flowRetarget && _expandAnimating && canAnimate && _pillTarget is { } running &&
+            (!GameLevel.IsVisible || (running.Width == targetW && running.Height == targetH)) &&
             running.Expanded == expanded && running.Q == q && running.Compact == compactContent)
         {
             // Keep the arranged viewport stable while the outline is moving. A widget,
@@ -1327,21 +1409,36 @@ public partial class IslandWindow : Window
         SuspendPillShadow();
 
         var duration = _workspaceRetarget
-            ? TimeSpan.FromMilliseconds(targetH > current.Height ? 215 : 155)
+            ? TimeSpan.FromMilliseconds(targetH > current.Height ? 275 : 195)
             : _flowRetarget
-            ? TimeSpan.FromMilliseconds(targetH > current.Height ? 185 : 145)
+            ? TimeSpan.FromMilliseconds(targetH > current.Height ? 230 : 180)
             : MainIslandMorphDuration(expanded);
+        var dashboardMotion = crossFade && !emojiMotion && !_flowRetarget && !_workspaceRetarget &&
+            OverlaySize == null && !q;
+        if (dashboardMotion)
+        {
+            var expressive = _viewModel.Settings.AnimationIntensity == AnimationIntensity.Expressive;
+            var speed = _viewModel.Settings.IslandOpeningSpeedPercent / 100d;
+            duration = TimeSpan.FromMilliseconds(expanded
+                ? (expressive ? 370 : 320) / Math.Sqrt(speed)
+                : (expressive ? 235 : 205));
+        }
+        var resizeMotion = !crossFade && !_workspaceRetarget && !_flowRetarget;
+        var growing = targetW * targetH > current.Width * current.Height;
+        if (resizeMotion)
+            duration = TimeSpan.FromMilliseconds(growing ? 255 : 200);
         if (emojiMotion)
         {
-            duration = EmojiOpen ? MainIslandMorphDuration(true) * 1.45 : TimeSpan.FromMilliseconds(155);
+            duration = TimeSpan.FromMilliseconds(EmojiOpen ? 285 : 205);
             if (reversing)
                 duration = IslandMotion.Retarget(duration,
                     Math.Max(Math.Abs(current.Height-targetH),Math.Abs(current.Width-targetW)),
                     Math.Max(1, EmojiHost.Height-compactH));
         }
         else if (reversing && !_flowRetarget && !_workspaceRetarget)
-            duration = IslandMotion.Retarget(duration, Math.Abs(current.Width - targetW),
-                Math.Abs(ExpandedViewport.Width - compactW));
+            duration = IslandMotion.Retarget(duration,
+                Math.Max(Math.Abs(current.Width - targetW), Math.Abs(current.Height - targetH)),
+                Math.Max(Math.Abs(ExpandedViewport.ActualWidth - compactW), Math.Abs(ExpandedViewport.ActualHeight - compactH)));
         if (crossFade)
         {
             ExpandedViewport.Visibility = Visibility.Visible;
@@ -1369,6 +1466,7 @@ public partial class IslandWindow : Window
         // dispatcher is responsive. Fall back only when the render clock stalls.
         var started = Stopwatch.GetTimestamp();
         var lastSample = TimeSpan.Zero;
+        var nextFrameMs = 0d;
         TimeSpan? lastFrame = null;
         _pillRender = (sender, args) =>
         {
@@ -1382,9 +1480,19 @@ public partial class IslandWindow : Window
             else if (gap < _pillWatchdog.Interval && elapsed < duration) return;
 
             if (generation != _pillAnimationGeneration) return;
+            // Pace against a 60 Hz timeline rather than the previous callback.
+            // A slightly early 60 Hz callback should not halve the effective rate,
+            // and a late frame must not create a backlog of work.
+            const double frameMs = 1000d / 60;
+            const double jitterMs = .5;
+            var elapsedMs = elapsed.TotalMilliseconds;
+            if (elapsedMs + jitterMs < nextFrameMs && elapsed < duration) return;
+            nextFrameMs = Math.Max(nextFrameMs + frameMs, (Math.Floor((elapsedMs + jitterMs) / frameMs) + 1) * frameMs);
             lastSample = elapsed;
             var progress = IslandMotion.Progress(elapsed, duration);
-            GlassShell.SetRevealProgress(emojiMotion && EmojiOpen ? IslandMotion.Reveal(progress)
+            GlassShell.SetRevealProgress(dashboardMotion ? IslandMotion.Dashboard(progress, expanded)
+                : resizeMotion ? IslandMotion.Dashboard(progress, growing)
+                : emojiMotion && EmojiOpen ? IslandMotion.Reveal(progress)
                 : expanded && OverlaySize == null ? IslandMotion.Expand(progress) : IslandMotion.Smooth(progress));
             if (emojiMotion)
             {
@@ -1392,6 +1500,15 @@ public partial class IslandWindow : Window
                 ExpandedContent.Opacity = expandedOpacity * (1 - IslandMotion.Smooth(progress/.32));
                 var fade = EmojiOpen ? IslandMotion.Smooth(progress/.30) : IslandMotion.Smooth((progress-.55)/.45);
                 compactContent.Opacity = compactOpacity + ((EmojiOpen ? 0 : 1)-compactOpacity)*fade;
+            }
+            else if (dashboardMotion)
+            {
+                // Clear the previous face before bringing in the next one. Sample
+                // from the displayed opacity so a reversal never flashes either face.
+                var leave = 1 - IslandMotion.Smooth(progress / (expanded ? .30 : .38));
+                var enter = IslandMotion.Smooth((progress - (expanded ? .24 : .36)) / .55);
+                ExpandedContent.Opacity = expanded ? expandedOpacity + (1 - expandedOpacity) * enter : expandedOpacity * leave;
+                compactContent.Opacity = expanded ? compactOpacity * leave : compactOpacity + (1 - compactOpacity) * enter;
             }
             else if (crossFade)
             {

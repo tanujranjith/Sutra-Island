@@ -36,6 +36,15 @@ internal static partial class UpgradeVerification
         }
         vm.ClearQ();vm.KeepExpanded=true;vm.IsExpanded=true;vm.ApplySettings();island.ApplySettings();await Layout();
         var shell=(Border)island.FindName("GlassShell");
+        try { await WaitForSutraAsync(() => shell.ActualWidth > 15 && shell.ActualHeight > 90); }
+        catch (TimeoutException)
+        {
+            File.WriteAllText(Path.Combine(output, "material-timeout.txt"),
+                $"windowVisible={island.IsVisible}, expanded={vm.IsExpanded}, keepExpanded={vm.KeepExpanded}, " +
+                $"shell={shell.ActualWidth}x{shell.ActualHeight}, target={shell.Width}x{shell.Height}, " +
+                $"timerEditor={vm.TimerEditorOpen}, q={vm.ShowQSurface}, settings={vm.Settings.IslandWidth}x{vm.Settings.IslandHeight}");
+            throw;
+        }
         check(vm.IslandBaseSurfaceBrush is SolidColorBrush {Color.A:255} && vm.PrimaryTextBrush is SolidColorBrush {Color.A:255},
             "Opaque fallback prevents sharp desktop text when native blur is unavailable");
         check(Capture(shell,"graphite-glass-island-alpha") ==255,"Rendered island fallback fully blocks background text");

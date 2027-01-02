@@ -52,10 +52,19 @@ internal static partial class UpgradeVerification
         var position = new WindowPositionService();
         var window = new IslandWindow(vm, timerVm, position, settingsService, log, screen)
         { Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+        var closingFixture = false;
+        window.Closing += (_, args) => { if (!closingFixture) args.Cancel = true; };
+        void CloseFixture() { closingFixture = true; window.Close(); }
         window.Show();
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
-        void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        void Check(bool value, string description)
+        {
+            if (value) { report.Add("PASS " + description); return; }
+            report.Add("FAIL " + description);
+            File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
+            throw new InvalidOperationException(description);
+        }
         if(Environment.GetEnvironmentVariable("ISLAND_VERIFY_INTERRUPTS")=="1")
         {
             settings.IslandWidth=154; settings.TopNotchMode=true; settings.AnimationIntensity=AnimationIntensity.Normal;
@@ -74,7 +83,7 @@ internal static partial class UpgradeVerification
                 await Task.Delay(650);
                 window.UpdateLayout();
                 await CaptureSutraAsync(window,output,name);
-                File.AppendAllText(Path.Combine(output,"sizes.txt"),$"{name} {shell.ActualWidth}x{shell.ActualHeight}\n");
+                File.AppendAllText(Path.Combine(output,"sizes.txt"),$"{name} {shell.ActualWidth}x{shell.ActualHeight} markup={window.MarkupHost.IsVisible} flow={window.FlowOverlay.IsVisible} workspace={window.WorkspaceMenuOpen}\n");
             }
             vm.IsExpanded=true;
             await Panel("dashboard");
@@ -129,7 +138,7 @@ internal static partial class UpgradeVerification
             await Panel("end");
             Check(shell.ActualWidth<=154 && !window.WorkspaceMenuOpen,"Compact dimensions return");
             File.WriteAllLines(Path.Combine(output,"checks.txt"),report);
-            window.Close();
+            CloseFixture();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
@@ -190,7 +199,7 @@ internal static partial class UpgradeVerification
             await Task.Delay(600);
             Check(!window.MarkupHost.IsVisible && shell.ActualWidth <= 154, "Closing restores compact dimensions");
             File.WriteAllLines(Path.Combine(output,"checks.txt"), report);
-            window.Close();
+            CloseFixture();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
@@ -388,6 +397,7 @@ internal static partial class UpgradeVerification
             Check(window.VolumePercent.ActualWidth >= window.VolumePercent.DesiredSize.Width && window.VolumePercent.Text=="100%",
                 "Three-digit volume fits beside the mixer button");
             for(var i=1;i<=99;i++) Level(i);
+            await WaitForSutraAsync(() => window.GameLevel.IsVisible && window.LevelSlider.Value == 99);
             await LayoutShot("volume");
             Check(window.GameLevel.IsVisible && window.LevelSlider.Value==99 && window.LevelSlider.ActualWidth>120,
                 "Volume reflects the newest of 99 rapid changes");
@@ -495,13 +505,14 @@ internal static partial class UpgradeVerification
             await Task.Delay(420);
             await LayoutShot("preview",live);
             live.HideControlsButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-            await Task.Delay(420);
+            await WaitForSutraAsync(() => live.ShowControlsButton.IsVisible && Math.Abs(live.DrawerShell.ActualWidth - 202) < 1 &&
+                Math.Abs(live.DrawerShell.ActualHeight - 52) < 1);
             await LayoutShot("folded",live);
             Check(live.ShowControlsButton.IsVisible && Math.Abs(live.DrawerShell.ActualWidth-202)<1 &&
                 Math.Abs(live.DrawerShell.ActualHeight-52)<1,"Folded controls leave no blank drawer");
             live.Close(); options.Close();
             File.WriteAllLines(Path.Combine(output,"checks.txt"),report);
-            window.Close();
+            CloseFixture();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
@@ -562,7 +573,7 @@ internal static partial class UpgradeVerification
                 "An intervening activity clears both quote surfaces");
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
-            window.Close();
+            CloseFixture();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
@@ -787,7 +798,7 @@ internal static partial class UpgradeVerification
                 await CaptureSutraAsync(window,output,"timers-main");
             }
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
-            window.Close();
+            CloseFixture();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
@@ -820,13 +831,15 @@ internal static partial class UpgradeVerification
                 await WaitForSutraAsync(() => shell.UseLayoutRounding);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             }
-            window.Close();
+            CloseFixture();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_WORKSPACE") == "1")
         {
             await VerifyWorkspaceAsync(window, settingsService, Check, output);
+            Check(true, "Workspace verification completed");
+            File.WriteAllLines(Path.Combine(output, "workspace-checks.txt"), report);
             settings.AutoHideFullscreen = settings.ExpandOnHover = false;
             settings.ShowMedia = settings.ShowPrivacyIndicators = settings.ShowNextMeeting = true;
             settings.IslandWidth = 260;
@@ -1132,7 +1145,7 @@ internal static partial class UpgradeVerification
             await RecordTourAsync(window,vm,timers,output,Check);
             bindingLog.Flush();
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
-            window.Close();
+            CloseFixture();
             PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
@@ -1140,14 +1153,14 @@ internal static partial class UpgradeVerification
         {
             await VerifyNotificationClicksAsync(settings, vm, window, Check);
             File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
-            window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            CloseFixture(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
         if (taskbarOnly)
         {
             await VerifyPlacementAsync(settings, settingsService, vm, window, Check, output);
             bindingLog.Flush(); File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
-            window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            CloseFixture(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
         var migrationPath = Path.Combine(AppDataPaths.Root, "migration.json");
@@ -1192,7 +1205,7 @@ internal static partial class UpgradeVerification
             if (comparisonOnly) await VerifyComparisonAsync(settings, settingsService, vm, window, q, secrets, position, Check, Capture, output);
             else await VerifyProvidersAsync(settings, settingsService, log, vm, window, q, secrets, registry, position, Check, Capture);
             bindingLog.Flush(); File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
-            window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            CloseFixture(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
             return;
         }
         Invoke("OnMediaChanged", null, new MediaInfo { Title = "Midnight Drive — an intentionally long track title for layout verification", Artist = "Island Studio", SourceAppName = "Fixture player", PlaybackState = MediaPlaybackState.Playing, Duration = TimeSpan.FromMinutes(4), Position = TimeSpan.FromSeconds(90), CanPlayPause = true, CanSeek = true });
@@ -1393,7 +1406,7 @@ internal static partial class UpgradeVerification
         var settingsWindow = new SettingsWindow(settingsVm, vm, window) { Opacity = 0, ShowActivated = false }; settingsWindow.Show(); settingsWindow.UpdateLayout(); settingsWindow.Close();
         var timerWindow = new TimerAlarmWindow(window) { DataContext = timerVm, Opacity = 0, ShowActivated = false }; timerWindow.Show(); timerWindow.UpdateLayout(); timerWindow.Close();
         bindingLog.Flush(); File.WriteAllLines(Path.Combine(output, "checks.txt"), report);
-        window.Close(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+        CloseFixture(); PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
     }
     private sealed class FakeScreen : IQScreenContextService
     {

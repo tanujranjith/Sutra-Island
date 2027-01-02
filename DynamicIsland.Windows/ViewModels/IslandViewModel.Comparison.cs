@@ -29,7 +29,7 @@ public sealed partial class IslandViewModel
     public bool QShowSingleTranscript => !QCompareEnabled || QNeedsConsent;
     public bool QShowComparison => QCompareEnabled && !QNeedsConsent;
     public bool QShowCompactComparison => IsQActive && QCompareEnabled;
-    public System.Windows.Media.Brush IslandBaseSurfaceBrush => IsTopNotch && IsDarkTheme ? FrozenBrush("#FF000000") : CompactVoiceVisible ? FrozenBrush(QThemePalette.Surface) : IsExpanded && ShowQSurface
+    public System.Windows.Media.Brush IslandBaseSurfaceBrush => CompactVoiceVisible ? FrozenBrush(QThemePalette.Surface) : IsExpanded && ShowQSurface
         ? System.Windows.Media.Brushes.Transparent : IslandSurfaceBrush;
     public bool QShowCompactSingle => ShowCompactQContent && !QCompareEnabled;
     public double QCompactIconSize => QShowCompactComparison ? 36 : CompactAlbumSize;
@@ -156,13 +156,13 @@ public sealed partial class IslandViewModel
         return new(provider, right ? QCompareModel : QSelectedModel, _qSecrets.Get(provider),
             right ? QCompareEffort : QReasoningEffort, provider == "ollama" ? Settings.QOllamaBaseUrl : null, Settings.QWebSearchEnabled);
     }
-    private async Task SubmitComparisonAsync(string prompt)
+    private async Task SubmitComparisonAsync(string prompt, bool captureScreen)
     {
         EnsureCompareProvider();
         await RefreshCodexModelsAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Settings.QTimeoutSeconds));
         await _qComparison.SubmitAsync(prompt, QCurrentMode, ComparisonTarget(false), ComparisonTarget(true),
-            token => !(_qScreenSession || QUseScreenNext) ? Task.FromResult<QScreenContext?>(null) : _qScreen.CaptureAsync(_qTargetWindow, ScreenCaptureMode(QCurrentMode), token),
+            token => !captureScreen ? Task.FromResult<QScreenContext?>(null) : _qScreen.CaptureAsync(_qTargetWindow, ScreenCaptureMode(QCurrentMode), token),
             Settings.QIncludeScreenImage, timeout.Token, Settings.QMaxResponseTokens,
             QIsSay ? Settings.QSaySystemPrompt : Settings.QAskSystemPrompt);
     }

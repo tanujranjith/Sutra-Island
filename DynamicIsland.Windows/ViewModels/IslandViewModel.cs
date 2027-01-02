@@ -45,6 +45,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private readonly System.Windows.Threading.DispatcherTimer _notificationTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private readonly System.Windows.Threading.DispatcherTimer _volumeWarningTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private readonly System.Windows.Threading.DispatcherTimer _airPodsBannerTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly System.Windows.Threading.DispatcherTimer _wifiFeedbackTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
+    private bool _wifiInitialized;
+    private bool _compactWifiFeedback;
     private bool _volumeWarningActive;
     private bool _airPodsBannerActive;
     private int _bannerSeq;
@@ -169,7 +172,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _mediaService.Changed += OnMediaChanged;
         _audioService.Changed += OnAudioChanged;
         _weatherService.Changed += OnWeatherChanged;
-        _systemMonitorService.Changed += OnSysStatsChanged;
+        _systemMonitorService.Sampled += OnSysStatsChanged;
         _stocksService.Changed += OnStocksChanged;
         _calendarService.Changed += OnMeetingChanged;
         _notificationService.BatchReceived += OnNotificationBatch;
@@ -179,6 +182,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _notificationTimer.Interval = TimeSpan.FromSeconds(1); _notificationTimer.Tick += (_, _) => PumpNotifications(); _notificationTimer.Start();
         _volumeWarningTimer.Tick += (_, _) => { _volumeWarningTimer.Stop(); _volumeWarningActive = false; RaiseMany(nameof(ShowBanner), nameof(IsAirPodsBannerActive), nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody)); };
         _airPodsBannerTimer.Tick += (_, _) => { _airPodsBannerTimer.Stop(); _airPodsBannerActive = false; RaiseMany(nameof(ShowBanner), nameof(IsAirPodsBannerActive), nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody)); };
+        _wifiFeedbackTimer.Tick += (_, _) => { _wifiFeedbackTimer.Stop(); _compactWifiFeedback = false; RaisePropertyChanged(nameof(ShowCompactWifiFeedback)); };
         _quoteTimer.Tick += OnQuoteTimer;
         _visualizerTimer.Tick += (_, _) =>
         {
@@ -201,7 +205,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             if (CanAutoCloseAssistant) ClearQ();
         };
         LaunchCommand = new RelayCommand<string>(LaunchApp);
-        OpenMeetingCommand = new RelayCommand(() => { if (!string.IsNullOrWhiteSpace(_meeting?.JoinUrl)) OpenUrl(_meeting!.JoinUrl); });
+        OpenMeetingCommand = new RelayCommand(() => { if (HasMeetingJoin) OpenUrl(_meeting!.JoinUrl); });
         SeekCommand = new RelayCommand<double>(f => _ = _mediaService.SeekFractionAsync(f));
         OpenMediaAppCommand = new RelayCommand(() => { if (Settings.ClickArtOpensApp) _mediaService.LaunchSource(); });
         OpenWifiSettingsCommand = new RelayCommand(() => LaunchApp("ms-settings:network-wifi"));
@@ -444,6 +448,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             if (value) OnExpandedDuringCompactVoice();
             UpdateQuote(modeChanged: true);
             RaiseExpansionProperties();
+            RaisePropertyChanged(nameof(ShowCompactLockFeedback));
         }
     }
     private double _nativeFrostInset;
@@ -469,8 +474,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         : IsDarkTheme ? "#F2F2F2" : "#252525";
     public MediaBrush AccentBrush => FrozenBrush(EffectiveAccentHex);
     public MediaBrush AccentSoftBrush => FrozenBrush(WithAlpha(EffectiveAccentHex, 0x33));
-    public MediaBrush IslandSurfaceBrush => IsTopNotch && IsDarkTheme ? System.Windows.Media.Brushes.Black
-        : IsCustomTheme ? FrozenBrush(QThemePalette.Surface)
+    public MediaBrush IslandSurfaceBrush => IsCustomTheme ? FrozenBrush(QThemePalette.Surface)
         : IsDarkTheme ? System.Windows.Media.Brushes.Black : FrozenBrush("#FFF5F5F7");
     public MediaBrush IslandCardBrush => IsCustomTheme ? FrozenBrush(QThemePalette.Card)
         : IsDarkTheme ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White;
@@ -491,9 +495,33 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public MediaBrush PanelBorderBrush => IsDarkTheme ? FrozenBrush("#28FFFFFF") : FrozenBrush("#280C213B");
     public ImageSource? Artwork => _artwork;
     public ImageSource? AlbumWash { get; private set; }
-    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && Settings.AlbumBackdropIntensity > 0 && ShowMedia && AlbumWash is not null;
+    public bool AlbumBackdropEnabled => Settings.AlbumBackdrop && Settings.AlbumBackdropIntensity > 0 && AlbumWash is not null;
     public double AlbumWashOpacity => (IsCustomTheme || CustomTextBrush is not null ? .14 : IsDarkTheme ? 1 : .18)
         * Math.Clamp(Settings.AlbumBackdropIntensity, 0, 100) / 100d;
+    private ImageSource? _faceWash;
+    private MediaBrush? _faceBase, _faceBrush;
+    private double _faceOpacity = -1;
+    public MediaBrush IslandFaceBrush
+    {
+        get
+        {
+            var backdrop = AlbumBackdropEnabled ? AlbumWash : null;
+            var surface = IslandSurfaceBrush;
+            var opacity = backdrop is null ? 0 : AlbumWashOpacity;
+            if (_faceBrush is not null && ReferenceEquals(_faceWash, backdrop) &&
+                ReferenceEquals(_faceBase, surface) && _faceOpacity == opacity) return _faceBrush;
+            _faceWash = backdrop; _faceBase = surface; _faceOpacity = opacity;
+            if (backdrop is null) return _faceBrush = surface;
+            var bounds = new RectangleGeometry(new Rect(0, 0, 1, 1));
+            var overlay = new ImageBrush(backdrop) { Stretch = Stretch.Fill, Opacity = opacity };
+            var drawing = new DrawingGroup();
+            drawing.Children.Add(new GeometryDrawing(surface, null, bounds));
+            drawing.Children.Add(new GeometryDrawing(overlay, null, bounds));
+            var result = new DrawingBrush(drawing) { Stretch = Stretch.Fill };
+            if (result.CanFreeze) result.Freeze();
+            return _faceBrush = result;
+        }
+    }
     public MediaBrush MediaPanelBrush => AlbumBackdropEnabled ? System.Windows.Media.Brushes.Transparent
         : Settings.Theme == ThemeMode.OLED ? System.Windows.Media.Brushes.Black : ShellControlHoverBrush;
     public MediaBrush MediaDetailBrush => AlbumBackdropEnabled && !IsCustomTheme && CustomTextBrush is null
@@ -560,7 +588,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public bool ShowClock => Settings.ShowClock;
     public bool ShowTimerAlarm => Settings.ShowTimerAlarm;
     public bool DebugOverlay => Settings.DebugOverlay;
-    public bool IsReducedMotion => Settings.AnimationIntensity == AnimationIntensity.Reduced;
+    public bool IsReducedMotion => Settings.AnimationIntensity == AnimationIntensity.Reduced || !System.Windows.SystemParameters.ClientAreaAnimation;
     public bool IsPlaying => Media.IsPlaying;
     public bool IsMuted => Audio.SystemMuted;
     private bool _visualizerSurfaceVisible = true;
@@ -734,17 +762,36 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     internal Task RefreshWeatherAsync() => _weatherService.RefreshAsync();
     public string WeatherGlyph => _weather?.Glyph ?? char.ConvertFromUtf32(0xE753);
     public string WeatherTempText => _weather?.TempText
-        ?? (string.IsNullOrWhiteSpace(Settings.WeatherLocation) ? "Set location" : "Loading…");
+        ?? (string.IsNullOrWhiteSpace(Settings.WeatherLocation) ? "Set location" :
+            _weatherService.LocationNotFound ? "Not found" : _weatherService.LastRefreshFailed ? "Unavailable" : "Loading…");
     public string WeatherDescText => _weather?.Description
-        ?? (string.IsNullOrWhiteSpace(Settings.WeatherLocation) ? "Open Settings to choose a city" : Settings.WeatherLocation);
+        ?? (string.IsNullOrWhiteSpace(Settings.WeatherLocation) ? "Open Settings to choose a city" :
+            _weatherService.LocationNotFound ? "Location not found" : _weatherService.LastRefreshFailed ? "Weather unavailable" : Settings.WeatherLocation);
     public string WeatherCityText => _weather?.City ?? Settings.WeatherLocation;
+    public string WeatherSummaryText => _weather is not null && WeatherStatusText.Length > 0
+        ? $"{WeatherDescText} · {WeatherStatusText}" : WeatherDescText;
+    public string WeatherStatusText
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Settings.WeatherLocation)) return "Choose a location in Settings";
+            if (_weather is null) return _weatherService.LocationNotFound ? "Location not found" :
+                _weatherService.LastRefreshFailed ? "Weather unavailable" : "Getting weather…";
+            if (_weatherService.LastReading is not { } reading) return "";
+            var age = DateTimeOffset.Now - reading;
+            if (!_weatherService.LastRefreshFailed && age <= _weatherService.FreshnessLimit) return "";
+            var minutes = Math.Max(1, (int)age.TotalMinutes);
+            var lastUpdate = minutes < 60 ? $"Updated {minutes}m ago" : $"Updated {minutes / 60}h ago";
+            return _weatherService.LastRefreshFailed ? lastUpdate + " · refresh failed" : lastUpdate;
+        }
+    }
 
     // ===== System monitor =====
     public bool ShowSystemMonitor => !FocusModeEnabled && Settings.ShowSystemMonitor;
     public bool ShowCompactRam => Settings.ShowRamInCompact;
-    public string CpuText => $"{_sysStats.CpuPercent}%";
-    public string RamText => $"{_sysStats.RamPercent}%";
-    public string NetText => _sysStats.NetworkText;
+    public string CpuText => _sysStats.HasCpu ? $"{_sysStats.CpuPercent}%" : "—";
+    public string RamText => _sysStats.HasRam ? $"{_sysStats.RamPercent}%" : "—";
+    public string NetText => _sysStats.HasNetwork ? _sysStats.NetworkText : "—";
     // Numeric RAM load (0–100) for the mini-card progress bar in the redesigned status panel.
     public double RamPercentValue => Math.Clamp(_sysStats.RamPercent, 0, 100);
     // Rolling network-throughput sparkline (last N samples, drawn into a small box).
@@ -810,7 +857,9 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public bool ShowNextMeeting => !FocusModeEnabled && Settings.ShowNextMeeting;
     public string MeetingTitle => _meeting?.Title ?? CalendarStatusText;
     public string MeetingWhen => _meeting?.CountdownText ?? (_calendarService.Status.State == IntegrationState.Ready ? "" : "Open Settings to resolve");
-    public bool HasMeetingJoin => !string.IsNullOrWhiteSpace(_meeting?.JoinUrl);
+    public bool HasMeetingJoin => Uri.TryCreate(_meeting?.JoinUrl, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+    public bool ShowHeaderMeeting => MeetingDue;
 
     // ===== Battery time =====
     public bool ShowBatteryTime => Settings.ShowBatteryTime && Battery.IsAvailable && !Battery.IsCharging && Battery.MinutesRemaining > 0;
@@ -854,6 +903,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     public double SmallLiveWidgetWidth => GetLiveWidgetCardWidth(132d);
     public bool ShowConnectivity => Settings.ShowConnectivity;
     public bool WifiConnected => _wifiConnected;
+    public bool ShowCompactWifiFeedback => _compactWifiFeedback;
     public string WifiStatusText => WifiConnected ? "Connected" : "Offline";
     public MediaBrush WifiStatusBrush => FrozenBrush(WifiConnected ? "#FF30D158" : "#FFFF9F0A");
     public bool BluetoothAvailable => _airPods.IsAvailable;
@@ -869,11 +919,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             var connected = await Task.Run(IsWifiConnected);
             await OnUiAsync(() =>
             {
-                if (!_disposed && Settings.ShowConnectivity && _wifiConnected != connected)
-                {
-                    _wifiConnected = connected;
-                    RaiseMany(nameof(WifiConnected), nameof(WifiStatusText), nameof(WifiStatusBrush));
-                }
+                if (!_disposed && Settings.ShowConnectivity) UpdateWifiState(connected);
             });
         }
         finally
@@ -886,6 +932,21 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
                 if (!_disposed && Settings.ShowConnectivity) _ = RefreshWifiAsync();
             });
         }
+    }
+    private void UpdateWifiState(bool connected)
+    {
+        var changed = _wifiInitialized && _wifiConnected != connected;
+        _wifiInitialized = true;
+        if (_wifiConnected != connected)
+        {
+            _wifiConnected = connected;
+            RaiseMany(nameof(WifiConnected), nameof(WifiStatusText), nameof(WifiStatusBrush));
+        }
+        if (!changed) return;
+        _compactWifiFeedback = true;
+        RaisePropertyChanged(nameof(ShowCompactWifiFeedback));
+        _wifiFeedbackTimer.Stop();
+        _wifiFeedbackTimer.Start();
     }
     private static bool IsWifiConnected()
     {
@@ -1254,7 +1315,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     {
         var connectivityInterval = TimeSpan.FromSeconds(Math.Clamp(Settings.ConnectivityPollSeconds, 1, 60));
         if (_connectivityTimer.Interval != connectivityInterval) _connectivityTimer.Interval = connectivityInterval;
-        if (!Settings.ShowConnectivity) { _connectivityTimer.Stop(); _wifiRefreshRequested = false; }
+        if (!Settings.ShowConnectivity) { _connectivityTimer.Stop(); _wifiRefreshRequested = false; _wifiInitialized = false; _wifiFeedbackTimer.Stop(); _compactWifiFeedback = false; RaisePropertyChanged(nameof(ShowCompactWifiFeedback)); }
         else if (!_disposed && !_connectivityTimer.IsEnabled)
         {
             _ = RefreshWifiAsync();
@@ -1389,8 +1450,13 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             OnUi(() => RaiseQProperties());
             return;
         }
-        if (QCompareEnabled) { await SubmitComparisonAsync(prompt); QUseScreenNext = false; return; }
-        var captureScreen = _qScreenSession || QUseScreenNext;
+        var captureScreen = _qScreenSession || QUseScreenNext || DynamicIsland.Q.Core.QScreenRequest.IsExplicit(prompt);
+        if (QCompareEnabled)
+        {
+            QUseScreenNext = false;
+            await SubmitComparisonAsync(prompt, captureScreen);
+            return;
+        }
         QUseScreenNext = false;
         var localControl = !captureScreen && _qSnapshot.Mode == QMode.Ask && _assistantControls is { } controls && AssistantControlProtocol.CanRunLocally(controls, AssistantControlProtocol.SplitSteps(prompt));
         if (!localControl) await RefreshCodexModelsAsync().ConfigureAwait(false);
@@ -1661,19 +1727,21 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     {
         _weather = value;
         RaiseMany(nameof(ShowWeather), nameof(WeatherGlyph), nameof(WeatherTempText), nameof(WeatherDescText),
-            nameof(WeatherCityText), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel), nameof(LiveWidgetRailWidth));
+            nameof(WeatherCityText), nameof(WeatherStatusText), nameof(WeatherSummaryText), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel), nameof(LiveWidgetRailWidth));
     });
     private void OnSysStatsChanged(object? sender, SystemStats value) => OnUi(() =>
     {
+        var changed = _sysStats != value;
         _sysStats = value;
         var stamp = Environment.TickCount64;
-        while (Performance.TryPeek(out var first) && stamp - first.At > 30000) Performance.Dequeue();
+        while (Performance.TryPeek(out var first) && stamp - first.At > 60000) Performance.Dequeue();
         Performance.Enqueue((stamp, value));
-        _netHistory.Enqueue(value.NetBytesPerSec);
+        if (value.HasNetwork) _netHistory.Enqueue(value.NetBytesPerSec);
         while (_netHistory.Count > SparkHistoryLength) _netHistory.Dequeue();
         _netSparkline = Sparkline(_netHistory, 46, 16);
-        RaiseMany(nameof(ShowSystemMonitor), nameof(ShowCompactRam), nameof(CpuText), nameof(RamText), nameof(NetText),
-            nameof(RamPercentValue), nameof(NetSparkline));
+        if (changed)
+            RaiseMany(nameof(ShowSystemMonitor), nameof(ShowCompactRam), nameof(CpuText), nameof(RamText), nameof(NetText), nameof(RamPercentValue));
+        RaisePropertyChanged(nameof(NetSparkline));
     });
     private void OnStocksChanged(object? sender, IReadOnlyList<StockQuote> value) => OnUi(() =>
     {
@@ -1687,7 +1755,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private void OnMeetingChanged(object? sender, MeetingInfo? value) => OnUi(() =>
     {
         _meeting = value;
-        RaiseMany(nameof(ShowNextMeeting), nameof(MeetingTitle), nameof(MeetingWhen), nameof(HasMeetingJoin),
+        RaiseMany(nameof(ShowNextMeeting), nameof(ShowHeaderMeeting), nameof(MeetingTitle), nameof(MeetingWhen), nameof(HasMeetingJoin),
             nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel), nameof(LiveWidgetRailWidth));
     });
     private void RefreshNotificationHistory()
@@ -1778,10 +1846,12 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     private void OnClockTick(object? sender, DateTimeOffset value) => OnUi(() =>
     {
         var dateChanged = _now.Date != value.Date || _now.Offset != value.Offset;
+        var minuteChanged = _now.Minute != value.Minute || _now.Hour != value.Hour || dateChanged;
         _now = value;
         if (dateChanged) RaiseMany(nameof(DateText), nameof(DateLongText), nameof(DateToolTip), nameof(CompactDateText));
+        if (minuteChanged && Settings.ShowWeather) RaiseMany(nameof(WeatherStatusText), nameof(WeatherSummaryText));
         UpdateWorldClockValues();
-        RaiseMany(nameof(ClockText), nameof(CompactStatusText), nameof(ClockTimeText), nameof(ClockAmPm),
+        RaiseMany(nameof(ShowHeaderMeeting), nameof(ClockText), nameof(CompactStatusText), nameof(ClockTimeText), nameof(ClockAmPm),
             nameof(CompactPrimaryText), nameof(CompactSecondaryText),
             nameof(CountdownText), nameof(WorldClocks), nameof(MeetingWhen));
     });
@@ -1862,7 +1932,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     private void RaiseThemeProperties()
     {
-        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(MediaDetailBrush), nameof(MediaPanelBrush), nameof(AlbumWashOpacity),
+        RaiseMany(nameof(PrimaryTextBrush), nameof(SecondaryTextBrush), nameof(MediaDetailBrush), nameof(MediaPanelBrush), nameof(AlbumWashOpacity), nameof(IslandFaceBrush),
             nameof(MediaControlBrush), nameof(MediaTrackBrush), nameof(AccentTextBrush), nameof(PanelBrush),
             nameof(PanelBorderBrush), nameof(AccentBrush), nameof(AccentSoftBrush), nameof(IslandSurfaceBrush), nameof(IslandCardBrush), nameof(IslandDividerBrush),
             nameof(ShellControlBrush), nameof(ShellControlHoverBrush), nameof(ProgressFillBrush), nameof(ProgressTrackBrush), nameof(UiFontFamily), nameof(QThemePalette), nameof(IslandBaseSurfaceBrush));
@@ -1888,7 +1958,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
     {
         RaiseMany(nameof(FocusModeEnabled), nameof(FocusModeText),
             nameof(ShowWeather), nameof(ShowSystemMonitor), nameof(ShowCountdown), nameof(ShowStocks), nameof(ShowWorldClocks),
-            nameof(ShowNextMeeting), nameof(ShowQuickLaunch), nameof(ShowBatteryTime), nameof(InlineWorldClock), nameof(ShowMediaFooter), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel),
+            nameof(ShowNextMeeting), nameof(ShowHeaderMeeting), nameof(ShowQuickLaunch), nameof(ShowBatteryTime), nameof(InlineWorldClock), nameof(ShowMediaFooter), nameof(ShowGraphiteWidgets), nameof(ShowGraphiteAccessories), nameof(ShowWidgetsPanel),
             nameof(LiveWidgetRailWidth), nameof(ShowStatusExtras),
             nameof(ShowNotification), nameof(ShowBanner), nameof(IsAirPodsBannerActive),
             nameof(BannerApp), nameof(BannerTitle), nameof(BannerBody), nameof(ShowAirPods), nameof(ShowAirPodsCard));
@@ -1955,7 +2025,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
 
     private void RaiseLayoutProperties()
     {
-        RaiseMany(nameof(IsCompact), nameof(IsAppleStyle), nameof(IsStatsStyle), nameof(PinExpanded), nameof(IsEdgePill), nameof(IsHolePunchMode), nameof(IsTopNotch),
+        RaiseMany(nameof(IsCompact), nameof(IsAppleStyle), nameof(IsStatsStyle), nameof(PinExpanded), nameof(IsEdgePill), nameof(IsHolePunchMode), nameof(ShowCompactLockFeedback), nameof(IsTopNotch),
             nameof(IslandCornerRadius), nameof(IslandInnerCornerRadius),
             nameof(CompactDividerMargin), nameof(CompactRamMargin), nameof(CompactAlbumSize), nameof(ExpandedAlbumSize), nameof(PreviewCompactAlbumSize), nameof(PreviewExpandedAlbumSize),
             nameof(CompactAlbumRadius), nameof(ExpandedAlbumRadius), nameof(PreviewCompactAlbumRadius), nameof(PreviewExpandedAlbumRadius),
@@ -2155,6 +2225,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
             catch { }
         }
         RaisePropertyChanged(nameof(AlbumWash));
+        RaisePropertyChanged(nameof(IslandFaceBrush));
         RaisePropertyChanged(nameof(Artwork));
         RaisePropertyChanged(nameof(HasArtwork));
         // In-place artwork update must not trigger structural layout transitions.
@@ -2192,7 +2263,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         _mediaService.Changed -= OnMediaChanged;
         _audioService.Changed -= OnAudioChanged;
         _weatherService.Changed -= OnWeatherChanged;
-        _systemMonitorService.Changed -= OnSysStatsChanged;
+        _systemMonitorService.Sampled -= OnSysStatsChanged;
         _stocksService.Changed -= OnStocksChanged;
         _calendarService.Changed -= OnMeetingChanged;
         _notificationService.BatchReceived -= OnNotificationBatch;
@@ -2208,6 +2279,7 @@ public sealed partial class IslandViewModel : ObservableObject, IDisposable
         PropertyChanged -= OnQuoteActivityChanged;
         _visualizerTimer.Stop();
         _connectivityTimer.Stop();
+        _wifiFeedbackTimer.Stop();
         _qAutoCloseTimer.Stop();
         _timerUiTimer.Stop();
         _focusSessionTimer.Stop();

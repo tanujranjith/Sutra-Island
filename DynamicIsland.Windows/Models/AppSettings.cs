@@ -164,6 +164,7 @@ public sealed class AppSettings
     public bool ShowCountdown { get; set; }
     public string CountdownLabel { get; set; } = "";
     public string CountdownDate { get; set; } = ""; // yyyy-MM-dd
+    public string CountdownArtworkPath { get; set; } = "";
 
     // ===== Quotes =====
     public QuotePlacement QuotePlacement { get; set; } = QuotePlacement.Off;

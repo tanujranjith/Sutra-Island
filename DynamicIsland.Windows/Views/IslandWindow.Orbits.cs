@@ -29,8 +29,8 @@ public partial class IslandWindow
     private (string Title, DateTimeOffset? Start) _meetingAtOpen;
     private readonly DispatcherTimer _orbitTick = new(){ Interval=TimeSpan.FromMilliseconds(220) };
     private readonly DispatcherTimer _leaveDelay = new(){ Interval=TimeSpan.FromMilliseconds(125) };
-    private const double JoinTime = 95;
-    private const double GrowTime = 145;
+    private const double JoinTime = 75;
+    private const double GrowTime = 105;
     private bool _joinedTray;
     private bool _returningTray;
     private double ActivityWidth => _orbit==TrayOrb ? 620 : _orbit==UpdateBubble ? 354 :
@@ -138,7 +138,7 @@ public partial class IslandWindow
         };
         WorkspaceTray.CollectionChanged += (_,_) => RefreshActivityLayout();
         Closed += (_,_)=>{_orbitTick.Stop(); _leaveDelay.Stop();};
-        Deactivated += (_,_)=>{if (_orbit != null && _afterJoin==null) MoveTimerPeek(false);};
+        Deactivated += (_,_)=>{if (_orbit != null && !_latched && _afterJoin==null) MoveTimerPeek(false);};
         PreviewKeyDown += (_,args)=>
         {
             if (_orbit != null && args.Key==System.Windows.Input.Key.Escape)

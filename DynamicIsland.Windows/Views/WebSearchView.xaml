@@ -23,7 +23,7 @@
           Padding="3,4" Margin="0,0,0,4" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource QAccent}" Cursor="Hand">
    <StackPanel Orientation="Horizontal">
     <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE774;" VerticalAlignment="Center" Margin="0,0,7,0" />
-    <TextBlock x:Name="SourceDisclosureLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+    <TextBlock x:Name="SourceDisclosureLabel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource QText}" />
     <TextBlock FontFamily="Segoe Fluent Icons" Text="&#xE70D;" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0" RenderTransformOrigin="0.5,0.5">
      <TextBlock.RenderTransform><RotateTransform x:Name="SourceChevronRotation" /></TextBlock.RenderTransform>
     </TextBlock>

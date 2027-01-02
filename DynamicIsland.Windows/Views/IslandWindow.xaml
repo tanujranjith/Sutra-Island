@@ -541,7 +541,7 @@
                     <ControlTemplate TargetType="views:WorkspaceBubble">
                         <Grid Background="Transparent">
                             <StackPanel x:Name="Motion" VerticalAlignment="Top">
-                                <Border Background="Black" Width="54" Height="54" CornerRadius="27" Padding="4">
+                                <Border Background="{Binding IslandFaceBrush}" Width="54" Height="54" CornerRadius="27" Padding="4">
                                     <Border x:Name="Face" CornerRadius="23">
                                         <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons"
                                                    FontSize="21" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -680,8 +680,6 @@
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding AlbumBackdropEnabled}" Value="True"/>
                                         <Condition Binding="{Binding IsCompact}" Value="True"/>
-                                        <Condition Binding="{Binding ShowCompactMediaContent}" Value="True"/>
-                                        <Condition Binding="{Binding CompactVoiceVisible}" Value="False"/>
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible"/>
                                 </MultiDataTrigger>
@@ -691,15 +689,6 @@
                 </views:AlbumLayer>
                 <!-- Both compact states share CompactWash and the shell. Only the foreground changes. -->
                 <Grid x:Name="CompactForeground">
-                    <Grid.Style>
-                        <Style TargetType="Grid">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Visibility, ElementName=GameLevel}" Value="Visible">
-                                    <Setter Property="Visibility" Value="Hidden"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Grid.Style>
                 <Grid x:Name="CompactContent" Margin="14,0,16,0" ToolTip="{Binding DateToolTip}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -789,7 +778,13 @@
                             <TextBlock x:Name="MicSensor" Focusable="True" Padding="4,7" FontFamily="Segoe Fluent Icons" FontSize="14" Text="&#xE720;" Foreground="#FF9F0A" AutomationProperties.Name="{Binding MicDetail}" ToolTip="{Binding MicDetail}" Visibility="{Binding ShowMicInUse, Converter={StaticResource BoolToVisibility}}"/>
                         </StackPanel>
                         <Grid x:Name="CompactWaveSlot" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="CompactWave_Click" ToolTip="Volume mixer">
-                            <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                            <views:CompactEqualizerView x:Name="CompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center"><views:CompactEqualizerView.Style><Style TargetType="views:CompactEqualizerView"><Style.Triggers><DataTrigger Binding="{Binding ShowCompactWifiFeedback}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger><DataTrigger Binding="{Binding ShowCompactLockFeedback}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></views:CompactEqualizerView.Style></views:CompactEqualizerView>
+                            <TextBlock x:Name="CompactLockFeedback" Text="{Binding CompactLockText}" FontSize="9" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" VerticalAlignment="Center" Visibility="{Binding ShowCompactLockFeedback, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="{Binding BannerTitle}"/>
+                            <StackPanel x:Name="CompactWifiFeedback" Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding WifiStatusText}" AutomationProperties.Name="{Binding WifiStatusText}">
+                             <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding ShowCompactWifiFeedback}" Value="True"/><Condition Binding="{Binding ShowCompactLockFeedback}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
+                             <TextBlock Text="&#xE701;" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="{Binding WifiStatusBrush}"/>
+                             <TextBlock FontSize="11" Margin="2,0,0,0" Foreground="{Binding WifiStatusBrush}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="×"/><Style.Triggers><DataTrigger Binding="{Binding WifiConnected}" Value="True"><Setter Property="Text" Value="✓"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                            </StackPanel>
                         </Grid>
                         <Border Width="1" Height="26" Margin="{Binding CompactDividerMargin}" Background="{Binding IslandDividerBrush}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}" />
                         <StackPanel Margin="{Binding CompactRamMargin}" Visibility="{Binding ShowCompactRam, Converter={StaticResource BoolToVisibility}}">
@@ -805,15 +800,15 @@
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>
-                    <Border x:Name="AirPodsCompactBanner" Grid.ColumnSpan="3" Padding="12,0" Background="{Binding IslandSurfaceBrush}" BorderThickness="0" Panel.ZIndex="10" Visibility="{Binding IsAirPodsBannerActive, Converter={StaticResource BoolToVisibility}}">
+                    <Border x:Name="AirPodsCompactBanner" Grid.ColumnSpan="3" Margin="-14,0,-16,0" Padding="24,0,24,0" Background="{Binding IslandFaceBrush}" BorderThickness="0" Panel.ZIndex="10" Visibility="{Binding IsAirPodsBannerActive, Converter={StaticResource BoolToVisibility}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="50" />
+                                <ColumnDefinition Width="44" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Grid x:Name="AirPodsConnectionVisual" Width="50" Height="50" VerticalAlignment="Center" ClipToBounds="False">
-                                <Image x:Name="AirPodsConnectionImage" Source="/DynamicIsland.Windows;component/Assets/airpods-pro.png" Width="50" Height="50" Stretch="Uniform" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
+                            <Grid x:Name="AirPodsConnectionVisual" Width="40" Height="40" VerticalAlignment="Center" ClipToBounds="False">
+                                <Image x:Name="AirPodsConnectionImage" Source="/DynamicIsland.Windows;component/Assets/airpods-pro.png" Width="40" Height="40" Stretch="Uniform" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
                                     <Image.RenderTransform>
                                         <TransformGroup>
                                             <ScaleTransform x:Name="AirPodsImageScale" ScaleX="1" ScaleY="1" />
@@ -823,12 +818,12 @@
                                 </Image>
                             </Grid>
                             <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
-                                <TextBlock Text="AIRPODS CONNECTED" FontFamily="{Binding UiFontFamily, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=8}" FontWeight="SemiBold" Foreground="#FF9EE2AD" />
-                                <TextBlock Text="{Binding AirPodsName}" Margin="0,1,0,0" FontFamily="{Binding UiFontFamily, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=10.5}" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="AIRPODS CONNECTED" FontFamily="{Binding UiFontFamily, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" FontWeight="SemiBold" Foreground="{Binding SecondaryTextBrush}" />
+                                <TextBlock Text="{Binding AirPodsName}" Margin="0,2,0,0" FontFamily="{Binding UiFontFamily, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=12}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Ellipse Width="6" Height="6" Margin="0,0,5,0" Fill="#FF30D158" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding AirPodsCompactBatteryText}" FontFamily="{Binding UiFontFamily, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" FontWeight="SemiBold" Foreground="#FF9EE2AD" TextTrimming="CharacterEllipsis" MaxWidth="142" />
+                                <TextBlock Text="{Binding AirPodsCompactBatteryText}" FontFamily="{Binding UiFontFamily, Mode=OneWay}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=10}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="142" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -847,7 +842,13 @@
                     <Border Grid.Column="1" Width="1" Height="30" Margin="10,0" Background="{Binding IslandDividerBrush}" />
                     <StackPanel x:Name="StatsStatusLane" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
                         <Grid x:Name="StatsCompactWaveSlot" Background="Transparent" Cursor="Hand" MouseLeftButtonDown="CompactWave_Click" ToolTip="Volume mixer">
-                            <views:CompactEqualizerView x:Name="StatsCompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center" />
+                            <views:CompactEqualizerView x:Name="StatsCompactEqualizerLane" Active="{Binding ShowCompactEqualizer}" ReducedMotion="{Binding IsReducedMotion}" VerticalAlignment="Center"><views:CompactEqualizerView.Style><Style TargetType="views:CompactEqualizerView"><Style.Triggers><DataTrigger Binding="{Binding ShowCompactWifiFeedback}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger><DataTrigger Binding="{Binding ShowCompactLockFeedback}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></views:CompactEqualizerView.Style></views:CompactEqualizerView>
+                            <TextBlock x:Name="StatsLockFeedback" Text="{Binding CompactLockText}" FontSize="9" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" VerticalAlignment="Center" Visibility="{Binding ShowCompactLockFeedback, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="{Binding BannerTitle}"/>
+                            <StackPanel x:Name="StatsWifiFeedback" Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding WifiStatusText}" AutomationProperties.Name="{Binding WifiStatusText}">
+                             <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding ShowCompactWifiFeedback}" Value="True"/><Condition Binding="{Binding ShowCompactLockFeedback}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
+                             <TextBlock Text="&#xE701;" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="{Binding WifiStatusBrush}"/>
+                             <TextBlock FontSize="11" Margin="2,0,0,0" Foreground="{Binding WifiStatusBrush}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="×"/><Style.Triggers><DataTrigger Binding="{Binding WifiConnected}" Value="True"><Setter Property="Text" Value="✓"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                            </StackPanel>
                         </Grid>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
                         <TextBlock Text="{Binding ClockTimeText}" FontFamily="{Binding UiFontFamily}" FontSize="{Binding CompactClockFontSize}" Visibility="{Binding ShowClock, Converter={StaticResource BoolToVisibility}}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" HorizontalAlignment="Right" /><TextBlock Text="{Binding CompactDateText}" ToolTip="{Binding DateToolTip}" FontSize="{Binding IslandFontSizeFactor, Mode=OneWay, Converter={StaticResource IslandFontSize}, ConverterParameter=9}" Foreground="{Binding SecondaryTextBrush}" HorizontalAlignment="Right" Visibility="{Binding ShowCompactDate, Converter={StaticResource BoolToVisibility}}" />
@@ -877,8 +878,7 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <Grid VerticalAlignment="Center" Height="38" RenderTransformOrigin=".5,.5">
-                        <Grid.RenderTransform><ScaleTransform x:Name="LevelEntrance"/></Grid.RenderTransform>
+                    <Grid VerticalAlignment="Center" Height="38">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="48"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
                         <Button x:Name="OpenCompactMixer" Content="{Binding}" ContentTemplate="{StaticResource VolumeMark}" FontFamily="Segoe Fluent Icons" FontSize="16"
                                 Background="Transparent" Padding="0" Click="CompactMixer_Click" Style="{StaticResource ShelfButton}"
@@ -925,7 +925,25 @@
                         </Slider>
                         <TextBlock x:Name="VolumePercent" Grid.Column="2" Text="{Binding Value,ElementName=LevelSlider,StringFormat={}{0:0}%}"
                                    TextAlignment="Right" FontFamily="{Binding UiFontFamily}" FontSize="15" FontWeight="SemiBold"
-                                   Typography.NumeralAlignment="Tabular" Foreground="{Binding PrimaryTextBrush}" VerticalAlignment="Center"/>
+                                   Typography.NumeralAlignment="Tabular" Foreground="{Binding PrimaryTextBrush}" VerticalAlignment="Center">
+                            <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowCompactLockFeedback}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                <DataTrigger Binding="{Binding ShowCompactWifiFeedback}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock x:Name="LevelLockFeedback" Grid.Column="2" Text="{Binding CompactLockText}" TextAlignment="Right"
+                                   FontSize="9" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" VerticalAlignment="Center"
+                                   Visibility="{Binding ShowCompactLockFeedback, Converter={StaticResource BoolToVisibility}}"
+                                   AutomationProperties.Name="{Binding BannerTitle}" IsHitTestVisible="False"/>
+                        <StackPanel x:Name="LevelWifiFeedback" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                    AutomationProperties.Name="{Binding WifiStatusText}" IsHitTestVisible="False">
+                            <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger>
+                                <MultiDataTrigger.Conditions><Condition Binding="{Binding ShowCompactWifiFeedback}" Value="True"/><Condition Binding="{Binding ShowCompactLockFeedback}" Value="False"/></MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
+                            <TextBlock Text="&#xE701;" FontFamily="Segoe Fluent Icons" FontSize="14" Foreground="{Binding WifiStatusBrush}"/>
+                            <TextBlock FontSize="11" Margin="2,0,0,0" Foreground="{Binding WifiStatusBrush}"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="×"/><Style.Triggers><DataTrigger Binding="{Binding WifiConnected}" Value="True"><Setter Property="Text" Value="✓"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                        </StackPanel>
                         <Button Grid.Column="3" x:Name="VolumeDrawerButton" Style="{StaticResource ShelfButton}"
                                 Width="32" Height="32" HorizontalAlignment="Right" Background="{Binding ShellControlHoverBrush}" Padding="0"
                                 Click="CompactMixer_Click" ToolTip="Mixer and output devices" AutomationProperties.Name="Mixer and output devices">
@@ -1183,29 +1201,29 @@
                                 </Grid>
                             </Border>
 
-                            <Border Width="{Binding CountdownWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000" Visibility="{Binding ShowCountdown, Converter={StaticResource BoolToVisibility}}">
+                            <Border Width="{Binding CountdownWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="{Binding IslandFaceBrush}" Visibility="{Binding ShowCountdown, Converter={StaticResource BoolToVisibility}}" MouseLeftButtonUp="CountdownWidget_Click" Cursor="Hand" ToolTip="Show countdown dates">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="COUNTDOWN" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" />
-                                    <TextBlock Text="{Binding CountdownText}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding CountdownText}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="14" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Border>
 
-                            <Border Width="{Binding MeetingWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000" Visibility="{Binding ShowNextMeeting, Converter={StaticResource BoolToVisibility}}">
+                            <Border Width="{Binding MeetingWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="{Binding IslandFaceBrush}" Visibility="{Binding ShowNextMeeting, Converter={StaticResource BoolToVisibility}}">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="NEXT MEETING" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" />
-                                        <TextBlock Text="{Binding MeetingTitle}" Margin="0,3,0,0" FontFamily="Segoe UI Variable Text" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding MeetingTitle}" Margin="0,3,0,0" FontFamily="Segoe UI Variable Text" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding MeetingWhen}" Margin="0,1,0,0" FontFamily="Segoe UI Variable Text" FontSize="9.5" Foreground="{StaticResource AppleSecondary}" />
                                     </StackPanel>
                                     <Button Grid.Column="1" Content="Join" Margin="8,0,0,0" Padding="10,6" Style="{StaticResource TimerPrimaryButton}" Click="JoinMeeting_Click" Visibility="{Binding HasMeetingJoin, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Join next meeting" />
                                 </Grid>
                             </Border>
 
-                            <Border Width="{Binding BatteryTimeWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000" Visibility="{Binding ShowBatteryTime, Converter={StaticResource BoolToVisibility}}">
+                            <Border Width="{Binding BatteryTimeWidgetWidth}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="{Binding IslandFaceBrush}" Visibility="{Binding ShowBatteryTime, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="BATTERY TIME" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" />
-                                    <TextBlock Text="{Binding BatteryTimeText}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" />
+                                    <TextBlock Text="{Binding BatteryTimeText}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" />
                                 </StackPanel>
                             </Border>
 
@@ -1221,10 +1239,10 @@
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Width="{Binding DataContext.SmallLiveWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="#000000">
+                                        <Border Width="{Binding DataContext.SmallLiveWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="64" Margin="0,0,8,0" Padding="11,7" CornerRadius="16" Background="{Binding DataContext.IslandFaceBrush, RelativeSource={RelativeSource AncestorType=Window}}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Label}" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Time}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" />
+                                                <TextBlock Text="{Binding Time}" Margin="0,5,0,0" FontFamily="Segoe UI Variable Text" FontSize="14" FontWeight="SemiBold" Foreground="{Binding DataContext.PrimaryTextBrush, ElementName=InboxGroups}" />
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
@@ -1236,8 +1254,8 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Width="{Binding DataContext.StockWidgetWidth, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                Height="64" Margin="0,0,8,0" Padding="13,0" CornerRadius="16" Background="#0E1014"
-                                                AutomationProperties.Name="{Binding Symbol}" ToolTip="Intraday prices · Change since previous close">
+                                                Height="64" Margin="0,0,8,0" Padding="13,0" CornerRadius="16" Background="{Binding DataContext.IslandFaceBrush, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                AutomationProperties.Name="{Binding Symbol}" ToolTip="Inspect quote and intraday history" Cursor="Hand" MouseLeftButtonUp="StockWidget_Click">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" MaxWidth="108"/>
@@ -1248,7 +1266,7 @@
                                                     <TextBlock Text="{Binding Symbol}" Foreground="#B8C2D1" FontSize="12" FontWeight="SemiBold"
                                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Symbol}"/>
                                                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,2,0,0">
-                                                        <TextBlock Text="{Binding PriceText}" FontSize="17" FontWeight="SemiBold" Foreground="White"/>
+                                                        <TextBlock Text="{Binding PriceText}" FontSize="17" FontWeight="SemiBold" Foreground="{Binding DataContext.PrimaryTextBrush, ElementName=InboxGroups}"/>
                                                     </Viewbox>
                                                 </StackPanel>
                                                 <Grid Grid.Column="1" Margin="13,0" Height="28" VerticalAlignment="Center" ClipToBounds="True">
@@ -1283,16 +1301,16 @@
                         </Border>
 
                         <!-- AirPods remains its own card and fills the space left of live widgets. -->
-                        <Border x:Name="AirPodsCard" MinHeight="64" Margin="0,8,0,0" Padding="12,7" CornerRadius="16" Background="#000000" BorderBrush="#24FFFFFF" BorderThickness="1" Visibility="{Binding ShowAirPodsCard, Converter={StaticResource BoolToVisibility}}">
+                        <Border x:Name="AirPodsCard" MinHeight="64" Margin="0,8,0,0" Padding="12,7" CornerRadius="16" Background="{Binding IslandFaceBrush}" BorderBrush="{Binding IslandDividerBrush}" BorderThickness="1" Visibility="{Binding ShowAirPodsCard, Converter={StaticResource BoolToVisibility}}">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <Border Width="38" Height="38" CornerRadius="12" Background="#FF242A31" VerticalAlignment="Center">
+                                <Border Width="38" Height="38" CornerRadius="12" Background="Transparent" VerticalAlignment="Center">
                                     <Image Source="/DynamicIsland.Windows;component/Assets/airpods-pro.png" Width="38" Height="38" Stretch="Uniform" SnapsToDevicePixels="True" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">
-                                    <TextBlock Text="AIRPODS" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="#FF8F9BA8" />
-                                    <TextBlock Text="{Binding AirPodsName}" Margin="0,2,0,0" FontFamily="Segoe UI Variable Text" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding AirPodsStatusText}" Margin="0,1,0,0" FontFamily="Segoe UI Variable Text" FontSize="9" Foreground="#FF9BA8B5" />
+                                    <TextBlock Text="AIRPODS" FontFamily="Segoe UI Variable Text" FontSize="8" FontWeight="SemiBold" Foreground="{Binding SecondaryTextBrush}" />
+                                    <TextBlock Text="{Binding AirPodsName}" Margin="0,2,0,0" FontFamily="Segoe UI Variable Text" FontSize="12" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding AirPodsStatusText}" Margin="0,1,0,0" FontFamily="Segoe UI Variable Text" FontSize="9" Foreground="{Binding SecondaryTextBrush}" />
                                 </StackPanel>
                                 <Border Grid.Column="2" Padding="9,5" CornerRadius="12" Background="#142D21" BorderBrush="#344D3D" BorderThickness="1" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
@@ -1307,7 +1325,7 @@
                     <!-- Stats has a complete, opaque dashboard instead of sitting on top of the
                          Apple media deck. That prevents duplicate artwork/title rows and lets the
                          three live tiles use the full available height. -->
-                    <Border x:Name="StatsOverlay" Grid.Row="0" Grid.Column="0" Grid.RowSpan="4" Grid.ColumnSpan="3" Padding="18,14" CornerRadius="22" Background="#000000" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="20">
+                    <Border x:Name="StatsOverlay" Grid.Row="0" Grid.Column="0" Grid.RowSpan="4" Grid.ColumnSpan="3" Padding="18,14" CornerRadius="22" Background="{Binding IslandFaceBrush}" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="20">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="124" />
@@ -1370,7 +1388,7 @@
 
                     <!-- Active timer live activity: it shares the expanded island and appears directly
                          beneath the existing volume/system/time deck in either visual style. -->
-                    <Border x:Name="LiveTimerStrip" Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Height="76" Margin="25,0,25,12" Padding="14,10" CornerRadius="17" Background="#000000" Visibility="Collapsed">
+                    <Border x:Name="LiveTimerStrip" Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Height="76" Margin="25,0,25,12" Padding="14,10" CornerRadius="17" Background="{Binding DataContext.IslandFaceBrush, RelativeSource={RelativeSource AncestorType=Window}}" Visibility="Collapsed">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="190" />
@@ -1408,7 +1426,7 @@
 
                 <!-- Sutra chat: selected conversation-canvas layout, retaining the animated mascot. -->
                 <Grid x:Name="QContent" Grid.Row="0" Grid.Column="0" Grid.RowSpan="7" Grid.ColumnSpan="3" Panel.ZIndex="90" Margin="0" Background="Transparent" ClipToBounds="False" Opacity="0" IsHitTestVisible="False" Visibility="Collapsed">
-                    <Border x:Name="QPlayer" VerticalAlignment="Top" Background="{DynamicResource QSurface}" CornerRadius="23,23,0,0"
+                    <Border x:Name="QPlayer" VerticalAlignment="Top" Background="{Binding IslandFaceBrush}" CornerRadius="23,23,0,0"
                             Padding="22,10,22,0" Height="78" Visibility="Collapsed">
                         <DockPanel>
                             <ProgressBar DockPanel.Dock="Bottom" Height="2" Margin="0,8,0,0" Value="{Binding MediaProgress, Mode=OneWay}" Maximum="100" Foreground="{DynamicResource CommandAccent}"/>
@@ -1430,7 +1448,7 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <Border x:Name="QShell" infra:TypingAccent.IsEnabled="True" CornerRadius="23" Background="{DynamicResource QSurface}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" ClipToBounds="True">
+                    <Border x:Name="QShell" infra:TypingAccent.IsEnabled="True" CornerRadius="23" Background="{Binding IslandFaceBrush}" BorderBrush="{DynamicResource QBorder}" BorderThickness="1" ClipToBounds="True">
                         <Grid x:Name="QCanvas" Margin="20,0,20,22">
                             <Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid Grid.Row="0" Margin="8,0">
@@ -1602,8 +1620,8 @@
                     </StackPanel>
                 </Grid>
 
-                    <Popup x:Name="OutputDevicePopup" Opened="OutputDevicePopup_Opened" Closed="OutputDevicePopup_Closed" Placement="Bottom" PlacementTarget="{Binding ElementName=OutputDeviceButton}" StaysOpen="False" AllowsTransparency="True">
-                        <Border Margin="0,8,0,0" Padding="8" MinWidth="236" CornerRadius="16" Background="#000000" BorderBrush="#FF3A3743" BorderThickness="1">
+                    <Popup x:Name="OutputDevicePopup" Opened="OutputDevicePopup_Opened" Closed="OutputDevicePopup_Closed" Placement="Bottom" PlacementTarget="{Binding ElementName=OutputDeviceButton}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" StaysOpen="False" AllowsTransparency="True">
+                        <Border Margin="0,8,0,0" Padding="8" MinWidth="236" CornerRadius="16" Background="{Binding IslandFaceBrush}" BorderBrush="#FF3A3743" BorderThickness="1">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="8,5,8,7">
                                     <TextBlock Text="" FontFamily="Segoe Fluent Icons" FontSize="12" Foreground="{StaticResource AppleSecondary}" VerticalAlignment="Center" />
@@ -1677,7 +1695,7 @@
                         BorderBrush="{Binding IslandDividerBrush}" BorderThickness="0,1,0,0" Background="Transparent"
                         KeyboardNavigation.TabNavigation="Cycle">
                     <Grid>
-                        <views:WorkspacePanel x:Name="WorkspacePanel" Visibility="Collapsed"/>
+                        <views:WorkspacePanel x:Name="WorkspacePanel" Visibility="Collapsed" Background="{Binding IslandFaceBrush}" Foreground="{Binding PrimaryTextBrush}"/>
                         <StackPanel x:Name="WorkspaceSaved" Visibility="Collapsed" Orientation="Horizontal"
                                     HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
                             <Border Width="22" Height="22" CornerRadius="11" Background="#62EDBA">
@@ -1689,7 +1707,7 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <Border x:Name="WorkspaceGlanceOverlay" Panel.ZIndex="15" Background="{Binding IslandSurfaceBrush}"
+                <Border x:Name="WorkspaceGlanceOverlay" Panel.ZIndex="15" Background="{Binding IslandFaceBrush}"
                         CornerRadius="{Binding IslandInnerCornerRadius}" Visibility="Collapsed" IsHitTestVisible="False">
                     <TextBlock x:Name="WorkspaceGlanceLabel" Margin="10,0" FontSize="12" FontWeight="SemiBold"
                                FontFamily="{Binding UiFontFamily}" Foreground="{Binding PrimaryTextBrush}"
@@ -1697,16 +1715,16 @@
                 </Border>
 
                 <!-- Compact voice mode: the island itself becomes the Sutra Assistant voice orb (docs/voice-orb). -->
-                <views:CompactVoiceView x:Name="CompactVoice" Panel.ZIndex="480" Margin="-1"
+                <views:CompactVoiceView x:Name="CompactVoice" Panel.ZIndex="480" Margin="-1" Background="{Binding IslandFaceBrush}"
                                         IsSearching="{Binding QIsSearching}" SearchStatus="{Binding QSearchStatus}" SourceCount="{Binding QWebSourceCount}" State="{Binding CompactVoiceState}" Transcript="{Binding CompactVoiceTranscript}" Answer="{Binding CompactVoiceAnswer}"
                                         ActionFeedback="{Binding CompactVoiceAction}" ActionFromLevel="{Binding CompactVoiceActionFrom}" ErrorText="{Binding CompactVoiceError}"
                                         ReducedMotion="{Binding IsReducedMotion}" Palette="{Binding QThemePalette}" />
 
                 <!-- Flow shares the shell's reveal mask, position and animation clock. -->
-                <Border x:Name="MarkupHost" Visibility="Collapsed" Panel.ZIndex="510" Background="Black"/>
-                <Border x:Name="EmojiHost" Visibility="Collapsed" Panel.ZIndex="490" Background="#000000"/>
+                <Border x:Name="MarkupHost" Visibility="Collapsed" Panel.ZIndex="510" Background="{Binding IslandFaceBrush}"/>
+                <Border x:Name="EmojiHost" Visibility="Collapsed" Panel.ZIndex="490" Background="{Binding IslandFaceBrush}"/>
                 <Border x:Name="FlowOverlay" Panel.ZIndex="500" Margin="-1" Visibility="Collapsed" Opacity="0"
-                        IsHitTestVisible="False" Background="#000000" TextElement.Foreground="#F7F6FB"
+                        IsHitTestVisible="False" Background="{Binding IslandFaceBrush}" TextElement.Foreground="{Binding PrimaryTextBrush}"
                         AutomationProperties.Name="Sutra Flow dictation">
                     <Border.Resources>
                         <Style x:Key="FlowButton" TargetType="Button">
@@ -1838,7 +1856,7 @@
             </Grid>
         </views:NotchBorder>
 
-        <Popup x:Name="UpdateAvailablePopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
+        <Popup x:Name="UpdateAvailablePopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
                AllowsTransparency="True" StaysOpen="True" Focusable="False"
                Opened="UpdateAvailablePopup_Opened">
             <Button x:Name="UpdateAvailableButton" Width="246" Height="40" Cursor="Hand"
@@ -1847,7 +1865,7 @@
                 <Button.RenderTransform><TranslateTransform x:Name="UpdateAvailableSlide"/></Button.RenderTransform>
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chip" Background="#000000" BorderBrush="#FF5B5965" BorderThickness="1"
+                        <Border x:Name="Chip" Background="{Binding IslandFaceBrush}" BorderBrush="#FF5B5965" BorderThickness="1"
                                 CornerRadius="{infra:PillRadius}" Padding="13,0" SnapsToDevicePixels="True">
                             <ContentPresenter VerticalAlignment="Center" />
                         </Border>
@@ -1881,11 +1899,11 @@
             </Button>
         </Popup>
 
-        <Popup x:Name="UpdateProgressPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom"
+        <Popup x:Name="UpdateProgressPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
                AllowsTransparency="True" StaysOpen="True" Opened="UpdateProgressPopup_Opened">
             <Grid x:Name="UpdateRoot" TextElement.Foreground="White">
 
-                <Button x:Name="UpdateBubble" Style="{StaticResource ShelfButton}" Width="38" Height="38" Background="Black"
+                <Button x:Name="UpdateBubble" Style="{StaticResource ShelfButton}" Width="38" Height="38" Background="{Binding IslandFaceBrush}"
                         Click="UpdateBubble_Click" Padding="0">
                     <Grid Width="30" Height="30">
                         <Ellipse Stroke="#343438" StrokeThickness="2"/>
@@ -1896,7 +1914,7 @@
                     </Grid>
                 </Button>
                 <Border x:Name="UpdateProgressCard" Width="354" CornerRadius="26" Visibility="Collapsed"
-                        Padding="15,7,15,16" Background="Black" AutomationProperties.Name="Sutra Island update">
+                        Padding="15,7,15,16" Background="{Binding IslandFaceBrush}" AutomationProperties.Name="Sutra Island update">
                     <Border.RenderTransform><TranslateTransform x:Name="UpdateCardSlide"/></Border.RenderTransform>
                     <StackPanel>
                         <DockPanel Margin="0,0,0,7">
@@ -1957,7 +1975,7 @@
         <views:NotchBorder x:Name="UpdateConfirmation" Panel.ZIndex="12" Visibility="Collapsed"
                            HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"
                            Margin="{Binding Margin, ElementName=GlassShell}" IsNotch="{Binding IsTopNotch}" ReducedMotion="{Binding IsReducedMotion}"
-                           Background="#000000" BorderBrush="#FF625582" BorderThickness="1" CornerRadius="26">
+                           Background="{Binding IslandFaceBrush}" BorderBrush="#FF625582" BorderThickness="1" CornerRadius="26">
             <views:NotchBorder.RenderTransform>
                 <TranslateTransform x:Name="UpdateConfirmationOffset"/>
             </views:NotchBorder.RenderTransform>
@@ -1997,7 +2015,7 @@
 
         <!-- Timer owns a separate presentation surface. It morphs from the active timer orb, or
              from the compact island when no timer is active, while the main island stays centered. -->
-        <Border x:Name="TimerPanelHost" Width="930" Height="619" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="30" CornerRadius="28" Background="{StaticResource TimerPanelBackground}" ClipToBounds="True" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0" MouseEnter="TimerPanel_MouseEnter" MouseLeave="TimerPanel_MouseLeave">
+        <Border x:Name="TimerPanelHost" Width="930" Height="619" Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Panel.ZIndex="30" CornerRadius="28" Background="{Binding IslandFaceBrush}" ClipToBounds="True" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0" MouseEnter="TimerPanel_MouseEnter" MouseLeave="TimerPanel_MouseLeave">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="TimerPanelTranslate" X="0" Y="0" />
             </Border.RenderTransform>
@@ -2027,12 +2045,12 @@
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Image Width="31" Height="31" Source="{StaticResource SutraIslandLogo}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Sutra Island logo" /><TextBlock Visibility="Collapsed" x:Name="TimerHeaderIcon" Text="" FontFamily="Segoe Fluent Icons" FontSize="30" Foreground="{Binding DataContext.AccentBrush, RelativeSource={RelativeSource AncestorType=Window}}" VerticalAlignment="Center" />
                             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="TimerHeaderTitle" Text="Timer" FontFamily="Segoe UI Variable Display" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" />
+                                <TextBlock x:Name="TimerHeaderTitle" Text="Timer" FontFamily="Segoe UI Variable Display" FontSize="16" FontWeight="SemiBold" Foreground="{Binding DataContext.PrimaryTextBrush, ElementName=InboxGroups}" />
                                 <TextBlock Visibility="Collapsed" x:Name="TimerHeaderSubtitle" Text="Set a duration. Stay focused." FontFamily="Segoe UI Variable Text" FontSize="11" Foreground="#FF9998A4" Margin="0,2,0,0" />
                             </StackPanel>
                         </StackPanel>
 
-                        <Border Grid.Column="1" Height="42" CornerRadius="12" Background="#000000" BorderBrush="#FF33313B" BorderThickness="1">
+                        <Border Grid.Column="1" Height="42" CornerRadius="12" Background="Transparent" BorderBrush="{Binding DataContext.IslandDividerBrush, RelativeSource={RelativeSource AncestorType=Window}}" BorderThickness="1">
                             <Grid Margin="3">
                                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                                 <Button x:Name="TimerTabButton" Click="TimerTab_Click" Style="{StaticResource TimerSurfaceButton}" Padding="0" Background="#FF222226" BorderBrush="#FF39393E" Foreground="#FF90D3FF">
@@ -2047,15 +2065,15 @@
                             </Grid>
                         </Border>
 
-                        <Button Grid.Column="2" Content="" Click="CloseTimerPanel_Click" Style="{StaticResource AppleControlOnDark}" Width="44" Height="44" FontSize="18" HorizontalAlignment="Right" ToolTip="Close timer" />
+                        <Button Grid.Column="2" Content="" Click="CloseTimerPanel_Click" Style="{StaticResource AppleControlOnDark}" Foreground="{Binding DataContext.PrimaryTextBrush, ElementName=InboxGroups}" Width="44" Height="44" FontSize="18" HorizontalAlignment="Right" ToolTip="Close timer" />
                     </Grid>
 
                     <Border Grid.Row="1" Background="#FF1D1D20" />
                     <Grid x:Name="TimerTabContent" Grid.Row="2" Margin="0,12,0,8" MinHeight="0" VerticalAlignment="Stretch"><views:TimerListPanel /></Grid>
                     <Grid x:Name="AlarmTabContent" Grid.Row="2" Margin="0,12,0,8" MinHeight="0" VerticalAlignment="Stretch" Visibility="Collapsed"><views:AlarmListPanel /></Grid>
                     <Grid x:Name="StopwatchTabContent" Grid.Row="2" Margin="0,12,0,8" MinHeight="0" VerticalAlignment="Stretch" Visibility="Collapsed"><views:StopwatchListPanel /></Grid>
-                    <Border x:Name="TimerFooterBorder" Grid.Row="3" Margin="0,4,0,0" Background="#000000" BorderBrush="#FF35343E" BorderThickness="1" CornerRadius="12" Padding="10,7">
-                        <TextBlock x:Name="TimerFooterText" Text="{Binding TimerFooterText}" FontFamily="Segoe UI Variable Text" FontSize="13" Foreground="#FF9C9CA2" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                    <Border x:Name="TimerFooterBorder" Grid.Row="3" Margin="0,4,0,0" Background="Transparent" BorderBrush="{Binding DataContext.IslandDividerBrush, RelativeSource={RelativeSource AncestorType=Window}}" BorderThickness="1" CornerRadius="12" Padding="10,7">
+                        <TextBlock x:Name="TimerFooterText" Text="{Binding TimerFooterText}" FontFamily="Segoe UI Variable Text" FontSize="13" Foreground="{Binding DataContext.SecondaryTextBrush, ElementName=InboxGroups}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
                     </Border>
                 </Grid>
                 </DockPanel>
@@ -2176,7 +2194,7 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="Button">
-                                <Border Background="Black" CornerRadius="{infra:PillRadius}" BorderThickness="1" BorderBrush="#34FFFFFF">
+                                <Border Background="{Binding IslandFaceBrush}" CornerRadius="{infra:PillRadius}" BorderThickness="1" BorderBrush="#34FFFFFF">
                                     <ContentPresenter Margin="6"/>
                                 </Border>
                             </ControlTemplate>
@@ -2230,7 +2248,7 @@
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="TimerOrbTranslate" X="150" />
             </Grid.RenderTransform>
-            <Border CornerRadius="30" Background="#FF000000" BorderBrush="#18FFFFFF" BorderThickness="1">
+            <Border CornerRadius="30" Background="{Binding IslandFaceBrush}" BorderBrush="#18FFFFFF" BorderThickness="1">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="13" ShadowDepth="2" Opacity="0.42" Color="#CC000000" />
                 </Border.Effect>
@@ -2255,12 +2273,12 @@
         </Grid>
 
         <Border x:Name="CompactAudio" Panel.ZIndex="26" Visibility="Collapsed" Width="368" MaxHeight="284"
-                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Background="#000" Padding="5" CornerRadius="22"/>
+                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,70,0,0" Background="{Binding IslandFaceBrush}" Padding="5" CornerRadius="22"/>
         <Canvas x:Name="TimerPeek" Panel.ZIndex="24" Visibility="Collapsed" MouseLeave="TimerPeek_Leave" MouseEnter="TimerPeek_Enter">
             <Rectangle x:Name="PeekHit" Fill="Transparent" MouseLeftButtonDown="TimerOrb_Press"/>
-            <Path x:Name="PeekBridge" Fill="Black" IsHitTestVisible="False"/>
-            <Border x:Name="PeekSurface" Background="Black" IsHitTestVisible="False"/>
-            <Border x:Name="JoinedService" Visibility="Collapsed" TextElement.Foreground="White" Background="Black" CornerRadius="26"/>
+            <Path x:Name="PeekBridge" Fill="{Binding IslandFaceBrush}" IsHitTestVisible="False"/>
+            <Border x:Name="PeekSurface" Background="{Binding IslandFaceBrush}" IsHitTestVisible="False"/>
+            <Border x:Name="JoinedService" Visibility="Collapsed" TextElement.Foreground="{Binding PrimaryTextBrush}" Background="{Binding IslandFaceBrush}" CornerRadius="26"/>
             <Border x:Name="OrbitBadge" Visibility="Collapsed" CornerRadius="80" IsHitTestVisible="False"/>
             <StackPanel x:Name="ActivityBody" Visibility="Collapsed" TextElement.Foreground="White">
                 <DockPanel Margin="4,0,4,8">
@@ -2334,18 +2352,18 @@
             </StackPanel>
         </Canvas>
         <!-- Notifications retain their real system behaviour, but use the same quiet black material. -->
-        <views:NotificationMorphHost x:Name="NotifBanner" Panel.ZIndex="28" VerticalAlignment="Top" HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
+        <views:NotificationMorphHost x:Name="NotifBanner" Panel.ZIndex="28" VerticalAlignment="Top" HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False" RevealFill="{Binding IslandFaceBrush}">
             <views:NotificationMorphHost.RenderTransform>
                 <TranslateTransform x:Name="NotificationAnchor" />
             </views:NotificationMorphHost.RenderTransform>
             <Border x:Name="NotifCard" MinWidth="300" MaxWidth="480" Padding="14,10" CornerRadius="18" Background="Transparent" BorderThickness="1" Opacity="0" Cursor="Hand" PreviewMouseLeftButtonDown="OpenNotification_Click">
                 <Grid>
                     <StackPanel x:Name="NotifContent" Margin="0,0,30,0">
-                        <TextBlock x:Name="NotifAppText" FontFamily="Segoe UI Variable Text" FontSize="10.5" Foreground="{StaticResource AppleSecondary}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="NotifTitleText" Margin="0,2,0,0" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AppleWhite}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="NotifBodyText" Margin="0,2,0,0" MaxWidth="430" TextWrapping="Wrap" FontFamily="Segoe UI Variable Text" FontSize="11.5" Foreground="#FFD1D1D6" />
+                        <TextBlock x:Name="NotifAppText" FontFamily="Segoe UI Variable Text" FontSize="10.5" Foreground="{Binding SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="NotifTitleText" Margin="0,2,0,0" FontFamily="Segoe UI Variable Text" FontSize="13" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="NotifBodyText" Margin="0,2,0,0" MaxWidth="430" TextWrapping="Wrap" FontFamily="Segoe UI Variable Text" FontSize="11.5" Foreground="{Binding SecondaryTextBrush}" />
                     </StackPanel>
-                    <Button x:Name="NotifDismissButton" Content="" Click="DismissNotification_Click" Style="{StaticResource AppleControlOnDark}" Width="30" Height="30" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-6,0" ToolTip="Dismiss notification" AutomationProperties.Name="Dismiss notification" Visibility="{Binding ShowNotification, Converter={StaticResource BoolToVisibility}}" />
+                    <Button x:Name="NotifDismissButton" Content="" Click="DismissNotification_Click" Style="{StaticResource AppleControlOnDark}" Foreground="{Binding PrimaryTextBrush}" Width="30" Height="30" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-6,0" ToolTip="Dismiss notification" AutomationProperties.Name="Dismiss notification" Visibility="{Binding ShowNotification, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>
             </Border>
         </views:NotificationMorphHost>
@@ -2372,7 +2390,7 @@
             </Button>
         </Popup>
         <Popup x:Name="NotificationHistoryPopup" PlacementTarget="{Binding ElementName=GlassShell}" Placement="Custom" Opened="Inbox_Opened" Closed="Inbox_Closed" StaysOpen="False" AllowsTransparency="True">
-            <Border x:Name="InboxCard" Background="Black" CornerRadius="28" Padding="18,14" Width="390" RenderTransformOrigin=".5,0"><Border.RenderTransform><ScaleTransform x:Name="InboxScale"/></Border.RenderTransform><Border.Resources>
+            <Border x:Name="InboxCard" Background="{Binding IslandFaceBrush}" BorderBrush="#35FFFFFF" BorderThickness="1" CornerRadius="24" Padding="18,16" Width="390" RenderTransformOrigin=".5,0"><Border.RenderTransform><ScaleTransform x:Name="InboxScale"/></Border.RenderTransform><Border.Resources>
                     <Style x:Key="InboxAction" TargetType="Button">
                         <Setter Property="Background" Value="#1D1D20"/>
                         <Setter Property="Foreground" Value="#E4E4E8"/>
@@ -2401,12 +2419,13 @@
                         </Button>
                         <Button DockPanel.Dock="Right" Content="Clear all" Command="{Binding ClearNotificationHistoryCommand}" Style="{StaticResource InboxAction}" FontSize="12" Padding="10,0" Visibility="{Binding HasNotificationHistory,Converter={StaticResource BoolToVisibility}}"/>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="16" Foreground="White" VerticalAlignment="Center"/>
+                            <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="17" Foreground="{Binding PrimaryTextBrush}" VerticalAlignment="Center"/>
                             <Border CornerRadius="12" Background="#142F27" Padding="8,2" Margin="8,0" VerticalAlignment="Center"><TextBlock Foreground="#66EDBF" Text="{Binding NotificationHistory.Count}"/></Border>
                         </StackPanel>
                     </DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="You're all caught up." Foreground="#909DB1" FontSize="12" Margin="4,10" Visibility="{Binding ShowEmptyNotificationHistory, Converter={StaticResource BoolToVisibility}}" />
                     <ScrollViewer x:Name="InboxScroller" MaxHeight="370" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                        <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource QScrollBar}"/></ScrollViewer.Resources>
                         <ItemsControl x:Name="InboxGroups">
                             <ItemsControl.GroupStyle>
                                 <GroupStyle>
@@ -2415,7 +2434,7 @@
                                             <Setter Property="Template">
                                                 <Setter.Value>
                                                     <ControlTemplate TargetType="GroupItem">
-                                                        <Expander x:Name="Group" Foreground="#F0F5FF" Margin="0,4">
+                                                        <Expander x:Name="Group" Foreground="{Binding DataContext.PrimaryTextBrush, ElementName=InboxGroups}" Margin="0,4">
                                                             <Expander.Template>
                                                                 <ControlTemplate TargetType="Expander">
                                                                     <StackPanel>
@@ -2424,7 +2443,7 @@
                                                                             IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                                                                             <ToggleButton.Template>
                                                                                 <ControlTemplate TargetType="ToggleButton">
-                                                                                    <Border x:Name="Hit" CornerRadius="10" Background="Transparent" Padding="6">
+                                                                                    <Border x:Name="Hit" CornerRadius="12" Background="#16FFFFFF" Padding="11,9">
                                                                                         <DockPanel><Path x:Name="Chevron" DockPanel.Dock="Right" Data="M0,0 L5,5 10,0" Stroke="#90D3FF" StrokeThickness="1.6" VerticalAlignment="Center" RenderTransformOrigin=".5,.5"/><ContentPresenter/></DockPanel>
                                                                                     </Border>
                                                                                     <ControlTemplate.Triggers>
@@ -2442,12 +2461,12 @@
                                                                 </ControlTemplate>
                                                             </Expander.Template>
                                                             <Expander.Header>
-                                                                <StackPanel Width="294" Margin="4,2">
+                                                                <StackPanel Margin="0,0,10,0">
                                                                     <DockPanel>
                                                                         <TextBlock DockPanel.Dock="Right" Text="{Binding ItemCount}" Foreground="#78DDBE" FontWeight="SemiBold"/>
                                                                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="14"/>
                                                                     </DockPanel>
-                                                                    <TextBlock x:Name="Summary" Text="{Binding Items[0].Title}" Foreground="#C1CBD9" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                                                    <TextBlock x:Name="Summary" Text="{Binding Items[0].Title}" Foreground="{Binding DataContext.SecondaryTextBrush, ElementName=InboxGroups}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                                                 </StackPanel>
                                                             </Expander.Header>
                                                             <ItemsPresenter/>
@@ -2468,13 +2487,13 @@
                                 </GroupStyle>
                             </ItemsControl.GroupStyle>
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Border Background="#000000" BorderBrush="#27272A" BorderThickness="0,1,0,0" Padding="6,6">
+                                <Border Background="#0EFFFFFF" CornerRadius="12" Margin="0,5,0,0" Padding="12,10">
                                     <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <Button Tag="{Binding}" Click="OpenHistoryItem_Click" HorizontalContentAlignment="Stretch" Padding="0" BorderThickness="0" Background="Transparent" ToolTip="{Binding Body}">
                                             <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
-                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="#8290A7" Margin="8,0,0,0" /></Grid><TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="#E6EBF5" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" /><TextBlock Text="{Binding Body}" FontSize="12" Foreground="#C5C6CE" TextWrapping="Wrap" LineHeight="16" LineStackingStrategy="BlockLineHeight" MaxHeight="32" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" /></StackPanel>
+                                            <StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding DataContext.PrimaryTextBrush, ElementName=InboxGroups}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding CreatedAt, StringFormat={}{0:t}}" FontSize="10" Foreground="{Binding DataContext.SecondaryTextBrush, ElementName=InboxGroups}" VerticalAlignment="Center" Margin="10,0,0,0"/></Grid><TextBlock Text="{Binding Body}" FontSize="12" Foreground="{Binding DataContext.SecondaryTextBrush, ElementName=InboxGroups}" TextWrapping="Wrap" LineHeight="17" LineStackingStrategy="BlockLineHeight" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/></StackPanel>
                                         </Button>
-                                        <Button Grid.Column="1" Content="×" Tag="{Binding}" Click="DismissHistoryItem_Click" Style="{StaticResource InboxAction}" Background="Transparent" Width="24" Height="24" FontSize="16" Foreground="#9B9BA5" Margin="6,0,1,0" AutomationProperties.Name="Remove from history" VerticalAlignment="Top" ToolTip="Remove from history" />
+                                        <Button Grid.Column="1" Content="&#xE711;" FontFamily="Segoe Fluent Icons" Tag="{Binding}" Click="DismissHistoryItem_Click" Style="{StaticResource InboxAction}" Background="Transparent" Width="26" Height="26" FontSize="10" Foreground="{Binding DataContext.SecondaryTextBrush, ElementName=InboxGroups}" Margin="7,-4,-5,0" AutomationProperties.Name="Remove from history" VerticalAlignment="Top" ToolTip="Remove from history" />
                                     </Grid>
                                 </Border>
                             </DataTemplate></ItemsControl.ItemTemplate>

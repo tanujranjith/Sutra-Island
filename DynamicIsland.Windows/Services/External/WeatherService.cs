@@ -51,6 +51,9 @@ public sealed class WeatherService : IDisposable
     public event EventHandler<WeatherInfo?>? Changed;
     internal DateTimeOffset? LastReading { get; private set; }
     public WeatherInfo? Current { get; private set; }
+    internal bool LastRefreshFailed { get; private set; }
+    internal bool LocationNotFound { get; private set; }
+    internal TimeSpan FreshnessLimit => TimeSpan.FromMinutes(Math.Max(30, _timer.Interval.TotalMinutes * 2));
 
     public void ConfigurePolling(TimeSpan interval)
     {
@@ -96,6 +99,11 @@ public sealed class WeatherService : IDisposable
         _fahrenheit = fahrenheit;
         if (!changed) return;
         _configurationGeneration++;
+        // A previous city's conditions or units must never masquerade as the new selection.
+        Current = null;
+        LastReading = null;
+        LastRefreshFailed = LocationNotFound = false;
+        Changed?.Invoke(this, null);
         _ = RequestRefresh(replaceInFlight: true);
     }
 
@@ -144,7 +152,16 @@ public sealed class WeatherService : IDisposable
                         Publish(info);
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-                catch (Exception ex) { _log.Error("Weather refresh failed", ex); }
+                catch (Exception ex)
+                {
+                    _log.Error("Weather refresh failed", ex);
+                    if (!_disposed && _started && _enabled && generation == _configurationGeneration)
+                    {
+                        LastRefreshFailed = true;
+                        LocationNotFound = false;
+                        Changed?.Invoke(this, Current);
+                    }
+                }
                 finally
                 {
                     if (ReferenceEquals(_refreshCancellation, cancellation)) _refreshCancellation = null;
@@ -210,17 +227,12 @@ public sealed class WeatherService : IDisposable
 
     private async Task<(double, double, string)?> GeocodeAsync(string name, CancellationToken cancellationToken)
     {
-        try
-        {
-            var url = $"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(name)}&count=1";
-            using var doc = JsonDocument.Parse(await _http.GetStringAsync(url, cancellationToken));
-            if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0) return null;
-            var first = results[0];
-            return (first.GetProperty("latitude").GetDouble(), first.GetProperty("longitude").GetDouble(),
-                first.GetProperty("name").GetString() ?? name);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception ex) { _log.Error("Geocoding failed", ex); return null; }
+        var url = $"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(name)}&count=1";
+        using var doc = JsonDocument.Parse(await _http.GetStringAsync(url, cancellationToken));
+        if (!doc.RootElement.TryGetProperty("results", out var results) || results.GetArrayLength() == 0) return null;
+        var first = results[0];
+        return (first.GetProperty("latitude").GetDouble(), first.GetProperty("longitude").GetDouble(),
+            first.GetProperty("name").GetString() ?? name);
     }
 
     private static (string Glyph, string Desc) Describe(int code) => code switch
@@ -239,7 +251,8 @@ public sealed class WeatherService : IDisposable
     private void Publish(WeatherInfo? info)
     {
         LastReading = info == null ? null : DateTimeOffset.Now;
-        if (info == Current) return;
+        LastRefreshFailed = false;
+        LocationNotFound = info == null && !string.IsNullOrWhiteSpace(_location);
         Current = info;
         Changed?.Invoke(this, info);
     }

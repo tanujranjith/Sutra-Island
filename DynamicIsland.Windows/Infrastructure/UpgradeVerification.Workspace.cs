@@ -42,8 +42,8 @@ internal static partial class UpgradeVerification
         var loaded = await settings.LoadAsync();
         check(loaded.DropTrayItems.Count == 3 && loaded.CapturedNotes.Single().Text == "Pick up the microphone." &&
             loaded.PinnedGlance == IslandGlance.Stopwatch, "Tray items, notes and the compact pin survive a settings reload");
-        await Task.Delay(3200);
         var glance = (System.Windows.Controls.TextBlock)island.FindName("WorkspaceGlanceLabel");
+        await WaitForSutraAsync(() => glance.IsVisible && glance.Text.StartsWith("Stopwatch", StringComparison.Ordinal));
         check(glance.IsVisible && glance.Text.StartsWith("Stopwatch", StringComparison.Ordinal), "The pinned stopwatch appears on the compact island");
 
         island.ShowWorkspace(WorkspaceTab.Capture);

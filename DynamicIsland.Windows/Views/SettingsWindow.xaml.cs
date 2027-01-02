@@ -67,6 +67,15 @@ public partial class SettingsWindow : Window
         GraphiteSettingsShell.SizeChanged += (_, _) => GraphiteSettingsShell.Clip =
             new RectangleGeometry(new Rect(0, 0, GraphiteSettingsShell.ActualWidth, GraphiteSettingsShell.ActualHeight), 25, 25);
         _islandViewModel = islandViewModel;
+        System.Windows.Data.Binding Face() => new(nameof(IslandViewModel.IslandFaceBrush)) { Source = islandViewModel };
+        System.Windows.Data.Binding Ink() => new(nameof(IslandViewModel.PrimaryTextBrush)) { Source = islandViewModel };
+        System.Windows.Data.BindingOperations.SetBinding(GraphiteSettingsShell, Border.BackgroundProperty, Face());
+        System.Windows.Data.BindingOperations.SetBinding(SettingsNavigation, Border.BackgroundProperty, Face());
+        System.Windows.Data.BindingOperations.SetBinding(this, ForegroundProperty, Ink());
+        System.Windows.Data.BindingOperations.SetBinding(SettingsSearchBox, System.Windows.Controls.Control.ForegroundProperty, Ink());
+        System.Windows.Data.BindingOperations.SetBinding(SettingsSearchBox, System.Windows.Controls.TextBox.CaretBrushProperty, Ink());
+        Resources["SettingsTextBrush"] = islandViewModel.PrimaryTextBrush;
+        Resources["Muted"] = islandViewModel.SecondaryTextBrush;
         _islandWindow = islandWindow;
         _islandWindow.UpdateActionRequested += IslandUpdate_Click;
         Closed += (_, _) =>
@@ -428,6 +437,7 @@ public partial class SettingsWindow : Window
         _settingTargets.Add("AccentColorHex", ("appearance", AccentColorButton));
         _settingTargets.Add("TextColorHex", ("appearance", TextColorButton));
         _settingTargets.Add("CountdownDate", ("activities", CountdownPicker));
+        _settingTargets.Add("CountdownArtworkPath", ("activities", CountdownArtworkInput));
         _settingTargets.Add("KeyboardShortcuts", ("keyboard", KeySearch));
         _settingTargets.Add("CommandPaletteHotkey", ("keyboard", KeySearch));
         _settingTargets.Add(nameof(IslandUpdateButton), ("advanced", IslandUpdateButton));
@@ -452,6 +462,23 @@ public partial class SettingsWindow : Window
 
     private void ClearCountdownDate(object sender, RoutedEventArgs e) =>
         CountdownPicker.SetCurrentValue(System.Windows.Controls.DatePicker.SelectedDateProperty, null);
+
+    private void BrowseCountdownArtwork(object sender, RoutedEventArgs e)
+    {
+        var picker = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choose countdown artwork",
+            Filter = "Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp|All files (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (picker.ShowDialog(this) == true && DataContext is SettingsViewModel settings)
+            settings.CountdownArtworkPath = picker.FileName;
+    }
+
+    private void ClearCountdownArtwork(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel settings) settings.CountdownArtworkPath = "";
+    }
 
     private async void ChooseColor_Click(object sender, RoutedEventArgs e)
     {
@@ -663,7 +690,7 @@ public partial class SettingsWindow : Window
         ActivitiesPage.Visibility = key == "activities" ? Visibility.Visible : Visibility.Collapsed;
         PollingPage.Visibility = key == "polling" ? Visibility.Visible : Visibility.Collapsed;
         QPage.Visibility = key == "q" ? Visibility.Visible : Visibility.Collapsed;
-        PreferencesPane.Background = key == "flow" ? System.Windows.Media.Brushes.Black : null;
+        PreferencesPane.Background = null;
         FlowPage.Visibility = key == "flow" ? Visibility.Visible : Visibility.Collapsed;
         if (key == "flow") (FlowPage.DataContext as FlowSettingsViewModel)?.Refresh();
         KeyboardPage.Visibility = key == "keyboard" ? Visibility.Visible : Visibility.Collapsed;
