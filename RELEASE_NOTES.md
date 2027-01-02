@@ -1,3 +1,13 @@
+# Sutra Island v2.2.8
+
+- Fixed a bug that squeezed the screenshot editor to the compact Island width when a banner refreshed. The image and all eight tools stay visible.
+- Small captures keep their original size in the preview. Select Expand to zoom in.
+- Previous release now restores 2.2.7.
+
+In Settings → Advanced → App updates, select Check for updates or Check again. Download the update and restart Island when ready.
+
+---
+
 # Sutra Island v2.2.7
 
 - Notifications from the same app now share a group. Expand it to read individual messages.
