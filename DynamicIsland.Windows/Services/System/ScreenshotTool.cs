@@ -318,12 +318,17 @@ internal sealed class ScreenshotPreview : Window
         _morph.Focusable=true;
         Width=Math.Min(580,area.Width-16);
         SetZoom(1);
+        _morph.IsVisibleChanged += (_, _) =>
+        {
+            if (!_morph.IsVisible) _autoClose.Stop();
+            else if (!_editing && !_morph.IsMouseOver) _autoClose.Start();
+        };
         owner.ShowMarkup(_morph);
         Closed+=(_,_)=>{
             if(owner.MarkupHost.Child==_morph) owner.ShowMarkup(null);
             _owner=null;
         };
-        if(!_editing) _autoClose.Start();
+        if(!_editing && _morph.IsVisible) _autoClose.Start();
     }
 
     internal void ToggleEditor()
@@ -652,7 +657,7 @@ internal sealed class ScreenshotPreview : Window
     internal void OnPreviewTimeout()
     {
         _autoClose.Stop();
-        if(!_editing && !_suppressDismiss && !_morph.IsMouseOver)Close();
+        if(_morph.IsVisible && !_editing && !_suppressDismiss && !_morph.IsMouseOver)Close();
     }
 
     private Button Button(string text,Action click)

@@ -56,6 +56,83 @@ internal static partial class UpgradeVerification
         var shell = (NotchBorder)window.FindName("GlassShell");
         var report = new List<string>();
         void Check(bool value, string description) { if (!value) throw new InvalidOperationException(description); report.Add("PASS " + description); }
+        if(Environment.GetEnvironmentVariable("ISLAND_VERIFY_INTERRUPTS")=="1")
+        {
+            settings.IslandWidth=154; settings.TopNotchMode=true; settings.AnimationIntensity=AnimationIntensity.Normal;
+            settings.FlowSounds=settings.FlowDuckAudio=settings.ExpandOnHover=settings.AutoHideFullscreen=false;
+            settings.ShowVolume=true;
+            vm.ApplySettings();window.ApplySettings();
+            using var panelFlow=new Services.Flow.FlowController(settings,settingsService,window.Dispatcher,log,registry,secrets);
+            window.AttachFlow(panelFlow);
+            const BindingFlags access=BindingFlags.Instance|BindingFlags.NonPublic;
+            void Flow(bool active){
+                panelFlow.GetType().GetField("_mode",access)!.SetValue(panelFlow,"Hands-free");
+                panelFlow.GetType().GetMethod("Publish",access)!.Invoke(panelFlow,[new Services.Flow.FlowStatus(active?Services.Flow.FlowState.Listening:Services.Flow.FlowState.Idle)]);
+            }
+            async Task Panel(string name)
+            {
+                await Task.Delay(650);
+                window.UpdateLayout();
+                await CaptureSutraAsync(window,output,name);
+                File.AppendAllText(Path.Combine(output,"sizes.txt"),$"{name} {shell.ActualWidth}x{shell.ActualHeight}\n");
+            }
+            vm.IsExpanded=true;
+            await Panel("dashboard");
+            var original=shell.ActualWidth;
+            Flow(true);
+            await Panel("dashboard-flow");
+            Check(window.FlowOverlay.IsVisible && Math.Abs(shell.ActualWidth-570)<2 && shell.ActualHeight<=166,"Flow owns the expanded dashboard dimensions");
+            Flow(false);
+            await Panel("dashboard-return");
+            Check(Math.Abs(shell.ActualWidth-original)<2,"Flow restores the dashboard");
+            vm.IsExpanded=false;
+            await Task.Delay(550);
+            var shot=new ScreenshotPreview(_=>{});
+            shot.SetImage(BitmapSource.Create(154,124,96,96,PixelFormats.Bgra32,null,new byte[154*124*4],616));
+            shot.PresentInline(window,window.PaletteWorkArea);
+            shot.AddArrow(new System.Windows.Point(16,92),new System.Windows.Point(130,20));
+            await Panel("markup");
+            Flow(true);
+            await Panel("markup-flow");
+            Check(!window.MarkupHost.IsVisible && window.FlowOverlay.IsVisible && Math.Abs(shell.ActualWidth-570)<2,"Flow controls are above markup");
+            Flow(false);
+            await Panel("markup-return");
+            Check(window.MarkupHost.IsVisible && shot.AnnotationCanvas.Strokes.Count==1,"Markup returns with annotations");
+            window.ToggleEmoji();
+            await Panel("markup-emoji");
+            Check(window.EmojiHost.IsVisible && !window.MarkupHost.IsVisible,"Emoji takes precedence over markup");
+            window.ToggleEmoji();
+            await Panel("markup-return-emoji");
+            Check(window.MarkupHost.IsVisible && shot.PreviewFits,"Markup returns after Emoji");
+            window.OpenNoteShortcut();
+            await Panel("markup-note");
+            var input=window.WorkspacePanel.NoteInput;
+            Check(input.IsVisible && !window.MarkupHost.IsVisible,"Quick Capture takes precedence over markup");
+            input.Text="Save this draft";
+            input.Select(5,4);
+            Flow(true);
+            await Panel("note-flow");
+            Check(window.WorkspaceMenuOpen && window.FlowOverlay.IsVisible && window.WorkspacePanelHost.Opacity==0,"Flow suspends the note");
+            Flow(false);
+            await Panel("note-return");
+            Check(input.IsVisible && window.WorkspacePanelHost.Opacity==1 && input.SelectedText=="this","Quick Capture restores draft and selection");
+            window.ToggleEmoji();
+            await Panel("note-emoji");
+            Check(window.EmojiHost.IsVisible && window.WorkspaceMenuOpen,"Emoji suspends the note");
+            typeof(IslandWindow).GetMethod("InsertEmoji",access)!.Invoke(window,["🌎",false]);
+            await Panel("note-inserted");
+            Check(input.IsVisible && input.Text=="Save 🌎 draft" && input.CaretIndex==7 && window.WorkspacePanelHost.IsHitTestVisible,"Emoji replaces the selection and restores Quick Capture");
+            window.CloseWorkspaceMenu();
+            await Panel("restored");
+            Check(window.MarkupHost.IsVisible && shot.PreviewFits && shot.AnnotationCanvas.Strokes.Count==1,"Nested tools leave the screenshot intact");
+            shot.Close();
+            await Panel("end");
+            Check(shell.ActualWidth<=154 && !window.WorkspaceMenuOpen,"Compact dimensions return");
+            File.WriteAllLines(Path.Combine(output,"checks.txt"),report);
+            window.Close();
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(bindingLog);
+            return;
+        }
         if (Environment.GetEnvironmentVariable("ISLAND_VERIFY_MARKUP") == "1")
         {
             settings.IslandWidth = 154;

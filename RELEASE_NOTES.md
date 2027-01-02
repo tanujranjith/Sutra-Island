@@ -1,3 +1,14 @@
+# Sutra Island v2.2.9
+
+- Hands-free dictation opens at its own size when started from the expanded dashboard. The dashboard returns when dictation ends.
+- Flow, Emoji and Quick Capture now appear in front of the screenshot editor. Your annotated screenshot returns when you finish.
+- Quick Capture keeps your draft and selection when you switch to Flow or Emoji. Pick an emoji to insert it directly into your note.
+- Previous release restores 2.2.8.
+
+In Settings → Advanced → App updates, select Check for updates or Check again. Download the update and restart Island when ready.
+
+---
+
 # Sutra Island v2.2.8
 
 - Fixed a bug that squeezed the screenshot editor to the compact Island width when a banner refreshed. The image and all eight tools stay visible.

@@ -402,7 +402,7 @@ public partial class IslandWindow : Window
             PlacementDone(this, new RoutedEventArgs());
         if (e.PropertyName == nameof(IslandViewModel.IsExpanded) && !_viewModel.IsExpanded) GraphiteDeck.CloseDrawer();
         if (e.PropertyName is nameof(IslandViewModel.MeetingTitle) or nameof(IslandViewModel.MeetingWhen)) RefreshActivityLayout();
-        if (WorkspaceMenuOpen && (e.PropertyName is nameof(IslandViewModel.IsExpanded)
+        if (WorkspaceMenuOpen && !CaptureInterrupted && (e.PropertyName is nameof(IslandViewModel.IsExpanded)
             or nameof(IslandViewModel.ShowQSurface) or nameof(IslandViewModel.IsQActive)
             or nameof(IslandViewModel.CompactVoiceVisible) or nameof(IslandViewModel.HasUrgentAlert)
             or nameof(IslandViewModel.ShowBanner) or nameof(IslandViewModel.TimerEditorOpen))
@@ -961,7 +961,7 @@ public partial class IslandWindow : Window
 
     private void UpdateAutoGrow()
     {
-        if (MarkupHost.Child != null || EmojiOpen || _inAutoGrow || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
+        if (MarkupHost.Child != null || OverlaySize != null || _flowOverlayActive || _inAutoGrow || _expandAnimating || !_viewModel.IsExpanded || !_viewModel.Settings.AutoGrowPill) return;
         _inAutoGrow = true;
         try
         {
@@ -988,10 +988,24 @@ public partial class IslandWindow : Window
         SyncNotificationBanner();
         ActivityGroup.Visibility=surface==null ? Visibility.Visible : Visibility.Collapsed;
         SyncUpdateProgressCard();
-        MarkupHost.Visibility=surface==null ? Visibility.Collapsed : Visibility.Visible;
+        SyncPanelVisibility();
         _position.ApplyWindowStyles(this,_viewModel.Settings,surface==null && _viewModel.IsCompact);
         if (surface!=null) { _collapseTimer.Stop(); _idleTimer.Stop(); SetDimmed(false); }
         ApplyLayout(true);
+    }
+
+    // Keep interrupted editors mounted so annotations, selection and undo survive.
+    private bool CaptureOpen => _workspaceStage == WorkspaceStage.Panel && _workspaceTab == WorkspaceTab.Capture;
+    private bool CaptureInterrupted => CaptureOpen && (EmojiOpen || _flowOverlayActive);
+    private bool MarkupInFront => MarkupHost.Child != null && !WorkspaceMenuOpen && !EmojiOpen && !_flowOverlayActive;
+
+    private void SyncPanelVisibility()
+    {
+        MarkupHost.Visibility = MarkupInFront ? Visibility.Visible : Visibility.Collapsed;
+        if (!CaptureOpen) return;
+        // Keep keyboard focus available for dictation into the active note.
+        WorkspacePanelHost.Opacity = CaptureInterrupted ? 0 : 1;
+        WorkspacePanelHost.IsHitTestVisible = !CaptureInterrupted;
     }
 
     private void OnDashboardDrawerChanged()
@@ -1017,6 +1031,7 @@ public partial class IslandWindow : Window
             _updateConfirmationCancellation.Cancel();
         var expanded = _viewModel.IsExpanded;
         var available = AvailableWorkArea;
+        SyncPanelVisibility();
         LayoutQuote(available);
         var m = Metrics(available);
         ConfigureExpandedContent(m.eW, m.eH);
@@ -1045,7 +1060,7 @@ public partial class IslandWindow : Window
                 EmojiHost.Height = targetPillHeight - GlassShell.BorderThickness.Top - GlassShell.BorderThickness.Bottom;
             }
         }
-        if (MarkupHost.Child!=null)
+        if (MarkupInFront)
         {
             targetPillWidth=Math.Min(_markupLarge?available.Width-24:580,available.Width-16);
             var markup = MarkupHost.Child;
@@ -1061,7 +1076,7 @@ public partial class IslandWindow : Window
         const double timerEdgePadding = 12d;
         var desiredWindowHeight = _timerPanelOpen ? Math.Max(m.winH, TimerPanelHeight + timerEdgePadding) : m.winH;
         var desiredWindowWidth = _timerPanelOpen ? Math.Max(m.winW, TimerPanelWidth + timerEdgePadding) : m.winW;
-        if (MarkupHost.Child!=null)
+        if (MarkupInFront)
         {
             desiredWindowWidth=Math.Max(desiredWindowWidth,targetPillWidth+12);
             desiredWindowHeight=Math.Max(desiredWindowHeight,targetPillHeight+18);
@@ -2213,7 +2228,7 @@ public partial class IslandWindow : Window
     private void Pill_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (CompactAudio.IsVisible || MarkupHost.Child!=null || GameLevel.IsVisible) return;
-        if (WorkspaceMenuOpen) { CloseWorkspaceMenu(); e.Handled = true; return; }
+        if (WorkspaceMenuOpen && !CaptureInterrupted) { CloseWorkspaceMenu(); e.Handled = true; return; }
         if (_flowOverlayActive || _viewModel.CompactVoiceVisible) { e.Handled = true; return; }
         if (!_timerPanelOpen && _viewModel.IsCompact)
         {

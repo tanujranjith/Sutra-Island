@@ -30,7 +30,8 @@ public partial class IslandWindow
         if (EmojiOpen) { HideEmoji(); return; }
         _emojiInput ??= new FlowTextInjector(_log,Dispatcher);
         _emojiTarget = Infrastructure.AppDataPaths.IsPreview ? null : _emojiInput.CaptureTarget();
-        if (_emojiTarget?.AtPress.Window == new WindowInteropHelper(this).Handle) _emojiTarget=_beforeIsland;
+        if (CaptureOpen) _emojiTarget = null;
+        else if (_emojiTarget?.AtPress.Window == new WindowInteropHelper(this).Handle) _emojiTarget=_beforeIsland;
         _beforeIsland=null;
         var board=EnsureEmojiBoard();
         board.Open();
@@ -43,7 +44,11 @@ public partial class IslandWindow
         board.Query.Focus();
     }
 
-    void HideEmoji()=>SetEmojiVisible(false);
+    void HideEmoji()
+    {
+        SetEmojiVisible(false);
+        if (CaptureOpen && IsActive && !_flowOverlayActive) WorkspacePanel.NoteInput.Focus();
+    }
 
     readonly TranslateTransform _emojiOffset = new();
     bool _emojiRetarget;
@@ -121,6 +126,24 @@ public partial class IslandWindow
         var target=_emojiTarget;
         try
         {
+            if (CaptureOpen)
+            {
+                var note = WorkspacePanel.NoteInput;
+                if (glyph != null)
+                {
+                    if (note.Text.Length - note.SelectionLength + glyph.Length > note.MaxLength)
+                    {
+                        keep = true;
+                        _emoji.ActionHint.Text = "Note is full";
+                        return;
+                    }
+                    var caret = note.SelectionStart + glyph.Length;
+                    note.SelectedText = glyph;
+                    note.Select(caret, 0);
+                }
+                if (!keep) HideEmoji();
+                return;
+            }
             if(!keep)HideEmoji();
             if (target!=null && NativeMethods.SetForegroundWindow(target.AtPress.Window))
             {

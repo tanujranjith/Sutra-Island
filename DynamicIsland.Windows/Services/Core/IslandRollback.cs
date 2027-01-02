@@ -9,9 +9,9 @@ namespace DynamicIsland.Windows.Services;
 internal static class IslandRollback
 {
     internal static readonly IslandUpdate Previous = new(
-        new Version(2, 2, 7, 0),
-        new Uri("https://github.com/tanujranjith/Sutra-Island/releases/download/v2.2.7/DynamicIsland.exe"),
-        237977375, Convert.FromHexString("ea6cc14a7f3cd5485000b0d005b6e5890963f36bdd5a66ccbc7c64903490bcf9"));
+        new Version(2, 2, 8, 0),
+        new Uri("https://github.com/tanujranjith/Sutra-Island/releases/download/v2.2.8/DynamicIsland.exe"),
+        237981471, Convert.FromHexString("5e8c8c509d72f172f382a4600f22da7bb9434beb7187e2309270421b0a16a896"));
 
     private static string Folder => Path.Combine(AppDataPaths.Root, "Recovery");
     private static string PreviousApp => Path.Combine(Folder, $"SutraIsland-{Previous.Version.ToString(3)}.exe");

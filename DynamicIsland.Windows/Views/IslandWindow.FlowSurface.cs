@@ -211,7 +211,7 @@ public partial class IslandWindow
                 target = new Size(width, (caption.Length > 0 ? 120 : 66)+(withPlayer?44:0));
             }
             else if (active && settings.IslandWidth < 165) target = new Size(186, 46);
-            if (active && _viewModel.IsExpanded && target is null) target = new Size(250, 52);
+            if (active && (_viewModel.IsExpanded || WorkspaceMenuOpen || MarkupHost.Child != null) && target is null) target = new Size(250, 52);
         }
 
         if (target != _flowSize)

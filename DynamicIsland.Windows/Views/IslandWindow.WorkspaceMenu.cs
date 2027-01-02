@@ -59,7 +59,11 @@ public partial class IslandWindow
         Deactivated += (_, _) => { if (WorkspaceChoosing) CloseWorkspaceMenu(); };
         Closed += (_, _) => ResetWorkspaceMenu();
         foreach (var overlay in new FrameworkElement[] { FlowOverlay, EmojiHost, TimerPanelHost, UpdateConfirmation })
-            overlay.IsVisibleChanged += (_, _) => { if (overlay.IsVisible) CloseWorkspaceMenu(); };
+            overlay.IsVisibleChanged += (_, _) =>
+            {
+                if (CaptureOpen && (overlay == FlowOverlay || overlay == EmojiHost)) return;
+                if (overlay.IsVisible) CloseWorkspaceMenu();
+            };
         IsVisibleChanged += (_, _) => { if (!IsVisible) CloseWorkspaceMenu(); };
         GlassShell.VisibleSizeChanged += (_, _) =>
         {
@@ -269,7 +273,7 @@ public partial class IslandWindow
 
     private void WorkspaceMenuKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Handled) return;
+        if (e.Handled || CaptureInterrupted) return;
         if (!WorkspaceMenuOpen)
         {
             if (e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift && !OwnsContextMenu(Keyboard.FocusedElement as DependencyObject))
@@ -353,6 +357,8 @@ public partial class IslandWindow
         _actionItem = null;
         _trayActions = [];
         WorkspacePanel.IsHitTestVisible = true;
+        WorkspacePanelHost.Opacity = 1;
+        WorkspacePanelHost.IsHitTestVisible = true;
         _workspaceStage = WorkspaceStage.Closed;
         SyncUpdateProgressCard();
         ++_workspaceGeneration;
